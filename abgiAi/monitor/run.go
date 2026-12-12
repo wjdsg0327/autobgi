@@ -25,6 +25,7 @@ const (
 	entryGateWait = 8 * time.Second
 
 	// 图片标题标明对应的画面，便于在同一通知会话中辨认处理顺序。
+	normalImageTitle = "原神 AI 监控：正常巡检截图"
 	beforeImageTitle = "原神 AI 监控：异常现场截图"
 	afterImageTitle  = "原神 AI 监控：解决后截图"
 	manualImageTitle = "原神 AI 监控：待人工确认截图"
@@ -100,7 +101,7 @@ func run(ctx context.Context, cfg Config, keyCipher string, focusWait time.Durat
 		}
 		summary += "待人工处理：" + err.Error()
 	}
-	// 正常运行与未在前台时安静跳过；发生异常或执行过补救才通知。
+	// 正常巡检成功时仅发送截图；发生异常、执行过补救或图片发送失败时才发送文字通知。
 	if summary != "" {
 		message := "【原神 AI 监控】\n" + summary
 		if autoLog.Sugar != nil {
@@ -201,7 +202,7 @@ func (i inspection) run(ctx context.Context, first gameFrame) (Outcome, string, 
 			return OutcomeUnconfirmed, strings.Join(history, "\n"), err
 		}
 		view, err := i.analyze(ctx, frame)
-		// 仅在本轮仍有效时投递；初检正常或加载不发图，分析失败的画面可供用户人工核对。
+		// 仅在本轮仍有效时投递异常或待确认画面；正常截图在对应分支发送，初次加载不发图。
 		if ctx.Err() == nil {
 			switch {
 			case count == 0 && (err != nil || view.State == "uncertain"):
@@ -222,7 +223,9 @@ func (i inspection) run(ctx context.Context, first gameFrame) (Outcome, string, 
 		switch view.State {
 		case "normal":
 			if count == 0 {
-				return OutcomeNormal, "", nil
+				// 首帧正常时只发送本帧截图；成功保持空摘要，失败保留图片渠道提示。
+				sendImage(normalImageTitle)
+				return OutcomeNormal, strings.Join(history, "\n"), nil
 			}
 			// 恢复结论由复查帧决定，图片发送失败或超时仍保留该结论和对应提示。
 			sendImage(afterImageTitle)
