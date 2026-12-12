@@ -1,0 +1,22 @@
+{
+  "旅行者": {
+    "name": "旅行者",
+    "ranked_copy": "无",
+    "ranked_time": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      0
+    ],
+    "talent_copy": "忘却之峡",
+    "talent_book": "诗文",
+    "talent_time": [
+      3,
+      6,
+      0
+    ]
+  }
+}

@@ -1,0 +1,207 @@
+@import "./palette.css";
+
+/* 望月客户端布局只在本模块生效。 */
+.mg {
+  position: relative; isolation: isolate; display: flex; flex-direction: column; width: 100%;
+  height: 100vh; height: 100dvh; overflow: hidden; background: var(--mg-bg); color: var(--mg-text); color-scheme: light;
+  font: 14px/1.5 var(--mg-font);
+}
+.mg.mg-dark { color-scheme: dark }
+.mg::before {
+  content: ""; position: absolute; inset: -15%; z-index: -1; pointer-events: none;
+  background: radial-gradient(900px 520px at 71.5% 14.6%, var(--mg-glow-a), transparent 65%),
+    radial-gradient(760px 480px at 16.2% 85.4%, var(--mg-glow-b), transparent 65%);
+}
+.mg, .mg *, .mg *::before, .mg *::after { box-sizing: border-box }
+.mg :is(h1,h2,h3,h4,p,ul,dl,dd) { margin: 0 }
+.mg h1 { font-size: 20px; line-height: 1.4 }
+.mg h2 { font-size: 16px }
+.mg h3, .mg h4 { font-size: 14px }
+.mg :is(h1,h2,h3,h4,strong) { color: inherit; font-weight: 600 }
+.mg small, .mg .mg-muted { color: var(--mg-muted); font-size: 12px }
+.mg a { color: var(--mg-accent) }
+.mg :is(button,input,select) { font: inherit; color: inherit }
+.mg button { cursor: pointer }
+.mg button:disabled { cursor: default; opacity: .55 }
+.mg :is(button,a,input,select,summary):focus-visible, .mg-account:focus-within {
+  outline: 2px solid var(--mg-accent); outline-offset: 2px;
+}
+.mg :is(select,input:not([type=checkbox])) {
+  min-width: 0; max-width: 100%; min-height: 34px; border: 1px solid var(--mg-field-line);
+  border-radius: 9px; padding: 5px 9px; background: var(--mg-field);
+}
+.mg select option { color: var(--mg-text); background: var(--mg-bg) }
+.mg input[type=checkbox] { accent-color: var(--mg-brand) }
+
+/* 标题栏在桌面保留窄行，遇到进程错误或窄屏时允许占用下一行。 */
+.mg-titlebar, .mg-side { background: var(--mg-panel); backdrop-filter: blur(18px) saturate(150%) }
+.mg-titlebar {
+  flex: none; min-height: 33px; display: flex; flex-wrap: wrap; align-items: stretch;
+  border-bottom: 1px solid var(--mg-line); z-index: 2;
+}
+.mg .mg-brand { display: flex; align-items: center; gap: 8px; padding: 0 12px; white-space: nowrap; color: var(--mg-text); text-decoration: none }
+.mg-brand img { width: 16px; height: 16px; border-radius: 4px }
+.mg-brand strong { font-size: 12px; letter-spacing: .04em }
+.mg-caption-actions { display: flex; align-items: stretch; min-width: 0; margin-inline-start: auto }
+.mg-caption-actions > :is(button,a) {
+  display: grid; place-items: center; width: 40px; flex: none; padding: 0; border: 0;
+  border-radius: 0; color: var(--mg-text); background: transparent; text-decoration: none;
+}
+.mg-caption-actions > :is(button,a):hover { background: var(--mg-tint) }
+.mg-caption-actions > :is(button,a):focus-visible { outline-offset: -3px }
+.mg-caption-actions svg { display: block; width: 15px; height: 15px }
+.mg-caption-actions .mg-github svg { width: 17px; height: 17px }
+/* 进程区保留文字标签，运行状态同时使用文字和色点区分。 */
+.mg-process { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 3px 8px; min-height: 32px; border-inline-start: 1px solid var(--mg-separator) }
+.mg-process-status { display: inline-flex; align-items: center; gap: 5px; min-width: 8em; color: var(--mg-muted); font-size: 12px; white-space: nowrap }
+.mg-process-status i { width: 7px; height: 7px; background: var(--mg-muted); border-radius: 50% }
+.mg-process-status.running i { background: var(--mg-positive) }
+.mg-process button, .mg-process-error button { padding: 2px 9px; border: 1px solid var(--mg-field-line); border-radius: 5px; color: var(--mg-text); background: var(--mg-field); font-size: 12px; white-space: nowrap }
+.mg-process button:enabled:hover, .mg-process-error button:enabled:hover { color: var(--mg-accent); border-color: var(--mg-accent) }
+.mg-process-error { order: 2; flex-basis: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px 12px; border-top: 1px solid var(--mg-line); color: var(--mg-err); font-size: 12px }
+.mg-process-error span { min-width: 0; overflow-wrap: anywhere }
+.mg-snapshot { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0 10px; height: 36px; background: var(--mg-field); border-radius: 9px; font-size: 12px; color: var(--mg-muted) }
+.mg-snapshot > svg { width: 15px; height: 15px }
+.mg-snapshot-compact { align-self: center; height: 26px; padding-inline: 4px; background: transparent }
+.mg .mg-snapshot select { min-height: 24px; max-width: 230px; font-size: 12px; border: 0; border-radius: 5px; padding: 2px; background: transparent }
+.mg-spinning { animation: mg-refresh 1.15s linear infinite }
+@keyframes mg-refresh { to { transform: rotate(360deg) } }
+@media(prefers-reduced-motion: reduce) { .mg-spinning { animation: none } }
+
+/* 侧栏菜单依照客户端的分组和大小排列，账号与切库操作固定在导航下方。 */
+.mg-shell { flex: 1; display: grid; grid-template-columns: 176px minmax(0,1fr); min-height: 0 }
+.mg-side {
+  min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 8px; border-right: 1px solid var(--mg-line); overflow-y: auto;
+}
+.mg-side nav { display: grid; gap: 2px }
+.mg-side nav button, .mg-side .mg-side-link {
+  position: relative; display: flex; align-items: center; gap: 10px; flex: none; height: 36px;
+  padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--mg-muted);
+  text-decoration: none; text-align: left; font-size: 14px; white-space: nowrap;
+}
+.mg-side nav svg, .mg-tools svg { width: 17px; height: 17px; flex: none }
+.mg-side nav button:hover, .mg-side .mg-side-link:hover { background: var(--mg-soft); color: var(--mg-text) }
+.mg-side nav button[aria-current=page], .mg-side-link[aria-expanded=true] { color: var(--mg-text); background: var(--mg-tint); font-weight: 500 }
+.mg-side nav button[aria-current=page]::before {
+  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--mg-brand);
+}
+.mg-group-label { padding: 12px 12px 4px; font-size: 11px; color: var(--mg-muted); letter-spacing: .08em }
+.mg-tools { display: grid; gap: 2px; position: relative; padding-top: 10px }
+.mg-tools::before { content: ""; position: absolute; inset: 0 12px auto; height: 1px; background: var(--mg-separator) }
+.mg-account {
+  position: relative; display: grid; grid-template-columns: 32px minmax(0,1fr) 14px; align-items: center; gap: 6px 8px; min-width: 0; padding: 10px 12px; margin-top: auto;
+  background: var(--mg-soft); box-shadow: var(--mg-inset); border: 1px solid var(--mg-line); border-radius: 10px;
+}
+.mg-account > .mg-item-icon { width: 32px; height: 32px; border-radius: 50% }
+.mg-account-info { display: grid; flex: 1; min-width: 0; line-height: 1.4 }
+.mg-account-info > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.mg-account-info strong { font-size: 13px }
+.mg-account-info small { font-size: 11px }
+.mg-account > svg { width: 14px; height: 14px; color: var(--mg-muted); flex: none }
+.mg-connection { grid-column: 1/-1; display: grid; gap: 1px; border-top: 1px solid var(--mg-separator); padding-top: 6px; font-size: 12px }
+.mg-connection i { display: inline-block; height: 8px; width: 8px; border-radius: 50%; background: var(--mg-positive); box-shadow: 0 0 0 3px color-mix(in srgb,var(--mg-positive) 20%,transparent); margin-right: 4px }
+.mg-connection:has(.error) i { background: var(--mg-err) }
+.mg-connection small { font-size: 11px }
+.mg .mg-account select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
+.mg-viewport { min-height: 0; min-width: 0; overflow: auto; scrollbar-color: var(--mg-thumb) transparent; scrollbar-width: thin }
+/* 桌面预留滚动槽，切换页面时保持标题、卡片和时间轴右端对齐。 */
+@media(min-width: 761px) {
+  .mg { border-inline: 1px solid var(--mg-line) }
+  .mg-viewport { scrollbar-gutter: stable }
+}
+.mg-main {
+  width: 100%; max-width: 1240px; margin: 0 auto; padding: 24px;
+  display: flex; flex-direction: column; gap: 16px; min-width: 0;
+}
+
+/* 所有资料页共用玻璃面板、浅色内框、状态胶囊和表单键盘焦点。 */
+.mg-panel, .mg-notice, .mg-card {
+  border: 1px solid var(--mg-line); border-radius: 16px; background: var(--mg-panel);
+  backdrop-filter: blur(18px) saturate(150%); box-shadow: var(--mg-shadow);
+}
+.mg-panel, .mg-notice { padding: 18px 20px }
+.mg-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.mg-source, .mg-work, .mg-section { display: grid; align-content: start; gap: 16px; min-width: 0 }
+.mg-source input { flex: 1 1 240px }
+.mg-source small { overflow-wrap: anywhere }
+/* 首次设置独占内容区；桌面与手机共用同一份目录表单。 */
+.mg-shell.mg-first-setup { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) }
+.mg-first-setup .mg-main { max-width: 560px; padding-top: clamp(24px, 10vh, 96px) }
+.mg-first-setup .mg-source label { font-size: 20px; font-weight: 600 }
+.mg-source .mg-save-error { color: var(--mg-err) }
+.mg-heading { display: grid; gap: 4px }
+.mg-heading small { font-variant-numeric: tabular-nums }
+.mg-toolbar, .mg-chips, .mg-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.mg-toolbar label { display: inline-flex; align-items: center; gap: 5px; color: var(--mg-muted) }
+.mg-toolbar input[type=search] { flex: 1 1 160px; max-width: 320px }
+.mg-work select { max-width: 100% }
+.mg-btn, .mg-chip {
+  border: 1px solid var(--mg-line); border-radius: 9px; background: var(--mg-panel); color: var(--mg-text);
+  padding: 5px 12px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.mg-chip { border-radius: 99px; color: var(--mg-muted) }
+.mg-btn:hover, .mg-chip:hover { border-color: var(--mg-accent) }
+.mg .mg-btn.primary, .mg .mg-chip[aria-pressed=true] { color: var(--mg-on-accent); background: var(--mg-brand); border-color: var(--mg-brand) }
+.mg-pager { justify-content: center; margin: 8px 0 2px }
+.mg-cards { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,214px),1fr)); gap: 12px }
+.mg-card { padding: 16px; text-align: left; color: var(--mg-text); min-width: 0; overflow-wrap: anywhere }
+button.mg-card:hover { border-color: var(--mg-accent) }
+.mg-card-title { display: flex; align-items: center; gap: 10px; min-width: 0 }
+.mg-card-title > div { min-width: 0 }
+.mg-card-title :is(strong,small) { display: block }
+.mg-card-title strong { font-size: 15px }
+.mg-item-icon {
+  display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px;
+  border-radius: 8px; background: var(--mg-soft); color: var(--mg-muted); overflow: hidden;
+}
+.mg-item-icon img { width: 100%; height: 100%; object-fit: contain }
+/* 武器与圣遗物图标是白色轮廓，按主题和筛选的选中状态调整亮度。 */
+.mg .mg-type-glyph.mg-glyph { width: var(--mg-type-glyph-size,16px); height: var(--mg-type-glyph-size,16px) }
+.mg .mg-type-glyph.mg-glyph > img { filter: brightness(0); opacity: .65 }
+.mg.mg-dark .mg-type-glyph.mg-glyph > img { filter: brightness(0) invert(1); opacity: .8 }
+.mg .mg-chip[aria-pressed=true] .mg-type-glyph.mg-glyph > img { filter: brightness(0) invert(1); opacity: 1 }
+/* 保留图标容器供视口检测，缓存缺图时由按钮的文字说明分类。 */
+.mg .mg-type-glyph.mg-glyph > span { display: none }
+.mg-meta { margin-top: 8px; color: var(--mg-muted); font-size: 12px; font-variant-numeric: tabular-nums }
+.mg-table-wrap { min-width: 0; max-width: 100%; overflow: auto; border: 1px solid var(--mg-line); border-radius: 12px; background: var(--mg-panel) }
+.mg .mg-table { width: 100%; border-spacing: 0; border-collapse: collapse; background: transparent; font: inherit; color: inherit; table-layout: auto; margin: 0 }
+.mg .mg-table :is(th,td) { text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--mg-separator); padding: 8px 12px; vertical-align: middle; white-space: nowrap }
+.mg .mg-table th { background: var(--mg-soft); color: var(--mg-muted); font-size: 12px }
+.mg .mg-table tr:last-child td { border-bottom: 0 }
+.mg-kv { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 5px 0 }
+.mg-kv > :first-child { color: var(--mg-muted) }
+.mg-columns { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,285px),1fr)); gap: 16px; align-items: start }
+.mg-tag { color: var(--mg-accent); background: var(--mg-tint); border-radius: 6px; padding: 1px 6px; font-size: 11px }
+
+/* 手机上的导航横向滚动，页面内容单独纵向滚动；顶部始终能触达仓库图标。 */
+@media(max-width: 760px) {
+  .mg-titlebar { min-height: 42px }
+  .mg-titlebar > .mg-brand, .mg-caption-actions { min-height: 41px }
+  /* 手机给进程操作单独一行，工作页的快照选择和右上角工具仍可一起使用。 */
+  .mg-process { order: 1; flex-basis: 100%; min-height: 40px; padding: 3px 12px; border-inline-start: 0; border-top: 1px solid var(--mg-separator) }
+  .mg-process-status { flex: 1; min-width: 0 }
+  .mg-process button { min-height: 32px; padding-inline: 12px }
+  .mg-caption-actions > :is(button,a) { width: 42px }
+  .mg .mg-snapshot-compact select { max-width: clamp(70px,26vw,170px) }
+  .mg-shell { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) }
+  .mg-side { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; padding: 8px 12px 5px; border: 0; border-bottom: 1px solid var(--mg-line); overflow: visible }
+  .mg-side nav { grid-area: 2/1/3/3; display: flex; max-width: 100%; overflow-x: auto; scrollbar-width: thin; padding-bottom: 3px }
+  .mg-side nav button { height: 34px; gap: 6px; padding: 0 10px }
+  .mg-group-label { display: none }
+  .mg-tools { grid-area: 1/2; display: flex; align-items: center; gap: 4px; margin: 0; padding: 0 }
+  .mg-tools::before, .mg-connection { display: none }
+  .mg-tools .mg-side-link { width: 36px; height: 36px; justify-content: center; padding: 0 }
+  .mg-tools .mg-side-link span { display: none }
+  .mg-account { grid-area: 1/1; display: flex; justify-self: start; max-width: 100%; padding: 3px 8px; gap: 6px; border-radius: 8px }
+  .mg-account > .mg-item-icon { width: 25px; height: 25px }
+  .mg-account-info { display: flex; align-items: baseline; gap: 5px }
+  .mg-main { padding: 16px 12px 24px; gap: 12px }
+  .mg-panel, .mg-notice { padding: 14px }
+}
+@media(max-width: 540px) {
+  .mg-cards { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .mg-card { padding: 10px }
+  .mg-card-title { gap: 6px }
+  .mg-card-title strong { font-size: 13px }
+}

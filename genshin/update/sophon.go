@@ -1,0 +1,278 @@
+package genshinupdate
+
+import (
+	"bytes"
+	"context"
+	"crypto/md5"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+	"time"
+
+	"github.com/klauspost/compress/zstd"
+	"google.golang.org/protobuf/encoding/protowire"
+)
+
+const maxManifest = 128 << 20
+const maxChunk = 64 << 20
+
+type chunk struct {
+	ID, MD5, CompressedMD5   string
+	Offset, Compressed, Size int64
+	Download                 downloadSpec
+}
+type gameFile struct {
+	Name, MD5 string
+	Size      int64
+	Folder    bool
+	Chunks    []chunk
+}
+
+// visitWire rejects truncated fields and invalid wire types rather than accepting
+// a partial manifest. Unknown fields are consumed for forwards compatibility.
+func visitWire(b []byte, visit func(protowire.Number, protowire.Type, []byte, uint64) error) error {
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			return protowire.ParseError(n)
+		}
+		b = b[n:]
+		var payload []byte
+		var v uint64
+		switch typ {
+		case protowire.BytesType:
+			payload, n = protowire.ConsumeBytes(b)
+		case protowire.VarintType:
+			v, n = protowire.ConsumeVarint(b)
+		default:
+			n = protowire.ConsumeFieldValue(num, typ, b)
+		}
+		if n < 0 {
+			return protowire.ParseError(n)
+		}
+		if err := visit(num, typ, payload, v); err != nil {
+			return err
+		}
+		b = b[n:]
+	}
+	return nil
+}
+func wantType(got, want protowire.Type) error {
+	if got != want {
+		return errors.New("Sophon protobuf 字段类型错误")
+	}
+	return nil
+}
+func parseChunk(b []byte) (chunk, error) {
+	var c chunk
+	err := visitWire(b, func(n protowire.Number, t protowire.Type, b []byte, v uint64) error {
+		switch n {
+		case 1, 2, 7:
+			if e := wantType(t, protowire.BytesType); e != nil {
+				return e
+			}
+			switch n {
+			case 1:
+				c.ID = string(b)
+			case 2:
+				c.MD5 = string(b)
+			case 7:
+				c.CompressedMD5 = string(b)
+			}
+		case 3, 4, 5:
+			if e := wantType(t, protowire.VarintType); e != nil {
+				return e
+			}
+			if v > 1<<63-1 {
+				return errors.New("Sophon 数值溢出")
+			}
+			switch n {
+			case 3:
+				c.Offset = int64(v)
+			case 4:
+				c.Compressed = int64(v)
+			case 5:
+				c.Size = int64(v)
+			}
+		}
+		return nil
+	})
+	if err == nil && (!validMD5(c.MD5) || !validMD5(c.CompressedMD5) || c.Size <= 0 || c.Size > maxChunk || c.Compressed <= 0 || c.Compressed > maxChunk || c.ID == "") {
+		err = errors.New("无效 Sophon chunk")
+	}
+	return c, err
+}
+func parseFile(b []byte, d downloadSpec) (gameFile, error) {
+	var f gameFile
+	err := visitWire(b, func(n protowire.Number, t protowire.Type, b []byte, v uint64) error {
+		switch n {
+		case 1, 2, 5:
+			if e := wantType(t, protowire.BytesType); e != nil {
+				return e
+			}
+			switch n {
+			case 1:
+				f.Name = string(b)
+			case 5:
+				f.MD5 = string(b)
+			case 2:
+				c, e := parseChunk(b)
+				if e != nil {
+					return e
+				}
+				c.Download = d
+				f.Chunks = append(f.Chunks, c)
+			}
+		case 3, 4:
+			if e := wantType(t, protowire.VarintType); e != nil {
+				return e
+			}
+			if v > 1<<63-1 {
+				return errors.New("Sophon 数值溢出")
+			}
+			if n == 3 {
+				f.Folder = v != 0
+			} else {
+				f.Size = int64(v)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return f, err
+	}
+	if f.Folder {
+		return f, nil
+	}
+	if !validMD5(f.MD5) {
+		return f, fmt.Errorf("无效文件 MD5: %s", f.Name)
+	}
+	offset := int64(0)
+	for _, c := range f.Chunks {
+		if c.Offset != offset || c.Size > f.Size-offset {
+			return f, fmt.Errorf("Sophon 块不连续或越界: %s", f.Name)
+		}
+		offset += c.Size
+	}
+	if offset != f.Size {
+		return f, fmt.Errorf("Sophon 文件大小不匹配: %s", f.Name)
+	}
+	return f, nil
+}
+func parseManifest(b []byte, d downloadSpec) ([]gameFile, error) {
+	var files []gameFile
+	err := visitWire(b, func(n protowire.Number, t protowire.Type, b []byte, _ uint64) error {
+		if n != 1 {
+			return nil
+		}
+		if e := wantType(t, protowire.BytesType); e != nil {
+			return e
+		}
+		f, e := parseFile(b, d)
+		if e != nil {
+			return e
+		}
+		files = append(files, f)
+		return nil
+	})
+	if err == nil && len(files) == 0 {
+		err = errors.New("Sophon 清单为空")
+	}
+	return files, err
+}
+func validMD5(s string) bool { b, e := hex.DecodeString(s); return e == nil && len(b) == md5.Size }
+func matches(b []byte, hash string) bool {
+	sum := md5.Sum(b)
+	return strings.EqualFold(hex.EncodeToString(sum[:]), hash)
+}
+
+func decodeResource(b []byte, compression int, size int64, hash string) ([]byte, error) {
+	if size < 0 || size > maxManifest {
+		return nil, errors.New("资源解压大小超限")
+	}
+	if compression == 1 {
+		dec, e := zstd.NewReader(bytes.NewReader(b), zstd.WithDecoderConcurrency(1), zstd.WithDecoderMaxMemory(maxManifest*2))
+		if e != nil {
+			return nil, e
+		}
+		defer dec.Close()
+		b, e = io.ReadAll(io.LimitReader(dec, size+1))
+		if e != nil {
+			return nil, e
+		}
+	} else if compression != 0 {
+		return nil, fmt.Errorf("不支持的压缩模式 %d", compression)
+	}
+	if int64(len(b)) != size || !matches(b, hash) {
+		return nil, errors.New("资源大小或 MD5 校验失败")
+	}
+	return b, nil
+}
+func (a api) resource(ctx context.Context, address string, size int64) ([]byte, error) {
+	if size < 0 || size > maxManifest {
+		return nil, errors.New("下载大小超限")
+	}
+	var last error
+	for attempt := 0; attempt < 3; attempt++ {
+		if e := ctx.Err(); e != nil {
+			return nil, e
+		}
+		b, e := a.resourceOnce(ctx, address, size)
+		if e == nil {
+			return b, nil
+		}
+		last = e
+		if attempt < 2 {
+			timer := time.NewTimer(time.Duration(attempt+1) * time.Second)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return nil, ctx.Err()
+			case <-timer.C:
+			}
+		}
+	}
+	return nil, last
+}
+func (a api) resourceOnce(ctx context.Context, address string, size int64) ([]byte, error) {
+	req, e := newRequest(ctx, address)
+	if e != nil {
+		return nil, e
+	}
+	resp, e := a.client.Do(req)
+	if e != nil {
+		return nil, e
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return nil, fmt.Errorf("Sophon 下载 HTTP %d", resp.StatusCode)
+	}
+	if resp.ContentLength >= 0 && resp.ContentLength != size {
+		return nil, errors.New("Sophon Content-Length 不匹配")
+	}
+	b, e := io.ReadAll(io.LimitReader(resp.Body, size+1))
+	if e != nil {
+		return nil, e
+	}
+	if int64(len(b)) != size {
+		return nil, errors.New("Sophon 下载长度不匹配")
+	}
+	return b, nil
+}
+func (a api) manifest(ctx context.Context, m manifestMeta) ([]gameFile, error) {
+	address, e := m.Download.address(m.Manifest.ID)
+	if e != nil {
+		return nil, e
+	}
+	b, e := a.resource(ctx, address, int64(m.Manifest.Compressed))
+	if e != nil {
+		return nil, e
+	}
+	b, e = decodeResource(b, m.Download.Compression, int64(m.Manifest.Uncompressed), m.Manifest.Checksum)
+	if e != nil {
+		return nil, fmt.Errorf("清单 %s: %w", m.Matching, e)
+	}
+	return parseManifest(b, m.Chunks)
+}

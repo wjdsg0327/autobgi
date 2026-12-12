@@ -1,0 +1,137 @@
+/* 复用原培养计划页的粉色配色，传送到根节点的弹窗和抽屉也使用相同主题。 */
+.cultivation-surface {
+  --cult-bg: #fffdfd;
+  --cult-text: #5f3d4c;
+  --cult-muted: #8a6a78;
+  --cult-line: #f0dbe3;
+  --cult-danger: #d65c93;
+  --cult-primary: #e58ab0;
+  color: var(--cult-text);
+  color-scheme: light;
+}
+
+/* 新增弹层沿用原页的圆角、浅粉底色与柔和边界。 */
+.cultivation-surface .ant-drawer-content {
+  border-radius: 18px 0 0 18px;
+  background: var(--cult-bg);
+  color: var(--cult-text);
+}
+.cultivation-surface .ant-drawer-header,
+.cultivation-surface .ant-drawer-footer {
+  border-color: var(--cult-line);
+  background: #fff8fb;
+}
+.cultivation-surface .ant-modal-content {
+  border: 1px solid var(--cult-line);
+  border-radius: 18px;
+  background: linear-gradient(160deg, #fffafd 0%, #fff5fa 100%);
+  color: var(--cult-text);
+  box-shadow: 0 24px 64px rgba(122, 69, 112, 0.2);
+}
+.cultivation-surface .ant-modal-header {
+  background: transparent;
+}
+.cultivation-surface .ant-drawer-title,
+.cultivation-surface .ant-modal-title,
+.cultivation-surface .ant-drawer-close,
+.cultivation-surface .ant-modal-close,
+.cultivation-surface .ant-checkbox-wrapper {
+  color: var(--cult-text);
+}
+
+/* 控件恢复原来的圆角与粉色交互，危险、禁用和焦点状态仍各自可辨。 */
+.cultivation-surface .ant-btn {
+  border-radius: 10px;
+  font-weight: 600;
+}
+.cultivation-surface .ant-btn-sm {
+  border-radius: 8px;
+}
+.cultivation-surface .ant-btn-default {
+  border-color: #edd5df;
+  background: #fffafb;
+  color: #6f4a59;
+}
+.cultivation-surface .ant-btn-default:not(:disabled):hover {
+  border-color: var(--cult-primary);
+  background: #fff0f6;
+  color: #c96693;
+}
+.cultivation-surface .ant-btn-primary {
+  border-color: var(--cult-primary);
+  background: var(--cult-primary);
+  color: #fff;
+  box-shadow: none;
+}
+.cultivation-surface .ant-btn-primary:not(:disabled):hover {
+  border-color: #dc77a1;
+  background: #dc77a1;
+  color: #fff;
+}
+.cultivation-surface .ant-btn-dangerous {
+  border-color: #f0bfd1;
+  color: var(--cult-danger);
+}
+.cultivation-surface .ant-btn:disabled {
+  border-color: #efeaed;
+  background: #faf7f8;
+  color: #bbaab2;
+}
+.cultivation-surface .ant-input,
+.cultivation-surface .ant-input-affix-wrapper,
+.cultivation-surface .ant-select-selector,
+.cultivation-surface .ant-input-number {
+  border-color: #ead8df !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: var(--cult-text);
+}
+.cultivation-surface .ant-input-affix-wrapper .ant-input {
+  border-radius: 0 !important;
+}
+.cultivation-surface .ant-input-group > .ant-input-affix-wrapper:not(:last-child) {
+  border-start-end-radius: 0 !important;
+  border-end-end-radius: 0 !important;
+}
+.cultivation-surface .ant-input-search .ant-input-search-button {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+.cultivation-surface .ant-select-focused .ant-select-selector,
+.cultivation-surface .ant-input:focus,
+.cultivation-surface .ant-input-affix-wrapper-focused,
+.cultivation-surface .ant-input-number-focused {
+  border-color: var(--cult-primary) !important;
+  box-shadow: 0 0 0 2px rgba(229, 138, 176, 0.14) !important;
+}
+.cultivation-surface .ant-input::placeholder,
+.cultivation-surface .ant-select-selection-placeholder,
+.cultivation-surface .ant-empty-description {
+  color: #a38b97;
+}
+.cultivation-surface .ant-checkbox-checked .ant-checkbox-inner {
+  border-color: var(--cult-primary);
+  background: var(--cult-primary);
+}
+.cultivation-surface .ant-checkbox-indeterminate .ant-checkbox-inner::after {
+  background: var(--cult-primary);
+}
+.cultivation-surface .ant-select-multiple .ant-select-selection-item {
+  border-color: #f2e3e9;
+  border-radius: 6px;
+  background: #f9eef3;
+  color: #7b5262;
+}
+.cultivation-surface .ant-alert {
+  border-radius: 10px;
+}
+
+/* 全屏抽屉在手机上保留内容空间，主题固定沿用应用的浅粉风格。 */
+@media (max-width: 600px) {
+  .cultivation-surface .ant-drawer-body {
+    padding: 18px 14px;
+  }
+  .cultivation-surface .ant-drawer-footer {
+    padding: 12px 14px;
+  }
+}

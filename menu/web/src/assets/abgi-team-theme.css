@@ -1,0 +1,271 @@
+/* 团酱主题变量同时提供给页面自身和节点子组件，默认值保持原有粉色视觉。 */
+.team-page {
+  --team-font: 'Comic Sans MS', 'Microsoft YaHei', sans-serif;
+  --team-bg: #ffecf5;
+  --team-bg-dot: rgba(255, 160, 202, 0.72);
+  --team-text: #4d2939;
+  --team-text-strong: #674052;
+  --team-brand: #ff3385;
+  --team-brand-soft: #ff66a3;
+  --team-brand-dark: #d81b60;
+  --team-accent: #ff4f93;
+  --team-muted: #906b7b;
+  --team-panel: rgba(255, 255, 255, 0.74);
+  --team-panel-strong: rgba(255, 255, 255, 0.84);
+  --team-panel-soft: rgba(255, 248, 251, 0.8);
+  --team-row-bg: rgba(255, 248, 251, 0.88);
+  --team-panel-border: rgba(255, 102, 163, 0.42);
+  --team-card-muted: #8d6375;
+  --team-line: rgba(255, 102, 163, 0.2);
+  --team-separator: rgba(255, 102, 163, 0.14);
+  --team-field: #fff;
+  --team-field-line: rgba(255, 102, 163, 0.28);
+  --team-shadow: 0 10px 32px rgba(216, 27, 96, 0.15);
+  --team-card-bg: rgba(255, 255, 255, 0.84);
+  --team-card-shadow: 0 10px 28px rgba(216, 27, 96, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --team-card-hover-shadow: 0 13px 34px rgba(216, 27, 96, 0.2), inset 0 1px 0 #fff;
+  --team-card-focus-shadow: 0 0 0 3px rgba(255, 51, 133, 0.24), 0 13px 34px rgba(216, 27, 96, 0.2);
+  --team-card-selected-shadow: 0 0 0 2px rgba(255, 51, 133, 0.13), 0 18px 44px rgba(216, 27, 96, 0.23);
+  --team-card-header-bg: linear-gradient(90deg, rgba(255, 236, 245, 0.92), rgba(255, 255, 255, 0.72));
+  --team-tint: rgba(255, 102, 163, 0.12);
+  --team-icon: #a33b6c;
+  --team-media-overlay: rgba(16, 12, 14, 0.72);
+  --team-muted-strong: #8c526c;
+  --team-progress-track: rgba(216, 27, 96, 0.12);
+  --team-progress-shadow: 0 0 5px rgba(255, 51, 133, 0.22);
+  --team-brand-highlight: #ff8cba;
+  --team-scrollbar: rgba(216, 27, 96, 0.3);
+  --team-active-bg: #fff0f5;
+  --team-row-shadow: 0 5px 16px rgba(216, 27, 96, 0.08);
+  --team-row-hover-shadow: 0 7px 18px rgba(216, 27, 96, 0.13);
+}
+
+/* 望月主题复用 Moongazer 的浅色蓝灰调色，并保留团酱现有信息结构。 */
+.team-page.team-page.is-moongazer {
+  --team-font: "ABGI Moongazer Digits", "ABGI Moongazer Sarasa", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --team-bg: #eef2f9;
+  --team-bg-dot: rgba(130, 160, 220, 0.24);
+  --team-text: #141c30;
+  --team-text-strong: #1f2d4d;
+  --team-brand: #1668dc;
+  --team-brand-soft: #7fb2ff;
+  --team-brand-dark: #1459bd;
+  --team-accent: #1459bd;
+  --team-muted: #55617c;
+  --team-panel: rgba(255, 255, 255, 0.55);
+  --team-panel-strong: rgba(255, 255, 255, 0.72);
+  --team-panel-soft: rgba(22, 104, 220, 0.06);
+  --team-row-bg: rgba(255, 255, 255, 0.72);
+  --team-panel-border: rgba(140, 160, 205, 0.32);
+  --team-card-muted: #55617c;
+  --team-line: rgba(110, 130, 180, 0.18);
+  --team-separator: rgba(110, 130, 180, 0.14);
+  --team-field: #fff;
+  --team-field-line: #c9d4ea;
+  --team-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 30px rgba(40, 60, 110, 0.1);
+  --team-card-bg: rgba(255, 255, 255, 0.72);
+  --team-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 10px 30px rgba(40, 60, 110, 0.1);
+  --team-card-hover-shadow: 0 13px 34px rgba(40, 60, 110, 0.14), inset 0 1px 0 #fff;
+  --team-card-focus-shadow: 0 0 0 3px rgba(22, 104, 220, 0.18), 0 13px 34px rgba(40, 60, 110, 0.14);
+  --team-card-selected-shadow: 0 0 0 2px rgba(22, 104, 220, 0.14), 0 18px 44px rgba(40, 60, 110, 0.16);
+  --team-card-header-bg: linear-gradient(90deg, rgba(22, 104, 220, 0.08), rgba(255, 255, 255, 0.6));
+  --team-tint: rgba(22, 104, 220, 0.12);
+  --team-icon: #55617c;
+  --team-media-overlay: rgba(20, 28, 48, 0.72);
+  --team-muted-strong: #55617c;
+  --team-progress-track: rgba(22, 104, 220, 0.12);
+  --team-progress-shadow: 0 0 5px rgba(22, 104, 220, 0.22);
+  --team-brand-highlight: #7fb2ff;
+  --team-scrollbar: rgba(84, 104, 145, 0.32);
+  --team-active-bg: rgba(22, 104, 220, 0.1);
+  --team-row-shadow: 0 5px 16px rgba(40, 60, 110, 0.08);
+  --team-row-hover-shadow: 0 7px 18px rgba(40, 60, 110, 0.13);
+  color: var(--team-text);
+  background: radial-gradient(900px 520px at 71.5% 14.6%, rgba(22, 104, 220, 0.26), transparent 65%), radial-gradient(760px 480px at 16.2% 85.4%, rgba(130, 100, 230, 0.22), transparent 65%), var(--team-bg);
+  font-family: var(--team-font);
+  padding: 16px clamp(16px, 2.5vw, 32px) 40px;
+  isolation: isolate;
+  overflow-x: hidden;
+}
+
+/* 望月主题整体采用 Moongazer 的圆角、留白和浅色玻璃层级。 */
+.team-page.team-page.is-moongazer :is(.glass-panel, .monitor-card) { border-radius: 16px; }
+.team-page.team-page.is-moongazer .connection-row { border-radius: 10px; }
+.team-page.team-page.is-moongazer .team-header {
+  top: 16px;
+  min-height: 70px;
+  border-radius: 16px;
+}
+.team-page.team-page.is-moongazer .batch-console { top: 98px; border-radius: 16px; }
+.team-page.team-page.is-moongazer :is(.node-toolbar, .action-results) { border-radius: 14px; }
+.team-page.team-page.is-moongazer .cluster-stat { border-radius: 12px; }
+.team-page.team-page.is-moongazer :is(.header-action-button, .ant-btn) { border-radius: 9px; }
+
+/* 望月模式下统一页面中仍沿用默认主题的辅助文字和分隔线。 */
+.team-page.team-page.is-moongazer :is(.node-hotkeys, .result-row, .hotkey-button) { border-color: var(--team-line); }
+.team-page.team-page.is-moongazer :is(.hotkey-heading strong, .hotkey-group-title, .hotkey-state, .result-message, .drawer-toolbar) { color: var(--team-muted); }
+.team-page.team-page.is-moongazer .hotkey-state.is-pressing { color: var(--team-brand-dark); }
+.team-page.team-page.is-moongazer .console-errors {
+  color: #7d5a0f;
+  border-radius: 9px;
+  background: rgba(229, 192, 123, 0.14);
+}
+.team-page.team-page.is-moongazer .batch-compatibility__summary { color: #187a4f; }
+.team-page.team-page.is-moongazer .result-state { border: 1px solid transparent; border-radius: 7px; }
+
+/* 节点卡片中的状态、媒体占位和运行状态与望月蓝灰色板保持一致。 */
+.team-page.team-page.is-moongazer :is(.status-label, .result-badge) { border-color: var(--team-line); }
+.team-page.team-page.is-moongazer .media-stage { background: #0f1628; }
+.team-page.team-page.is-moongazer .media-placeholder { color: #93a2c3; }
+.team-page.team-page.is-moongazer .media-status { background: rgba(15, 22, 40, 0.72); color: #e3e9f6; }
+.team-page.team-page.is-moongazer .media-mode-control :is(.ant-segmented-item, .ant-segmented-item-selected) { color: #e3e9f6; }
+.team-page.team-page.is-moongazer .runtime-state.is-pending {
+  color: #55617c;
+  border-color: rgba(110, 130, 180, 0.18);
+  background: #edf2fa;
+}
+.team-page.team-page.is-moongazer .runtime-state.is-idle { border-color: rgba(110, 130, 180, 0.18); background: #edf2fa; }
+.team-page.team-page.is-moongazer .runtime-log__heading { background: rgba(22, 104, 220, 0.06); }
+
+/* 望月面板使用更轻的边框和阴影，延续 Moongazer 的玻璃质感。 */
+.team-page.is-moongazer .glass-panel {
+  border-color: var(--team-panel-border);
+  background: var(--team-panel);
+  box-shadow: var(--team-shadow);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+/* 主题色覆盖页头、统计卡片和批量操作区域。 */
+.team-page.is-moongazer .team-header,
+.team-page.is-moongazer .node-toolbar,
+.team-page.is-moongazer .batch-console,
+.team-page.is-moongazer .action-results {
+  border-color: var(--team-line);
+}
+.team-page.is-moongazer .brand-mark {
+  background: linear-gradient(135deg, #72a8f3, #1668dc);
+  box-shadow: 0 6px 16px rgba(22, 104, 220, 0.24);
+}
+.team-page.is-moongazer :is(.brand-kicker, .console-kicker) { color: var(--team-brand); }
+.team-page.is-moongazer .brand-copy h1,
+.team-page.is-moongazer :is(.console-heading strong, .results-heading strong, .quick-action-heading strong) {
+  color: var(--team-brand-dark);
+}
+.team-page.is-moongazer .cluster-stat {
+  border-color: var(--team-line);
+  background: var(--team-panel-soft);
+}
+.team-page.is-moongazer .cluster-stat span,
+.team-page.is-moongazer .node-toolbar__selection,
+.team-page.is-moongazer .batch-compatibility__hint,
+.team-page.is-moongazer .drawer-toolbar,
+.team-page.is-moongazer .hotkey-state {
+  color: var(--team-muted);
+}
+.team-page.is-moongazer .cluster-stat strong { color: var(--team-text-strong); }
+.team-page.is-moongazer .cluster-stat.is-online strong { color: #187a4f; }
+.team-page.is-moongazer .cluster-stat.is-running strong { color: #1f72b8; }
+.team-page.is-moongazer .cluster-stat.is-alert strong { color: #c53732; }
+
+/* 页面内的输入框、按钮和快捷键按钮沿用望月字段样式。 */
+.team-page.is-moongazer :is(.ant-btn, .ant-input, .ant-input-affix-wrapper, .ant-select-selector, .hotkey-button, .result-row) {
+  font-family: var(--team-font);
+}
+.team-page.is-moongazer :is(.ant-input-affix-wrapper, .ant-select-selector) {
+  border-color: var(--team-field-line);
+  background: var(--team-field);
+  color: var(--team-text);
+  box-shadow: none;
+}
+.team-page.is-moongazer :is(.ant-input, .ant-input-affix-wrapper input, .ant-select-selection-item) { color: var(--team-text); }
+.team-page.is-moongazer :is(.ant-input::placeholder, .ant-select-selection-placeholder, .ant-select-arrow, .ant-input-prefix) { color: var(--team-muted); }
+.team-page.is-moongazer .hotkey-button {
+  border-color: var(--team-line);
+  background: var(--team-panel-soft);
+  color: var(--team-text);
+}
+.team-page.is-moongazer .hotkey-button:hover:not(:disabled) {
+  background: var(--team-panel-strong);
+  box-shadow: 0 4px 12px rgba(40, 60, 110, 0.1);
+}
+.team-page.is-moongazer .hotkey-button > strong {
+  background: var(--team-tint, rgba(22, 104, 220, 0.12));
+  color: var(--team-brand-dark);
+}
+.team-page.is-moongazer .result-row {
+  border-color: var(--team-line);
+  background: var(--team-panel-soft);
+}
+.team-page.is-moongazer .result-row > strong,
+.team-page.is-moongazer .result-message { color: var(--team-text); }
+
+/* 节点卡片和管理列表共享父页面的主题变量。 */
+.team-page.is-moongazer :is(.monitor-card, .connection-row) {
+  border-color: var(--team-line);
+  background: var(--team-panel-strong);
+  box-shadow: var(--team-shadow);
+  color: var(--team-text);
+}
+.team-page.is-moongazer :is(.monitor-card:hover, .connection-row:hover) {
+  border-color: var(--team-brand-soft);
+  box-shadow: 0 13px 34px rgba(40, 60, 110, 0.14), inset 0 1px 0 #fff;
+}
+.team-page.is-moongazer .connection-row.is-active { border-color: var(--team-brand); background: var(--team-panel-soft); }
+.team-page.is-moongazer .connection-row__title strong,
+.team-page.is-moongazer .node-name,
+.team-page.is-moongazer .node-actions__heading { color: var(--team-brand-dark); }
+.team-page.is-moongazer .connection-list,
+.team-page.is-moongazer .connection-list__selection-tools,
+.team-page.is-moongazer .node-actions__hint { color: var(--team-muted); }
+
+/* 主题按钮在窄屏保留触摸面积，避免页头操作区被压缩。 */
+.team-page.is-moongazer .header-actions > .ant-btn { color: var(--team-text); }
+.team-page.is-moongazer .header-actions > .ant-btn:hover { color: var(--team-brand); background: var(--team-panel-soft); }
+
+/* body class 同时提供变量，让挂载在页面外部的抽屉子组件也能继承望月配色。 */
+body.abgi-team-moongazer {
+  --team-font: "ABGI Moongazer Digits", "ABGI Moongazer Sarasa", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --team-text: #141c30;
+  --team-text-strong: #1f2d4d;
+  --team-brand: #1668dc;
+  --team-brand-soft: #7fb2ff;
+  --team-brand-dark: #1459bd;
+  --team-muted: #55617c;
+  --team-panel: rgba(255, 255, 255, 0.55);
+  --team-panel-soft: rgba(22, 104, 220, 0.06);
+  --team-panel-border: rgba(140, 160, 205, 0.32);
+  --team-line: rgba(110, 130, 180, 0.18);
+  --team-separator: rgba(110, 130, 180, 0.14);
+  --team-row-bg: rgba(255, 255, 255, 0.72);
+  --team-row-shadow: 0 5px 16px rgba(40, 60, 110, 0.08);
+  --team-row-hover-shadow: 0 7px 18px rgba(40, 60, 110, 0.13);
+  --team-active-bg: rgba(22, 104, 220, 0.1);
+}
+body.abgi-team-moongazer :is(.ant-drawer, .ant-modal, .ant-select-dropdown, .ant-dropdown, .ant-tooltip, .ant-message) {
+  font-family: "ABGI Moongazer Digits", "ABGI Moongazer Sarasa", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}
+body.abgi-team-moongazer :is(.ant-drawer-content, .ant-drawer-header, .ant-drawer-body, .ant-modal-content, .ant-modal-header, .ant-modal-body, .ant-modal-footer) {
+  border-color: rgba(110, 130, 180, 0.18);
+  background: rgba(255, 255, 255, 0.88);
+  color: #141c30;
+}
+body.abgi-team-moongazer :is(.ant-drawer-header, .ant-modal-header) { border-bottom-color: rgba(110, 130, 180, 0.18); }
+body.abgi-team-moongazer :is(.ant-drawer-title, .ant-modal-title, .ant-form-item-label > label) { color: #141c30; }
+body.abgi-team-moongazer .ant-select-dropdown,
+body.abgi-team-moongazer .ant-dropdown-menu {
+  border: 1px solid rgba(140, 160, 205, 0.32);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 10px 30px rgba(40, 60, 110, 0.14);
+}
+body.abgi-team-moongazer :is(.ant-select-item, .ant-dropdown-menu-item) { color: #141c30; }
+body.abgi-team-moongazer :is(.ant-select-item-option-active, .ant-dropdown-menu-item:hover) { background: rgba(22, 104, 220, 0.08); }
+body.abgi-team-moongazer .ant-select-item-option-selected { color: #1459bd; background: rgba(22, 104, 220, 0.12); }
+body.abgi-team-moongazer .ant-tooltip-inner,
+body.abgi-team-moongazer .ant-message-notice-content {
+  border: 1px solid rgba(140, 160, 205, 0.32);
+  background: rgba(255, 255, 255, 0.96);
+  color: #141c30;
+  box-shadow: 0 10px 30px rgba(40, 60, 110, 0.14);
+}
+body.abgi-team-moongazer .ant-message .anticon { color: #1459bd; }

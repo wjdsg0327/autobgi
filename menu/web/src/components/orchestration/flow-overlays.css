@@ -1,0 +1,71 @@
+/* 抽屉和弹窗挂在 body，独立声明配置组工作台的色板，避免影响其他页面。 */
+.bgi-flow-overlay {
+  --flow-ink: #332a30;
+  --flow-muted: #796974;
+  --flow-line: #eadde4;
+  --flow-accent: #b72d6f;
+  --flow-pink: #d94c8c;
+  --flow-soft: #fff0f6;
+  --flow-panel: #fcf8fa;
+  color: var(--flow-ink);
+  font-family: 'Outfit', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+/* 两类浮层沿用同样的标题层级，长配置组名称可换行，关闭键始终在右侧。 */
+.bgi-flow-overlay .ant-drawer-header {
+  padding: 16px 20px;
+  background: linear-gradient(100deg, #fff0f6, #fffafc 65%, white);
+  border-bottom: 1px solid var(--flow-line);
+}
+.bgi-flow-overlay .ant-drawer-header-title { flex-direction: row-reverse; gap: 12px; min-width: 0; }
+.bgi-flow-overlay .ant-drawer-close { margin: 0; color: var(--flow-muted); }
+.bgi-flow-overlay .ant-drawer-title { min-width: 0; }
+.bgi-flow-overlay .ant-drawer-body { padding: 16px 20px; background: #faf8fa; }
+.bgi-flow-overlay .ant-drawer-footer { padding: 10px 20px; border-top-color: var(--flow-line); }
+.bgi-flow-overlay .ant-modal-content { border: 1px solid var(--flow-line); border-radius: 18px; box-shadow: 0 18px 65px #3e263633; }
+.bgi-flow-overlay .ant-modal-header { margin-bottom: 16px; }
+.bgi-flow-overlay .ant-modal-title, .bgi-flow-overlay .ant-drawer-title {
+  color: var(--flow-ink);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.bgi-flow-overlay .overlay-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bgi-flow-overlay .title-symbol {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 35px;
+  height: 35px;
+  border-radius: 11px;
+  background: #ffe1ef;
+  color: var(--flow-accent);
+  font-size: 19px;
+}
+.bgi-flow-overlay .ant-modal-title { padding-right: 25px; }
+
+/* 统一主按钮、焦点和输入框状态，危险操作和禁用态继续使用组件原有语义。 */
+.bgi-flow-overlay .ant-btn { border-radius: 9px; font-weight: 550; }
+.bgi-flow-overlay .ant-btn-default:not(.ant-btn-dangerous):not(:disabled) { border-color: var(--flow-line); color: #664755; }
+.bgi-flow-overlay .ant-btn-default:not(.ant-btn-dangerous):not(:disabled):hover { color: var(--flow-accent); border-color: var(--flow-pink); }
+.bgi-flow-overlay .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous) { background: var(--flow-accent); box-shadow: 0 2px 5px #b72d6f22; }
+.bgi-flow-overlay .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):hover { background: #9f255e; }
+.bgi-flow-overlay .ant-btn-link:not(.ant-btn-dangerous), .bgi-flow-overlay .ant-btn-text:not(.ant-btn-dangerous) { color: var(--flow-accent); }
+.bgi-flow-overlay .ant-input, .bgi-flow-overlay .ant-input-number, .bgi-flow-overlay .ant-select:not(.ant-select-customize-input) .ant-select-selector {
+  border-color: var(--flow-line);
+  border-radius: 8px;
+}
+.bgi-flow-overlay .ant-input:focus, .bgi-flow-overlay .ant-input-number-focused, .bgi-flow-overlay .ant-select-focused:not(.ant-select-customize-input) .ant-select-selector {
+  border-color: var(--flow-pink);
+  box-shadow: 0 0 0 2px #d94c8c22;
+}
+.bgi-flow-overlay .ant-switch-checked { background-color: var(--flow-accent); }
+.bgi-flow-overlay .ant-switch-checked:not(.ant-switch-disabled):hover { background-color: #9f255e; }
+.bgi-flow-overlay button:focus-visible, .bgi-flow-overlay select:focus-visible { outline: 2px solid var(--flow-accent); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .bgi-flow-overlay .ant-drawer-header, .bgi-flow-overlay .ant-drawer-body { padding: 12px; }
+  .bgi-flow-overlay .ant-drawer-footer { padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
+  .bgi-flow-overlay .ant-modal { top: 12px; margin: 0 auto; max-width: calc(100vw - 16px); padding-bottom: 12px; }
+  .bgi-flow-overlay .ant-modal-content { padding: 16px; }
+}

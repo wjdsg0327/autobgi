@@ -1,0 +1,124 @@
+/* 只为新增账号来源行补齐布局，角色卡片、渐变与阴影继续使用原页样式。 */
+.mys-tool .mys-panel-context {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px 18px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  border: 1px solid #f0dbe5;
+  border-radius: 14px;
+  background: rgba(255, 248, 252, 0.82);
+  color: #947583;
+  font-size: 12px;
+}
+.mys-tool .mys-panel-context > label {
+  display: flex;
+  flex: 1;
+  min-width: 280px;
+  flex-direction: column;
+  gap: 7px;
+  color: #7d5b69;
+}
+/* 统一选择器独占来源行，窄屏时跟随内部网格换行。 */
+.mys-tool .mys-panel-context > .mys-role-selector {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.mys-tool .mys-panel-context .ant-select {
+  width: 100%;
+}
+.mys-tool .mys-panel-context .ant-select-selector {
+  border-color: #ead8df;
+  border-radius: 10px;
+}
+.mys-tool .character-panel-title .panel-title-sub {
+  max-width: 650px;
+  line-height: 1.7;
+}
+.mys-tool .character-panel-actions {
+  gap: 8px;
+}
+.mys-tool .avatar-roster-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mys-tool .avatar-roster-actions > small {
+  width: 100%;
+  color: #9b7b8e;
+  font-size: 11px;
+  text-align: center;
+}
+
+/* 新增目标与材料筛选沿用原培养弹窗的浅粉色卡片，不覆盖原有摘要和进度条。 */
+.mys-cultivation-goal {
+  margin: 16px 0;
+}
+.mys-cultivation-goal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.mys-cultivation-sources {
+  display: flex;
+  gap: 10px 18px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+  color: #947583;
+  font-size: 12px;
+}
+.mys-cultivation-workbench .character-cultivation-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mys-cultivation-workbench .character-cultivation-hint > .ant-select {
+  min-width: 130px;
+}
+
+/* 小屏只调整换行和按钮宽度，保留桌面与手机一致的原有配色。 */
+@media (max-width: 680px) {
+  /* 手机端顶部工具按钮改为两列网格，保留完整文字并减少纵向占用。 */
+  .mys-tool .mys-panel-context > label {
+    flex-basis: 100%;
+    min-width: 0;
+    width: 100%;
+  }
+  .mys-tool .character-panel-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: stretch !important;
+    width: 100%;
+    gap: 8px !important;
+  }
+  .mys-tool .character-panel-actions > .ant-btn {
+    flex: none;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+    white-space: nowrap;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .mys-cultivation-workbench .character-cultivation-heading {
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .mys-cultivation-goal-actions > .ant-btn {
+    flex: 1;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .mys-cultivation-workbench .character-cultivation-hint {
+    max-width: none;
+    justify-content: flex-start;
+  }
+}

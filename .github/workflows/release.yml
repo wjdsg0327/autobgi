@@ -1,0 +1,180 @@
+name: Manual Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      GOFLAGS: -mod=mod
+      GITEE_OWNER: wangjian0327
+      GITEE_REPO: auto-bgi
+      GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Prepare Go dependencies
+        shell: pwsh
+        run: |
+          go mod tidy
+          go mod download
+
+      - name: Run build script
+        shell: cmd
+        run: build.bat
+
+      - name: Verify embedded updater artifacts # 发布前检查主程序及旧版迁移附件。
+        shell: pwsh # 使用 PowerShell 校验本次构建产物。
+        run: | # 验证嵌入源与兼容附件一致后才允许发布。
+          $ErrorActionPreference = "Stop" # 任一产物缺失或校验失败均终止发布。
+          foreach ($path in @("auto-bgi.exe", "updaterpayload/abgi-updater.exe", "abgi-updater.exe")) { # 枚举主程序、内嵌源和旧版兼容附件。
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing build artifact: $path" } # 阻止发布不完整产物。
+          } # 结束产物存在检查。
+          $embeddedHash = (Get-FileHash -LiteralPath "updaterpayload/abgi-updater.exe" -Algorithm SHA256).Hash # 读取主程序嵌入源的摘要。
+          $legacyHash = (Get-FileHash -LiteralPath "abgi-updater.exe" -Algorithm SHA256).Hash # 读取旧版在线更新需要下载的兼容附件摘要。
+          if ($embeddedHash -ne $legacyHash) { throw "Updater compatibility artifact does not match embedded payload" } # 禁止向旧用户提供过期助手。
+
+      - name: Read version
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Get-Content "menu/web/version.txt" -Raw).Trim()
+          if (-not $version) {
+            throw "version.txt is empty"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=v$version" >> $env:GITHUB_OUTPUT
+
+      - name: Commit version updates
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add go.mod go.sum menu/web/version.txt menu/web/index.html
+          if (git diff --cached --quiet) {
+            Write-Host "No version changes to commit."
+          } else {
+            git commit -m "release: ${{ steps.version.outputs.tag }}"
+            git push
+          }
+
+      - name: Create git tag
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.version.outputs.tag }}"
+          git tag $tag
+          git push origin $tag
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: ${{ steps.version.outputs.tag }}
+          # 主程序已包含助手，独立助手附件仅用于兼容尚未升级的旧版在线更新器。
+          files: |
+            auto-bgi.exe
+            abgi-updater.exe
+            menu/web/version.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Replace files in Gitee release
+        if: ${{ success() && env.GITEE_TOKEN != '' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $owner = $env:GITEE_OWNER.Trim()
+          $repo = $env:GITEE_REPO.Trim()
+          $token = $env:GITEE_TOKEN.Trim()
+          $tag = "auto-bgi"
+          $releaseName = "${{ steps.version.outputs.tag }}"
+          $releaseBody = "Synced from GitHub release $releaseName"
+
+          $headers = @{
+            "Accept" = "application/json"
+            "Authorization" = "Bearer $token"
+          }
+
+          $release = $null
+          $tagUrl = "https://gitee.com/api/v5/repos/$owner/$repo/releases/tags/$tag"
+          try {
+            $release = Invoke-RestMethod -Method Get -Uri $tagUrl -Headers $headers
+            Write-Host "Found existing Gitee release for $tag"
+          } catch {
+            Write-Host "Gitee release for $tag does not exist yet. Creating one."
+          }
+
+          if (-not $release) {
+            $createUrl = "https://gitee.com/api/v5/repos/$owner/$repo/releases"
+            try {
+              $release = Invoke-RestMethod -Method Post -Uri $createUrl -Headers $headers -ContentType "application/json; charset=utf-8" -Body (@{
+                tag_name = $tag
+                name = $releaseName
+                body = $releaseBody
+                prerelease = $false
+                target_commitish = "${{ github.sha }}"
+              } | ConvertTo-Json -Compress)
+            } catch {
+              $details = if ($_.ErrorDetails.Message) { $_.ErrorDetails.Message } else { $_.Exception.Message }
+              throw "Failed to create Gitee release in '$owner/$repo'. $details"
+            }
+          } else {
+            Write-Host "Using existing fixed Gitee release for $tag"
+          }
+
+          $releaseId = $release.id
+          $attachmentsUrl = "https://gitee.com/api/v5/repos/$owner/$repo/releases/$releaseId/attach_files"
+          $attachments = @()
+          try {
+            $attachmentsResponse = Invoke-RestMethod -Method Get -Uri $attachmentsUrl -Headers $headers
+            if ($attachmentsResponse) {
+              if ($attachmentsResponse -is [System.Array]) {
+                $attachments = $attachmentsResponse
+              } elseif ($attachmentsResponse.data) {
+                $attachments = $attachmentsResponse.data
+              } else {
+                $attachments = @($attachmentsResponse)
+              }
+            }
+          } catch {
+            Write-Host "No existing attachments were returned."
+          }
+
+          foreach ($name in @("auto-bgi.exe", "abgi-updater.exe", "version.txt")) { # 同步替换主程序与旧版迁移所需的兼容助手附件。
+            $matches = @($attachments | Where-Object {
+              $_.name -eq $name -or $_.filename -eq $name
+            })
+            foreach ($file in $matches) {
+              $fileId = $file.id
+              if ($fileId) {
+                $deleteUrl = "https://gitee.com/api/v5/repos/$owner/$repo/releases/$releaseId/attach_files/$fileId"
+                Invoke-RestMethod -Method Delete -Uri $deleteUrl -Headers $headers | Out-Null
+                Write-Host "Deleted old attachment $name"
+              }
+            }
+          }
+
+          $uploadUrl = "https://gitee.com/api/v5/repos/$owner/$repo/releases/$releaseId/attach_files"
+          curl.exe --fail --request POST $uploadUrl --header "Authorization: Bearer $token" --form "file=@auto-bgi.exe"
+          curl.exe --fail --request POST $uploadUrl --header "Authorization: Bearer $token" --form "file=@abgi-updater.exe" # 保留旧版在线更新器使用的下载地址，新版不再依赖此附件。
+          curl.exe --fail --request POST $uploadUrl --header "Authorization: Bearer $token" --form "file=@menu/web/version.txt"

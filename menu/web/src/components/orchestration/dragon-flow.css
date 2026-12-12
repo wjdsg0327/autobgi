@@ -1,0 +1,142 @@
+/* 三块卡片沿用调度圣坛的粉紫色、留白和柔和分隔线。 */
+.studio {
+  --accent: #a53e76;
+  --ink: #51455b;
+  --muted: #786a80;
+  --line: #e9dfe9;
+  --teal: #267968;
+  --card: #fffdff;
+  display: grid;
+  grid-template-columns: clamp(292px, 24vw, 425px) minmax(0, 1fr) clamp(230px, 17vw, 294px);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 14px;
+  height: clamp(540px, calc(100dvh - 115px), 1100px);
+  color: var(--ink);
+}
+.studio *, .studio *::before, .studio *::after { box-sizing: border-box; }
+.pane, .stage {
+  min-width: 0; min-height: 0; border: 1px solid rgba(230, 210, 227, .9); border-radius: 20px;
+  background: var(--card); box-shadow: 0 8px 25px #7653780e;
+}
+.pane { display: flex; flex-direction: column; gap: 12px; padding: clamp(14px, 1.2vw, 21px); }
+.studio h2 { display: flex; align-items: center; gap: 9px; margin: 0; color: var(--ink); font-size: 17px; font-weight: 700; }
+.studio h2 > .anticon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; color: #b04f83; background: #fdebf4; }
+.pane-heading, .stage-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hint, .empty-hint { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.studio button:focus-visible, .library-items:focus-visible { outline: 2px solid #ae4d84; outline-offset: -2px; }
+
+/* 列表区域单独滚动。固定操作列不参与压缩，长组名在自己的网格列换行。 */
+.library { overflow: hidden; }
+.expand-library { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 20px; background: #fff; color: var(--accent); font: inherit; font-size: 12px; cursor: pointer; }
+.library-tabs { display: flex; padding: 4px; border: 1px solid #f0e4ed; border-radius: 13px; background: #f9f4f8; }
+.library-tabs button { display: flex; align-items: center; justify-content: center; flex: 1; gap: 6px; min-height: 32px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.library-tabs button[aria-pressed=true] { background: white; color: var(--accent); font-weight: 700; box-shadow: 0 2px 5px #743a5c13; }
+.library-tabs span { min-width: 19px; padding: 0 4px; border-radius: 8px; background: #ede6ee; color: #6c5970; font-variant-numeric: tabular-nums; font-size: 11px; }
+.library-tabs button[aria-pressed=true] span { background: #fbe2ef; color: #9b376c; }
+.result-count { margin: -5px 0; color: var(--muted); font-size: 12px; }
+.library-items {
+  flex: 1; min-height: 0; min-width: 0; display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 162px), 1fr));
+  align-content: start; align-items: stretch; gap: 7px; padding: 2px;
+  overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ceb4c9 transparent;
+}
+.library-items > .hint { grid-column: 1 / -1; padding: 16px 4px; text-align: center; }
+.library-item {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-width: 0;
+  padding: 3px; border: 1px solid #ede3eb; border-radius: 11px; background: #fff;
+}
+.library-item:hover, .library-item:focus-within { border-color: #dba8c5; background: #fff6fa; }
+.library-item button { border: 0; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.library-item .add-entry { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 7px 4px; text-align: left; }
+.library-item .entry-name { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: normal; font-size: 13px; line-height: 1.45; }
+.library-item .anticon { flex: none; color: var(--accent); }
+.library-item .plus { font-size: 10px; color: #8b7e95; }
+.library-item .edit-entry { display: grid; place-items: center; width: 28px; height: 30px; padding: 0; border-left: 1px solid #eee3eb; border-radius: 0 7px 7px 0; }
+.library-item .edit-entry:hover { background: #fbe5f1; }
+.library-item .add-entry:disabled { color: var(--muted); cursor: default; }
+.library-actions { display: grid; grid-template-columns: 1fr; gap: 7px; border-top: 1px dashed var(--line); padding-top: 12px; }
+.library-actions .ant-btn { min-width: 0; }
+@media (min-width: 1500px) { .library-actions { grid-template-columns: 1fr 1fr; } }
+
+/* 节点卡片用粉色选中轮廓、青色配置组和紫色任务图标区分可操作状态。 */
+.stage { display: flex; flex-direction: column; overflow: hidden; }
+.stage-bar { justify-content: flex-start; flex-wrap: wrap; min-height: 60px; padding: 12px clamp(12px, 1.5vw, 25px); border-bottom: 1px dashed #e8d7e4; }
+.stage-bar h2 { margin-right: auto; }
+.stage-count, .enabled-count, .dirty { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+.enabled-count::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #46a891; }
+.dirty { padding: 2px 7px; border-radius: 8px; background: #fff1db; color: #905a19; }
+.stage-scroll {
+  flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #cab9ce transparent;
+  background: radial-gradient(#e2cfdc 1px, transparent 1px) center / 18px 18px,
+    linear-gradient(145deg, #fff9fb 0%, #f7f4fc 62%, #f1f9f8 100%);
+}
+.sequence { display: flex; flex-direction: column; align-items: center; padding: 24px 16px 30px; }
+.terminal { display: inline-flex; align-items: center; gap: 7px; padding: 5px 18px; border: 1px solid #ddcbd9; border-radius: 20px; background: #fffcff; color: #81617c; font-size: 13px; font-weight: 600; }
+.connector { position: relative; display: grid; place-items: center; width: min(100%, 355px); height: 28px; }
+.connector::before { content: ''; position: absolute; inset-block: 0; width: 2px; background: #d7b7ca; }
+.connector button { position: relative; display: grid; place-items: center; width: 19px; height: 19px; padding: 0; border: 1px solid #d4b8cb; border-radius: 50%; background: white; color: #a35a85; font-size: 10px; cursor: pointer; }
+.connector.targeted { border-radius: 8px; background: #f4d8e9; }
+.connector button:hover, .connector.targeted button { background: var(--accent); color: white; }
+.flow-node {
+  display: flex; align-items: center; gap: 13px; width: min(100%, 355px); min-height: 64px; padding: 10px 15px;
+  border: 1px solid #e2d7e2; border-radius: 15px; background: white; color: var(--ink); text-align: left;
+  font: inherit; box-shadow: 0 3px 9px #6e4b7110; cursor: grab;
+}
+.flow-node.selected { border-color: #c85895; box-shadow: 0 0 0 3px #edb4d044, 0 5px 12px #88516d12; }
+.flow-node.disabled { border-style: dashed; background: #f6f3f7; }
+.node-icon { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #eee9fa; color: #8056a7; font-size: 19px; }
+.group .node-icon { color: var(--teal); background: #e2f3ee; }
+.node-label { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.node-label small, .type-label { color: var(--muted); font-size: 11px; font-weight: 600; }
+.node-label strong { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+/* 统计紧邻组名，右侧预留启停状态和拖动手柄的位置。 */
+.flow-node.group .node-label { flex: 0 1 auto; }
+.node-counts {
+  display: grid; flex: none; gap: 2px; margin-inline-end: auto; padding-inline-start: 10px;
+  border-inline-start: 1px solid #dce9e6; color: var(--muted); font-size: 11px;
+  line-height: 1.45; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.node-counts strong { color: var(--teal); font-size: 13px; font-weight: 650; }
+.state-label { padding: 1px 7px; border-radius: 8px; background: #eae5eb; color: #706875; font-size: 11px; }
+.handle { color: #ad97ab; }
+.empty-hint { margin-top: 14px; }
+
+/* 检查器保留明确的选中对象和固定的操作分区。 */
+.inspector { overflow-y: auto; scrollbar-width: thin; }
+.selection-card { display: flex; align-items: center; gap: 11px; padding: 13px; border: 1px solid #ecdfec; border-radius: 14px; background: linear-gradient(115deg,#fff6fa,#f7f5fc); }
+.selection-card > div { min-width: 0; }
+.inspector h3 { margin: 3px 0 0; color: var(--ink); font-size: 17px; overflow-wrap: anywhere; }
+.property { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.field-label { margin: 4px 0 -7px; font-size: 13px; }
+.order-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border-top: 1px dashed var(--line); padding-top: 13px; }
+.settings-link { margin-top: auto; }
+.insert-select { width: 100%; }
+
+/* 平板保留双栏画布；手机按文档自然滚动，不再把节点库压缩到两行。 */
+@media (max-width: 1020px) {
+  .studio { height: auto; grid-template-columns: minmax(230px, .8fr) minmax(0, 1.4fr); grid-template-rows: auto auto; }
+  .stage, .library { height: clamp(420px, 70dvh, 720px); }
+  .inspector { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+  .inspector h2, .inspector .selection-card, .inspector .hint { grid-column: 1 / -1; }
+}
+@media (max-width: 660px) {
+  .studio { display: flex; flex-direction: column; gap: 12px; }
+  .library { height: auto; max-height: none; }
+  .library-items { flex: none; max-height: min(40dvh, 320px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr)); }
+  .library-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .library-actions .ant-btn { padding-inline: 5px; }
+  .stage { height: clamp(360px, 65dvh, 580px); }
+  .stage-bar { min-height: 48px; }
+  .sequence { padding: 16px 12px; }
+  /* 窄屏缩小节点内部留白，保留名称、两项计数与操作状态。 */
+  .flow-node { gap: 7px; padding-inline: 10px; }
+  .node-counts { padding-inline-start: 7px; }
+  .inspector { display: flex; }
+}
+
+/* 展开时列表随内容增高，所有尺寸均可通过整页滚动访问最后一个配置组。 */
+.library-expanded { display: block; height: auto; }
+.library-expanded .library { height: auto; max-height: none; }
+.library-expanded .library-items { flex: none; overflow: visible; max-height: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
+.library-expanded .library-actions { display: flex; flex-wrap: wrap; }
+.library-expanded .library-actions .ant-btn { width: auto; }

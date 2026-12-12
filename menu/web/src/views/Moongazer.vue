@@ -1,0 +1,390 @@
+<template>
+  <main class="mg" :class="{ 'mg-dark': dark }">
+    <!-- 桌面客户端的窄标题栏；仓库入口在宽屏、手机及空数据库状态下始终可用。 -->
+    <header class="mg-titlebar">
+      <router-link class="mg-brand" to="/" title="返回 ABGI 首页" aria-label="返回 ABGI 首页"><img :src="brand" alt=""><strong>望月</strong></router-link>
+      <!-- 进程始终对应已保存的项目目录；首次启动创建数据库前也能操作。 -->
+      <ProcessControls v-if="configuredPath" :key="configuredPath" ref="processControls" :project-dir="configuredPath" :saving="saving" @refresh-data="loadList()" />
+      <div class="mg-caption-actions">
+        <SnapshotPicker v-if="group?.snapshots.length && tab !== 'home' && tab !== 'overview' && (!accountTab || group.uid != null)" v-model="selected" :rows="group.snapshots" :latest="latestSnapshot" compact />
+        <button v-if="configuredPath" type="button" @click="refreshPage({ manual: true })" :disabled="busy" aria-label="刷新数据" title="刷新数据"><RefreshCw :class="{ 'mg-spinning': busy }" /></button>
+        <button type="button" @click="toggleTheme" :aria-label="dark ? '切换明亮主题' : '切换暗黑主题'" :title="dark ? '切换明亮主题' : '切换暗黑主题'"><component :is="dark ? Sun : Moon" /></button>
+        <a class="mg-github" href="https://github.com/Capybara-sea/moongazer" target="_blank" rel="noopener noreferrer" aria-label="打开望月 GitHub 仓库（新窗口）" title="望月 GitHub 仓库"><GithubFilled aria-hidden="true" /></a>
+      </div>
+    </header>
+    <div class="mg-shell" :class="{ 'mg-first-setup': !configuredPath }">
+      <!-- 与望月相同的菜单顺序和分组；底部账号卡保留 ABGI 的账号切换能力。 -->
+      <aside v-if="configuredPath" class="mg-side">
+        <nav aria-label="望月导航">
+          <template v-for="entry in tabs" :key="entry.id">
+            <span v-if="entry.group" class="mg-group-label">{{ entry.group }}</span>
+            <button :aria-label="entry.name" :aria-current="tab === entry.id ? 'page' : undefined" @click="tab = entry.id">
+              <component :is="entry.icon" aria-hidden="true" /><span>{{ entry.name }}</span>
+            </button>
+          </template>
+        </nav>
+        <div class="mg-tools">
+          <button class="mg-side-link" @click="settingOpen = !settingOpen; aboutOpen = false" :aria-expanded="settingOpen" aria-label="设置望月项目目录" title="设置望月项目目录"><Settings aria-hidden="true" /><span>设置</span></button>
+          <button class="mg-side-link" @click="aboutOpen = !aboutOpen; settingOpen = false" :aria-expanded="aboutOpen" aria-label="关于望月" title="关于望月"><Info aria-hidden="true" /><span>关于</span></button>
+        </div>
+        <label v-if="group" class="mg-account">
+          <MoongazerIcon :name="profilePictureIcon(account?.player?.profilePicture)" :path="dataPath" :alt="accountLabel" />
+          <span class="mg-account-info"><strong>{{ accountLabel }}</strong><small>{{ group.uid == null ? 'UID 未记录' : 'UID ' + group.uid }}</small></span>
+          <ChevronRight aria-hidden="true" />
+          <span class="mg-connection"><span :class="{ error: listError }"><i></i> {{ listError ? '连接异常' : '数据库已连接' }}</span><small>{{ listError ? '请检查数据源' : '规划可保存' }}</small></span>
+          <select aria-label="选择账号" v-model="accountChoice" @focus="loadNames">
+            <option v-for="(entry, i) in groups" :key="entry.uid ?? 'no-uid'" :value="entry.uid">
+              {{ names[entry.uid] || ('账号 ' + (i + 1)) }}{{ entry.uid == null ? '' : ' · UID ' + entry.uid }}
+            </option>
+          </select>
+        </label>
+      </aside>
+      <section ref="scrollArea" class="mg-viewport" aria-label="望月内容">
+        <div class="mg-main">
+        <!-- 关于和设置沿用客户端侧栏位置，说明当前只读视图及资源许可。 -->
+        <section v-if="aboutOpen" class="mg-source mg-panel">
+          <h2>关于望月</h2><p>此页读取本机望月数据库，展示账号快照与祈愿记录，并可保存规划中的角色目标。</p>
+          <div class="mg-toolbar"><a href="https://github.com/Capybara-sea/moongazer" target="_blank" rel="noopener noreferrer">望月 GitHub 仓库</a><router-link to="/">返回 ABGI 首页</router-link></div>
+          <small><a :href="licenseURL" download="Moongazer-LICENSE.txt">开源许可</a> · <a :href="sourcesURL" download="Moongazer-数据来源.md">图鉴来源</a> · <a :href="fontLicenseURL" download="Sarasa-OFL.txt">字体许可</a> · <a :href="iconLicenseURL" download="Lucide-LICENSE.txt">图标许可</a></small>
+        </section>
+        <!-- 读取共享设置时只提示进度或重试；服务端确认未配置后才显示首次设置。 -->
+        <div v-if="configError" role="alert" class="mg-notice">{{ configError }} <button class="mg-btn" @click="loadConfig">重试</button></div>
+        <div v-else-if="configuredPath === null" role="status" class="mg-notice">正在读取望月项目目录…</div>
+        <form v-else-if="!configuredPath || settingOpen" class="mg-source mg-panel" @submit.prevent="loadList({ directory: draftPath.trim(), manual: true })">
+          <label for="mg-path">望月项目目录</label>
+          <div class="mg-toolbar">
+            <input id="mg-path" v-model="draftPath" required :disabled="saving" :placeholder="detectedDir || '填写 Moongazer.exe 所在目录'"
+              :aria-invalid="saveError ? 'true' : undefined" :aria-describedby="saveError ? 'mg-path-hint mg-path-error' : 'mg-path-hint'" spellcheck="false">
+            <button class="mg-btn primary" type="submit" :disabled="!draftPath.trim() || saving">{{ saving ? '正在验证…' : '保存' }}</button>
+          </div>
+          <small id="mg-path-hint">填写运行 ABGI 的电脑上 Moongazer.exe 所在的目录。保存后，访问此 ABGI 的设备共用该目录。</small>
+          <small v-if="saveError" id="mg-path-error" class="mg-save-error" role="alert">{{ saveError }}</small>
+          <small v-if="resolvedPath && !listError && !saveError && draftPath.trim() === configuredPath" role="status">已找到数据库 · {{ resolvedPath }}</small>
+        </form>
+        <div v-if="listError" role="alert" class="mg-notice">{{ listError }} <button class="mg-btn" @click="loadList({ manual: true })" :disabled="busy">重试</button></div>
+        <!-- 首次安装尚未建库时，各工作页展示同步指引，随后自动切换为真实数据库内容。 -->
+        <div v-if="awaitingDatabase && !listError" class="mg-notice" role="status"><h2>等待望月创建数据库</h2>请启动望月并完成首次同步。</div>
+        <div v-else-if="configuredPath && busy && !resolvedPath && !listError" class="mg-notice" role="status">正在读取望月数据库…</div>
+        <div v-else-if="resolvedPath && !snapshot && !showWishPage && !listError" class="mg-notice"><h2>暂无快照</h2>在望月客户端同步或导入账号数据后，此页会自动更新。
+          <button v-if="fallbackWishUid" class="mg-btn" @click="tab = 'wishes'">查看已导入的祈愿记录</button>
+        </div>
+        <!-- 切换数据库或账号才重建工作页；同一账号刷新时保留搜索、分页和展开状态。 -->
+        <template v-if="snapshot || showWishPage" :key="accountKey">
+          <p v-if="detailError && (!accountTab || group?.uid != null)" role="alert" class="mg-notice">{{ detailError }} <button class="mg-btn" @click="detailRetry++">重试</button></p>
+          <p v-if="!accountTab && !snapshot.hasRaw" class="mg-notice">此快照仅保留摘要（时间、数量、摩拉和原石），无法查看明细。</p>
+          <JournalHome v-if="tab === 'home'" :revision="revision" :uid="group.uid" :snapshot="displayedSnapshot" :snapshots="group.snapshots" :account="account" :path="dataPath" @select="openSnapshot" @navigate="tab = $event" />
+          <Overview v-else-if="tab === 'overview'" :revision="revision" :uid="group.uid" :snapshot="displayedSnapshot" :latest="snapshot.id === latestSnapshot.id" :snapshots="group.snapshots" :account="account" :path="dataPath" @select="openSnapshot" @navigate="tab = $event">
+            <template #snapshot><SnapshotPicker v-model="selected" :rows="group.snapshots" :latest="latestSnapshot" /></template>
+          </Overview>
+          <!-- 导入祈愿的 UID 只用于祈愿页。匿名快照仅在没有祈愿账号时用于解释空状态。 -->
+          <p v-else-if="showWishPage && !wishUid && fallbackWishError" role="alert" class="mg-notice">{{ fallbackWishError }} <button class="mg-btn" @click="loadList({ manual: true })">重试</button></p>
+          <WishesAndPlan v-else-if="accountTab" :key="tab" :revision="revision" :tab="tab" :uid="tab === 'wishes' ? wishUid : group?.uid"
+            :snapshot="group?.uid === wishUid ? displayedSnapshot : null" :account="group?.uid != null ? account : null" :path="dataPath" />
+          <template v-else-if="account">
+            <Collections v-if="tab === 'collection'" :account="account" :path="dataPath" :taken-at="displayedSnapshot.takenAt" />
+            <Inventory v-else :key="tab" :tab="tab" :account="account" :previous="comparison?.account" :comparing="previousBusy" :path="dataPath" :taken-at="displayedSnapshot.takenAt" />
+          </template>
+          <p v-else-if="detailsBusy" class="mg-notice" role="status">正在读取快照明细…</p>
+        </template>
+        </div>
+      </section>
+    </div>
+  </main>
+</template>
+
+<script setup>
+import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { GithubFilled } from '@ant-design/icons-vue'
+import { Backpack, ChevronRight, ClipboardList, Gem, House, Info, LayoutDashboard, Library, Moon, RefreshCw, Settings, Sparkles, Sun, Sword, Users } from '@lucide/vue'
+import { api } from '@/utils/api/client'
+import brand from './moongazer/icon.png'
+import MoongazerIcon from './moongazer/MoongazerIcon.vue'
+import ProcessControls from './moongazer/ProcessControls.vue'
+import SnapshotPicker from './moongazer/SnapshotPicker.vue'
+import { profilePictureIcon } from './moongazer/upstream/domain/overviewData'
+import licenseURL from './moongazer/upstream/LICENSE?url'
+import iconLicenseURL from './moongazer/upstream/LUCIDE-LICENSE.txt?url'
+import fontLicenseURL from './moongazer/fonts/OFL.txt?url'
+import sourcesURL from './moongazer/data/SOURCES.md?url'
+import { getData, preference, savePreference } from './moongazer/client'
+import { groupAccounts, latestKept, newestAccount } from './moongazer/upstream/domain/accounts'
+import { parseAccount } from './moongazer/upstream/domain/account'
+import { setTraveler } from './moongazer/upstream/domain/names'
+import './moongazer/theme.css'
+
+// 各工作页按需载入，首次进入总览只读取必要的快照。
+const Overview = defineAsyncComponent(() => import('./moongazer/Overview.vue'))
+const JournalHome = defineAsyncComponent(() => import('./moongazer/JournalHome.vue'))
+const Inventory = defineAsyncComponent(() => import('./moongazer/Inventory.vue'))
+const Collections = defineAsyncComponent(() => import('./moongazer/Collections.vue'))
+const WishesAndPlan = defineAsyncComponent(() => import('./moongazer/WishesAndPlan.vue'))
+const tabs = [
+  { id: 'home', name: '首页', icon: House },
+  { id: 'overview', name: '总览', icon: LayoutDashboard, group: '账号数据' }, { id: 'characters', name: '角色', icon: Users },
+  { id: 'weapons', name: '武器', icon: Sword }, { id: 'artifacts', name: '圣遗物', icon: Gem },
+  { id: 'materials', name: '背包', icon: Backpack }, { id: 'collection', name: '收集', icon: Library },
+  { id: 'wishes', name: '祈愿', icon: Sparkles }, { id: 'planner', name: '规划', icon: ClipboardList, group: '养成' },
+]
+const tab = ref('home')
+const accountTab = computed(() => tab.value === 'wishes' || tab.value === 'planner')
+const dark = ref(preference('theme', window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') === 'dark')
+function toggleTheme() { dark.value = !dark.value; savePreference('theme', dark.value ? 'dark' : 'light') }
+// null 表示尚未取得共享设置，空串表示 ABGI 尚未配置望月。
+const configuredPath = ref(null)
+const draftPath = ref('')
+const configError = ref('')
+const resolvedPath = ref('')
+const awaitingDatabase = ref(false)
+const detectedDir = ref('')
+const processControls = ref(null)
+const settingOpen = ref(false)
+const aboutOpen = ref(false)
+const dataPath = computed(() => resolvedPath.value || configuredPath.value)
+const rows = shallowRef([])
+const names = ref({})
+const groups = computed(() => groupAccounts(rows.value, []))
+// UID 在历史清理后仍稳定，undefined 表示尚未选择，null 是未记录 UID 的账号组。
+const selectedUid = ref()
+const group = computed(() => groups.value.find(entry => entry.uid === selectedUid.value) ?? newestAccount(groups.value, rows.value))
+// 望月允许单独导入祈愿，可能尚无任何快照。只有祈愿工作页采用该数据库的备选账号。
+const fallbackWishUid = ref(null)
+const fallbackWishError = ref('')
+const wishUid = computed(() => group.value?.uid ?? fallbackWishUid.value)
+const showWishPage = computed(() => tab.value === 'wishes' && !!resolvedPath.value)
+const accountKey = computed(() => JSON.stringify([configuredPath.value, dataPath.value, tab.value === 'wishes' ? wishUid.value : group.value?.uid]))
+const selected = ref(null)
+const accountChoice = computed({
+  get: () => group.value?.uid,
+  set(uid) { selectedUid.value = uid; selected.value = null },
+})
+const latestSnapshot = computed(() => group.value && (latestKept(group.value) ?? group.value.snapshots[0]))
+const snapshot = computed(() => (tab.value !== 'home' ? group.value?.snapshots.find(s => s.id === selected.value) : null) ?? latestSnapshot.value)
+// 账号文档随每次成功轮询更新，快照原文另按内容指纹或手动重试读取。
+const revision = ref(0)
+const detailRetry = ref(0)
+const busy = ref(false)
+const saving = ref(false)
+const saveError = ref('')
+const listError = ref('')
+// 内容独立滚动，每次切换页面或打开数据源时将新区域带回视口。
+const scrollArea = ref(null)
+watch(tab, () => {
+  settingOpen.value = aboutOpen.value = false
+  if (scrollArea.value) scrollArea.value.scrollTop = 0
+})
+watch([settingOpen, aboutOpen], ([settings, about]) => { if ((settings || about) && scrollArea.value) scrollArea.value.scrollTop = 0 })
+let listRequest
+let configRequest
+let nameRequest
+let timer
+let rowsSignature = ''
+
+// 修正输入后由下一次保存给出校验结果。
+watch(draftPath, () => { saveError.value = '' })
+function openSnapshot(row) { selected.value = row.id === latestSnapshot.value?.id ? null : row.id; tab.value = 'overview' }
+
+// 展开账号选择器时才补取其他账号昵称，一次只读一份原文，切库后丢弃旧结果。
+async function loadNames() {
+  if (nameRequest) return
+  const request = new AbortController()
+  nameRequest = request
+  const path = dataPath.value
+  try {
+    for (const other of groups.value) {
+      if (names.value[other.uid] || other.uid === group.value?.uid) continue
+      const kept = latestKept(other)
+      if (!kept) continue
+      try {
+        const raw = await getData('export', { id: kept.id, path }, request.signal)
+        if (request.signal.aborted) return
+        if (raw?.gi_player?.nickname && !names.value[other.uid]) names.value[other.uid] = raw.gi_player.nickname
+      } catch { if (request.signal.aborted) return } // 过期快照仍然可以通过 UID 选中。
+    }
+  } finally { if (nameRequest === request) nameRequest = null }
+}
+watch([configuredPath, dataPath], () => { nameRequest?.abort(); nameRequest = null })
+
+// 仅在服务端没有共享目录时预填浏览器遗留值，保存动作由用户明确触发。
+async function loadConfig() {
+  configRequest?.abort()
+  const request = new AbortController()
+  configRequest = request
+  configError.value = ''
+  try {
+    const result = await api.get('/api/moongazer/config', { signal: request.signal })
+    if (request.signal.aborted) return
+    if (typeof result?.projectDir !== 'string') throw Error('望月项目目录配置格式错误')
+    configuredPath.value = result.projectDir.trim()
+    draftPath.value = configuredPath.value || preference('path').trim()
+    if (configuredPath.value) {
+      loadList({ manual: true })
+      startPolling()
+    }
+  } catch (error) {
+    if (!request.signal.aborted) configError.value = error.error || error.message || '读取望月共享项目目录失败'
+  } finally {
+    if (configRequest === request) configRequest = null
+  }
+}
+
+// 后台轮询只替换有变化的列表，手动刷新也重读当前快照，避免相同 ID 的缓存掩盖更新。
+async function loadList({ manual = false, directory } = {}) {
+  // 保存由后端验证、持久化并返回快照；刷新和轮询使用服务端此刻的共享设置。
+  const submitting = directory !== undefined
+  const requestedPath = submitting ? directory : configuredPath.value
+  if (!requestedPath || saving.value || (!manual && (listRequest || document.hidden))) return
+  listRequest?.abort()
+  const request = new AbortController()
+  listRequest = request
+  busy.value = manual
+  saving.value = submitting
+  try {
+    const result = submitting
+      ? await api.put('/api/moongazer/config', { projectDir: directory }, { signal: request.signal })
+      : await api.get('/api/moongazer/snapshots', { signal: request.signal })
+    if (request.signal.aborted) return
+    // 只有服务端确认目录可用且尚未建库时才接受空路径；真正的打开错误沿用原错误提示。
+    const waiting = result?.awaitingDatabase === true
+    if (!Array.isArray(result?.data) || !result.projectDir || typeof result.path !== 'string' ||
+        (waiting ? result.path !== '' || result.data.length !== 0 : !result.path)) throw Error('望月快照列表格式错误')
+    const switched = configuredPath.value !== result.projectDir || resolvedPath.value !== result.path
+    if (switched) { selected.value = null; selectedUid.value = undefined; names.value = {} }
+    awaitingDatabase.value = waiting
+    resolvedPath.value = result.path
+    detectedDir.value = result.projectDir
+    // 其他设备可以更改共享目录，刷新时保留用户尚未提交的编辑。
+    configuredPath.value = result.projectDir
+    if (submitting || draftPath.value.trim() === requestedPath) draftPath.value = configuredPath.value
+    const signature = JSON.stringify(result.data)
+    if (switched || signature !== rowsSignature) {
+      rows.value = result.data
+      rowsSignature = signature
+    }
+    // 祈愿导入可单独变化；同库临时查询失败时保留已打开的账号，切库时立即隔离。
+    fallbackWishError.value = waiting ? '' : result.fallbackWishError || ''
+    if (waiting) fallbackWishUid.value = null
+    else if (!fallbackWishError.value || switched) fallbackWishUid.value = result.fallbackWishUid ?? null
+    // 固定首次展示的账号，其他账号写入时保留当前位置；所选账号或历史真的消失时才回退。
+    if (selectedUid.value !== group.value?.uid) {
+      selectedUid.value = group.value?.uid
+      selected.value = null
+    }
+    if (selected.value != null && !group.value?.snapshots.some(s => s.id === selected.value)) selected.value = null
+    listError.value = ''
+    if (submitting) {
+      saveError.value = ''
+      settingOpen.value = false
+      startPolling()
+    }
+    revision.value++
+    if (manual) detailRetry.value++
+  } catch (error) {
+    if (!request.signal.aborted) {
+      const message = error.error || error.message || '读取望月数据库失败'
+      if (submitting) saveError.value = message
+      else if (manual || !resolvedPath.value) listError.value = message
+      // 尚未连通时方便修正目录；已有结果时保留页面和滚动位置，下一轮自动重试。
+      if (!resolvedPath.value && manual) settingOpen.value = true
+    }
+  } finally {
+    if (listRequest === request) { listRequest = null; busy.value = false; saving.value = false }
+  }
+}
+
+// 跟随最新快照时允许保留上次读到的内容，主动选历史、换账号或换库时立即隔离旧结果。
+const detailScope = computed(() => JSON.stringify([configuredPath.value, dataPath.value, group.value?.uid, tab.value === 'home' ? null : selected.value]))
+function useSnapshotDetail(source, { keepWhileFollowing = false } = {}) {
+  const data = shallowRef(null)
+  const loading = ref(false)
+  const error = ref('')
+  let pending
+  let loadedKey = ''
+  watch([source, detailScope, revision, detailRetry], async ([row, scope, , retry], [, previousScope, , previousRetry]) => {
+    const forced = retry !== previousRetry
+    const key = row?.hasRaw ? JSON.stringify([scope, row.id, row.contentHash]) : ''
+    // 同一目标的慢请求可以跨过多轮刷新；不同目标的迟到响应则丢弃。
+    if (pending?.key === key) return
+    pending?.controller.abort()
+    pending = null
+    if (!key || scope !== previousScope || (!keepWhileFollowing && data.value?.row.id !== row.id)) {
+      data.value = null
+      loadedKey = ''
+      error.value = ''
+    }
+    loading.value = false
+    if (!key || (row.contentHash && key === loadedKey && !forced)) return
+
+    // 旧库可能没有哈希，这时随轮询重读。已有内容一直展示到新原文解析成功。
+    const controller = new AbortController()
+    pending = { key, controller }
+    loading.value = !data.value
+    try {
+      const raw = await getData('export', { id: row.id, path: dataPath.value }, controller.signal)
+      if (controller.signal.aborted) return
+      if (!raw) throw Error('此快照的原文已被望月清理，请刷新快照列表。')
+      data.value = { row, account: parseAccount(raw) }
+      loadedKey = key
+      error.value = ''
+    } catch (cause) {
+      // 临时读取失败保留可用结果，清除成功标记使下一轮可以重试同一编号。
+      if (!controller.signal.aborted) {
+        loadedKey = ''
+        if (!data.value || forced) error.value = cause?.error || cause?.message || '读取快照明细失败'
+      }
+    } finally {
+      if (pending?.controller === controller) { pending = null; loading.value = false }
+    }
+  })
+  onBeforeUnmount(() => pending?.controller.abort())
+  return { data, loading, error }
+}
+
+// 让页面标题与当前可见的原文一致；同一原文的时间、摘要和实时状态仍跟随最新列表。
+const { data: detail, loading: detailsBusy, error: detailError } = useSnapshotDetail(snapshot, { keepWhileFollowing: true })
+const account = computed(() => detail.value?.account)
+const displayedSnapshot = computed(() => {
+  const loaded = detail.value?.row
+  const target = snapshot.value
+  return loaded && (loaded.id !== target?.id || loaded.contentHash !== target?.contentHash) ? loaded : target
+})
+const accountLabel = computed(() => names.value[group.value?.uid] || account.value?.player?.nickname || ('账号 ' + (groups.value.indexOf(group.value) + 1)))
+watch(account, parsed => {
+  setTraveler(parsed?.traveler)
+  if (parsed?.player?.nickname && detail.value.row.id === latestSnapshot.value?.id) names.value[group.value.uid] = parsed.player.nickname
+})
+
+// 仅在对比页读取可见快照的上一份原文，防止把不同时间点的差值混在一起。
+const older = computed(() => {
+  if (!group.value || !displayedSnapshot.value || !['characters', 'materials'].includes(tab.value)) return null
+  const list = group.value.snapshots
+  const index = list.findIndex(s => s.id === displayedSnapshot.value.id)
+  return index < 0 ? null : list.slice(index + 1).find(s => s.hasRaw) ?? null
+})
+const { data: comparison, loading: previousBusy } = useSnapshotDetail(older)
+
+// 状态和数据库共用可见页的刷新节奏，各自的慢请求或错误不会挡住另一项。
+function refreshPage(options = {}) {
+  if (document.hidden && !options.manual) return
+  processControls.value?.refresh()
+  loadList(options)
+}
+
+// 可见时每 15 秒检查一次，从后台回来立即补读；离开工作页后释放监听和请求。
+function startPolling() {
+  if (timer == null) timer = window.setInterval(() => refreshPage(), 15000)
+}
+function onVisibilityChange() {
+  if (!document.hidden) refreshPage()
+}
+onMounted(() => {
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  loadConfig()
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+  window.clearInterval(timer)
+  configRequest?.abort()
+  listRequest?.abort()
+  nameRequest?.abort()
+})
+</script>

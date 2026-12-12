@@ -1,0 +1,188 @@
+/* 望月式标题栏与固定侧栏；内容独立滚动，在有长表格时保持来源和主题入口可见。 */
+.bag-page.bag-journal-page {
+  display:flex; flex-direction:column; position:relative; isolation:isolate; width:100%;
+  height:100vh; height:100dvh; min-height:0; padding:0; overflow:hidden;
+  background:var(--mg-bg); color:var(--mg-text); font:14px/1.5 var(--mg-font);
+  --bag-ink:var(--mg-text); --bag-muted:var(--mg-muted); --bag-soft:var(--mg-soft); --bag-line:var(--mg-line); --bag-accent:var(--mg-accent);
+}
+.bag-journal-page::before {
+  content:""; z-index:-1; position:absolute; inset:-15%; pointer-events:none;
+  background:radial-gradient(900px 520px at 71.5% 14.6%,var(--mg-glow-a),transparent 65%),
+    radial-gradient(760px 480px at 16.2% 85.4%,var(--mg-glow-b),transparent 65%);
+}
+.journal-caption, .journal-sidebar {
+  background:var(--mg-panel); backdrop-filter:blur(18px) saturate(150%);
+}
+.journal-caption {
+  min-height:33px; flex:none; display:flex; align-items:center; gap:7px;
+  border-bottom:1px solid var(--mg-line); font-size:12px; font-weight:600; padding-left:6px;
+}
+.journal-caption button, .account-tools button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; background:transparent; border:0;
+  color:var(--mg-text); padding:0 8px; font:inherit; cursor:pointer;
+}
+.journal-home { height:32px }
+.caption-divider { width:1px; height:12px; margin:0 2px; background:var(--mg-line) }
+.caption-tools { display:flex; align-items:stretch; align-self:stretch; margin-left:auto }
+.caption-tools button { width:40px; font-size:16px }
+.journal-caption button:hover, .account-tools button:hover { background:var(--mg-tint) }
+.bag-page.bag-journal-page :is(button,a):focus-visible { outline:2px solid var(--mg-accent); outline-offset:-2px }
+.journal-shell { flex:1; display:grid; grid-template-columns:176px minmax(0,1fr); min-height:0 }
+.journal-sidebar {
+  display:flex; flex-direction:column; gap:16px; overflow:auto; padding:12px 8px;
+  border-right:1px solid var(--mg-line); scrollbar-color:var(--mg-thumb) transparent; scrollbar-width:thin;
+}
+.journal-sources { display:flex; flex-direction:column; gap:2px }
+.source-group { padding:12px 12px 4px; color:var(--mg-muted); font-size:11px; letter-spacing:.08em }
+.source-group:first-child { padding-top:2px }
+.journal-sources button {
+  position:relative; display:flex; align-items:center; gap:8px; width:100%; min-height:36px; padding:0 10px;
+  color:var(--mg-muted); border:0; border-radius:6px; background:transparent; text-align:left; white-space:nowrap; cursor:pointer;
+}
+.journal-sources button svg { flex:none }
+.journal-sources button small { margin-left:auto; color:var(--mg-muted); font-size:11px; font-variant-numeric:tabular-nums }
+.journal-sources button:hover { background:var(--mg-soft); color:var(--mg-text) }
+.journal-sources button[aria-pressed=true] { color:var(--mg-accent); background:var(--mg-tint); font-weight:600 }
+.journal-sources button[aria-pressed=true]::before {
+  content:""; position:absolute; inset:8px auto 8px 0; width:2px; background:var(--mg-brand); border-radius:3px;
+}
+.journal-account { margin-top:auto; display:grid; gap:6px; min-width:0; padding:9px; border:1px solid var(--mg-line); border-radius:10px; background:var(--mg-soft); box-shadow:var(--mg-inset) }
+.account-tools { display:flex; justify-content:space-between; align-items:center; gap:5px; font-size:12px }
+.account-tools button { width:26px; height:24px; padding:0; border-radius:5px; color:var(--mg-muted) }
+.journal-account :deep(.ant-select) { width:100%; min-width:0 }
+.journal-viewport { min-height:0; min-width:0; overflow:auto; scrollbar-width:thin; scrollbar-gutter:stable; scrollbar-color:var(--mg-thumb) transparent }
+.journal-content { width:100%; min-width:0; max-width:1240px; display:flex; flex-direction:column; gap:16px; margin:auto; padding:24px }
+.journal-heading, .journal-material-heading, .journal-actions, .journal-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+.journal-heading, .journal-material-heading, .journal-toolbar { justify-content:space-between }
+.journal-content h1, .journal-content h2 { color:var(--mg-text); margin:0; font-family:inherit; font-weight:600 }
+.journal-content h1 { font-size:20px }
+.journal-content h2 { font-size:16px }
+.journal-content > *, .journal-materials > * { min-width:0 }
+
+/* 摘要、图表和材料卡使用同一组玻璃色值，避免切换时出现局部粉色或纯黑。 */
+.journal-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.28fr); gap:12px }
+.journal-summary > div, .bag-journal-page .overview-studio {
+  min-width:0; border:1px solid var(--mg-line); border-radius:16px; background:var(--mg-panel);
+  box-shadow:var(--mg-shadow); backdrop-filter:blur(18px) saturate(150%);
+}
+.journal-summary > div { display:grid; align-content:start; gap:4px; padding:12px 16px }
+.journal-summary span, .journal-summary small { color:var(--mg-muted); font-size:12px }
+.journal-summary strong { color:var(--mg-text); font-size:23px; line-height:1.4; font-variant-numeric:tabular-nums; font-weight:600 }
+.journal-summary small { font-weight:400 }
+.journal-summary .summary-date { align-self:center; font-size:15px; line-height:2.12; overflow-wrap:anywhere }
+.bag-journal-page .overview-studio { margin:0; padding:16px 18px }
+.journal-content .overview-studio-title h2 { color:var(--mg-text); font-size:15px; font-weight:600 }
+.journal-content .overview-studio-body { border-top:1px solid var(--mg-separator) }
+.journal-content .overview-kpi-tile, .journal-content .overview-chart-empty {
+  background:var(--mg-soft); border-color:var(--mg-separator); color:var(--mg-muted); box-shadow:var(--mg-inset);
+}
+.journal-content :is(.kpi-name,.kpi-sub,.kpi-num small,.chart-caption,.studio-check,.date-col) { color:var(--mg-muted); font-weight:400 }
+.journal-content .kpi-num { color:var(--mg-text); font-weight:600 }
+.journal-content .text-up, .journal-content .num-col.up { color:var(--mg-positive) !important }
+.journal-content .text-down, .journal-content .num-col.down { color:var(--mg-negative) !important }
+.journal-content .studio-mode-group { flex-wrap:wrap; background:var(--mg-soft); border-color:var(--mg-line) }
+.journal-content .studio-mode-btn, .journal-content .mini-pill-btn, .journal-content .studio-collapse-btn { font-weight:500; color:var(--mg-muted) }
+.journal-content .mini-pill-btn, .journal-content .studio-collapse-btn { border-color:var(--mg-line); background:var(--mg-field) }
+.journal-content .studio-mode-btn:hover:not(.active), .journal-content .studio-collapse-btn:hover { color:var(--mg-accent); background:var(--mg-tint) }
+.journal-content .studio-mode-btn.active, .journal-content .mini-pill-btn.active { background:var(--mg-brand); color:var(--mg-on-accent); border-color:var(--mg-brand); box-shadow:none }
+.journal-content .studio-check input { accent-color:var(--mg-brand) }
+.journal-content .inline-table-toggle, .journal-content .source-mini-pill { color:var(--mg-accent) }
+.journal-content .source-mini-pill { background:var(--mg-tint) }
+.journal-content .followed-inline-table-wrap { background:var(--mg-panel); border-color:var(--mg-line) }
+.journal-content .overview-ledger-table { width:100%; margin:0; table-layout:auto; font:inherit; font-size:12px; border:0; background:transparent }
+.journal-content .overview-ledger-table :is(th,td) { color:var(--mg-text); border:0; border-bottom:1px solid var(--mg-separator); background:transparent; white-space:nowrap }
+.journal-content .overview-ledger-table th { background:var(--mg-bg); color:var(--mg-muted) }
+.journal-content .overview-ledger-table .date-col { color:var(--mg-muted) }
+.journal-content .overview-ledger-table .clickable-row:hover td { background:var(--mg-soft) }
+.journal-content .mat-name-cell { color:var(--mg-text); font-weight:600 }
+
+/* 筛选条和材料网格作为连续的浏览区域；分组标题只占一行。 */
+.journal-materials { display:grid; gap:12px; min-width:0 }
+.bag-journal-page.lower-docked .journal-materials { margin-top:36px }
+.journal-content .collection-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; margin:0; color:var(--mg-muted); font-size:12px }
+.journal-content .collection-meta strong { color:var(--mg-text); font-family:inherit }
+.journal-content .collection-help, .journal-content .filter-panel > label { color:var(--mg-muted) }
+.journal-content .collection-help { display:inline }
+.journal-toolbar { justify-content:flex-start }
+/* 变化按钮和排序在窄屏一起换行；系统原生下拉保留键盘与读屏操作。 */
+.journal-list-options { display:flex; align-items:center; flex-wrap:wrap; gap:6px }
+.journal-change-indicator {
+  display:inline-grid; place-items:center; width:14px; height:14px; border:1px solid currentColor;
+  border-radius:3px; color:var(--mg-muted); font:600 11px/1 sans-serif;
+}
+.journal-list-options [aria-pressed=true] .journal-change-indicator {
+  background:var(--mg-brand); border-color:var(--mg-brand); color:var(--mg-on-accent);
+}
+.journal-sort {
+  height:34px; padding:0 8px; border:1px solid var(--mg-field-line); border-radius:8px;
+  font:500 13px/1.3 var(--mg-font); color:var(--mg-text); background:var(--mg-field); color-scheme:light;
+}
+.mg-dark .journal-sort { color-scheme:dark }
+.journal-sort:focus-visible { outline:2px solid var(--mg-brand); outline-offset:1px }
+.journal-content .toolbar-actions { display:flex; gap:6px; flex-wrap:wrap; width:auto; margin-inline-start:auto }
+.journal-content .toolbar-actions > :last-child { margin-left:0 }
+.journal-content .toolbar-search { width:100%; max-width:320px; flex:1 1 165px }
+.journal-content .filter-count, .journal-content .text-button { color:var(--mg-accent) }
+.journal-content .filter-panel { margin:0; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; color:var(--mg-text); background:var(--mg-soft); border:1px solid var(--mg-line); border-radius:10px }
+.journal-content .toolbar-filter { flex:1 1 160px; min-width:0 }
+.journal-content .bag-content { min-height:100px }
+.journal-content .material-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(205px,100%),1fr)); gap:12px; align-items:stretch }
+.journal-content .material-sections { display:grid; gap:20px }
+.journal-content .material-section, .journal-content .material-section .material-grid { padding:0; border:0; background:transparent }
+.journal-content .material-section-title { margin:0 0 8px; padding:0; min-height:0; font:600 14px/1.5 var(--mg-font); letter-spacing:0; border:0; background:transparent; color:var(--mg-text) }
+
+/* 归属本页的 Ant 按钮、弹框触发器和输入框继承同一套前景与焦点色。 */
+.bag-journal-page .journal-shell :deep(.ant-btn) {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; height:34px; padding:0 11px; border:1px solid var(--mg-line);
+  border-radius:8px; color:var(--mg-text); background:var(--mg-panel); box-shadow:none; font:500 13px/1.3 var(--mg-font);
+}
+.bag-journal-page .journal-shell :deep(.ant-btn > span + span) { margin-inline-start:0 }
+.bag-journal-page .journal-shell :deep(.ant-btn:not(:disabled):hover), .bag-journal-page .journal-shell :deep(.ant-btn.is-selected) { color:var(--mg-accent); background:var(--mg-tint); border-color:var(--mg-accent); transform:none }
+.bag-journal-page .journal-shell :deep(.ant-btn.ant-btn-primary) { color:var(--mg-on-accent); background:var(--mg-brand); border-color:var(--mg-brand) }
+.bag-journal-page .journal-shell :deep(.ant-btn.ant-btn-primary:not(:disabled):hover) { background:color-mix(in srgb,var(--mg-brand) 88%,#fff); color:#fff }
+.bag-journal-page .journal-shell :deep(.ant-input-affix-wrapper),
+.bag-journal-page .journal-shell :deep(.ant-select:not(.ant-select-customize-input) .ant-select-selector) {
+  min-width:0; border:1px solid var(--mg-field-line); border-radius:8px; color:var(--mg-text); background:var(--mg-field); box-shadow:none;
+}
+.bag-journal-page .journal-shell :deep(.ant-input-affix-wrapper:focus-within), .bag-journal-page .journal-shell :deep(.ant-select-focused .ant-select-selector) { border-color:var(--mg-brand); outline:1px solid var(--mg-brand) }
+.bag-journal-page .journal-shell :deep(.ant-input-affix-wrapper input) { background:transparent; color:var(--mg-text); font:inherit }
+.bag-journal-page .journal-shell :deep(.ant-input::placeholder), .bag-journal-page .journal-shell :deep(.ant-select-selection-placeholder),
+.bag-journal-page .journal-shell :deep(.ant-select-arrow), .bag-journal-page .journal-shell :deep(.ant-input-prefix), .bag-journal-page .journal-shell :deep(.ant-empty-description) { color:var(--mg-muted) }
+.bag-journal-page .journal-shell :deep(.ant-select-selection-item) { color:var(--mg-text) }
+.bag-journal-page .journal-shell :deep(.ant-spin-dot-item) { background:var(--mg-brand) }
+.bag-journal-page .journal-shell :deep(.ant-alert) { border-color:var(--mg-line); background:var(--mg-soft) }
+.bag-journal-page .journal-shell :deep(.ant-alert-message) { color:var(--mg-text) }
+.bag-journal-page .journal-shell :deep(.ant-empty) { padding:32px 8px }
+
+/* 手机收起纵向侧栏，导航与账户选择始终可达，图表和表格在各自面板内滚动。 */
+@media (max-width:760px) {
+  .journal-caption { min-height:40px }
+  .journal-shell { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) }
+  .journal-sidebar { padding:6px 12px; gap:6px; border:0; border-bottom:1px solid var(--mg-line); overflow:visible; min-width:0 }
+  .journal-sources { order:2; flex-direction:row; width:100%; overflow-x:auto; scrollbar-width:thin; padding-bottom:2px }
+  .source-group { display:none }
+  .journal-sources button { flex:none; width:auto; min-height:32px; padding:0 8px; gap:5px }
+  .journal-sources button small { margin:0 }
+  .journal-account { align-self:flex-start; max-width:100%; display:flex; align-items:center; gap:8px; padding:2px 4px 2px 8px; margin:0 }
+  .account-tools { gap:2px; white-space:nowrap }
+  .journal-account :deep(.ant-select) { width:135px }
+  .journal-content { padding:16px 12px 24px; gap:12px }
+  .journal-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .journal-summary > div { border-radius:12px; padding:8px 12px }
+  .bag-journal-page .overview-studio { padding:12px }
+  .journal-content .overview-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .journal-toolbar { gap:8px }
+  .bag-journal-page.lower-docked .journal-materials { margin-top:18px }
+}
+@media(max-width:540px) {
+  .journal-heading { align-items:flex-start; gap:8px }
+  .journal-heading .journal-actions { gap:5px }
+  .journal-heading .journal-actions :deep(.ant-btn) { height:31px; font-size:12px; padding:0 8px }
+  .journal-content .material-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .journal-content .collection-meta { align-items:flex-start }
+  /* 搜索单独成行；变化、排序与管理操作根据可用宽度自然换行。 */
+  .journal-content .toolbar-search { flex-basis:100%; max-width:none }
+  .journal-content .toolbar-actions { margin-inline-start:0 }
+  .journal-content .overview-studio-controls { gap:6px }
+  .journal-content .studio-mode-btn { padding-inline:7px }
+}

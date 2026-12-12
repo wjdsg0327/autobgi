@@ -1,0 +1,385 @@
+package OneRemote
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"auto-bgi/auth"
+	"auto-bgi/config"
+	"github.com/gin-gonic/gin"
+)
+
+func TestLogoutProfileStopsReconnectBeforeLogoff(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	originalConfig := config.Cfg.OneRemote
+	originalStore := defaultProfileStore
+	originalManager := defaultManager
+	originalFind := logoutFindSessionID
+	originalForce := logoutForce
+	defer func() {
+		config.Cfg.OneRemote = originalConfig
+		defaultProfileStore = originalStore
+		defaultManager = originalManager
+		logoutFindSessionID = originalFind
+		logoutForce = originalForce
+	}()
+
+	config.Cfg.OneRemote.Mode = "embedded"
+	withIdentityProvider(t, &fakeIdentityProvider{
+		protected: []ProtectedAccountSummary{{SID: "S-1-5-21-main", Username: "main", SessionID: 1}},
+		accounts: map[string]ProtectedAccountSummary{
+			"logout-user": {SID: "S-1-5-21-logout", Username: "logout-user"},
+		},
+		sessions: map[uint32]ProtectedAccountSummary{
+			12: {SID: "S-1-5-21-logout", Username: "logout-user", SessionID: 12},
+		},
+	})
+	store := NewProfileStore(filepath.Join(t.TempDir(), "profiles.json"))
+	profile, err := store.Create(ProfileInput{Name: "Logout", Username: "logout-user", Password: "pw"})
+	if err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+	factory := &fakeClientFactory{queue: []*fakeSessionClient{newFakeSessionClient(nil)}}
+	manager := NewSessionManager(store, func() int { return 3389 }, factory.create)
+	defaultProfileStore = store
+	defaultManager = manager
+	if err := manager.StartProfile(profile.ID); err != nil {
+		t.Fatalf("StartProfile() error = %v", err)
+	}
+	logoutFindSessionID = func(username string) (string, error) { return "12", nil }
+	logoffCalled := false
+	logoutForce = func(sessionID string) error {
+		logoffCalled = true
+		status := sessionState(manager, profile.ID)
+		if status.Desired || status.State != SessionStopped {
+			t.Fatalf("manager status at logoff = %+v", status)
+		}
+		return nil
+	}
+
+	body, _ := json.Marshal(map[string]string{"profileId": profile.ID})
+	recorder := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(recorder)
+	context.Request = httptest.NewRequest(http.MethodPost, "/api/oneRemote/logoff", bytes.NewReader(body))
+	context.Request.Header.Set("Content-Type", "application/json")
+	LogoutMultiUser(context)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status code = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+	if !logoffCalled {
+		t.Fatal("logoff was not called")
+	}
+}
+
+func TestLegacyLogoutInputsStopManagedProfileBeforeLogoff(t *testing.T) {
+	tests := []struct {
+		name          string
+		requestTarget string
+		wantFindCalls int
+	}{
+		{name: "session id", requestTarget: "/api/oneRemote/logoff?id=12&username=wrong-user", wantFindCalls: 0},
+		{name: "username", requestTarget: "/api/oneRemote/logoff?username=logout-user", wantFindCalls: 1},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			gin.SetMode(gin.TestMode)
+			originalStore := defaultProfileStore
+			originalManager := defaultManager
+			originalFind := logoutFindSessionID
+			originalForce := logoutForce
+			defer func() {
+				defaultProfileStore = originalStore
+				defaultManager = originalManager
+				logoutFindSessionID = originalFind
+				logoutForce = originalForce
+			}()
+
+			withIdentityProvider(t, &fakeIdentityProvider{
+				protected: []ProtectedAccountSummary{{SID: "S-1-5-21-main", Username: "main", SessionID: 1}},
+				sessions: map[uint32]ProtectedAccountSummary{
+					12: {SID: "S-1-5-21-logout", Username: "logout-user", SessionID: 12},
+				},
+			})
+			store := NewProfileStore(filepath.Join(t.TempDir(), "profiles.json"))
+			profile, err := store.Create(ProfileInput{Name: "Logout", Username: "logout-user", Password: "pw"})
+			if err != nil {
+				t.Fatalf("Create() error = %v", err)
+			}
+			client := newFakeSessionClient(nil)
+			factory := &fakeClientFactory{queue: []*fakeSessionClient{client}}
+			manager := NewSessionManager(store, func() int { return 3389 }, factory.create)
+			defaultProfileStore = store
+			defaultManager = manager
+			if err := manager.StartProfile(profile.ID); err != nil {
+				t.Fatalf("StartProfile() error = %v", err)
+			}
+
+			findCalls := 0
+			logoutFindSessionID = func(username string) (string, error) {
+				findCalls++
+				if username != "logout-user" {
+					t.Fatalf("FindSessionIDByUsername() username = %q", username)
+				}
+				return "12", nil
+			}
+			logoffCalled := false
+			logoutForce = func(sessionID string) error {
+				logoffCalled = true
+				if sessionID != "12" {
+					t.Fatalf("ForceLogoff() sessionID = %q", sessionID)
+				}
+				status := sessionState(manager, profile.ID)
+				if status.Desired || status.State != SessionStopped {
+					t.Fatalf("manager status at logoff = %+v", status)
+				}
+				return nil
+			}
+
+			recorder := httptest.NewRecorder()
+			context, _ := gin.CreateTestContext(recorder)
+			context.Request = httptest.NewRequest(http.MethodPost, test.requestTarget, nil)
+			LogoutMultiUser(context)
+			if recorder.Code != http.StatusOK {
+				t.Fatalf("status code = %d, body = %s", recorder.Code, recorder.Body.String())
+			}
+			if findCalls != test.wantFindCalls {
+				t.Fatalf("FindSessionIDByUsername() calls = %d, want %d", findCalls, test.wantFindCalls)
+			}
+			if !logoffCalled {
+				t.Fatal("ForceLogoff() was not called")
+			}
+
+			client.triggerDisconnect(nil)
+			time.Sleep(20 * time.Millisecond)
+			if factory.count() != 1 {
+				t.Fatalf("client factory count after stale disconnect = %d, want 1", factory.count())
+			}
+		})
+	}
+}
+
+func TestLegacyLogoutRejectsProtectedSessionBeforeStoppingManager(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	originalStore := defaultProfileStore
+	originalManager := defaultManager
+	originalForce := logoutForce
+	defer func() {
+		defaultProfileStore = originalStore
+		defaultManager = originalManager
+		logoutForce = originalForce
+	}()
+
+	withIdentityProvider(t, &fakeIdentityProvider{
+		protected: []ProtectedAccountSummary{{SID: "S-1-5-21-main", Username: "main", SessionID: 1}},
+		sessions: map[uint32]ProtectedAccountSummary{
+			12: {SID: "S-1-5-21-main", Username: "main", SessionID: 12},
+		},
+	})
+	store := NewProfileStore(filepath.Join(t.TempDir(), "profiles.json"))
+	profile, err := store.Create(ProfileInput{Name: "Main", Username: "main", Password: "pw"})
+	if err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+	factory := &fakeClientFactory{queue: []*fakeSessionClient{newFakeSessionClient(nil)}}
+	manager := NewSessionManager(store, func() int { return 3389 }, factory.create)
+	defaultProfileStore = store
+	defaultManager = manager
+	if err := manager.StartProfile(profile.ID); err != nil {
+		t.Fatalf("StartProfile() error = %v", err)
+	}
+	logoffCalled := false
+	logoutForce = func(string) error {
+		logoffCalled = true
+		return nil
+	}
+
+	recorder := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(recorder)
+	context.Request = httptest.NewRequest(http.MethodPost, "/api/oneRemote/logoff?id=12", nil)
+	LogoutMultiUser(context)
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("status code = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+	if logoffCalled {
+		t.Fatal("ForceLogoff() was called for a protected session")
+	}
+	status := sessionState(manager, profile.ID)
+	if !status.Desired || status.State != SessionConnected {
+		t.Fatalf("protected manager status changed = %+v", status)
+	}
+}
+
+func TestLogoffOneRemoteUserStopsMatchingManagedProfile(t *testing.T) {
+	originalStore := defaultProfileStore
+	originalManager := defaultManager
+	originalFind := logoutFindSessionID
+	originalForce := logoutForce
+	defer func() {
+		defaultProfileStore = originalStore
+		defaultManager = originalManager
+		logoutFindSessionID = originalFind
+		logoutForce = originalForce
+	}()
+
+	withIdentityProvider(t, &fakeIdentityProvider{
+		protected: []ProtectedAccountSummary{{SID: "S-1-5-21-main", Username: "main", SessionID: 1}},
+		sessions: map[uint32]ProtectedAccountSummary{
+			12: {SID: "S-1-5-21-logout", Username: "logout-user", SessionID: 12},
+		},
+	})
+	store := NewProfileStore(filepath.Join(t.TempDir(), "profiles.json"))
+	profile, err := store.Create(ProfileInput{Name: "Managed", Username: "logout-user", Password: "pw"})
+	if err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+	factory := &fakeClientFactory{queue: []*fakeSessionClient{newFakeSessionClient(nil)}}
+	manager := NewSessionManager(store, func() int { return 3389 }, factory.create)
+	defaultProfileStore = store
+	defaultManager = manager
+	if err := manager.StartProfile(profile.ID); err != nil {
+		t.Fatalf("StartProfile() error = %v", err)
+	}
+	logoutFindSessionID = func(username string) (string, error) {
+		if username != "logout-user" {
+			t.Fatalf("FindSessionIDByUsername() username = %q", username)
+		}
+		return "12", nil
+	}
+	logoutForce = func(string) error {
+		status := sessionState(manager, profile.ID)
+		if status.Desired || status.State != SessionStopped {
+			t.Fatalf("manager status at logoff = %+v", status)
+		}
+		return nil
+	}
+
+	if err := LogoffOneRemoteUser("Managed"); err != nil {
+		t.Fatalf("LogoffOneRemoteUser() error = %v", err)
+	}
+}
+
+func TestLogoutProfileRejectsProtectedAccountBeforeStoppingManager(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	originalConfig := config.Cfg.OneRemote
+	originalStore := defaultProfileStore
+	originalManager := defaultManager
+	defer func() {
+		config.Cfg.OneRemote = originalConfig
+		defaultProfileStore = originalStore
+		defaultManager = originalManager
+	}()
+
+	config.Cfg.OneRemote.Mode = "embedded"
+	store := NewProfileStore(filepath.Join(t.TempDir(), "profiles.json"))
+	profile, err := store.Create(ProfileInput{Name: "Main", Username: "main", Password: "pw"})
+	if err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+	factory := &fakeClientFactory{queue: []*fakeSessionClient{newFakeSessionClient(nil)}}
+	manager := NewSessionManager(store, func() int { return 3389 }, factory.create)
+	defaultProfileStore = store
+	defaultManager = manager
+	withIdentityProvider(t, &fakeIdentityProvider{
+		protected: []ProtectedAccountSummary{{SID: "S-1-5-21-main", Username: "main", SessionID: 1}},
+		accounts: map[string]ProtectedAccountSummary{
+			"main": {SID: "S-1-5-21-main", Username: "main"},
+		},
+	})
+	if err := manager.StartProfile(profile.ID); err != nil {
+		t.Fatalf("StartProfile() error = %v", err)
+	}
+
+	body, _ := json.Marshal(map[string]string{"profileId": profile.ID})
+	recorder := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(recorder)
+	context.Request = httptest.NewRequest(http.MethodPost, "/api/oneRemote/logoff", bytes.NewReader(body))
+	context.Request.Header.Set("Content-Type", "application/json")
+	LogoutMultiUser(context)
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("status code = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+	status := sessionState(manager, profile.ID)
+	if !status.Desired || status.State != SessionConnected {
+		t.Fatalf("protected manager status changed = %+v", status)
+	}
+}
+
+func TestWriteProfileErrorMapsConcurrentSessionFailureToConflict(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	recorder := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(recorder)
+
+	writeProfileError(context, ErrRDPConcurrentSessionsUnavailable)
+
+	if recorder.Code != http.StatusConflict {
+		t.Fatalf("status code = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+}
+
+func TestWriteProfileErrorMapsDisabledFeatureToForbidden(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	recorder := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(recorder)
+
+	writeProfileError(context, ErrRDPFeatureDisabled)
+
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("status code = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+}
+
+func TestLegacyStartEndpointUsesExternalOneRemoteWhenEmbeddedRDPIsDisabled(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	originalConfig := config.Cfg.OneRemote
+	originalEnabled := auth.User.SysConfig.RDPEnabled
+	originalStarter := externalUserStarter
+	defer func() {
+		config.Cfg.OneRemote = originalConfig
+		auth.User.SysConfig.RDPEnabled = originalEnabled
+		externalUserStarter = originalStarter
+	}()
+
+	config.Cfg.OneRemote.Mode = "embedded"
+	auth.User.SysConfig.RDPEnabled = false
+	calledWith := ""
+	externalUserStarter = func(reference string) error {
+		calledWith = reference
+		return nil
+	}
+
+	recorder := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(recorder)
+	context.Request = httptest.NewRequest(http.MethodPost, "/api/oneRemote/start?launcher=legacy-user", nil)
+	StartMultiUser(context)
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status code = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+	if calledWith != "legacy-user" {
+		t.Fatalf("external launcher called with %q", calledWith)
+	}
+}
+
+func TestEmbeddedProfileStartEndpointHonorsRDPFeatureSwitch(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	originalEnabled := auth.User.SysConfig.RDPEnabled
+	auth.User.SysConfig.RDPEnabled = false
+	t.Cleanup(func() { auth.User.SysConfig.RDPEnabled = originalEnabled })
+
+	body, _ := json.Marshal(map[string]string{"profileId": "embedded-profile"})
+	recorder := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(recorder)
+	context.Request = httptest.NewRequest(http.MethodPost, "/api/oneRemote/start", bytes.NewReader(body))
+	context.Request.Header.Set("Content-Type", "application/json")
+	StartMultiUser(context)
+
+	if recorder.Code != http.StatusForbidden {
+		t.Fatalf("status code = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+}

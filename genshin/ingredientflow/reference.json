@@ -1,0 +1,1287 @@
+{
+  "source": "原神料理进度表_优化版_已填库存.xlsx（仅基础数据；不含用户库存）",
+  "version": "2026-11-09.1",
+  "materials": {
+    "兽肉": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "通用食材区",
+      "source": "参考表「食材清单」第2行；单价与日获取量为可调整旧参考值"
+    },
+    "冰雾花花朵": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "未映射",
+      "source": "参考表「食材清单」第3行；单价与日获取量为可调整旧参考值"
+    },
+    "「冷鲜肉」": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "蒙德食材",
+      "source": "参考表「食材清单」第4行；单价与日获取量为可调整旧参考值"
+    },
+    "卷心菜": {
+      "price": 105.0,
+      "daily": null,
+      "method": "商店可购",
+      "region": "未映射",
+      "source": "参考表「食材清单」第5行；单价与日获取量为可调整旧参考值"
+    },
+    "发酵果实汁": {
+      "price": 90.0,
+      "daily": null,
+      "method": "商店可购",
+      "region": "未映射",
+      "source": "参考表「食材清单」第6行；单价与日获取量为可调整旧参考值"
+    },
+    "咖啡豆": {
+      "price": 100.0,
+      "daily": null,
+      "method": "商店可购",
+      "region": "未映射",
+      "source": "参考表「食材清单」第7行；单价与日获取量为可调整旧参考值"
+    },
+    "嘟嘟莲": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "蒙德特产",
+      "source": "参考表「食材清单」第8行；单价与日获取量为可调整旧参考值"
+    },
+    "土豆": {
+      "price": 105.0,
+      "daily": null,
+      "method": "商店可购",
+      "region": "未映射",
+      "source": "参考表「食材清单」第9行；单价与日获取量为可调整旧参考值"
+    },
+    "培根": {
+      "price": null,
+      "daily": null,
+      "method": "加工",
+      "region": "加工品",
+      "source": "参考表「食材清单」第10行；单价与日获取量为可调整旧参考值"
+    },
+    "堇瓜": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "稻妻食材",
+      "source": "参考表「食材清单」第11行；单价与日获取量为可调整旧参考值"
+    },
+    "墩墩桃": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "须弥食材",
+      "source": "参考表「食材清单」第12行；单价与日获取量为可调整旧参考值"
+    },
+    "夏槲果": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "挪德卡莱食材",
+      "source": "参考表「食材清单」第13行；单价与日获取量为可调整旧参考值"
+    },
+    "奶油": {
+      "price": null,
+      "daily": null,
+      "method": "加工",
+      "region": "加工品",
+      "source": "参考表「食材清单」第14行；单价与日获取量为可调整旧参考值"
+    },
+    "奶酪": {
+      "price": null,
+      "daily": null,
+      "method": "加工",
+      "region": "加工品",
+      "source": "参考表「食材清单」第15行；单价与日获取量为可调整旧参考值"
+    },
+    "宿影花": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "挪德卡莱食材",
+      "source": "参考表「食材清单」第16行；单价与日获取量为可调整旧参考值"
+    },
+    "寒涌石": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "挪德卡莱食材",
+      "source": "参考表「食材清单」第17行；单价与日获取量为可调整旧参考值"
+    },
+    "小灯草": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "蒙德特产",
+      "source": "参考表「食材清单」第18行；单价与日获取量为可调整旧参考值"
+    },
+    "小麦": {
+      "price": 90.0,
+      "daily": 700.0,
+      "method": "购买/加工、采集/加工",
+      "region": "未映射",
+      "source": "参考表「食材清单」第19行；单价与日获取量为可调整旧参考值"
+    },
+    "帕蒂沙兰": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "须弥特产",
+      "source": "参考表「食材清单」第20行；单价与日获取量为可调整旧参考值"
+    },
+    "日落果": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "通用食材区",
+      "source": "参考表「食材清单」第21行；单价与日获取量为可调整旧参考值"
+    },
+    "星蕈": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "须弥食材",
+      "source": "参考表「食材清单」第22行；单价与日获取量为可调整旧参考值"
+    },
+    "晶核": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "未映射",
+      "source": "参考表「食材清单」第23行；单价与日获取量为可调整旧参考值"
+    },
+    "杏仁": {
+      "price": 105.0,
+      "daily": null,
+      "method": "商店可购",
+      "region": "未映射",
+      "source": "参考表「食材清单」第24行；单价与日获取量为可调整旧参考值"
+    },
+    "松果": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "通用食材区",
+      "source": "参考表「食材清单」第25行；单价与日获取量为可调整旧参考值"
+    },
+    "松茸": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "通用食材区",
+      "source": "参考表「食材清单」第26行；单价与日获取量为可调整旧参考值"
+    },
+    "果酱": {
+      "price": null,
+      "daily": null,
+      "method": "加工",
+      "region": "加工品",
+      "source": "参考表「食材清单」第27行；单价与日获取量为可调整旧参考值"
+    },
+    "枣椰": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "须弥食材",
+      "source": "参考表「食材清单」第28行；单价与日获取量为可调整旧参考值"
+    },
+    "树王圣体菇": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "未映射",
+      "source": "参考表「食材清单」第29行；单价与日获取量为可调整旧参考值"
+    },
+    "树莓": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "通用食材区",
+      "source": "参考表「食材清单」第30行；单价与日获取量为可调整旧参考值"
+    },
+    "汐藻": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "枫丹食材",
+      "source": "参考表「食材清单」第32行；单价与日获取量为可调整旧参考值"
+    },
+    "沉玉仙茗": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "璃月食材",
+      "source": "参考表「食材清单」第33行；单价与日获取量为可调整旧参考值"
+    },
+    "泡泡桔": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "枫丹食材",
+      "source": "参考表「食材清单」第34行；单价与日获取量为可调整旧参考值"
+    },
+    "洋葱": {
+      "price": 70.0,
+      "daily": null,
+      "method": "商店可购",
+      "region": "未映射",
+      "source": "参考表「食材清单」第35行；单价与日获取量为可调整旧参考值"
+    },
+    "海草": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "稻妻食材",
+      "source": "参考表「食材清单」第36行；单价与日获取量为可调整旧参考值"
+    },
+    "海露花": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "枫丹特产",
+      "source": "参考表「食材清单」第37行；单价与日获取量为可调整旧参考值"
+    },
+    "清心": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "璃月特产",
+      "source": "参考表「食材清单」第38行；单价与日获取量为可调整旧参考值"
+    },
+    "澄晶实": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "纳塔食材",
+      "source": "参考表「食材清单」第39行；单价与日获取量为可调整旧参考值"
+    },
+    "火腿": {
+      "price": null,
+      "daily": null,
+      "method": "加工",
+      "region": "加工品",
+      "source": "参考表「食材清单」第40行；单价与日获取量为可调整旧参考值"
+    },
+    "烈焰花花蕊": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "未映射",
+      "source": "参考表「食材清单」第41行；单价与日获取量为可调整旧参考值"
+    },
+    "烛伞蘑菇": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "未映射",
+      "source": "参考表「食材清单」第42行；单价与日获取量为可调整旧参考值"
+    },
+    "烬芯花": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "纳塔食材",
+      "source": "参考表「食材清单」第43行；单价与日获取量为可调整旧参考值"
+    },
+    "熏禽肉": {
+      "price": null,
+      "daily": null,
+      "method": "加工",
+      "region": "加工品",
+      "source": "参考表「食材清单」第44行；单价与日获取量为可调整旧参考值"
+    },
+    "牛奶": {
+      "price": 90.0,
+      "daily": 852.857142857,
+      "method": "商店可购",
+      "region": "未映射",
+      "source": "参考表「食材清单」第45行；单价与日获取量为可调整旧参考值"
+    },
+    "琉璃袋": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "璃月特产",
+      "source": "参考表「食材清单」第46行；单价与日获取量为可调整旧参考值"
+    },
+    "甜甜花": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "通用食材区",
+      "source": "参考表「食材清单」第47行；单价与日获取量为可调整旧参考值"
+    },
+    "电气水晶": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "未映射",
+      "source": "参考表「食材清单」第48行；单价与日获取量为可调整旧参考值"
+    },
+    "番茄": {
+      "price": 105.0,
+      "daily": null,
+      "method": "商店可购",
+      "region": "未映射",
+      "source": "参考表「食材清单」第49行；单价与日获取量为可调整旧参考值"
+    },
+    "白灵果": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "挪德卡莱食材",
+      "source": "参考表「食材清单」第50行；单价与日获取量为可调整旧参考值"
+    },
+    "盐": {
+      "price": 50.0,
+      "daily": null,
+      "method": "商店可购",
+      "region": "未映射",
+      "source": "参考表「食材清单」第51行；单价与日获取量为可调整旧参考值"
+    },
+    "石珀": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "未映射",
+      "source": "参考表「食材清单」第52行；单价与日获取量为可调整旧参考值"
+    },
+    "神秘的肉": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "须弥食材",
+      "source": "参考表「食材清单」第53行；单价与日获取量为可调整旧参考值"
+    },
+    "禽肉": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "通用食材区",
+      "source": "参考表「食材清单」第54行；单价与日获取量为可调整旧参考值"
+    },
+    "秃秃豆": {
+      "price": 90.0,
+      "daily": null,
+      "method": "商店可购",
+      "region": "未映射",
+      "source": "参考表「食材清单」第55行；单价与日获取量为可调整旧参考值"
+    },
+    "稻米": {
+      "price": 90.0,
+      "daily": null,
+      "method": "商店可购",
+      "region": "未映射",
+      "source": "参考表「食材清单」第56行；单价与日获取量为可调整旧参考值"
+    },
+    "竹笋": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "璃月食材",
+      "source": "参考表「食材清单」第57行；单价与日获取量为可调整旧参考值"
+    },
+    "糖": {
+      "price": null,
+      "daily": null,
+      "method": "加工",
+      "region": "加工品",
+      "source": "参考表「食材清单」第58行；单价与日获取量为可调整旧参考值"
+    },
+    "红果果菇": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "纳塔食材",
+      "source": "参考表「食材清单」第59行；单价与日获取量为可调整旧参考值"
+    },
+    "绝云椒椒": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "璃月特产",
+      "source": "参考表「食材清单」第60行；单价与日获取量为可调整旧参考值"
+    },
+    "绯樱绣球": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "稻妻特产",
+      "source": "参考表「食材清单」第61行；单价与日获取量为可调整旧参考值"
+    },
+    "肉龙掌": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "未映射",
+      "source": "参考表「食材清单」第62行；单价与日获取量为可调整旧参考值"
+    },
+    "胡椒": {
+      "price": 70.0,
+      "daily": null,
+      "method": "商店购买、购买/加工",
+      "region": "未映射",
+      "source": "参考表「食材清单」第63行；单价与日获取量为可调整旧参考值"
+    },
+    "胡萝卜": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "通用食材区",
+      "source": "参考表「食材清单」第64行；单价与日获取量为可调整旧参考值"
+    },
+    "苦种": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "纳塔食材",
+      "source": "参考表「食材清单」第65行；单价与日获取量为可调整旧参考值"
+    },
+    "苹果": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "通用食材区",
+      "source": "参考表「食材清单」第66行；单价与日获取量为可调整旧参考值"
+    },
+    "茉洁草": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "枫丹食材",
+      "source": "参考表「食材清单」第67行；单价与日获取量为可调整旧参考值"
+    },
+    "莲蓬": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "璃月食材",
+      "source": "参考表「食材清单」第68行；单价与日获取量为可调整旧参考值"
+    },
+    "白萝卜": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "通用食材区",
+      "source": "参考表「食材清单」第69行；单价与日获取量为可调整旧参考值"
+    },
+    "蒲公英种子": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "未映射",
+      "source": "参考表「食材清单」第70行；单价与日获取量为可调整旧参考值"
+    },
+    "薄荷": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "通用食材区",
+      "source": "参考表「食材清单」第71行；单价与日获取量为可调整旧参考值"
+    },
+    "蘑菇": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "通用食材区",
+      "source": "参考表「食材清单」第72行；单价与日获取量为可调整旧参考值"
+    },
+    "虾仁": {
+      "price": 105.0,
+      "daily": null,
+      "method": "商店可购",
+      "region": "未映射",
+      "source": "参考表「食材清单」第73行；单价与日获取量为可调整旧参考值"
+    },
+    "蜥蜴尾巴": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "未映射",
+      "source": "参考表「食材清单」第74行；单价与日获取量为可调整旧参考值"
+    },
+    "蝴蝶翅膀": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "未映射",
+      "source": "参考表「食材清单」第75行；单价与日获取量为可调整旧参考值"
+    },
+    "螃蟹": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "通用食材区",
+      "source": "参考表「食材清单」第76行；单价与日获取量为可调整旧参考值"
+    },
+    "蟹黄": {
+      "price": null,
+      "daily": null,
+      "method": "加工",
+      "region": "加工品",
+      "source": "参考表「食材清单」第77行；单价与日获取量为可调整旧参考值"
+    },
+    "豆腐": {
+      "price": 90.0,
+      "daily": null,
+      "method": "商店可购",
+      "region": "未映射",
+      "source": "参考表「食材清单」第78行；单价与日获取量为可调整旧参考值"
+    },
+    "酸奶油": {
+      "price": null,
+      "daily": null,
+      "method": "加工",
+      "region": "加工品",
+      "source": "参考表「食材清单」第79行；单价与日获取量为可调整旧参考值"
+    },
+    "金鱼草": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "蒙德食材",
+      "source": "参考表「食材清单」第80行；单价与日获取量为可调整旧参考值"
+    },
+    "钩钩果": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "蒙德特产",
+      "source": "参考表「食材清单」第81行；单价与日获取量为可调整旧参考值"
+    },
+    "青蛙": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "未映射",
+      "source": "参考表「食材清单」第82行；单价与日获取量为可调整旧参考值"
+    },
+    "青蜜莓": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "纳塔特产",
+      "source": "参考表「食材清单」第83行；单价与日获取量为可调整旧参考值"
+    },
+    "面粉": {
+      "price": null,
+      "daily": null,
+      "method": "加工",
+      "region": "加工品",
+      "source": "参考表「食材清单」第84行；单价与日获取量为可调整旧参考值"
+    },
+    "须弥蔷薇": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "须弥食材",
+      "source": "参考表「食材清单」第85行；单价与日获取量为可调整旧参考值"
+    },
+    "颗粒果": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "纳塔食材",
+      "source": "参考表「食材清单」第86行；单价与日获取量为可调整旧参考值"
+    },
+    "香肠": {
+      "price": null,
+      "daily": null,
+      "method": "加工",
+      "region": "加工品",
+      "source": "参考表「食材清单」第87行；单价与日获取量为可调整旧参考值"
+    },
+    "香辛料": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "须弥食材",
+      "source": "参考表「食材清单」第88行；单价与日获取量为可调整旧参考值"
+    },
+    "马尾": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "璃月食材",
+      "source": "参考表「食材清单」第89行；单价与日获取量为可调整旧参考值"
+    },
+    "鱼肉": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "通用食材区",
+      "source": "参考表「食材清单」第90行；单价与日获取量为可调整旧参考值"
+    },
+    "鳗肉": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "稻妻食材",
+      "source": "参考表「食材清单」第91行；单价与日获取量为可调整旧参考值"
+    },
+    "鸟蛋": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "通用食材区",
+      "source": "参考表「食材清单」第92行；单价与日获取量为可调整旧参考值"
+    },
+    "黄油": {
+      "price": null,
+      "daily": null,
+      "method": "加工",
+      "region": "加工品",
+      "source": "参考表「食材清单」第93行；单价与日获取量为可调整旧参考值"
+    },
+    "黑麦": {
+      "price": 90.0,
+      "daily": null,
+      "method": "加工/换算",
+      "region": "未映射",
+      "source": "参考表「食材清单」第94行；单价与日获取量为可调整旧参考值"
+    },
+    "黑麦粉": {
+      "price": null,
+      "daily": null,
+      "method": "加工",
+      "region": "加工品",
+      "source": "参考表「食材清单」第95行；单价与日获取量为可调整旧参考值"
+    },
+    "冬凌草": {
+      "price": null,
+      "daily": null,
+      "method": "来源待核对",
+      "region": "未映射",
+      "source": "参考表「食材清单」第96行；单价与日获取量为可调整旧参考值"
+    },
+    "风息花": {
+      "price": null,
+      "daily": null,
+      "method": "来源待核对",
+      "region": "未映射",
+      "source": "参考表「食材清单」第97行；单价与日获取量为可调整旧参考值"
+    },
+    "落落莓": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "蒙德",
+      "source": "参考表「食材清单」第98行；单价与日获取量为可调整旧参考值"
+    },
+    "红甜菜": {
+      "price": null,
+      "daily": null,
+      "method": "来源待核对",
+      "region": "未映射",
+      "source": "参考表「食材清单」第99行；单价与日获取量为可调整旧参考值"
+    },
+    "蜂蜜": {
+      "price": null,
+      "daily": null,
+      "method": "来源待核对",
+      "region": "未映射",
+      "source": "参考表「食材清单」第100行；单价与日获取量为可调整旧参考值"
+    },
+    "冰醋栗": {
+      "price": null,
+      "daily": null,
+      "method": "来源待核对",
+      "region": "未映射",
+      "source": "参考表「食材清单」第101行；单价与日获取量为可调整旧参考值"
+    },
+    "雪球花": {
+      "price": null,
+      "daily": null,
+      "method": "来源待核对",
+      "region": "未映射",
+      "source": "参考表「食材清单」第102行；单价与日获取量为可调整旧参考值"
+    },
+    "冰星果": {
+      "price": null,
+      "daily": null,
+      "method": "来源待核对",
+      "region": "未映射",
+      "source": "参考表「食材清单」第103行；单价与日获取量为可调整旧参考值"
+    },
+    "琉璃百合": {
+      "price": null,
+      "daily": null,
+      "method": "采集/加工",
+      "region": "璃月",
+      "source": "参考表「食材清单」第104行；单价与日获取量为可调整旧参考值"
+    },
+    "笼酸浆": {
+      "price": null,
+      "daily": null,
+      "method": "来源待核对",
+      "region": "未映射",
+      "source": "参考表「食材清单」第105行；单价与日获取量为可调整旧参考值"
+    }
+  },
+  "processing": {
+    "火腿": {
+      "name": "火腿",
+      "ingredients": [
+        {
+          "name": "兽肉",
+          "amount": 2
+        },
+        {
+          "name": "盐",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "minutes": 5.0,
+      "status": "reference",
+      "source": "https://wiki.biligame.com/ys/火腿",
+      "note": "原料关系于2026-11-09核对；产量按每份口径，加工分钟沿用参考表，可按实际调整。"
+    },
+    "香肠": {
+      "name": "香肠",
+      "ingredients": [
+        {
+          "name": "兽肉",
+          "amount": 3
+        }
+      ],
+      "outputAmount": 1,
+      "minutes": 20.0,
+      "status": "reference",
+      "source": "https://wiki.biligame.com/ys/香肠",
+      "note": "原料关系于2026-11-09核对；产量按每份口径，加工分钟沿用参考表，可按实际调整。"
+    },
+    "培根": {
+      "name": "培根",
+      "ingredients": [
+        {
+          "name": "兽肉",
+          "amount": 2
+        },
+        {
+          "name": "盐",
+          "amount": 2
+        }
+      ],
+      "outputAmount": 1,
+      "minutes": 15.0,
+      "status": "reference",
+      "source": "https://wiki.biligame.com/ys/培根",
+      "note": "原料关系于2026-11-09核对；产量按每份口径，加工分钟沿用参考表，可按实际调整。"
+    },
+    "糖": {
+      "name": "糖",
+      "ingredients": [
+        {
+          "name": "甜甜花",
+          "amount": 2
+        }
+      ],
+      "outputAmount": 1,
+      "minutes": 3.0,
+      "status": "reference",
+      "source": "https://wiki.biligame.com/ys/糖",
+      "note": "原料关系于2026-11-09核对；产量按每份口径，加工分钟沿用参考表，可按实际调整。"
+    },
+    "果酱": {
+      "name": "果酱",
+      "ingredients": [
+        {
+          "name": "日落果",
+          "amount": 3
+        },
+        {
+          "name": "树莓",
+          "amount": 2
+        },
+        {
+          "name": "糖",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "minutes": 10.0,
+      "status": "reference",
+      "source": "https://wiki.biligame.com/ys/果酱",
+      "note": "原料关系于2026-11-09核对；产量按每份口径，加工分钟沿用参考表，可按实际调整。 已去掉旧表重复折算的甜甜花，甜甜花仅通过糖展开。"
+    },
+    "熏禽肉": {
+      "name": "熏禽肉",
+      "ingredients": [
+        {
+          "name": "禽肉",
+          "amount": 3
+        },
+        {
+          "name": "盐",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "minutes": 5.0,
+      "status": "reference",
+      "source": "https://wiki.biligame.com/ys/熏禽肉",
+      "note": "原料关系于2026-11-09核对；产量按每份口径，加工分钟沿用参考表，可按实际调整。 旧表禽肉×1已按配方修正为×3。"
+    },
+    "蟹黄": {
+      "name": "蟹黄",
+      "ingredients": [
+        {
+          "name": "螃蟹",
+          "amount": 4
+        }
+      ],
+      "outputAmount": 1,
+      "minutes": 20.0,
+      "status": "reference",
+      "source": "https://wiki.biligame.com/ys/蟹黄",
+      "note": "原料关系于2026-11-09核对；产量按每份口径，加工分钟沿用参考表，可按实际调整。"
+    },
+    "奶油": {
+      "name": "奶油",
+      "ingredients": [
+        {
+          "name": "牛奶",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "minutes": 3.0,
+      "status": "reference",
+      "source": "https://wiki.biligame.com/ys/奶油",
+      "note": "原料关系于2026-11-09核对；产量按每份口径，加工分钟沿用参考表，可按实际调整。"
+    },
+    "奶酪": {
+      "name": "奶酪",
+      "ingredients": [
+        {
+          "name": "牛奶",
+          "amount": 3
+        }
+      ],
+      "outputAmount": 1,
+      "minutes": 10.0,
+      "status": "reference",
+      "source": "https://wiki.biligame.com/ys/奶酪",
+      "note": "原料关系于2026-11-09核对；产量按每份口径，加工分钟沿用参考表，可按实际调整。"
+    },
+    "黄油": {
+      "name": "黄油",
+      "ingredients": [
+        {
+          "name": "牛奶",
+          "amount": 2
+        }
+      ],
+      "outputAmount": 1,
+      "minutes": 5.0,
+      "status": "reference",
+      "source": "https://wiki.biligame.com/ys/黄油",
+      "note": "原料关系于2026-11-09核对；产量按每份口径，加工分钟沿用参考表，可按实际调整。"
+    },
+    "酸奶油": {
+      "name": "酸奶油",
+      "ingredients": [
+        {
+          "name": "牛奶",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "minutes": 3.0,
+      "status": "reference",
+      "source": "https://wiki.biligame.com/ys/酸奶油",
+      "note": "原料关系于2026-11-09核对；产量按每份口径，加工分钟沿用参考表，可按实际调整。"
+    },
+    "面粉": {
+      "name": "面粉",
+      "ingredients": [
+        {
+          "name": "小麦",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "minutes": 1.0,
+      "status": "reference",
+      "source": "https://wiki.biligame.com/ys/面粉",
+      "note": "原料关系于2026-11-09核对；产量按每份口径，加工分钟沿用参考表，可按实际调整。"
+    },
+    "黑麦粉": {
+      "name": "黑麦粉",
+      "ingredients": [
+        {
+          "name": "黑麦",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "minutes": 1.0,
+      "status": "reference",
+      "source": "https://wiki.biligame.com/ys/黑麦粉",
+      "note": "原料关系于2026-11-09核对；产量按每份口径，加工分钟沿用参考表，可按实际调整。"
+    },
+    "香辛料": {
+      "name": "香辛料",
+      "ingredients": [
+        {
+          "name": "香辛果",
+          "amount": 2
+        }
+      ],
+      "outputAmount": 1,
+      "minutes": null,
+      "status": "reference",
+      "source": "https://wiki.biligame.com/ys/香辛料",
+      "note": "2026-11-09核对加工原料关系；加工分钟未配置。"
+    }
+  },
+  "potions": [
+    {
+      "name": "强水",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "烛伞蘑菇",
+          "amount": 2
+        },
+        {
+          "name": "肉龙掌",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/「强水」",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。 肉龙掌按BWIKI配方修正为1。"
+    },
+    {
+      "name": "纯洁之水",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "小麦",
+          "amount": 3
+        },
+        {
+          "name": "松果",
+          "amount": 2
+        },
+        {
+          "name": "汐藻",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/「纯洁之水」",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。 松果按BWIKI配方修正为2。"
+    },
+    {
+      "name": "丛林精油",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "须弥蔷薇",
+          "amount": 1
+        },
+        {
+          "name": "蜥蜴尾巴",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/丛林精油",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。"
+    },
+    {
+      "name": "治草药剂",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "须弥蔷薇",
+          "amount": 1
+        },
+        {
+          "name": "晶核",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/治草药剂",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。"
+    },
+    {
+      "name": "惊雷精油",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "青蛙",
+          "amount": 1
+        },
+        {
+          "name": "电气水晶",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/惊雷精油",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。"
+    },
+    {
+      "name": "绝缘药剂",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "电气水晶",
+          "amount": 1
+        },
+        {
+          "name": "蝴蝶翅膀",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/绝缘药剂",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。"
+    },
+    {
+      "name": "防尘药剂",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "石珀",
+          "amount": 1
+        },
+        {
+          "name": "蝴蝶翅膀",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/防尘药剂",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。"
+    },
+    {
+      "name": "防风药剂",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "蒲公英种子",
+          "amount": 1
+        },
+        {
+          "name": "晶核",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/防风药剂",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。"
+    },
+    {
+      "name": "耐寒药剂",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "冰雾花花朵",
+          "amount": 1
+        },
+        {
+          "name": "晶核",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/耐寒药剂",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。"
+    },
+    {
+      "name": "防潮药剂",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "莲蓬",
+          "amount": 1
+        },
+        {
+          "name": "蝴蝶翅膀",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/防潮药剂",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。"
+    },
+    {
+      "name": "耐热药剂",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "烈焰花花蕊",
+          "amount": 1
+        },
+        {
+          "name": "蝴蝶翅膀",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/耐热药剂",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。"
+    },
+    {
+      "name": "狂风精油",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "蜥蜴尾巴",
+          "amount": 1
+        },
+        {
+          "name": "蒲公英种子",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/狂风精油",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。"
+    },
+    {
+      "name": "霜劫精油",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "蜥蜴尾巴",
+          "amount": 1
+        },
+        {
+          "name": "冰雾花花朵",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/霜劫精油",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。"
+    },
+    {
+      "name": "激流精油",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "莲蓬",
+          "amount": 1
+        },
+        {
+          "name": "青蛙",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/激流精油",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。"
+    },
+    {
+      "name": "磐石精油",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "青蛙",
+          "amount": 1
+        },
+        {
+          "name": "石珀",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/磐石精油",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。"
+    },
+    {
+      "name": "烈火精油",
+      "kind": "potion",
+      "rarity": 3,
+      "category": "炼金药剂",
+      "region": "",
+      "version": "",
+      "ingredients": [
+        {
+          "name": "青蛙",
+          "amount": 1
+        },
+        {
+          "name": "烈焰花花蕊",
+          "amount": 1
+        }
+      ],
+      "outputAmount": 1,
+      "source": "参考表「产品清单」「配方明细」；https://wiki.biligame.com/ys/烈火精油",
+      "note": "按参考表每份用量计算，基准产量1份，不计角色返还或额外产出；材料估算不含炼金摩拉费用。"
+    }
+  ]
+}

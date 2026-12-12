@@ -1,0 +1,25 @@
+/* 简化总览只保留材料、当前数量和最近变化。 */
+.bag-overview-page .overview-hero { min-height: 190px; }
+.bag-overview-page .overview-hero .hero-copy p { margin-bottom: 20px; }
+.bag-overview-page .overview-table-wrap { overflow: auto; border: 1px solid var(--bag-line); border-radius: 10px; }
+.bag-overview-page .overview-table { width: 100%; min-width: 520px; border-collapse: separate; border-spacing: 0; color: var(--bag-ink); font-size: 12px; }
+.bag-overview-page .overview-table th { position: sticky; top: 0; z-index: 1; padding: 12px 14px; border-bottom: 1px solid var(--bag-line); color: var(--bag-muted); background: var(--bag-soft); font-weight: 600; text-align: left; white-space: nowrap; }
+.bag-overview-page .overview-table td { padding: 13px 14px; border-bottom: 1px solid color-mix(in srgb, var(--bag-line) 70%, transparent); vertical-align: middle; }
+.bag-overview-page .overview-table tbody tr:last-child td { border-bottom: 0; }
+.bag-overview-page .overview-table tbody tr:hover { background: color-mix(in srgb, var(--bag-soft) 55%, transparent); }
+.bag-overview-page .overview-material-cell { min-width: 220px; }
+.bag-overview-page .overview-material-cell strong { display: block; color: var(--bag-ink); font-size: 14px; font-weight: 650; }
+.bag-overview-page .overview-number { display: inline-block; min-width: 64px; color: var(--bag-ink); font-family: 'Outfit', sans-serif; font-size: 17px; font-variant-numeric: tabular-nums; }
+.bag-overview-page .overview-change { color: var(--bag-muted); font-family: 'Outfit', sans-serif; font-size: 17px; font-variant-numeric: tabular-nums; }
+.bag-overview-page .overview-change.up { color: var(--bag-card-positive); }
+.bag-overview-page .overview-change.down { color: var(--bag-card-negative); }
+.bag-overview-page .overview-placeholder { color: var(--bag-muted); font-size: 16px; }
+
+/* 黑白主题下保持表头和行悬停的灰阶对比。 */
+.bag-page.is-monochrome .overview-table th { background: #242424; }
+.bag-page.is-monochrome .overview-table tbody tr:hover { background: #1f1f1f; }
+
+/* 小屏幕允许横向滚动，确保三列内容完整可读。 */
+@media (max-width: 700px) {
+  .bag-overview-page .overview-table { min-width: 460px; }
+}

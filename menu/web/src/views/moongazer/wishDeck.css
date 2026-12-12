@@ -1,0 +1,362 @@
+/* SPDX-License-Identifier: MIT */
+/* 牌组和间隔条的设计参考望月，沿用 ABGI 望月主题的颜色和边框。 */
+.mg:has(.mg-wish-deck) {
+  /* 裁切页面光晕的溢出范围，避免窄屏聚焦逐抽轨道时外壳横移。 */
+  overflow: clip;
+}
+.mg-wish-deck {
+  --wish-card-bg: #f4f7fd;
+  --wish-track: #e7eefb;
+  --wish-shade: #dce6f7;
+  --wish-five: #e8b756;
+  --wish-four: #a18bdd;
+  --wish-three: #7797e7;
+  --wish-two: #73b8a5;
+  --wish-unknown: #a0a9bc;
+  --wish-four-ink: #6550a5;
+  --wish-ease: cubic-bezier(.22,1,.36,1);
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.mg-dark .mg-wish-deck {
+  --wish-card-bg: #1c2846;
+  --wish-track: #273658;
+  --wish-shade: #0a1021;
+  --wish-five: #a77b2c;
+  --wish-four: #7259af;
+  --wish-three: #4564ae;
+  --wish-two: #397d70;
+  --wish-unknown: #65718a;
+  --wish-four-ink: #c6b5fc;
+}
+
+/* 池名可换行，当前卡位数字及显示设置保持独立。 */
+.wish-deck-toolbar, .wish-deck-pools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.wish-deck-pools { flex: 1 1 auto; min-width: 0 }
+.wish-deck-pools .mg-chip { min-height: 28px; padding: 3px 9px; font-size: 12px }
+.wish-deck-group:not(:first-child) { margin-inline-start: 8px }
+.wish-deck-count { margin-inline-start: auto; white-space: nowrap; font-variant-numeric: tabular-nums }
+
+/* 舞台裁切两侧卡片，触屏聚焦轨道时也不让浏览器横向滚动舞台。 */
+.wish-deck-stage {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  height: clamp(500px, 68dvh, 570px);
+  overflow: clip;
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.wish-deck-stage.is-empty { height: auto; cursor: default }
+.wish-deck-stage:focus-visible { outline: 2px solid var(--mg-accent); outline-offset: -2px }
+.wish-deck-slot {
+  position: absolute;
+  inset: 2px auto 2px 0;
+  transform-origin: center;
+  transition: transform .5s var(--wish-ease), opacity .5s var(--wish-ease), z-index .5s, visibility .5s;
+}
+.wish-deck-slot-content { height: 100% }
+.wish-deck-slot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: var(--wish-shade);
+  opacity: var(--wish-dim,0);
+  pointer-events: none;
+  transition: opacity .45s var(--wish-ease);
+}
+.wish-deck-slot.is-side { cursor: pointer }
+.wish-deck-slot.is-side > .wish-deck-slot-content { pointer-events: none }
+.wish-deck-slot.is-side:hover::after { opacity: calc(var(--wish-dim,0) * .6) }
+.wish-deck-stage.is-dragging, .wish-deck-stage.is-dragging .wish-deck-slot { cursor: grabbing }
+.wish-deck-stage.is-dragging .wish-deck-slot,
+.wish-deck-stage.is-dragging .wish-deck-slot::after { transition: none }
+.mg .wish-deck-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--mg-field-line);
+  border-radius: 50%;
+  background: var(--wish-card-bg);
+  color: var(--mg-text);
+  box-shadow: 0 3px 12px rgb(16 28 62 / .2);
+  transform: translateY(-50%);
+}
+.wish-deck-arrow.is-prev { left: 4px }
+.wish-deck-arrow.is-next { right: 4px }
+.mg .wish-deck-arrow:hover { border-color: var(--mg-accent); color: var(--mg-accent) }
+.wish-deck-stage.is-dragging .wish-deck-arrow { opacity: 0; pointer-events: none }
+
+/* 每张牌从标题、保底和统计过渡到可独立滚动的明细。 */
+.wish-pool-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--mg-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--wish-card-bg) 89%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 1px 4px rgb(21 32 60 / .1);
+  -webkit-user-select: none;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.wish-deck-slot.is-side .wish-pool-card { background: var(--wish-card-bg) }
+.wish-card-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-height: 45px;
+  padding: 6px 10px 6px 14px;
+  border-bottom: 1px solid var(--mg-separator);
+}
+.mg .wish-card-head h2 { flex: none; font-size: 15px }
+.mg .wish-card-head > small {
+  flex: 1 1 55px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.wish-card-segment {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--mg-line);
+  border-radius: 8px;
+  background: var(--mg-soft);
+}
+.wish-card-segment button, .wish-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 25px;
+  min-height: 25px;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+}
+.mg .wish-card-segment button, .mg .wish-icon-button { color: var(--mg-muted); font-size: 12px }
+.mg .wish-card-segment button[aria-pressed=true] {
+  color: var(--mg-accent);
+  background: var(--wish-card-bg);
+  box-shadow: 0 1px 4px rgb(21 32 60 / .16);
+}
+.mg .wish-card-segment button:hover, .mg .wish-icon-button:hover { color: var(--mg-accent) }
+.wish-card-stat-switch { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
+.wish-card-overview { display: grid; flex: none; gap: 9px; padding: 11px 14px; border-bottom: 1px solid var(--mg-separator) }
+.wish-card-total, .wish-card-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px }
+.wish-card-total { justify-content: space-between }
+.wish-card-total > div:first-child { display: flex; align-items: baseline; gap: 6px }
+.wish-card-total > div:first-child b { font-size: clamp(30px, 5vw, 44px); font-weight: 650; line-height: 1 }
+.wish-card-pity { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px }
+.wish-pity-box {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  min-width: 0;
+  padding: 4px 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--wish-track);
+  font-size: 11px;
+}
+.mg-wish-deck [data-rank='5'] { --wish-rank-fill: var(--wish-five) }
+.mg-wish-deck [data-rank='4'] { --wish-rank-fill: var(--wish-four) }
+.mg-wish-deck [data-rank='3'] { --wish-rank-fill: var(--wish-three) }
+.mg-wish-deck [data-rank='2'] { --wish-rank-fill: var(--wish-two) }
+.mg-wish-deck [data-rank='0'] { --wish-rank-fill: var(--wish-unknown) }
+.wish-pity-box > i { position: absolute; inset: 0 auto 0 0; z-index: -1; background: var(--wish-rank-fill,var(--wish-three)); opacity: .56 }
+.wish-pity-box > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.wish-pity-box > b { margin-inline-start: auto; font-size: 14px }
+.wish-card-stat { display: grid; gap: 5px }
+.wish-card-stat > div, .wish-card-ratio { min-width: 0; padding: 6px 8px; border-radius: 8px; background: var(--mg-soft) }
+.wish-card-stat > div { display: grid; align-content: center; min-height: 46px; gap: 1px }
+.wish-card-stat b { font-size: 14px; white-space: nowrap }
+.mg .wish-card-stat small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px }
+.wish-card-ratio { display: grid; align-content: center; min-height: 46px; gap: 6px }
+.wish-ratio-track { display: flex; gap: 2px; height: 7px; overflow: hidden; border-radius: 4px; background: var(--wish-track) }
+.wish-ratio-track > i, .wish-ratio-labels i { background: var(--wish-rank-fill,var(--wish-three)) }
+.wish-ratio-labels { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1px 6px; font-size: 11px; color: var(--mg-muted) }
+.wish-ratio-labels > span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap }
+.wish-ratio-labels b { color: var(--mg-text) }
+.mg .wish-ratio-labels small { font-size: 10px }
+.wish-ratio-labels i { width: 6px; height: 6px; border-radius: 2px }
+
+/* 微型徽章和头像按钮也用于卡片中的间隔条。 */
+.mg .wish-head-tag {
+  --wish-tag-ink: var(--mg-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--wish-tag-ink) 38%, transparent);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--wish-tag-ink) 10%, transparent);
+  color: var(--wish-tag-ink);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.mg .wish-head-tag:is([data-tone='gold'],[data-tone='radiance']) { --wish-tag-ink: var(--mg-gold) }
+.mg .wish-head-tag:is([data-tone='accent'],[data-tone='guaranteed']) { --wish-tag-ink: var(--mg-accent) }
+.mg .wish-head-tag[data-tone='won'] { --wish-tag-ink: var(--mg-positive) }
+.mg .wish-head-tag[data-tone='lost'] { --wish-tag-ink: var(--mg-negative) }
+.wish-card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--mg-thumb) transparent;
+}
+.wish-card-ranked { display: grid; justify-items: start; gap: 8px; padding: 9px 12px }
+.mg .wish-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(46px,1fr));
+  gap: 8px 6px;
+  width: 100%;
+  padding: 0;
+  list-style: none;
+}
+.mg .wish-card-grid > li { min-width: 0 }
+.mg .wish-tip-anchor {
+  display: inline-grid;
+  justify-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+}
+.mg .wish-card-grid .wish-tip-anchor { width: 100%; gap: 2px }
+.wish-card-grid .mg-item-icon { width: 100%; max-width: 59px; height: auto; aspect-ratio: 1 }
+.wish-grid-name {
+  width: 100%;
+  overflow: hidden;
+  color: var(--mg-muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wish-grid-count { font-size: 12px }
+.wish-grid-count[data-rank='4'] { color: var(--wish-four-ink) }
+.wish-grid-count[data-rank='5'] { color: var(--mg-gold) }
+/* 统一按实际抽数与保底上限的比例着色。 */
+.mg-wish-deck [data-luck='good'] { color: var(--mg-positive) }
+.mg-wish-deck [data-luck='fair'] { color: var(--mg-gold) }
+.mg-wish-deck [data-luck='bad'] { color: var(--mg-negative) }
+.mg .wish-card-grid .wish-head-tag { max-width: 100%; padding: 0 3px; overflow: hidden; font-size: 10px }
+.mg .wish-archive-empty { padding: 10px 14px; color: var(--mg-muted); font-size: 12px }
+
+/* 间隔条统一使用完整档案的刻度，当前间隔突出显示。 */
+.wish-bars { --wish-interval-ink: var(--wish-four-ink); width: 100%; min-width: 0 }
+.wish-bars[data-rank='5'] { --wish-interval-ink: var(--mg-gold) }
+.wish-bars > header, .wish-bars-version {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mg-muted);
+  font-size: 11px;
+}
+.wish-bars > header { flex-wrap: wrap; justify-content: space-between; padding-block-end: 5px }
+.wish-bars > ol { margin: 0; padding: 0; list-style: none }
+.wish-bars-version { padding: 7px 0 2px }
+.wish-bars-version::after { content: ''; flex: 1; height: 1px; background: var(--mg-separator) }
+.wish-bars-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0,1fr) var(--wish-count-width,4ch);
+  align-items: center;
+  gap: 7px;
+  padding-block: 5px;
+}
+.wish-bars-row[data-current] { margin: 0 -6px 3px; padding: 6px; border-radius: 8px; background: var(--mg-soft) }
+.wish-bars-clock { justify-self: center; color: var(--mg-muted) }
+.wish-bars-row .mg-item-icon { width: 26px; height: 26px; border-radius: 6px; font-size: 11px }
+.wish-bars-detail { display: grid; min-width: 0; gap: 4px }
+.wish-bars-name { display: flex; justify-content: space-between; align-items: center; min-width: 0; gap: 4px }
+.wish-bars-name strong { overflow: hidden; font-size: 12px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap }
+.mg .wish-bars-name .wish-head-tag { padding-block: 0; line-height: 15px }
+.wish-bars-row[data-current] .wish-bars-name strong { color: var(--mg-muted) }
+.wish-bars-track { height: 5px; overflow: hidden; border-radius: 5px; background: var(--mg-separator) }
+.wish-bars-track > i { display: block; height: 100%; border-radius: inherit; background: var(--wish-interval-ink) }
+.wish-bars-row[data-current] .wish-bars-track > i { background: var(--mg-accent) }
+.wish-bars-count { text-align: end; font-size: 13px; font-weight: 600; white-space: nowrap }
+.mg .wish-bars-edge { padding: 5px 0; color: var(--mg-muted); font-size: 11px }
+
+/* 明光弹层位于顶层，使用不透明背景以免与后方卡片内容混淆。 */
+.wish-radiance-pop {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: calc(100vw - 24px);
+  padding: 11px;
+  border: 1px solid var(--mg-line);
+  border-radius: 11px;
+  background: var(--wish-card-bg);
+  color: var(--mg-text);
+  box-shadow: 0 6px 22px rgb(16 28 62 / .25);
+}
+.wish-radiance-pop:popover-open { display: grid; gap: 7px }
+.wish-radiance-pop > header { display: flex; align-items: center; justify-content: space-between }
+.wish-radiance-pop dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px }
+.wish-radiance-pop dl > div { padding: 5px; border-radius: 6px; background: var(--mg-soft) }
+.wish-radiance-pop dt, .mg .wish-radiance-pop small { color: var(--mg-muted); font-size: 11px }
+.wish-radiance-pop dd { font-size: 13px; font-weight: 600 }
+
+/* 出货详情挂载到 body，主题颜色根据当前望月页面设置。 */
+.mg-wish-tip {
+  position: fixed;
+  z-index: 2500;
+  display: grid;
+  gap: 2px;
+  max-width: min(200px, calc(100vw - 16px));
+  padding: 7px 10px;
+  border: 1px solid #c9d4ea;
+  border-radius: 8px;
+  background: #f4f7fd;
+  color: #141c30;
+  box-shadow: 0 4px 14px rgb(16 28 62 / .2);
+  font-size: 13px;
+  pointer-events: none;
+  user-select: none;
+}
+.mg-wish-tip small { opacity: .76; font-size: 11px }
+body:has(.mg.mg-dark) .mg-wish-tip { border-color: #3a4f7e; background: #1c2846; color: #e3e9f6 }
+
+/* 手机缩小翻页按钮并压紧内边距，减少窄卡上统计标题的截断。 */
+@media (max-width: 540px) {
+  .mg .wish-deck-arrow { width: 27px; height: 32px }
+  .wish-deck-arrow.is-prev { left: 0 }
+  .wish-deck-arrow.is-next { right: 0 }
+  .wish-card-head, .wish-card-overview { padding-inline: 8px }
+  .wish-card-stat > div { padding-inline: 5px }
+  .wish-card-ratio { padding-inline: 6px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wish-deck-slot, .wish-deck-slot::after { transition: none }
+}

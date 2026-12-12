@@ -1,0 +1,232 @@
+[
+  {
+    "default": "http://127.0.0.1:8083",
+    "label": "本机 ABGI 地址（ABGI 启动时自动填写）",
+    "name": "abgiBaseUrl",
+    "type": "input-text"
+  },
+  {
+    "default": "4bd20141d7d7a44fdf2a1e806d4b40e8d7abfae8bc2b14dd",
+    "label": "ABGI API 密钥（ABGI 启动时自动填写）",
+    "name": "abgiApiKey",
+    "type": "input-text"
+  },
+  {
+    "default": "自动选择最新快照",
+    "label": "目标账号 UID（默认自动选择望月最新快照）",
+    "name": "targetUid",
+    "options": [
+      "自动选择最新快照",
+      "103740894"
+    ],
+    "type": "select"
+  },
+  {
+    "type": "separator"
+  },
+  {
+    "default": true,
+    "label": "启用树脂任务（材料秘境、世界首领及兜底任务）",
+    "name": "enableResin",
+    "type": "checkbox"
+  },
+  {
+    "default": true,
+    "label": "启用材料采集路线",
+    "name": "enableGather",
+    "type": "checkbox"
+  },
+  {
+    "default": true,
+    "label": "启用材料讨伐路线",
+    "name": "enableFight",
+    "type": "checkbox"
+  },
+  {
+    "default": true,
+    "label": "本地未找到路线时自动从 ABGI 仓库搜索并安装",
+    "name": "enableRepoFallback",
+    "type": "checkbox"
+  },
+  {
+    "type": "separator"
+  },
+  {
+    "default": "",
+    "label": "战斗队伍名称（留空使用当前队伍）",
+    "name": "combatPartyName",
+    "type": "input-text"
+  },
+  {
+    "default": "",
+    "label": "采集队伍名称（留空使用当前队伍）",
+    "name": "gatherPartyName",
+    "type": "input-text"
+  },
+  {
+    "default": "使用 BetterGI 默认策略",
+    "label": "战斗策略（支持 .txt 与 .json 策略，默认使用 BetterGI 默认策略）",
+    "name": "combatStrategyPath",
+    "options": [
+      "使用 BetterGI 默认策略",
+      "万能.json",
+      "万能战斗策略（萌新推荐）.txt",
+      "传奇.json",
+      "四人小怪速刷队.json",
+      "测试.json",
+      "火神挖矿.txt",
+      "狗粮.txt",
+      "精英.json",
+      "群友分享/万能战斗策略（萌新推荐）.txt",
+      "群友分享/四神队(进阶版).txt",
+      "采集战斗队.txt"
+    ],
+    "type": "select"
+  },
+  {
+    "type": "separator"
+  },
+  {
+    "default": "0",
+    "label": "单次秘境任务轮数（0 表示刷至树脂耗尽）",
+    "name": "domainRoundNum",
+    "options": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "8",
+      "10"
+    ],
+    "type": "select"
+  },
+  {
+    "default": "1",
+    "label": "单次世界首领任务次数",
+    "name": "bossRunCount",
+    "options": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "type": "select"
+  },
+  {
+    "default": "跳过",
+    "label": "无可执行树脂目标时的处理方式",
+    "name": "fallbackMode",
+    "options": [
+      "跳过",
+      "指定秘境",
+      "地脉"
+    ],
+    "type": "select"
+  },
+  {
+    "default": "不使用",
+    "label": "兜底秘境名称（仅选择“指定秘境”时生效）",
+    "name": "fallbackDomainName",
+    "options": [
+      "不使用",
+      "根据提升指南选择秘境",
+      "忘却之峡",
+      "塞西莉亚苗圃",
+      "太山府",
+      "震雷连山密宫",
+      "菫色之庭",
+      "砂流之庭",
+      "昏识塔",
+      "有顶塔",
+      "苍白的遗荣",
+      "深潮的余响",
+      "蕴火的幽墟",
+      "深古瞭望所",
+      "无光的深都",
+      "失落的月庭",
+      "荒坠的圣迹",
+      "妄念的创痕"
+    ],
+    "type": "select"
+  },
+  {
+    "default": "蒙德",
+    "label": "兜底地脉所在国家（仅选择“地脉”时生效）",
+    "name": "leylineCountry",
+    "options": [
+      "蒙德",
+      "璃月",
+      "稻妻",
+      "须弥",
+      "枫丹",
+      "纳塔",
+      "挪德卡莱"
+    ],
+    "type": "select"
+  },
+  {
+    "default": "藏金之花",
+    "label": "兜底地脉类型（仅选择“地脉”时生效）",
+    "name": "leylineType",
+    "options": [
+      "藏金之花",
+      "启示之花"
+    ],
+    "type": "select"
+  },
+  {
+    "type": "separator"
+  },
+  {
+    "default": "10",
+    "label": "本次最多执行的采集路线数（0 表示不执行）",
+    "name": "maxGatherRoutes",
+    "options": [
+      "0",
+      "3",
+      "5",
+      "10",
+      "15",
+      "20",
+      "30",
+      "50"
+    ],
+    "type": "select"
+  },
+  {
+    "default": "10",
+    "label": "本次最多执行的讨伐路线数（0 表示不执行）",
+    "name": "maxFightRoutes",
+    "options": [
+      "0",
+      "3",
+      "5",
+      "10",
+      "15",
+      "20",
+      "30",
+      "50"
+    ],
+    "type": "select"
+  },
+  {
+    "default": "60",
+    "label": "本次运行时限（分钟）",
+    "name": "maxRunMinutes",
+    "options": [
+      "15",
+      "30",
+      "45",
+      "60",
+      "90",
+      "120",
+      "180"
+    ],
+    "type": "select"
+  }
+]

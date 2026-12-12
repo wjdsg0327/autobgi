@@ -1,0 +1,355 @@
+package AutoFightStrategyService
+
+import (
+	"auto-bgi/characterDevelopment"
+	"auto-bgi/combatStrategy"
+	"auto-bgi/config"
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+)
+
+const generatedStrategyFileName = "ABGI生成策略.txt"
+
+type generateRequest struct {
+	CharacterName  string   `json:"characterName"`
+	CharacterNames []string `json:"characterNames"`
+	Content        string   `json:"content"`
+	Format         string   `json:"format"`
+	FileName       string   `json:"fileName"`
+}
+
+// Characters 返回可用于生成战斗策略的内置角色列表。
+func Characters(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{
+		"status": "success",
+		"data":   characterDevelopment.DefaultAutoFightCharacterOptions(),
+	})
+}
+
+// UniversalJSON 返回覆盖 BetterGI 标准角色表的万能 JSON 战斗策略。
+func UniversalJSON(c *gin.Context) {
+	strategy := combatStrategy.BuildUniversalJSONCombatStrategy()
+	c.JSON(http.StatusOK, gin.H{
+		"status": "success",
+		"data": gin.H{
+			"strategy":       strategy,
+			"characterCount": len(combatStrategy.UniversalCharacterNames()),
+			"actionCount":    len(strategy.Actions),
+			"cooldowns":      combatStrategy.UniversalCombatCooldowns(),
+			"profileStats":   combatStrategy.UniversalCombatProfileStats(),
+		},
+	})
+}
+
+// Candidates 返回指定内置角色的 AutoFight 候选策略。
+func Candidates(c *gin.Context) {
+	candidates, err := characterDevelopment.DefaultAutoFightCandidates(c.Query("name"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"status": "success", "data": candidates})
+}
+
+// Generated 返回已生成的 ABGI 战斗策略内容，不暴露本地文件地址。
+func Generated(c *gin.Context) {
+	strategyFormat, err := normalizeStrategyFormat(c.Query("format"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
+		return
+	}
+
+	strategyFileName, err := normalizeStrategyFileName(strategyFormat, c.Query("fileName"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
+		return
+	}
+
+	content, exists, err := readGeneratedStrategyFile(strategyFileName)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status": "success",
+		"data": gin.H{
+			"exists":   exists,
+			"content":  content,
+			"format":   strategyFormat,
+			"fileName": strategyFileName,
+		},
+	})
+}
+
+// Generate 根据格式覆盖写入 BetterGI/User/AutoFight 下的 ABGI 生成策略文件。
+func Generate(c *gin.Context) {
+	var req generateRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "请求参数错误: " + err.Error()})
+		return
+	}
+
+	strategyFormat, err := normalizeStrategyFormat(req.Format)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
+		return
+	}
+
+	names := normalizeGenerateCharacterNames(req.CharacterNames, req.CharacterName)
+	strategyFileName := generatedStrategyFileName
+	if strategyFormat == "json" {
+		strategyFileName, err = normalizeStrategyFileName(strategyFormat, req.FileName)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
+			return
+		}
+		if _, _, err = GenerateJSONStrategyFile(strategyFileName, req.Content); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
+			return
+		}
+	} else if _, _, err = GenerateStrategyFileForCharacters(names, req.Content); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"status":  "success",
+		"message": "生成成功",
+		"data": gin.H{
+			"characterNames": names,
+			"format":         strategyFormat,
+			"fileName":       strategyFileName,
+		},
+	})
+}
+
+// GenerateStrategyFile 校验角色和内容后，固定覆盖写入 ABGI 生成策略文件。
+func GenerateStrategyFile(characterName string, rawContent string) (string, string, error) {
+	return GenerateStrategyFileForCharacters([]string{characterName}, rawContent)
+}
+
+// ReadGeneratedStrategyFile 读取已生成的 ABGI 战斗策略文件；文件不存在不是错误。
+func ReadGeneratedStrategyFile() (string, bool, error) {
+	return readGeneratedStrategyFile(generatedStrategyFileName)
+}
+
+// ReadGeneratedJSONStrategyFile 按文件名读取 JSON 战斗策略；文件不存在不是错误。
+func ReadGeneratedJSONStrategyFile(fileName string) (string, bool, error) {
+	fileName, err := normalizeStrategyFileName("json", fileName)
+	if err != nil {
+		return "", false, err
+	}
+	return readGeneratedStrategyFile(fileName)
+}
+
+func readGeneratedStrategyFile(fileName string) (string, bool, error) {
+	betterGIRoot := strings.TrimSpace(config.Cfg.BetterGIAddress)
+	if betterGIRoot == "" {
+		return "", false, fmt.Errorf("BetterGIAddress 为空，无法定位战斗策略目录")
+	}
+
+	data, err := os.ReadFile(generatedStrategyPath(betterGIRoot, fileName))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return "", false, nil
+		}
+		return "", false, fmt.Errorf("读取战斗策略文件失败: %w", err)
+	}
+	return string(data), true, nil
+}
+
+// GenerateStrategyFileForCharacters 校验多个角色和内容后，固定覆盖写入 ABGI 生成策略文件。
+func GenerateStrategyFileForCharacters(characterNames []string, rawContent string) (string, string, error) {
+	names := normalizeGenerateCharacterNames(characterNames, "")
+	if len(names) == 0 {
+		return "", "", fmt.Errorf("角色名称不能为空")
+	}
+	for _, name := range names {
+		if _, err := characterDevelopment.FindDefaultAutoFightCharacter(name); err != nil {
+			return "", "", err
+		}
+	}
+
+	content := characterDevelopment.NormalizeDefaultAutoFightStrategyContent(rawContent)
+	if content == "" {
+		return "", "", fmt.Errorf("战斗策略内容不能为空")
+	}
+	content += "\n"
+
+	betterGIRoot := strings.TrimSpace(config.Cfg.BetterGIAddress)
+	if betterGIRoot == "" {
+		return "", "", fmt.Errorf("BetterGIAddress 为空，无法定位战斗策略目录")
+	}
+
+	outputDir := filepath.Join(betterGIRoot, "User", "AutoFight")
+	if err := os.MkdirAll(outputDir, 0755); err != nil {
+		return "", "", fmt.Errorf("创建战斗策略目录失败: %w", err)
+	}
+
+	outputPath := generatedStrategyPath(betterGIRoot, generatedStrategyFileName)
+	if err := os.WriteFile(outputPath, []byte(content), 0644); err != nil {
+		return "", "", fmt.Errorf("写入战斗策略文件失败: %w", err)
+	}
+
+	return outputPath, content, nil
+}
+
+// GenerateJSONStrategyFile 校验文件名和 JSON 内容后写入指定策略文件。
+func GenerateJSONStrategyFile(fileName string, rawContent string) (string, string, error) {
+	fileName, err := normalizeStrategyFileName("json", fileName)
+	if err != nil {
+		return "", "", err
+	}
+
+	content, err := normalizeJSONStrategyContent(rawContent)
+	if err != nil {
+		return "", "", err
+	}
+
+	betterGIRoot := strings.TrimSpace(config.Cfg.BetterGIAddress)
+	if betterGIRoot == "" {
+		return "", "", fmt.Errorf("BetterGIAddress 为空，无法定位战斗策略目录")
+	}
+
+	outputDir := filepath.Join(betterGIRoot, "User", "AutoFight")
+	if err = os.MkdirAll(outputDir, 0755); err != nil {
+		return "", "", fmt.Errorf("创建战斗策略目录失败: %w", err)
+	}
+
+	outputPath := generatedStrategyPath(betterGIRoot, fileName)
+	if err = os.WriteFile(outputPath, []byte(content), 0644); err != nil {
+		return "", "", fmt.Errorf("写入 JSON 战斗策略文件失败: %w", err)
+	}
+
+	return outputPath, content, nil
+}
+
+func normalizeJSONStrategyContent(rawContent string) (string, error) {
+	data := []byte(strings.TrimSpace(rawContent))
+	if len(data) == 0 {
+		return "", fmt.Errorf("JSON 战斗策略内容不能为空")
+	}
+
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return "", fmt.Errorf("JSON 战斗策略格式错误: %w", err)
+	}
+
+	info, infoExists := findJSONField(fields, "Info")
+	if !infoExists || string(info) == "null" {
+		return "", fmt.Errorf("JSON 战斗策略缺少 Info 节点")
+	}
+	var infoFields map[string]json.RawMessage
+	if err := json.Unmarshal(info, &infoFields); err != nil {
+		return "", fmt.Errorf("JSON 战斗策略的 Info 节点必须是对象")
+	}
+	// 服务端保存前复用 BetterGI 指令和条件规则，避免绕过前端写入明显无效策略。
+	if err := validateJSONStrategyContent(data); err != nil {
+		return "", err
+	}
+
+	actions, actionsExists := findJSONField(fields, "Actions")
+	if !actionsExists {
+		return "", fmt.Errorf("JSON 战斗策略缺少 Actions 节点")
+	}
+	var actionItems []json.RawMessage
+	if err := json.Unmarshal(actions, &actionItems); err != nil || len(actionItems) == 0 {
+		return "", fmt.Errorf("JSON 战斗策略的 Actions 节点必须是非空数组")
+	}
+
+	var formatted bytes.Buffer
+	if err := json.Indent(&formatted, data, "", "  "); err != nil {
+		return "", fmt.Errorf("JSON 战斗策略格式化失败: %w", err)
+	}
+	formatted.WriteByte('\n')
+	return formatted.String(), nil
+}
+
+func findJSONField(fields map[string]json.RawMessage, target string) (json.RawMessage, bool) {
+	for key, value := range fields {
+		if strings.EqualFold(key, target) {
+			return value, true
+		}
+	}
+	return nil, false
+}
+
+func generatedStrategyPath(betterGIRoot string, fileName string) string {
+	return filepath.Join(betterGIRoot, "User", "AutoFight", fileName)
+}
+
+func normalizeStrategyFileName(strategyFormat string, rawFileName string) (string, error) {
+	if strategyFormat == "txt" {
+		return generatedStrategyFileName, nil
+	}
+
+	fileName := strings.TrimSpace(rawFileName)
+	if fileName == "" {
+		return "", fmt.Errorf("JSON 战斗策略文件名不能为空")
+	}
+	if filepath.Base(fileName) != fileName || strings.ContainsAny(fileName, `<>:"/\|?*`) {
+		return "", fmt.Errorf("JSON 战斗策略文件名不能包含路径或特殊字符")
+	}
+	for _, char := range fileName {
+		if char < 32 {
+			return "", fmt.Errorf("JSON 战斗策略文件名不能包含控制字符")
+		}
+	}
+	if strings.HasSuffix(fileName, ".") || strings.HasSuffix(fileName, " ") {
+		return "", fmt.Errorf("JSON 战斗策略文件名不能以点或空格结尾")
+	}
+
+	extension := filepath.Ext(fileName)
+	if extension == "" {
+		fileName += ".json"
+	} else if !strings.EqualFold(extension, ".json") {
+		return "", fmt.Errorf("JSON 战斗策略文件必须使用 .json 扩展名")
+	}
+
+	baseName := strings.TrimSuffix(fileName, filepath.Ext(fileName))
+	if strings.TrimSpace(baseName) == "" {
+		return "", fmt.Errorf("JSON 战斗策略主文件名不能为空")
+	}
+	deviceName := strings.ToUpper(strings.SplitN(baseName, ".", 2)[0])
+	if deviceName == "CON" || deviceName == "PRN" || deviceName == "AUX" || deviceName == "NUL" ||
+		(len(deviceName) == 4 && (strings.HasPrefix(deviceName, "COM") || strings.HasPrefix(deviceName, "LPT")) && deviceName[3] >= '1' && deviceName[3] <= '9') {
+		return "", fmt.Errorf("JSON 战斗策略文件名不能使用 Windows 保留名称")
+	}
+	return fileName, nil
+}
+
+func normalizeStrategyFormat(rawFormat string) (string, error) {
+	strategyFormat := strings.ToLower(strings.TrimSpace(rawFormat))
+	if strategyFormat == "" || strategyFormat == "txt" {
+		return "txt", nil
+	}
+	if strategyFormat == "json" {
+		return "json", nil
+	}
+	return "", fmt.Errorf("不支持的战斗策略格式: %s", rawFormat)
+}
+
+func normalizeGenerateCharacterNames(characterNames []string, fallback string) []string {
+	result := make([]string, 0, len(characterNames)+1)
+	seen := make(map[string]struct{}, len(characterNames)+1)
+	for _, name := range append(characterNames, fallback) {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+		if _, ok := seen[name]; ok {
+			continue
+		}
+		seen[name] = struct{}{}
+		result = append(result, name)
+	}
+	return result
+}

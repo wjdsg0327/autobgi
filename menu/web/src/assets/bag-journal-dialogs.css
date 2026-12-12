@@ -1,0 +1,178 @@
+/* Ant 将弹层挂在 body。只在背包统计页使用随页面切换的望月主题变量。 */
+body.bag-journal-page :is(.bag-journal-dialog,.bag-select-popup,.bag-menu-popup,.bag-journal-tooltip,.ant-message-notice-content) {
+  --bag-muted: var(--mg-muted); --bag-soft: var(--mg-soft);
+  /* 浮层盖在图表和文字上，使用不透明的同色系底色以保证读数清晰。 */
+  --bag-overlay: color-mix(in srgb, var(--mg-bg) 96%, white);
+  color: var(--mg-text);
+  font-family: var(--mg-font);
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: var(--mg-thumb) transparent;
+}
+.bag-journal-dialog .ant-modal {
+  top: clamp(20px, 6vh, 64px);
+  max-width: calc(100% - 32px);
+  padding-bottom: 32px;
+}
+.bag-journal-dialog .ant-modal-content {
+  padding: 20px; border: 1px solid var(--mg-line); border-radius: 16px;
+  background: var(--bag-overlay); color: var(--mg-text); box-shadow: var(--mg-shadow);
+}
+.bag-journal-dialog .ant-modal-header {
+  margin: 0 0 16px; padding: 0 32px 14px 0; background: transparent; border-bottom: 1px solid var(--mg-separator);
+}
+.bag-journal-dialog .ant-modal-title,
+.bag-journal-dialog .ant-modal-confirm .ant-modal-confirm-body .ant-modal-confirm-title { font: 600 18px/1.45 var(--mg-font); color: var(--mg-text) }
+.bag-journal-dialog .ant-modal-body,
+.bag-journal-dialog .ant-modal-confirm .ant-modal-confirm-body .ant-modal-confirm-content { min-width: 0; font: 14px/1.55 var(--mg-font); color: var(--mg-text); overflow-wrap: anywhere }
+.bag-journal-dialog .ant-modal-confirm .ant-modal-confirm-body > .anticon { color: var(--mg-gold) }
+.bag-journal-dialog .ant-modal-close { top: 16px; right: 16px; color: var(--mg-muted); border-radius: 8px }
+.bag-journal-dialog .ant-modal-close:hover { color: var(--mg-text); background: var(--mg-soft) }
+.bag-journal-dialog :is(h3,h4,p) { margin: 0 }
+.bag-journal-dialog :is(.modal-help,.ant-empty-description,.ant-result-subtitle,.ant-progress-text) { color: var(--mg-muted) }
+.bag-journal-dialog .modal-help { margin-bottom: 12px; font-size: 13px }
+.bag-journal-dialog .ant-result-title { color: var(--mg-text) }
+.bag-journal-dialog .bag-help-list { margin: 8px 0; padding-inline-start: 20px }
+.bag-journal-dialog .bag-help-list li + li { margin-top: 6px }
+.bag-journal-dialog :is(button,input,select,[tabindex]):focus-visible { outline: 2px solid var(--mg-accent); outline-offset: 2px }
+
+/* 表单和状态颜色随主题调整，按钮和选项在键盘、高对比及触摸操作下均有可见反馈。 */
+.bag-journal-dialog .ant-btn {
+  border-color: var(--mg-field-line); border-radius: 8px; background: var(--mg-panel); color: var(--mg-text);
+  font-family: inherit; box-shadow: none;
+}
+.bag-journal-dialog .ant-btn:hover:enabled { border-color: var(--mg-accent); color: var(--mg-accent); background: var(--mg-tint) }
+.bag-journal-dialog .ant-btn-primary,
+.bag-journal-dialog .ant-btn-primary:hover:enabled { background: var(--mg-brand); border-color: var(--mg-brand); color: var(--mg-on-accent) }
+.bag-journal-dialog .ant-btn-dangerous { color: var(--mg-negative); border-color: color-mix(in srgb,var(--mg-negative) 65%,var(--mg-line)) }
+.bag-journal-dialog .ant-btn-dangerous:hover:enabled { color: var(--mg-negative); border-color: var(--mg-negative); background: var(--mg-soft) }
+.bag-journal-dialog .ant-btn:disabled { opacity: .5 }
+.bag-journal-dialog :is(.ant-input,.ant-input-affix-wrapper,.ant-select:not(.ant-select-customize-input) .ant-select-selector) {
+  color: var(--mg-text); background: var(--mg-field); border-color: var(--mg-field-line); border-radius: 9px; font-family: var(--mg-font);
+}
+.bag-journal-dialog .ant-input-affix-wrapper .ant-input { background: transparent }
+.bag-journal-dialog .ant-input::placeholder,
+.bag-journal-dialog :is(.ant-select-selection-placeholder,.ant-select-arrow,.ant-input-clear-icon,.ant-tag-close-icon) { color: var(--mg-muted) }
+.bag-journal-dialog :is(.ant-input:focus,.ant-input-affix-wrapper-focused,.ant-select-focused .ant-select-selector) { border-color: var(--mg-accent); box-shadow: 0 0 0 2px var(--mg-tint) }
+.bag-journal-dialog .empty-block { padding: 20px 12px; color: var(--mg-muted); background: var(--mg-soft); border-radius: 10px; text-align: center }
+.bag-journal-dialog :is(.ant-alert-message,.ant-alert-description) { color: var(--mg-text) }
+.bag-journal-dialog .ant-alert { background: var(--mg-soft); border: 1px solid var(--mg-line); border-radius: 10px }
+.bag-journal-dialog .ant-alert-warning { border-inline-start: 3px solid var(--mg-gold) }
+.bag-journal-dialog .ant-alert-error { border-inline-start: 3px solid var(--mg-negative) }
+.bag-journal-dialog .ant-spin-dot-item { background: var(--mg-brand) }
+.bag-journal-dialog .ant-tag {
+  --tag-ink: var(--mg-muted); padding: 1px 7px; margin: 0; font-size: 11px; font-family: inherit;
+  border: 0; border-radius: 6px; color: var(--tag-ink); background: color-mix(in srgb,var(--tag-ink) 11%,transparent);
+}
+.bag-journal-dialog .ant-tag-green { --tag-ink: var(--mg-positive) }
+.bag-journal-dialog .ant-tag-blue { --tag-ink: var(--mg-accent) }
+.bag-journal-dialog :is(.ant-tag-gold,.ant-tag-orange) { --tag-ink: var(--mg-gold) }
+.bag-journal-dialog .ant-tag-red { --tag-ink: var(--mg-negative) }
+
+/* 页面里的菜单和下拉选项由 Ant 单独传送，在 body 标记移除后不再匹配。 */
+body.bag-journal-page .bag-menu-popup .ant-dropdown-menu,
+body.bag-journal-page .bag-select-popup.ant-select-dropdown {
+  padding: 5px; border: 1px solid var(--mg-line); border-radius: 10px; background: var(--bag-overlay); box-shadow: var(--mg-shadow);
+}
+body.bag-journal-page :is(.bag-menu-popup .ant-dropdown-menu-item,.bag-select-popup .ant-select-item) { color: var(--mg-text); font: 13px/1.5 var(--mg-font); border-radius: 6px }
+body.bag-journal-page :is(.bag-menu-popup .ant-dropdown-menu-item-active,.bag-menu-popup .ant-dropdown-menu-item:hover,.bag-select-popup .ant-select-item-option-active:not(.ant-select-item-option-disabled)) { background: var(--mg-soft) }
+body.bag-journal-page :is(.bag-menu-popup .ant-dropdown-menu-item-selected,.bag-select-popup .ant-select-item-option-selected:not(.ant-select-item-option-disabled)) { color: var(--mg-accent); background: var(--mg-tint) }
+body.bag-journal-page .bag-menu-popup .ant-dropdown-menu-item-danger { color: var(--mg-negative) }
+body.bag-journal-page :is(.bag-menu-popup .ant-dropdown-menu-item-disabled,.bag-select-popup .ant-select-item-option-disabled,.bag-select-popup .ant-empty-description) { color: var(--mg-muted) }
+body.bag-journal-page .bag-journal-tooltip { --antd-arrow-background-color: var(--bag-overlay) }
+body.bag-journal-page .bag-journal-tooltip .ant-tooltip-inner { color: var(--mg-text); background: var(--bag-overlay); box-shadow: var(--mg-shadow); font-family: var(--mg-font) }
+/* 刷新账户和修改材料后的轻提示也挂载在 body 上。 */
+body.bag-journal-page .ant-message .ant-message-notice-content { background: var(--bag-overlay); color: var(--mg-text); border: 1px solid var(--mg-line); border-radius: 10px; box-shadow: var(--mg-shadow) }
+body.bag-journal-page .ant-message-info .anticon { color: var(--mg-accent) }
+body.bag-journal-page .ant-message-success .anticon { color: var(--mg-positive) }
+body.bag-journal-page .ant-message-warning .anticon { color: var(--mg-gold) }
+body.bag-journal-page .ant-message-error .anticon { color: var(--mg-negative) }
+
+/* 总览、单项历史及趋势卡共用摘要格和时间刻度；长记录仅在表格内横向滚动。 */
+.bag-journal-dialog :is(.overview-modal-shell,.auto-monday-shell,.activity-notice-shell,.add-form) { display: grid; gap: 14px; min-width: 0 }
+.bag-journal-dialog :is(.overview-modal-top,.overview-modal-right,.trend-modal-toolbar,.mat-detail-actions,.actions-left,.actions-right,.auto-monday-toolbar,.auto-monday-toolbar-actions,.activity-notice-toolbar,.activity-notice-section-header) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.bag-journal-dialog :is(.overview-modal-top,.trend-modal-toolbar,.mat-detail-actions,.auto-monday-toolbar,.activity-notice-toolbar,.activity-notice-section-header) { justify-content: space-between }
+.bag-journal-dialog .overview-modal-search { width: 210px; max-width: 100% }
+.bag-journal-dialog .dialog-scope-switch { display: inline-flex; gap: 2px; padding: 3px; background: var(--mg-soft); border: 1px solid var(--mg-line); border-radius: 8px }
+.bag-journal-dialog .dialog-scope-btn { border: 0; border-radius: 6px; padding: 5px 8px; background: transparent; color: var(--mg-muted); font: inherit; font-size: 13px; cursor: pointer }
+.bag-journal-dialog .dialog-scope-btn:hover:not(.active), .bag-journal-dialog .dialog-scope-btn.active { color: var(--mg-accent); background: var(--mg-tint); box-shadow: none }
+.bag-journal-dialog :is(.mat-detail-metrics,.trend-summary-strip,.auto-monday-summary) { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px }
+.bag-journal-dialog :is(.detail-kpi,.trend-summary-strip > div,.auto-monday-summary-item,.activity-notice-section,.overflow-role) {
+  display: grid; gap: 4px; min-width: 0; align-content: start; padding: 12px; background: var(--mg-panel);
+  border: 1px solid var(--mg-line); border-radius: 12px; box-shadow: var(--mg-inset);
+}
+.bag-journal-dialog :is(.detail-kpi,.trend-summary-strip > div,.auto-monday-summary-item) > span { color: var(--mg-muted); font-size: 12px }
+.bag-journal-dialog :is(.detail-kpi,.trend-summary-strip > div,.auto-monday-summary-item) > strong { color: var(--mg-text); font-size: 19px; font-weight: 600; line-height: 1.4 }
+.bag-journal-dialog :is(.detail-kpi .kpi-date,.trend-summary-strip > div:last-child > strong,.auto-monday-summary-item.is-next > strong) { font-size: 13px; align-self: center }
+.bag-journal-dialog .mat-detail-chart-box, .bag-journal-dialog .mat-detail-history { margin-block: 14px; padding: 12px; background: var(--mg-soft); border-radius: 12px }
+.bag-journal-dialog :is(.history-title,.chart-header) { margin-bottom: 8px; font-weight: 600 }
+.bag-journal-dialog :is(.trend-chart,.detail-echart,.overview-modal-echart) { width: 100%; min-width: 0; height: 250px }
+.bag-journal-dialog :is(.trend-modal-toolbar,.trend-summary-strip) { margin-bottom: 12px }
+.bag-journal-dialog .trend-material-select { min-width: min(240px,100%); max-width: 100% }
+.bag-journal-dialog :is(.history-table-wrapper,.overview-modal-table-wrap) {
+  max-height: min(45vh,360px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  border: 1px solid var(--mg-line); border-radius: 10px; background: var(--mg-panel);
+}
+.bag-journal-dialog :is(table.history-table,table.dialog-overview-table) {
+  width: 100%; margin: 0; padding: 0; border: 0; border-spacing: 0; border-collapse: separate;
+  color: var(--mg-text); font: 13px/1.5 var(--mg-font); table-layout: auto; background: transparent;
+}
+.bag-journal-dialog table :is(thead,tbody,tr,tr:nth-child(2n)) { background: transparent; border: 0 }
+.bag-journal-dialog table :is(th,td) { padding: 8px 10px; border: 0; border-bottom: 1px solid var(--mg-separator); background: transparent; color: var(--mg-text); text-align: left; white-space: nowrap }
+.bag-journal-dialog table th { position: sticky; top: 0; z-index: 1; background: var(--bag-overlay); color: var(--mg-muted); font-weight: 500 }
+.bag-journal-dialog table :is(.num-col,.col-num,.col-diff) { text-align: right }
+.bag-journal-dialog table :is(.date-col,.col-date,.flat) { color: var(--mg-muted) }
+.bag-journal-dialog .dialog-ledger-row { cursor: pointer }
+.bag-journal-dialog table td.dialog-table-empty { padding: 20px 10px; text-align: center; color: var(--mg-muted) }
+.bag-journal-dialog table .dialog-ledger-row:hover td { background: var(--mg-soft) }
+.bag-journal-dialog :is(td,strong).up { color: var(--mg-positive) }
+.bag-journal-dialog :is(td,strong).down { color: var(--mg-negative) }
+.bag-journal-dialog .dialog-material-name { display: inline-flex; align-items: center; gap: 8px; color: inherit; font: inherit }
+.bag-journal-dialog button.dialog-material-name { cursor: pointer; padding: 0; border: 0; background: transparent }
+.bag-journal-dialog .dialog-source { border-radius: 6px; background: var(--mg-tint); color: var(--mg-accent); font-size: 11px; font-weight: 500; padding: 2px 6px }
+
+/* 溢出明细按账号和角色分组，名称在窄屏上可换行，数量和操作仍可读。 */
+.bag-journal-dialog .overflow-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 8px; margin-bottom: 12px }
+.bag-journal-dialog .overflow-toolbar .modal-help { flex: 1 1 300px; margin: 0 }
+.bag-journal-dialog .overflow-groups { display: grid; gap: 16px; max-height: min(64vh,700px); overflow: auto; margin-top: 10px; scrollbar-width: thin; overscroll-behavior: contain }
+.bag-journal-dialog .overflow-account { display: grid; gap: 10px; min-width: 0 }
+.bag-journal-dialog :is(.overflow-account-header,.overflow-role-header,.overflow-material-actions,.blacklist-tags) { display: flex; flex-wrap: wrap; align-items: center; gap: 7px }
+.bag-journal-dialog .overflow-role-header { justify-content: space-between }
+.bag-journal-dialog :is(.overflow-account-header h3,.overflow-role-header h4) { color: var(--mg-text); font-size: 14px }
+.bag-journal-dialog :is(.overflow-role-count,.overflow-cache-time,.overflow-material-copy small,.overflow-role-header > div > span,.overflow-account-header > span:not(.ant-tag),.overflow-state,.overflow-empty) { display: block; color: var(--mg-muted); font-size: 12px }
+.bag-journal-dialog .overflow-state.is-warning { color: var(--mg-gold) }
+.bag-journal-dialog .overflow-row { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; border-top: 1px solid var(--mg-separator); padding-block: 8px }
+.bag-journal-dialog .overflow-material { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; min-width: 0 }
+.bag-journal-dialog .overflow-material-copy { flex: 1; min-width: 0; font-size: 13px }
+.bag-journal-dialog .overflow-material-number { font-size: 17px; font-weight: 600 }
+.bag-journal-dialog .blacklist-tags .ant-tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px }
+
+/* 周一记录和活动通知均以任务状态分层；窄屏下自然退为单列。 */
+.bag-journal-dialog .auto-monday-account-copy, .bag-journal-dialog .auto-monday-task-main, .bag-journal-dialog .auto-monday-task-status { display: grid; gap: 2px; min-width: 0 }
+.bag-journal-dialog :is(.auto-monday-account-copy > span,.auto-monday-account-copy small,.auto-monday-task-main > span,.auto-monday-summary-item small,.activity-notice-section-reason,.activity-notice-detail-text,.activity-notice-empty-text,.activity-notice-detail > :not(strong)) { color: var(--mg-muted); font-size: 12px }
+.bag-journal-dialog :is(.auto-monday-warning-list,.bag-help-list) { margin: 4px 0; padding-inline-start: 20px }
+.bag-journal-dialog .auto-monday-account-select { width: min(220px,100%) }
+.bag-journal-dialog .auto-monday-readiness > div:first-child { display: flex; justify-content: space-between }
+.bag-journal-dialog .auto-monday-task-list { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 8px }
+.bag-journal-dialog .auto-monday-task { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px; border: 1px solid var(--mg-line); border-radius: 9px; background: var(--mg-panel) }
+.bag-journal-dialog .auto-monday-task-marker { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--mg-muted) }
+.bag-journal-dialog .auto-monday-task.is-ready .auto-monday-task-marker { background: var(--mg-positive) }
+.bag-journal-dialog .auto-monday-task-status { margin-inline-start: auto; text-align: right; justify-items: end; font-size: 12px }
+.bag-journal-dialog .activity-notice-section-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; align-items: start }
+.bag-journal-dialog .activity-notice-section:first-child { grid-row: 1 / span 5 }
+.bag-journal-dialog .activity-notice-detail { display: grid; gap: 2px; padding-block: 8px; border-bottom: 1px solid var(--mg-separator) }
+.bag-journal-dialog .activity-notice-name-list { display: flex; gap: 5px; flex-wrap: wrap }
+.bag-journal-dialog .activity-notice-value { font-size: 16px }
+
+@media(max-width: 640px) {
+  .bag-journal-dialog .ant-modal { top: 12px; max-width: calc(100% - 20px); margin-inline: auto; padding-bottom: 12px }
+  .bag-journal-dialog .ant-modal-content { padding: 14px }
+  .bag-journal-dialog :is(.mat-detail-metrics,.trend-summary-strip,.auto-monday-summary) { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .bag-journal-dialog :is(.auto-monday-toolbar-actions,.trend-material-select,.overview-modal-right) { width: 100% }
+  .bag-journal-dialog .auto-monday-account-select { flex: 1; width: auto; min-width: 0 }
+  .bag-journal-dialog .overview-modal-search { flex: 1; min-width: 120px }
+  .bag-journal-dialog .activity-notice-section-grid { grid-template-columns: minmax(0,1fr) }
+  .bag-journal-dialog .activity-notice-section:first-child { grid-row: auto }
+  .bag-journal-dialog :is(.trend-chart,.detail-echart,.overview-modal-echart) { height: 220px }
+}
