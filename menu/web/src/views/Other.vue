@@ -3360,13 +3360,15 @@ html[data-theme="dark"] .other-page {
   background: var(--abgi-bg-gradient, #141c30);
 }
 html[data-theme="dark"] .other-page :is(.bg-pattern, .bg-glow) { background: none; }
-/* 卡片与快速导航使用半透明玻璃，日志表格保留次级深蓝层次。 */
+/* 卡片与快速导航共用半透明背景，仅外层卡片与快速导航使用背景模糊。 */
 html[data-theme="dark"] .other-page :is(.glass-card, .bookmark-list, .group-card, .task-card) {
   background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
   color: var(--abgi-text, #e3e9f6);
   border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px);
   box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .other-page :is(.glass-card, .bookmark-list) {
+  backdrop-filter: blur(12px);
 }
 html[data-theme="dark"] .other-page :is(.error-table-container, .log-lines-container) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
 html[data-theme="dark"] .other-page :is(.group-card:hover, .task-card:hover) { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-accent, #1668dc); }
