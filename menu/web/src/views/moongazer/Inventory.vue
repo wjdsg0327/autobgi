@@ -3,9 +3,14 @@
   <section v-else ref="inventory" class="mg-work inv" :data-tab="tab">
     <header class="inv-header">
       <div class="mg-heading"><h1>{{ labels.title }}</h1><small>{{ subtitle }} · {{ text.characters.snapshotAt(formatDateTime(takenAt)) }}<template v-if="tab === 'characters'"> · {{ labels.openHint }}</template></small></div>
-      <div v-if="tab === 'materials' && allCount" class="inv-tools">
-        <label v-if="canCompare"><input v-model="onlyChanged" type="checkbox">仅显示有变化</label>
-        <label class="inv-search"><SearchOutlined /><input v-model="query" type="search" :placeholder="labels.search" :aria-label="labels.search"></label>
+      <div v-if="tab === 'materials'" class="inv-tools">
+        <template v-if="allCount">
+          <label v-if="canCompare"><input v-model="onlyChanged" type="checkbox">仅显示有变化</label>
+          <label class="inv-search"><SearchOutlined /><input v-model="query" type="search" :placeholder="labels.search" :aria-label="labels.search"></label>
+        </template>
+        <button ref="overflowTrigger" type="button" class="mg-btn inv-overflow-btn" aria-haspopup="dialog" :aria-controls="overflowDialogId" @click="openOverflow">
+          溢出检查<span v-if="overflowMaterials.length" class="chip-count">({{ overflowMaterials.length }})</span>
+        </button>
       </div>
     </header>
     <!-- 左侧筛选分类，右侧放搜索、排序与视图控制；窄屏时自然换行。 -->
@@ -54,12 +59,40 @@
       <div v-if="tab === 'artifacts' && pages > 1" class="mg-pager"><button class="mg-btn" :disabled="page === 1" @click="turnPage(-1)">上一页</button><span>第 {{ page }} / {{ pages }} 页</span><button class="mg-btn" :disabled="page === pages" @click="turnPage(1)">下一页</button></div>
       <button v-if="tab === 'materials' && limit < rows.length" ref="more" class="mg-btn inv-more" @click="limit += 96">显示更多物品</button>
     </template>
+    <dialog v-if="tab === 'materials'" ref="overflowDialog" :id="overflowDialogId" class="inv-overflow-dialog" :aria-labelledby="overflowTitleId" @click.self="closeOverflow" @close="restoreOverflowFocus">
+      <div class="inv-overflow-content">
+        <header class="inv-overflow-header">
+          <div>
+            <h2 :id="overflowTitleId">溢出检查</h2>
+            <small>数量大于 {{ formatNumber(OVERFLOW_THRESHOLD) }} 的材料 · 共 {{ overflowMaterials.length }} 项</small>
+          </div>
+          <button type="button" autofocus aria-label="关闭" @click="closeOverflow"><CloseOutlined /></button>
+        </header>
+        <p v-if="!allCount" class="mg-notice">此快照不含背包数据。</p>
+        <p v-else-if="!overflowMaterials.length" class="mg-notice">当前没有数量超过 {{ formatNumber(OVERFLOW_THRESHOLD) }} 的材料。</p>
+        <div v-else class="mg-table-wrap">
+          <table class="mg-table inv-overflow-table">
+            <thead>
+              <tr><th>材料</th><th>分类</th><th>类型</th><th class="num">数量</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in overflowMaterials" :key="item.key">
+                <td><span class="inv-table-name"><MoongazerIcon :name="item.icon" :alt="item.name" :path="path" :rarity="item.rarity" /><b>{{ item.name }}</b></span></td>
+                <td>{{ text.materials.tabs[item.tab] || item.tab }}</td>
+                <td>{{ item.type || text.materials.noType }}</td>
+                <td class="num"><b>{{ formatNumber(item.count) }}</b></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </dialog>
   </section>
 </template>
 
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { AppstoreOutlined, SearchOutlined, UnorderedListOutlined } from '@ant-design/icons-vue'
+import { AppstoreOutlined, CloseOutlined, SearchOutlined, UnorderedListOutlined } from '@ant-design/icons-vue'
 import MoongazerIcon from './MoongazerIcon.vue'
 import InventoryCard from './InventoryCard.vue'
 import CharacterDetail from './CharacterDetail.vue'
@@ -82,6 +115,10 @@ const rarity = ref(null)
 const sort = ref(props.tab === 'characters' ? 'level' : 'rarity')
 const onlyFree = ref(false), onlyChanged = ref(false), table = ref(false), detailKey = ref('')
 const page = ref(1), limit = ref(96), more = ref(null), inventory = ref(null)
+const OVERFLOW_THRESHOLD = 8000
+const overflowDialogId = 'inv-overflow-dialog'
+const overflowTitleId = 'inv-overflow-title'
+const overflowDialog = ref(null), overflowTrigger = ref(null)
 const openedCharacter = computed(() => props.account.characters.find(c => c.key === detailKey.value))
 const labels = computed(() => text[props.tab])
 const infos = computed(() => cardInfos(props.account))
@@ -90,6 +127,9 @@ const artifacts = computed(() => artifactRows(props.account.artifacts))
 const artifactSets = computed(() => setOptions(artifacts.value))
 const canCompare = computed(() => !!props.previous?.materials.size)
 const materials = computed(() => materialRows(props.account,canCompare.value ? props.previous : null))
+const overflowMaterials = computed(() => materials.value
+  .filter(row => row.tab !== 'currency' && row.count > OVERFLOW_THRESHOLD)
+  .sort((a, b) => b.count - a.count || (b.rarity ?? 0) - (a.rarity ?? 0) || a.name.localeCompare(b.name)))
 const matchedMaterials = computed(() => visibleRows(materials.value,{onlyChanged:onlyChanged.value && canCompare.value,query:query.value}))
 const materialCounts = computed(() => tabCounts(matchedMaterials.value))
 const materialGroups = computed(() => tabGroups(matchedMaterials.value,category.value))
@@ -151,6 +191,18 @@ watch(more,(node,old,cleanup) => {
   const observer = new IntersectionObserver(([e]) => { if (e.isIntersecting) limit.value+=96 }, {rootMargin:'200px'})
   observer.observe(node); cleanup(() => observer.disconnect())
 })
+watch([() => props.account, () => props.takenAt], () => {
+  if (overflowDialog.value?.open) overflowDialog.value.close()
+})
+function openOverflow() {
+  if (overflowDialog.value && !overflowDialog.value.open) overflowDialog.value.showModal()
+}
+function closeOverflow() {
+  if (overflowDialog.value?.open) overflowDialog.value.close()
+}
+function restoreOverflowFocus() {
+  if (overflowTrigger.value?.isConnected) overflowTrigger.value.focus()
+}
 async function turnPage(delta) {
   page.value+=delta
   await nextTick()
@@ -193,6 +245,15 @@ async function turnPage(delta) {
 .inv-table-name .mg-item-icon { width:31px; height:31px; border-radius:7px }
 .inv-table-name b,.inv-table-name small { display:block }
 .inv-more { justify-self:center }
+.inv-overflow-btn { min-height:30px; padding:4px 10px; font-size:13px }
+.inv-overflow-dialog { position:fixed; inset:0; width:min(42rem,calc(100% - 2rem)); max-height:80vh; margin:auto; padding:0; overflow:auto; border:1px solid var(--mg-line); border-radius:14px; background:var(--mg-bg); color:var(--mg-text); box-shadow:var(--mg-shadow) }
+.inv-overflow-dialog::backdrop { background:rgb(10 18 33 / .48) }
+.inv-overflow-content { display:grid; gap:12px; padding:18px 20px }
+.inv-overflow-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px }
+.inv-overflow-header h2 { margin:0; font-size:17px }
+.inv-overflow-header small { color:var(--mg-muted); font-size:12px }
+.inv-overflow-header button { display:grid; place-items:center; width:28px; height:28px; padding:0; border:0; border-radius:6px; background:var(--mg-soft); color:var(--mg-text); cursor:pointer }
+.inv-overflow-table .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap }
 @media (max-width:550px) {
  .inv-tools { gap:8px }
  .inv[data-tab=materials] .inv-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
