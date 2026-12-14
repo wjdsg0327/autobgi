@@ -53,6 +53,8 @@ type Options struct {
 	Client          *http.Client
 	MaxDownloadSize int64
 	MaxUploadSize   int64
+	// SubscriptionsFile 可指定独立的本地订阅清单。
+	SubscriptionsFile string
 }
 
 // Service is the ABGI-side repository bridge.
@@ -60,6 +62,8 @@ type Service struct {
 	options Options
 	client  *http.Client
 	writeMu sync.Mutex
+	// 串行处理订阅变更，防止批量更新重新写入已取消的记录。
+	subscriptionMu sync.Mutex
 }
 
 // NewService creates a bridge service.  It does not make network requests or
@@ -147,6 +151,10 @@ func (s *Service) RegisterRoutes(group *gin.RouterGroup) {
 	repository.GET("/tree", s.handleTree)
 	repository.GET("/files/:category/*path", s.handleDownload)
 	repository.POST("/subscriptions", s.handleSubscribe)
+	// 本地订阅管理与旧订阅入口共用相同的路径映射。
+	repository.GET("/subscriptions", s.handleSubscriptions)
+	repository.POST("/subscriptions/update-all", s.handleUpdateAll)
+	repository.DELETE("/subscriptions", s.handleUnsubscribe)
 	repository.POST("/subscribe", s.handleSubscribe)
 	repository.POST("/upload", s.handleUpload)
 	repository.POST("/admin/login", s.handleAdminLogin)
@@ -154,6 +162,10 @@ func (s *Service) RegisterRoutes(group *gin.RouterGroup) {
 	repository.GET("/admin/codes", s.handleListCodes)
 	repository.DELETE("/admin/codes/:id", s.handleDeleteCode)
 	repository.DELETE("/admin/files/:category/*path", s.handleAdminDeleteFile)
+	// 管理操作只允许转发到固定的上游端点。
+	for _, endpoint := range []string{"admin/files/rename", "admin/files/batch-delete"} {
+		repository.POST("/"+endpoint, func(c *gin.Context) { s.proxyAdminJSON(c, endpoint, http.MethodPost) })
+	}
 }
 
 type bridgeCategory struct {
@@ -169,6 +181,18 @@ type bridgeNode struct {
 	Size     int64           `json:"size,omitempty"`
 	Modified json.RawMessage `json:"modified,omitempty"`
 	Children []*bridgeNode   `json:"children,omitempty"`
+	// 新仓库提供目录统计和脚本摘要，旧仓库可省略。
+	FileCount int                 `json:"fileCount,omitempty"`
+	TotalSize int64               `json:"totalSize,omitempty"`
+	Manifest  *bridgeNodeManifest `json:"manifest,omitempty"`
+}
+
+// 树中的清单摘要使用驼峰字段，安装时仍校验实际脚本清单。
+type bridgeNodeManifest struct {
+	Name        string   `json:"name"`
+	Version     string   `json:"version"`
+	Description string   `json:"description"`
+	SavedFiles  []string `json:"savedFiles"`
 }
 
 type treeResponse struct {
@@ -219,6 +243,8 @@ type codeResponse struct {
 	ExpiresAt time.Time `json:"expiresAt,omitzero"`
 	// Permanent 用于把仓库服务返回的永久授权码类型透传给管理界面。
 	Permanent bool `json:"permanent,omitempty"`
+	// 授权码备注同时用于创建结果和列表。
+	Note string `json:"note,omitempty"`
 }
 
 type codesResponse struct {
@@ -334,51 +360,80 @@ func (s *Service) handleSubscribe(c *gin.Context) {
 		writeBridgeError(c, http.StatusBadRequest, "仓库文件路径无效")
 		return
 	}
-	betterGIAddress := s.betterGIAddress()
-	target, err := ResolveTargetPath(category, relative, betterGIAddress)
-	if err != nil {
+	// 首次订阅和更新共用安装逻辑，只有主动订阅需要向仓库登记。
+	if input.Directory && category != CategoryJS && category != CategoryPathing {
+		writeBridgeError(c, http.StatusBadRequest, "只有 JS 脚本和地图追踪支持文件夹订阅")
+		return
+	}
+	s.subscriptionMu.Lock()
+	defer s.subscriptionMu.Unlock()
+	if _, err := ResolveTargetPath(category, relative, s.betterGIAddress()); err != nil {
 		writeBridgeError(c, http.StatusBadRequest, "BetterGI 用户目录不可用")
 		return
 	}
-	subscriber := normalizeSubscriber(c, input.Subscriber)
-	if input.Directory {
-		if category != CategoryJS && category != CategoryPathing {
-			writeBridgeError(c, http.StatusBadRequest, "只有 JS 脚本和地图追踪支持文件夹订阅")
-			return
-		}
-		s.handleDirectorySubscribe(c, category, relative, subscriber, betterGIAddress)
+	records, err := s.readSubscriptions()
+	if err != nil {
+		writeBridgeError(c, http.StatusInternalServerError, "读取本地订阅清单失败")
 		return
+	}
+	// 单文件兼容没有文件树的旧仓库，目录必须先取得完整树。
+	tree, remoteErr := s.subscriptionTree(c)
+	if remoteErr != nil && input.Directory {
+		writeBridgeError(c, remoteErr.status, remoteErr.message)
+		return
+	}
+	record := SubscriptionRecord{ID: category + ":" + relative, Category: category, Path: relative, Directory: input.Directory}
+	result, remoteErr := s.syncSubscription(c, &records, &record, findBridgeNode(tree, category+"/"+relative), normalizeSubscriber(c, input.Subscriber))
+	if remoteErr != nil {
+		writeBridgeError(c, remoteErr.status, remoteErr.message)
+		return
+	}
+	c.JSON(http.StatusCreated, result)
+}
+
+// 批量更新传入空订阅者，跳过上游的重复登记。
+func (s *Service) registerSubscription(c *gin.Context, category, relative, subscriber string) (subscriptionResponse, *remoteError) {
+	var decoded subscriptionResponse
+	if subscriber == "" {
+		return decoded, nil
+	}
+	payload := map[string]string{"category": category, "path": relative, "subscriber": subscriber}
+	response, remoteErr := s.postJSON(c, "subscriptions", payload, nil)
+	if remoteErr != nil {
+		return decoded, remoteErr
+	}
+	if decodeJSONResponse(response, &decoded) != nil {
+		return decoded, &remoteError{http.StatusBadGateway, "仓库服务返回的订阅结果无效"}
+	}
+	return decoded, nil
+}
+
+// 安装单文件时先暂存下载内容，再登记并提交。
+func (s *Service) installFile(c *gin.Context, category, relative, subscriber, betterGIAddress string) (gin.H, *remoteError) {
+	target, err := ResolveTargetPath(category, relative, betterGIAddress)
+	if err != nil {
+		return nil, &remoteError{http.StatusBadRequest, "BetterGI 用户目录不可用"}
 	}
 
 	// Download before reporting subscription success. A failed upstream
 	// download therefore cannot appear as a successful subscription.
 	response, remoteErr := s.requestRemoteFile(c, category, relative)
 	if remoteErr != nil {
-		writeBridgeError(c, remoteErr.status, remoteErr.message)
-		return
+		return nil, remoteErr
 	}
 	tempPath, size, stageErr := s.stageDownloadedFile(response, target)
 	response.Body.Close()
 	if stageErr != nil {
-		writeBridgeError(c, stageErr.status, stageErr.message)
-		return
+		return nil, stageErr
 	}
 	defer os.Remove(tempPath)
 
-	payload := map[string]string{"category": category, "path": relative, "subscriber": subscriber}
-	remoteSubscription, requestErr := s.postJSON(c, "subscriptions", payload, nil)
+	decoded, requestErr := s.registerSubscription(c, category, relative, subscriber)
 	if requestErr != nil {
-		writeBridgeError(c, requestErr.status, requestErr.message)
-		return
-	}
-	var decoded subscriptionResponse
-	if err := decodeJSONResponse(remoteSubscription, &decoded); err != nil {
-		writeBridgeError(c, http.StatusBadGateway, "仓库服务返回的数据无效")
-		return
+		return nil, requestErr
 	}
 	if err := s.commitDownloadedFile(category, relative, betterGIAddress, tempPath, target); err != nil {
-		writeBridgeError(c, http.StatusInternalServerError, "保存订阅文件失败")
-		return
+		return nil, &remoteError{http.StatusInternalServerError, "保存订阅文件失败"}
 	}
 	// These fields are derived from the validated request, rather than copied
 	// from an arbitrary upstream response.  Besides keeping the local contract
@@ -392,46 +447,30 @@ func (s *Service) handleSubscribe(c *gin.Context) {
 		decoded.CreatedAt = time.Now().UTC()
 	}
 	localPath := localUserRelativePath(category, relative)
-	c.JSON(http.StatusCreated, gin.H{
+	return gin.H{
 		"id": decoded.ID, "category": decoded.Category, "path": decoded.Path,
 		"subscriber": decoded.Subscriber, "createdAt": decoded.CreatedAt,
 		"localPath": localPath, "size": size, "downloaded": true,
-	})
+	}, nil
 }
 
-func (s *Service) handleDirectorySubscribe(c *gin.Context, category, relative, subscriber, betterGIAddress string) {
-	// 先读取远端文件树，确保目录和文件列表在任何本地写入前已经完整校验。
-	response, remoteErr := s.getJSON(c, "tree", nil)
-	if remoteErr != nil {
-		writeBridgeError(c, remoteErr.status, remoteErr.message)
-		return
-	}
-	var tree treeResponse
-	if err := decodeJSONResponse(response, &tree); err != nil {
-		writeBridgeError(c, http.StatusBadGateway, "仓库服务返回的文件树无效")
-		return
-	}
-	node := findBridgeNode(tree.Tree, filepath.ToSlash(filepath.Join(category, relative)))
+// 使用本次检查的树节点安装目录，沿用原来的完整路径和大小校验。
+func (s *Service) installDirectory(c *gin.Context, category, relative, subscriber, betterGIAddress string, node *bridgeNode) (gin.H, *remoteError) {
 	if node == nil {
-		writeBridgeError(c, http.StatusNotFound, "仓库文件夹不存在")
-		return
+		return nil, &remoteError{http.StatusNotFound, "仓库文件夹不存在"}
 	}
 	if node.Type != "directory" {
-		writeBridgeError(c, http.StatusBadRequest, "订阅路径不是文件夹")
-		return
+		return nil, &remoteError{http.StatusBadRequest, "订阅路径不是文件夹"}
 	}
 	filePaths := make([]string, 0)
 	if err := collectBridgeFilePaths(node, category, &filePaths); err != nil {
-		writeBridgeError(c, http.StatusBadRequest, "仓库文件夹路径无效")
-		return
+		return nil, &remoteError{http.StatusBadRequest, "仓库文件夹路径无效"}
 	}
 	if len(filePaths) == 0 {
-		writeBridgeError(c, http.StatusNotFound, "仓库文件夹为空")
-		return
+		return nil, &remoteError{http.StatusNotFound, "仓库文件夹为空"}
 	}
 	if len(filePaths) > maxFolderFiles {
-		writeBridgeError(c, http.StatusRequestEntityTooLarge, "文件夹内文件数量超过限制")
-		return
+		return nil, &remoteError{http.StatusRequestEntityTooLarge, "文件夹内文件数量超过限制"}
 	}
 
 	// JS 脚本必须先读取并校验 manifest，Pathing 目录保持原有的普通同步协议。
@@ -440,6 +479,7 @@ func (s *Service) handleDirectorySubscribe(c *gin.Context, category, relative, s
 	var err error
 	if category == CategoryJS {
 		manifestRelative := filepath.ToSlash(filepath.Join(relative, "manifest.json"))
+		var remoteErr *remoteError
 		manifest, remoteErr = s.fetchRemoteManifest(c, category, manifestRelative)
 		if remoteErr != nil {
 			// 清单缺失属于脚本订阅参数错误，统一返回 400，避免把上游文件
@@ -447,13 +487,11 @@ func (s *Service) handleDirectorySubscribe(c *gin.Context, category, relative, s
 			if remoteErr.status == http.StatusNotFound {
 				remoteErr = &remoteError{status: http.StatusBadRequest, message: "JS 脚本目录缺少 manifest.json"}
 			}
-			writeBridgeError(c, remoteErr.status, remoteErr.message)
-			return
+			return nil, remoteErr
 		}
 		savedPatterns, err = validateSavedFilePatterns(manifest.SavedFiles)
 		if err != nil {
-			writeBridgeError(c, http.StatusBadRequest, "脚本 manifest.json 的 saved_files 无效")
-			return
+			return nil, &remoteError{http.StatusBadRequest, "脚本 manifest.json 的 saved_files 无效"}
 		}
 		// 某些旧仓库树没有把 manifest 放入 children，仍然把清单补进完整安装目录。
 		hasManifest := false
@@ -466,26 +504,22 @@ func (s *Service) handleDirectorySubscribe(c *gin.Context, category, relative, s
 		if !hasManifest {
 			filePaths = append(filePaths, manifestRelative)
 			if len(filePaths) > maxFolderFiles {
-				writeBridgeError(c, http.StatusRequestEntityTooLarge, "文件夹内文件数量超过限制")
-				return
+				return nil, &remoteError{http.StatusRequestEntityTooLarge, "文件夹内文件数量超过限制"}
 			}
 		}
 	}
 
 	target, err := ResolveTargetPath(category, relative, betterGIAddress)
 	if err != nil {
-		writeBridgeError(c, http.StatusBadRequest, "BetterGI 用户目录不可用")
-		return
+		return nil, &remoteError{http.StatusBadRequest, "BetterGI 用户目录不可用"}
 	}
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		writeBridgeError(c, http.StatusInternalServerError, "无法创建 BetterGI 文件目录")
-		return
+		return nil, &remoteError{http.StatusInternalServerError, "无法创建 BetterGI 文件目录"}
 	}
 	// 临时目录和正式目录放在同一父目录，Windows 下可以通过 Rename 完成目录级提交。
 	staging, err := os.MkdirTemp(filepath.Dir(target), ".abgi-repository-staging-*")
 	if err != nil {
-		writeBridgeError(c, http.StatusInternalServerError, "无法创建订阅临时目录")
-		return
+		return nil, &remoteError{http.StatusInternalServerError, "无法创建订阅临时目录"}
 	}
 	stagingConsumed := false
 	defer func() {
@@ -498,54 +532,40 @@ func (s *Service) handleDirectorySubscribe(c *gin.Context, category, relative, s
 	for _, filePath := range filePaths {
 		_, pathErr := ResolveTargetPath(category, filePath, betterGIAddress)
 		if pathErr != nil {
-			writeBridgeError(c, http.StatusBadRequest, "BetterGI 用户目录不可用")
-			return
+			return nil, &remoteError{http.StatusBadRequest, "BetterGI 用户目录不可用"}
 		}
 		directoryPrefix := filepath.ToSlash(filepath.Join(category, relative)) + "/"
 		repositoryPath := filepath.ToSlash(filepath.Join(category, filePath))
 		if !strings.HasPrefix(repositoryPath, directoryPrefix) {
-			writeBridgeError(c, http.StatusBadRequest, "仓库文件路径超出订阅目录")
-			return
+			return nil, &remoteError{http.StatusBadRequest, "仓库文件路径超出订阅目录"}
 		}
 		subPath := strings.TrimPrefix(repositoryPath, directoryPrefix)
 		if subPath == "" {
-			writeBridgeError(c, http.StatusBadRequest, "仓库文件路径无效")
-			return
+			return nil, &remoteError{http.StatusBadRequest, "仓库文件路径无效"}
 		}
 		stagedTarget := filepath.Join(staging, filepath.FromSlash(subPath))
 		fileResponse, fileErr := s.requestRemoteFile(c, category, filePath)
 		if fileErr != nil {
-			writeBridgeError(c, fileErr.status, fileErr.message)
-			return
+			return nil, fileErr
 		}
 		tempPath, size, stageErr := s.stageDownloadedFile(fileResponse, stagedTarget)
 		_ = fileResponse.Body.Close()
 		if stageErr != nil {
-			writeBridgeError(c, stageErr.status, stageErr.message)
-			return
+			return nil, stageErr
 		}
 		totalSize += size
 		if totalSize > maxFolderSize {
 			_ = os.Remove(tempPath)
-			writeBridgeError(c, http.StatusRequestEntityTooLarge, "文件夹总大小超过限制")
-			return
+			return nil, &remoteError{http.StatusRequestEntityTooLarge, "文件夹总大小超过限制"}
 		}
 		if err := replaceLocalFile(tempPath, stagedTarget); err != nil {
-			writeBridgeError(c, http.StatusInternalServerError, "写入订阅临时目录失败")
-			return
+			return nil, &remoteError{http.StatusInternalServerError, "写入订阅临时目录失败"}
 		}
 	}
 
-	payload := map[string]string{"category": category, "path": relative, "subscriber": subscriber}
-	remoteSubscription, requestErr := s.postJSON(c, "subscriptions", payload, nil)
+	decoded, requestErr := s.registerSubscription(c, category, relative, subscriber)
 	if requestErr != nil {
-		writeBridgeError(c, requestErr.status, requestErr.message)
-		return
-	}
-	var decoded subscriptionResponse
-	if err := decodeJSONResponse(remoteSubscription, &decoded); err != nil {
-		writeBridgeError(c, http.StatusBadGateway, "仓库服务返回的订阅结果无效")
-		return
+		return nil, requestErr
 	}
 
 	// 备份和目录替换必须在同一把写锁内完成，避免两个订阅请求交错读取、
@@ -556,14 +576,12 @@ func (s *Service) handleDirectorySubscribe(c *gin.Context, category, relative, s
 		preservedCount, err = preserveSavedFiles(target, staging, savedPatterns)
 		if err != nil {
 			s.writeMu.Unlock()
-			writeBridgeError(c, http.StatusBadRequest, "备份脚本用户文件失败")
-			return
+			return nil, &remoteError{http.StatusBadRequest, "备份脚本用户文件失败"}
 		}
 	}
 	if err := s.commitDownloadedDirectoryLocked(category, relative, betterGIAddress, staging, target); err != nil {
 		s.writeMu.Unlock()
-		writeBridgeError(c, http.StatusInternalServerError, "保存订阅目录失败")
-		return
+		return nil, &remoteError{http.StatusInternalServerError, "保存订阅目录失败"}
 	}
 	s.writeMu.Unlock()
 	stagingConsumed = true
@@ -574,13 +592,13 @@ func (s *Service) handleDirectorySubscribe(c *gin.Context, category, relative, s
 	if decoded.CreatedAt.IsZero() {
 		decoded.CreatedAt = time.Now().UTC()
 	}
-	c.JSON(http.StatusCreated, gin.H{
+	return gin.H{
 		"id": decoded.ID, "category": category, "path": relative,
 		"subscriber": subscriber, "createdAt": decoded.CreatedAt,
 		"localPath": localUserRelativePath(category, relative),
 		"count":     len(filePaths), "size": totalSize, "directory": true, "downloaded": true,
 		"preservedCount": preservedCount, "scriptName": manifest.Name, "scriptVersion": manifest.Version,
-	})
+	}, nil
 }
 
 func findBridgeNode(nodes []*bridgeNode, path string) *bridgeNode {
@@ -1164,8 +1182,10 @@ func (s *Service) handleCreateCode(c *gin.Context) {
 		TTLMinutes int `json:"ttlMinutes"`
 		// Permanent 为 true 时明确创建没有过期时间的授权码。
 		Permanent bool `json:"permanent"`
+		// 空备注兼容旧版仓库。
+		Note string `json:"note,omitempty"`
 	}
-	if c.Request.ContentLength > 0 {
+	if c.Request.ContentLength != 0 {
 		if err := c.ShouldBindJSON(&input); err != nil {
 			writeBridgeError(c, http.StatusBadRequest, "请求参数格式错误")
 			return
@@ -1252,7 +1272,33 @@ func (s *Service) proxyAdminJSON(c *gin.Context, endpoint, method string) {
 		writeBridgeError(c, http.StatusUnauthorized, "需要管理员授权")
 		return
 	}
-	remoteResponse, remoteErr := s.requestRemote(c, method, endpoint, nil, map[string]string{"X-Repository-Admin-Token": token})
+	// 文件管理使用独立 JSON 协议，保留请求字段和上游成功状态码。
+	headers := map[string]string{"X-Repository-Admin-Token": token}
+	if method == http.MethodPost {
+		body, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, maxJSONResponseSize))
+		if err != nil || !json.Valid(body) {
+			writeBridgeError(c, http.StatusBadRequest, "请求参数格式错误")
+			return
+		}
+		resp, remoteErr := s.postRaw(c, endpoint, bytes.NewReader(body), "application/json", headers)
+		if remoteErr != nil {
+			writeBridgeError(c, remoteErr.status, remoteErr.message)
+			return
+		}
+		if resp.StatusCode == http.StatusNoContent {
+			resp.Body.Close()
+			c.Status(resp.StatusCode)
+			return
+		}
+		var result json.RawMessage
+		if decodeJSONResponse(resp, &result) != nil {
+			writeBridgeError(c, http.StatusBadGateway, "仓库服务返回的数据无效")
+			return
+		}
+		c.JSON(resp.StatusCode, result)
+		return
+	}
+	remoteResponse, remoteErr := s.requestRemote(c, method, endpoint, nil, headers)
 	if remoteErr != nil {
 		writeBridgeError(c, remoteErr.status, remoteErr.message)
 		return

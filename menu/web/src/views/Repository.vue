@@ -17,6 +17,9 @@
         </div>
       </div>
       <div class="header-actions">
+        <!-- 顶部汇总所有分类的订阅更新。 -->
+        <a-tag :color="updateCount ? 'magenta' : 'cyan'">{{ subscriptionError ? '更新检查失败' : `有 ${updateCount} 项可更新` }}</a-tag>
+        <a-button :class="{ 'admin-button': updateCount }" :disabled="!updateCount || subscribing || loading" :loading="updatingAll" @click="updateAll">一键更新</a-button>
         <a-button class="action-button" @click="openUpload">
           <UploadOutlined />
           授权上传
@@ -86,6 +89,8 @@
           </div>
           <a-input-search v-model:value="searchText" placeholder="搜索文件或路径" allow-clear class="tree-search" />
         </div>
+        <!-- 订阅筛选和路径搜索可以叠加。 -->
+        <a-segmented v-model:value="treeFilter" :options="['全部', '已订阅', '有更新']" />
         <a-spin :spinning="loading">
           <a-empty v-if="!filteredTreeData.length" description="暂无文件" class="tree-empty" />
           <a-tree
@@ -93,16 +98,22 @@
             :tree-data="filteredTreeData"
             :selected-keys="selectedKeys"
             :expanded-keys="expandedKeys"
-            :auto-expand-parent="true"
+            :auto-expand-parent="false"
             block-node
             show-line
             @select="handleTreeSelect"
             @expand="handleTreeExpand"
           >
-            <template #title="{ title, type }">
+            <template #title="{ title, type, scriptPackage, manifest, fileCount, totalSize, subscription }">
               <span class="tree-title">
                 <span class="tree-dot" :class="type === 'directory' ? 'folder' : 'file'"></span>
                 {{ title }}
+                <template v-if="scriptPackage">
+                  <a-tag color="cyan">{{ versionLabel(manifest?.version) }}</a-tag>
+                  <small>{{ fileCount }} 个文件 · {{ formatSize(totalSize) }}</small>
+                </template>
+                <a-tag v-if="subscription" color="green">已订阅</a-tag>
+                <a-tag v-if="subscription?.hasUpdate" color="magenta">有更新</a-tag>
               </span>
             </template>
           </a-tree>
@@ -119,24 +130,39 @@
           <h2>{{ selectedNode.title }}</h2>
           <p class="file-path">{{ selectedNode.path }}</p>
           <div v-if="selectedNode.type === 'directory'" class="file-meta">
-            <span>文件夹</span>
+            <span>{{ selectedNode.fileCount }} 个文件 · {{ formatSize(selectedNode.totalSize) }}</span>
             <span v-if="isSubscribableDirectory(selectedNode)">可整体订阅</span>
           </div>
           <div v-if="selectedNode.type !== 'directory'" class="file-meta">
             <span>{{ formatSize(selectedNode.size) }}</span>
             <span>{{ formatDate(selectedNode.modified) }}</span>
           </div>
-          <div v-if="selectedNode.type !== 'directory' || isSubscribableDirectory(selectedNode)" class="detail-actions">
+          <!-- 摘要来自树接口，不请求文件正文。 -->
+          <div v-if="selectedNode.scriptPackage" class="repo-summary">
+            <strong>{{ selectedNode.manifest?.name || selectedNode.title }} · {{ versionLabel(selectedNode.manifest?.version) }}</strong>
+            <div>{{ selectedNode.manifest?.description || '暂无说明' }}</div>
+            <div>更新保留项</div>
+            <ul v-if="selectedNode.manifest?.savedFiles?.length">
+              <li v-for="path in selectedNode.manifest.savedFiles" :key="path">{{ path }}</li>
+            </ul>
+            <span v-else>{{ selectedNode.manifest ? '无' : '未提供清单摘要' }}</span>
+          </div>
+          <div v-if="installed" class="repo-summary">
+            <div>安装版本 · {{ installed.installedVersion || installed.version || '未知' }}</div>
+            <div>同步时间 · {{ syncedAt ? formatDate(syncedAt) : '未知' }}</div>
+          </div>
+          <div v-if="selectedNode.type !== 'directory' || isSubscribableDirectory(selectedNode) || installed" class="detail-actions">
             <a-button v-if="selectedNode.type !== 'directory'" type="primary" block :loading="downloading" aria-label="下载当前文件" @click="downloadSelected">
               <DownloadOutlined />
               下载文件
             </a-button>
             <!-- 下载进度：网络较慢时给用户持续反馈。 -->
             <a-progress v-if="downloading" :percent="downloadProgress" size="small" status="active" />
-            <a-button block :loading="subscribing" @click="subscribeSelected">
+            <a-button block :loading="subscribing" :disabled="updatingAll" @click="subscribeSelected">
               <BellOutlined />
-              {{ selectedNode.type === 'directory' ? '订阅并更新文件夹' : '订阅并更新' }}
+              {{ installed ? (installed.hasUpdate ? '立即更新' : '重新安装') : selectedNode.type === 'directory' ? '订阅并更新文件夹' : '订阅并更新' }}
             </a-button>
+            <a-button v-if="installed" danger block :disabled="subscribing || updatingAll" @click="openUnsubscribe">取消订阅</a-button>
             <a-button block aria-label="复制当前仓库路径" @click="copySelectedPath">
               <CopyOutlined />
               复制仓库路径
@@ -158,11 +184,19 @@
       </section>
     </main>
 
-    <a-modal v-model:open="uploadOpen" class="repository-modal" title="使用授权码上传" :confirm-loading="uploading" ok-text="上传" cancel-text="取消" @ok="submitUpload" @cancel="resetUploadSelection">
+    <!-- 每次取消订阅时默认保留本地文件。 -->
+    <a-modal v-model:open="unsubscribeOpen" title="确认取消订阅" ok-text="取消订阅" cancel-text="返回" :confirm-loading="subscribing" @ok="unsubscribe">
+      <p>{{ selectedNode?.path }}</p>
+      <a-checkbox v-model:checked="deleteLocal">同时删除本地 BetterGI User 中的文件</a-checkbox>
+    </a-modal>
+    <a-modal v-model:open="uploadOpen" class="repository-modal" title="使用授权码上传" :ok-button-props="{ disabled: readingFiles || !uploadEntries.length }" :confirm-loading="uploading" ok-text="上传" cancel-text="取消" @ok="submitUpload" @cancel="resetUploadSelection">
       <a-alert type="info" show-icon message="永久授权码没有过期时间，可以重复上传；限时授权码按有效期使用且成功上传一次后失效。同名文件会更新仓库中的旧版本。" />
       <a-form :model="uploadForm" layout="vertical" class="modal-form">
         <a-form-item label="文件分类">
           <a-select v-model:value="uploadForm.category" :options="categoryOptions" />
+        </a-form-item>
+        <a-form-item label="目标子目录">
+          <a-input v-model:value="uploadForm.folder" placeholder="可选，如 枫丹/日常" allow-clear />
         </a-form-item>
         <a-form-item label="上传内容">
           <div class="upload-mode-switch" role="group" aria-label="上传内容类型">
@@ -181,19 +215,26 @@
             <input v-else :key="`folder-${uploadInputKey}`" class="file-input" type="file" accept="*/*" webkitdirectory directory multiple aria-label="选择要上传的文件夹" @change="handleFileChange">
             <small class="upload-drop-hint">也可以把文件拖到这里，支持一次选择多个文件</small>
           </div>
-          <!-- 文件清单：允许上传前移除误选文件。 -->
+          <!-- 展示本次实际写入的路径，关闭过滤可恢复暂时隐藏的文件。 -->
+          <a-spin v-if="readingFiles" size="small" />
           <div v-if="uploadForm.files.length" class="upload-selection">
             <div class="upload-selection-head">
-              <span>已选择 {{ uploadForm.files.length }} 个文件，共 {{ formatSize(uploadTotalBytes) }}<span v-if="uploadForm.files.length > 1">，将保留文件夹内目录结构</span></span>
+              <span>待上传 {{ uploadEntries.length }} 个文件，共 {{ formatSize(uploadTotalBytes) }}</span>
               <button type="button" aria-label="清空上传文件" @click="clearUploadFiles">清空</button>
             </div>
+            <a-switch v-model:checked="filterLocal" size="small" aria-label="过滤临时和本地文件" />
+            {{ filterLocal ? `已过滤 ${uploadForm.files.length - uploadEntries.length} 个临时/本地文件` : '已关闭临时/本地文件过滤' }}
             <ul class="upload-file-list">
-              <li v-for="(file, index) in uploadForm.files.slice(0, 5)" :key="`${file.name}-${file.lastModified}-${index}`">
-                <span>{{ file.webkitRelativePath || file.name }}</span>
-                <button type="button" :aria-label="`移除文件 ${file.webkitRelativePath || file.name}`" @click="removeUploadFile(index)">移除</button>
+              <li v-for="entry in uploadEntries.slice(0, 5)" :key="entry.path">
+                <span>{{ entry.path }}</span>
+                <button type="button" @click="removeUploadFile(entry.index)">移除</button>
               </li>
             </ul>
-            <small v-if="uploadForm.files.length > 5">还有 {{ uploadForm.files.length - 5 }} 个文件未展开</small>
+            <small v-if="uploadEntries.length > 5">还有 {{ uploadEntries.length - 5 }} 个文件未展开</small>
+            <details v-if="overwrites.length" class="overwrite-list">
+              <summary>将覆盖 {{ overwrites.length }} 个已有文件</summary>
+              <div v-for="path in overwrites" :key="path">{{ path }}</div>
+            </details>
           </div>
           <a-progress v-if="uploading" :percent="uploadProgress" size="small" status="active" />
         </a-form-item>
@@ -205,7 +246,7 @@
       </a-form>
     </a-modal>
 
-    <a-drawer v-model:open="adminOpen" class="admin-drawer" title="仓库管理中心" width="min(430px, calc(100vw - 24px))" destroy-on-close>
+    <a-drawer v-model:open="adminOpen" class="admin-drawer" title="仓库管理中心" width="min(620px, calc(100vw - 24px))" destroy-on-close>
       <template v-if="!adminToken">
         <div class="admin-intro">
           <div class="admin-intro-icon"><LockOutlined /></div>
@@ -244,10 +285,14 @@
           </a-button>
         </form>
       </template>
-      <template v-else>
+      <div v-else>
+      <!-- 分开管理授权码和仓库文件。 -->
+      <a-tabs>
+        <a-tab-pane key="codes" tab="授权码管理">
         <div class="admin-toolbar">
           <div>
             <span class="admin-section-title">授权码管理</span>
+            <a-input v-model:value="codeNote" placeholder="备注（可选）" aria-label="备注" allow-clear />
             <small>永久码可重复使用，限时码成功上传一次后失效</small>
           </div>
           <div class="code-create-actions">
@@ -281,6 +326,7 @@
                 <div class="code-item-main">
                   <code v-if="item.code" class="code-item-value">{{ item.code }}</code>
                   <span v-else class="code-item-unavailable">{{ item.permanent ? '旧永久码未保存明文，请重新生成' : '限时码只在生成时显示' }}</span>
+                  <span v-if="item.note">备注 · {{ item.note }}</span>
                   <small>{{ item.permanent || !item.expiresAt ? '永久有效，可重复使用' : `有效至 ${formatDate(item.expiresAt)}，成功上传一次后失效` }} · 编号 {{ item.id }}</small>
                 </div>
                 <div class="code-item-actions">
@@ -304,30 +350,48 @@
             </a-list-item>
           </template>
         </a-list>
-        <a-divider />
+        </a-tab-pane>
+        <a-tab-pane key="files" tab="文件管理">
+        <!-- 统计始终对应完整分类，不随搜索变化。 -->
+        <div class="admin-stats">
+          <div v-for="root in treeData" :key="root.key" class="repo-summary">
+            <strong>{{ root.title }}</strong>
+            <div>{{ root.fileCount }} 个文件 · {{ formatSize(root.totalSize) }}</div>
+          </div>
+        </div>
         <div class="admin-toolbar admin-files-heading">
           <div>
             <span class="admin-section-title">仓库文件</span>
-            <small>按目录查看文件，可直接删除文件或二级目录</small>
+            <small>勾选目录将删除其全部内容，含未显示的文件</small>
           </div>
           <div class="admin-file-toolbar">
-            <a-tag color="blue">{{ adminFiles.length }} 个文件</a-tag>
+            <a-tag color="cyan">{{ totalFiles }} 个文件 · {{ formatSize(totalBytes) }}</a-tag>
             <a-button
               type="text"
               size="small"
               title="刷新文件列表"
               aria-label="刷新文件列表"
               :loading="loading"
-              @click="refreshAdminFiles"
+              @click="loadRepository"
             >
               <ReloadOutlined />
             </a-button>
           </div>
         </div>
-        <!-- 管理员文件区使用树形展示，目录删除会连同目录下所有内容一起删除。 -->
+        <div class="admin-filters">
+          <a-select v-model:value="adminCategory" :options="[{ label: '全部分类', value: 'all' }, ...categoryOptions]" />
+          <a-input-search v-model:value="adminSearch" placeholder="搜索文件或路径" allow-clear />
+          <a-popconfirm :title="`确定删除 ${batchItems.length} 项及其全部内容吗？`" ok-text="删除" cancel-text="取消" @confirm="batchDelete">
+            <a-button danger :loading="adminBusy" :disabled="!batchItems.length">批量删除 ({{ batchItems.length }})</a-button>
+          </a-popconfirm>
+        </div>
+        <!-- 独立勾选，避免搜索后自动关联父级造成误删。 -->
         <a-tree
           v-if="adminTreeData.length"
           :tree-data="adminTreeData"
+          checkable check-strictly :selectable="false"
+          :checked-keys="checkedPaths"
+          @check="keys => checkedPaths = keys.checked"
           :expanded-keys="adminExpandedKeys"
           block-node
           show-line
@@ -344,6 +408,7 @@
                 <strong>{{ title }}</strong>
                 <small v-if="type === 'file'">{{ formatSize(size) }}</small>
               </div>
+              <a-button v-if="deletable" type="text" size="small" title="重命名/移动" :aria-label="`重命名/移动 ${path}`" @click.stop="openRename(path)"><EditOutlined /></a-button>
               <a-popconfirm
                 v-if="deletable"
                 :title="type === 'directory' ? `确定删除目录“${path}”及其全部内容吗？` : `确定删除文件“${path}”吗？`"
@@ -369,9 +434,16 @@
           </template>
         </a-tree>
         <a-empty v-else description="暂无仓库文件" class="admin-file-empty" />
-        <a-button class="logout-button" type="text" @click="logoutAdmin"><LogoutOutlined />退出管理员</a-button>
-      </template>
+        </a-tab-pane>
+      </a-tabs>
+      <a-button class="logout-button" type="text" @click="logoutAdmin"><LogoutOutlined />退出管理员</a-button>
+      </div>
     </a-drawer>
+    <!-- 移动目标相对于原分类填写。 -->
+    <a-modal v-model:open="renameOpen" title="重命名/移动" ok-text="确认" cancel-text="取消" :confirm-loading="adminBusy" @ok="renamePath">
+      <p>原路径 · {{ renameForm.category }}/{{ renameForm.fromPath }}</p>
+      <a-input v-model:value="renameForm.toPath" :addon-before="`${renameForm.category}/`" placeholder="新路径（含文件或目录名）" />
+    </a-modal>
   </div>
 </template>
 
@@ -386,6 +458,7 @@ import {
   CopyOutlined,
   DeleteOutlined,
   DownloadOutlined,
+  EditOutlined,
   FileOutlined,
   FolderOpenOutlined,
   KeyOutlined,
@@ -413,15 +486,28 @@ const searchText = ref('')
 const selectedCategory = ref('all')
 const selectedKeys = ref([])
 const expandedKeys = ref([])
-const selectedNode = ref(null)
+// 详情始终从最新树读取，避免刷新后残留旧的安装状态。
+const selectedNode = computed(() => findNodeByPath(treeData.value, selectedKeys.value[0]))
+const installed = computed(() => selectedNode.value?.subscription)
+const syncedAt = computed(() => installed.value?.lastSyncedAt)
+const treeFilter = ref('全部')
+const subscriptions = ref(new Map())
+const subscriptionError = ref(false)
+const updatingAll = ref(false)
+const unsubscribeOpen = ref(false)
+const deleteLocal = ref(false)
+const updateCount = computed(() => Array.from(subscriptions.value.values()).filter(item => item.hasUpdate).length)
 const categories = ref([])
 const rawTree = ref([])
 const codes = ref([])
 const newCode = ref('')
 // 当前生成授权码的有效期选择，默认保持旧行为的 24 小时。
-const codeValidity = ref('24h')
+const codeNote = ref('')
+const codeValidity = ref(1440)
 const codeValidityOptions = [
-  { value: '24h', label: '24 小时' },
+  { value: 60, label: '1 小时' },
+  { value: 1440, label: '24 小时' },
+  { value: 10080, label: '7 天' },
   { value: 'permanent', label: '永久有效' }
 ]
 const newCodePermanent = ref(false)
@@ -430,132 +516,143 @@ const deletingCodeId = ref('')
 const deletingPath = ref('')
 // 管理员树默认收起目录，用户点击后再展开需要操作的层级。
 const adminExpandedKeys = ref([])
+const adminSearch = ref('')
+const adminCategory = ref('all')
+const checkedPaths = ref([])
+const adminBusy = ref(false)
+const renameOpen = ref(false)
+const renameForm = reactive({ category: '', fromPath: '', toPath: '' })
 const adminToken = ref(localStorage.getItem('abgiRepositoryAdminToken') || '')
 const adminForm = reactive({ username: '', password: '' })
 const uploadMode = ref('file')
 const uploadInputKey = ref(0)
-const uploadForm = reactive({ category: 'js', code: '', files: [] })
+const uploadForm = reactive({ category: 'js', code: '', folder: '', files: [] })
+const filterLocal = ref(true)
+const readingFiles = ref(false)
 const lastLoadedAt = ref(null)
 const categoryOptions = computed(() => categories.value.map((item) => ({ value: item.key, label: item.name })))
 const activeCategoryName = computed(() => selectedCategory.value === 'all' ? '全部文件' : categories.value.find((item) => item.key === selectedCategory.value)?.name || '文件')
-// 计算当前选择的总大小，上传前可以直观看到流量和文件数量。
-const uploadTotalBytes = computed(() => uploadForm.files.reduce((total, file) => total + Number(file.size || 0), 0))
-
-const countFiles = (category) => {
-  const root = rawTree.value.find((item) => item.path === category)
-  const walk = (node) => (node.type === 'file' ? 1 : (node.children || []).reduce((total, child) => total + walk(child), 0))
-  return root ? walk(root) : 0
+// 统一分类内路径，兼容 Windows 分隔符。
+const normalizePath = path => String(path || '').replaceAll('\\', '/').split('/').filter(part => part && part !== '.').join('/')
+const splitPath = path => {
+  const [category, ...parts] = path.split('/')
+  return { category, path: parts.join('/') }
 }
+const versionLabel = version => version ? `v${String(version).replace(/^v/i, '')}` : '版本未知'
 
-const matches = (node) => {
-  const query = searchText.value.trim().toLowerCase()
-  if (!query) return true
-  return String(node.title || node.name || '').toLowerCase().includes(query) || String(node.path || '').toLowerCase().includes(query) || (node.children || []).some(matches)
-}
-
-const mapNode = (node) => ({
-  key: node.path,
-  title: node.name,
-  path: node.path,
-  type: node.type,
-  size: node.size,
-  modified: node.modified,
-  children: (node.children || []).filter(matches).map(mapNode),
-  isLeaf: node.type !== 'directory'
-})
-
-// 搜索时自动展开所有匹配目录，避免用户逐层点击查找文件。
-const collectDirectoryKeys = (nodes, keys = []) => {
-  nodes.forEach((node) => {
-    if (node.type === 'directory') {
-      keys.push(node.key)
-      collectDirectoryKeys(node.children || [], keys)
-    }
-  })
-  return keys
-}
-
-watch([searchText, selectedCategory, rawTree], ([value]) => {
-  if (String(value || '').trim()) expandedKeys.value = collectDirectoryKeys(filteredTreeData.value)
-})
-
-const filteredTreeData = computed(() => {
-  const nodes = selectedCategory.value === 'all' ? rawTree.value : rawTree.value.filter((item) => item.path === selectedCategory.value)
-  return nodes.filter(matches).map(mapNode)
-})
-
-const totalFiles = computed(() => categories.value.reduce((total, category) => total + countFiles(category.key), 0))
-const visibleFileCount = computed(() => {
-  const walk = (node) => node.type === 'file' ? 1 : (node.children || []).reduce((sum, child) => sum + walk(child), 0)
-  return filteredTreeData.value.reduce((sum, node) => sum + walk(node), 0)
-})
-
-// 公共仓库树和管理员树共用同一份数据，扁平文件列表只用于显示文件数量。
-const adminFiles = computed(() => {
-  const files = []
-  const walk = (node) => {
-    if (node?.type === 'file') {
-      const [category, ...relativeParts] = String(node.path || '').split('/')
-      files.push({
-        ...node,
-        category,
-        relativePath: relativeParts.join('/')
-      })
-      return
-    }
-    ;(node?.children || []).forEach(walk)
-  }
-  rawTree.value.forEach(walk)
-  return files
-})
-
-// 将仓库节点转换成管理员树节点，并标记可删除的文件和二级目录。
-const mapAdminNode = (node) => {
-  const [category, ...relativeParts] = String(node?.path || '').split('/')
-  const relativePath = relativeParts.join('/')
+// 在完整树上统计，避免筛选后的子集影响目录详情。
+const mapNode = node => {
+  const children = (node.children || []).map(mapNode)
+  const isLeaf = node.type === 'file'
+  const deletable = node.path.includes('/')
+  const scriptPackage = !isLeaf && (Boolean(node.manifest) || (/^js\/[^/]+$/.test(node.path) && children.some(child => child.name.toLowerCase() === 'manifest.json')))
   return {
-    key: `admin:${node.path}`,
-    title: node.name,
-    path: node.path,
-    type: node.type,
-    size: node.size,
-    modified: node.modified,
-    category,
-    relativePath,
-    // 分类根目录不能直接删除，文件和分类下的目录允许删除。
-    deletable: node.type === 'file' || (node.type === 'directory' && Boolean(relativePath)),
-    children: (node.children || []).map(mapAdminNode)
+    ...node, children, title: node.name, key: node.path, isLeaf, scriptPackage, deletable,
+    disableCheckbox: !deletable, subscription: subscriptions.value.get(node.path),
+    fileCount: isLeaf ? 1 : node.fileCount ?? children.reduce((n, child) => n + child.fileCount, 0),
+    totalSize: isLeaf ? Number(node.size || 0) : node.totalSize ?? children.reduce((n, child) => n + child.totalSize, 0)
   }
 }
+const treeData = computed(() => rawTree.value.map(mapNode))
+const countFiles = category => treeData.value.find(node => node.path === category)?.fileCount ?? 0
+const totalFiles = computed(() => treeData.value.reduce((n, root) => n + root.fileCount, 0))
+const totalBytes = computed(() => treeData.value.reduce((n, root) => n + root.totalSize, 0))
 
-// 管理员区按分类、目录、文件的层级展示仓库内容。
-const adminTreeData = computed(() => rawTree.value.map(mapAdminNode))
+// 命中的目录保留完整子树供手动展开，未命中的父级只显示相关分支。
+const filterTree = (category, search, filter = '全部') => {
+  const query = search.trim().toLowerCase()
+  const visit = node => {
+    const matches = filter === '全部' || (filter === '已订阅' ? node.subscription : node.subscription?.hasUpdate)
+    if (matches && [node.path, node.title, node.manifest?.name].some(text => text?.toLowerCase().includes(query))) return node
+    const children = node.children.map(visit).filter(Boolean)
+    return children.length ? { ...node, children } : null
+  }
+  return treeData.value.filter(root => category === 'all' || root.path === category).map(visit).filter(Boolean)
+}
+const filteredTreeData = computed(() => filterTree(selectedCategory.value, searchText.value, treeFilter.value))
+const adminTreeData = computed(() => filterTree(adminCategory.value, adminSearch.value))
+const visibleFileCount = computed(() => {
+  const count = nodes => nodes.reduce((n, node) => n + (node.isLeaf ? 1 : count(node.children)), 0)
+  return count(filteredTreeData.value)
+})
 
+// 浏览树展开到包级别，管理搜索允许直接定位包内文件。
+const directoryKeys = (nodes, admin = false) => nodes.flatMap(node =>
+  node.isLeaf || (!admin && node.scriptPackage) ? [] : [node.key, ...directoryKeys(node.children, admin)])
+watch(filteredTreeData, nodes => {
+  if (searchText.value.trim() || treeFilter.value !== '全部') expandedKeys.value = directoryKeys(nodes)
+  else if (selectedCategory.value !== 'all') expandedKeys.value = [selectedCategory.value]
+  if (!findNodeByPath(nodes, selectedKeys.value[0])) selectedKeys.value = []
+})
+watch(adminTreeData, nodes => {
+  checkedPaths.value = []
+  if (adminSearch.value.trim()) adminExpandedKeys.value = directoryKeys(nodes, true)
+  else adminExpandedKeys.value = adminCategory.value === 'all' ? [] : [adminCategory.value]
+})
+
+// 并行刷新，订阅服务异常时仍允许浏览和下载。
+let loadId = 0
 const loadRepository = async () => {
-  // 刷新前记录当前路径，刷新后尽量恢复用户正在查看的文件。
-  const previousPath = selectedNode.value?.path || ''
+  const id = ++loadId
   loading.value = true
   try {
-    const result = await apiMethods.getRepositoryTree()
-    categories.value = result?.categories || []
-    rawTree.value = result?.tree || []
-    lastLoadedAt.value = new Date()
-    if (!categories.value.some((item) => item.key === selectedCategory.value) && selectedCategory.value !== 'all') selectedCategory.value = 'all'
-    const refreshedNode = findNodeByPath(rawTree.value, previousPath)
-    if (refreshedNode) {
-      selectedNode.value = mapNode(refreshedNode)
-      selectedKeys.value = [previousPath]
-    } else if (previousPath) {
-      selectedNode.value = null
-      selectedKeys.value = []
+    const [tree, local] = await Promise.allSettled([apiMethods.getRepositoryTree(), apiMethods.getRepositorySubscriptions(true)])
+    if (id !== loadId) return
+    if (tree.status === 'fulfilled') {
+      categories.value = tree.value?.categories || []
+      rawTree.value = tree.value?.tree || []
+      lastLoadedAt.value = new Date()
+      if (!categories.value.some(item => item.key === selectedCategory.value)) selectedCategory.value = 'all'
+    } else message.error(repositoryErrorMessage(tree.reason, '读取仓库失败'))
+    subscriptionError.value = local.status === 'rejected'
+    if (subscriptionError.value) {
+      subscriptions.value = new Map()
+      message.warning(repositoryErrorMessage(local.reason, '读取订阅失败'))
+    } else {
+      const records = local.value?.subscriptions || []
+      subscriptions.value = new Map(records.map(item => [normalizePath(`${item.category}/${item.path}`), item]))
     }
-  } catch (error) {
-    message.error(repositoryErrorMessage(error, '读取仓库失败'))
   } finally {
-    loading.value = false
+    if (id === loadId) loading.value = false
   }
 }
 
+// 一键更新按实际结果汇报成功、跳过及失败项。
+const updateAll = async () => {
+  if (updatingAll.value || subscribing.value) return
+  updatingAll.value = true
+  try {
+    const { updated, skipped, failed } = await apiMethods.updateAllRepositorySubscriptions()
+    const summary = `已更新 ${updated.length} 项，跳过 ${skipped} 项`
+    if (failed?.length) message.warning(`${summary}，失败 ${failed.length} 项。${failed[0].path}：${failed[0].error}`, 8)
+    else message.success(summary)
+  } catch (error) {
+    message.error(repositoryErrorMessage(error, '一键更新失败'))
+  } finally {
+    await loadRepository()
+    updatingAll.value = false
+  }
+}
+
+// 取消订阅默认保留本地内容。
+const openUnsubscribe = () => {
+  deleteLocal.value = false
+  unsubscribeOpen.value = true
+}
+const unsubscribe = async () => {
+  if (!installed.value || subscribing.value) return
+  subscribing.value = true
+  try {
+    await apiMethods.unsubscribeRepositoryItem({ ...splitPath(selectedNode.value.path), deleteLocal: deleteLocal.value })
+    unsubscribeOpen.value = false
+    message.success('已取消订阅')
+    await loadRepository()
+  } catch (error) {
+    message.error(repositoryErrorMessage(error, '取消订阅失败'))
+  } finally {
+    subscribing.value = false
+  }
+}
 // 在最新仓库树中查找指定路径，用于刷新后恢复选择状态。
 const findNodeByPath = (nodes, path) => {
   if (!path) return null
@@ -567,9 +664,8 @@ const findNodeByPath = (nodes, path) => {
   return null
 }
 
-const handleTreeSelect = (keys, event) => {
+const handleTreeSelect = (keys) => {
   selectedKeys.value = keys
-  selectedNode.value = event?.node || null
 }
 
 // 记录用户手动展开的目录，搜索时会由 watch 自动补齐匹配目录。
@@ -636,7 +732,6 @@ const copySelectedPath = async () => {
 const selectCategory = (category) => {
   selectedCategory.value = category
   selectedKeys.value = []
-  selectedNode.value = null
 }
 
 // 优先显示中转层返回的业务错误，必要时把错误码附在提示中帮助定位问题。
@@ -725,15 +820,9 @@ const loginAdmin = async (eventOrValues = adminForm) => {
 
 const loadAdminData = async () => {
   try {
-    const [codeResult, treeResult] = await Promise.all([
-      apiMethods.repositoryListCodes(adminToken.value),
-      apiMethods.getRepositoryTree()
-    ])
+    // 管理中心与浏览页共用刷新逻辑。
+    const [codeResult] = await Promise.all([apiMethods.repositoryListCodes(adminToken.value), loadRepository()])
     codes.value = codeResult?.codes || []
-    categories.value = treeResult?.categories || categories.value
-    rawTree.value = treeResult?.tree || []
-    // 管理员树默认收起，避免文件较多时打开管理中心就展开全部目录。
-    adminExpandedKeys.value = []
     return true
   } catch (error) {
     adminToken.value = ''
@@ -743,14 +832,58 @@ const loadAdminData = async () => {
   }
 }
 
-const refreshAdminFiles = async () => {
-  // 管理员刷新同时更新树的展开状态，确保刚删除的目录不会残留在界面中。
-  await loadAdminData()
+// 已勾选父级时忽略其子项，避免重复删除。
+const batchItems = computed(() => {
+  const checked = new Set(checkedPaths.value)
+  return checkedPaths.value.filter(path => {
+    const parts = path.split('/')
+    if (parts.length < 2) return false
+    parts.pop()
+    while (parts.length) {
+      if (checked.has(parts.join('/'))) return false
+      parts.pop()
+    }
+    return true
+  }).map(splitPath)
+})
+const batchDelete = async () => {
+  if (adminBusy.value || !batchItems.value.length) return
+  adminBusy.value = true
+  try {
+    const result = await apiMethods.repositoryAdminBatchDelete(batchItems.value, adminToken.value)
+    const failed = result?.failed?.length ?? result?.failed
+    if (failed) message.warning(`批量删除失败 ${failed} 项`)
+    else message.success('批量删除完成')
+  } catch (error) {
+    message.error(repositoryErrorMessage(error, '批量删除失败'))
+  } finally {
+    await loadRepository()
+    adminBusy.value = false
+  }
 }
 
-// 判断选中文件是否位于被删除节点之下，避免删除目录后详情面板仍显示失效文件。
-const isPathInDeletedNode = (selectedPath, deletedPath) => selectedPath === deletedPath || selectedPath.startsWith(`${deletedPath}/`)
-
+// 移动目标相对于原分类填写，拒绝空路径和上级目录。
+const openRename = fullPath => {
+  const { category, path } = splitPath(fullPath)
+  Object.assign(renameForm, { category, fromPath: path, toPath: path })
+  renameOpen.value = true
+}
+const renamePath = async () => {
+  if (adminBusy.value) return
+  const toPath = normalizePath(renameForm.toPath.trim())
+  if (!toPath || toPath === renameForm.fromPath || toPath.split('/').includes('..')) return message.warning('请填写有效的新路径')
+  adminBusy.value = true
+  try {
+    await apiMethods.repositoryAdminRenamePath({ ...renameForm, toPath }, adminToken.value)
+    renameOpen.value = false
+    message.success('仓库路径已更新')
+    await loadRepository()
+  } catch (error) {
+    message.error(repositoryErrorMessage(error, '重命名或移动失败'))
+  } finally {
+    adminBusy.value = false
+  }
+}
 // 删除管理员树中的文件或二级目录，目录删除由仓库服务递归处理其全部内容。
 const deleteAdminNode = async (item) => {
   if (!item || !item.path || deletingPath.value) return
@@ -761,10 +894,6 @@ const deleteAdminNode = async (item) => {
   deletingPath.value = item.path
   try {
     await apiMethods.repositoryAdminDeletePath(category, relativePath, adminToken.value)
-    if (isPathInDeletedNode(selectedNode.value?.path || '', item.path)) {
-      selectedKeys.value = []
-      selectedNode.value = null
-    }
     message.success(item.type === 'directory' ? '目录及其内容已删除' : '文件已删除')
     await loadAdminData()
   } catch (error) {
@@ -820,7 +949,8 @@ const createCode = async () => {
   try {
     const permanent = codeValidity.value === 'permanent'
     // 永久授权仍传 ttlMinutes=0 兼容旧字段，同时用 permanent 明确表达无期限语义。
-    const result = await apiMethods.repositoryCreateCode(permanent ? 0 : 24 * 60, adminToken.value, permanent)
+    const result = await apiMethods.repositoryCreateCode(permanent ? 0 : codeValidity.value, adminToken.value, permanent, codeNote.value.trim())
+    codeNote.value = ''
     newCode.value = result.code
     newCodePermanent.value = Boolean(result.permanent) || permanent
     await loadAdminData()
@@ -847,29 +977,110 @@ const useNewCodeForUpload = () => {
   message.info(newCodePermanent.value ? '永久授权码已填入上传表单，请选择文件后上传' : '授权码已填入上传表单，请选择文件后上传')
 }
 
-// 统一处理文件选择和拖拽，并按相对路径去重，避免重复上传同一个文件。
-const normalizeUploadFiles = (files) => {
-  const existing = uploadForm.files || []
-  const merged = [...existing, ...Array.from(files || [])]
-  const unique = new Map()
-  merged.forEach((file) => {
-    const path = file.webkitRelativePath || file.name
-    // 同一路径以后加入的文件覆盖先前选择，避免一次请求写入重复路径。
-    unique.set(path, file)
-  })
-  uploadForm.files = Array.from(unique.values())
+// 将清单中的通配符限制在路径段内，命中目录时连同其下文件一起过滤。
+const savedPattern = pattern => {
+  const source = normalizePath(pattern).split('').map(char => {
+    if (char === '*') return '[^/]*'
+    if (char === '?') return '[^/]'
+    return char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  }).join('')
+  return new RegExp(`^${source}(?:/|$)`, 'i')
 }
+
+// 仓库已有脚本和本次选中的脚本分别按自身目录解析保留项。
+const repositoryIndex = computed(() => {
+  const files = new Set()
+  const rules = new Map()
+  const visit = node => {
+    if (node.type === 'file') files.add(node.path)
+    if (node.manifest?.savedFiles?.length) rules.set(node.path, node.manifest.savedFiles.map(savedPattern))
+    node.children?.forEach(visit)
+  }
+  rawTree.value.forEach(visit)
+  return { files, rules }
+})
+const uploadEntries = computed(() => {
+  const folder = normalizePath(uploadForm.folder.trim())
+  const entries = uploadForm.files.map(({ file, path, saved }, index) => ({
+    file, path: normalizePath(`${folder}/${path}`), saved, index
+  }))
+  if (!filterLocal.value) return entries
+  const rules = new Map(repositoryIndex.value.rules)
+  for (const entry of entries) {
+    if (!entry.saved) continue
+    const root = `${uploadForm.category}/${entry.path}`.replace(/\/manifest\.json$/i, '')
+    rules.set(root, [...(rules.get(root) || []), ...entry.saved.map(savedPattern)])
+  }
+  return entries.filter(({ path }) => {
+    if (/(^|\/)(\.git|node_modules|record)\/|(^|\/)(\.DS_Store|Thumbs\.db)$|\.(log|tmp)$/i.test(path)) return false
+    const fullPath = `${uploadForm.category}/${path}`
+    for (let i = fullPath.indexOf('/'); i >= 0; i = fullPath.indexOf('/', i + 1)) {
+      if (rules.get(fullPath.slice(0, i))?.some(rule => rule.test(fullPath.slice(i + 1)))) return false
+    }
+    return true
+  })
+})
+const uploadTotalBytes = computed(() => uploadEntries.value.reduce((n, entry) => n + entry.file.size, 0))
+const overwrites = computed(() => uploadEntries.value.map(entry => entry.path)
+  .filter(path => repositoryIndex.value.files.has(`${uploadForm.category}/${path}`)))
+
+// 拖入文件夹时分批读取全部子级，浏览器单次可能只返回前 100 项。
+const readDropEntry = async (entry, files) => {
+  if (entry.isFile) {
+    const file = await new Promise((resolve, reject) => entry.file(resolve, reject))
+    files.push({ file, path: normalizePath(entry.fullPath) })
+    return
+  }
+  const reader = entry.createReader()
+  while (true) {
+    const children = await new Promise((resolve, reject) => reader.readEntries(resolve, reject))
+    if (!children.length) break
+    for (const child of children) await readDropEntry(child, files)
+  }
+}
+
+// 只读取本地清单，去重完成前禁止提交，清空后丢弃旧异步结果。
+const addUploadFiles = async (files, roots = []) => {
+  if (readingFiles.value || uploading.value) return
+  const key = uploadInputKey.value
+  readingFiles.value = true
+  try {
+    for (const root of roots) await readDropEntry(root, files)
+    const unique = new Map(uploadForm.files.map(entry => [entry.path, entry]))
+    for (const entry of files) {
+      if (/^manifest\.json$/i.test(entry.file.name)) {
+        try {
+          const manifest = JSON.parse(await entry.file.text())
+          const saved = manifest.saved_files ?? manifest.savedFiles
+          if (Array.isArray(saved)) entry.saved = saved.filter(value => typeof value === 'string' && value.trim())
+        } catch {
+          message.warning(`无法解析 ${entry.path}，请核对本地数据过滤结果`)
+        }
+      }
+      unique.set(entry.path, entry)
+    }
+    if (key === uploadInputKey.value) uploadForm.files = [...unique.values()]
+  } catch {
+    message.error('读取拖入的文件失败，请重新选择文件夹')
+  } finally {
+    if (key === uploadInputKey.value) readingFiles.value = false
+  }
+}
+
+// 普通多选和文件夹选择保留浏览器提供的相对路径。
+const selectedFiles = files => Array.from(files || [], file => ({ file, path: normalizePath(file.webkitRelativePath || file.name) }))
 
 // 文件选择事件清空 input 值，允许用户重复选择同名文件后再次触发 change。
 const handleFileChange = (event) => {
-  normalizeUploadFiles(event.target.files)
+  addUploadFiles(selectedFiles(event.target.files))
   event.target.value = ''
 }
 
-// 文件拖拽事件只接收浏览器提供的文件对象，不改变目录上传的相对路径。
+// 拖放事件结束前获取目录句柄，不支持目录句柄时使用普通文件列表。
 const handleFileDrop = (event) => {
   uploadDragging.value = false
-  normalizeUploadFiles(event.dataTransfer?.files)
+  const roots = Array.from(event.dataTransfer.items || [], item => item.webkitGetAsEntry?.()).filter(Boolean)
+  addUploadFiles(roots.length ? [] : selectedFiles(event.dataTransfer.files), roots)
 }
 
 // 上传前移除单个误选文件，并保持其余文件的选择顺序。
@@ -879,31 +1090,37 @@ const removeUploadFile = (index) => {
 
 // 一次清空已选文件，但保留分类和授权码，方便重新选择上传内容。
 const clearUploadFiles = () => {
+  readingFiles.value = false
   uploadForm.files = []
   uploadInputKey.value += 1
 }
 
 const resetUploadSelection = () => {
-  uploadForm.files = []
+  clearUploadFiles()
+  uploadForm.folder = ''
+  filterLocal.value = true
   uploadForm.code = ''
   uploadProgress.value = 0
   uploadDragging.value = false
-  uploadInputKey.value += 1
 }
 
 const submitUpload = async () => {
-  if (!uploadForm.files.length || !uploadForm.code.trim()) {
+  // 锁定预览清单，一次请求提交全部路径和文件，避免重复消耗限时码。
+  if (uploading.value || readingFiles.value) return
+  const entries = uploadEntries.value
+  if (entries.some(entry => entry.path.split('/').includes('..'))) return message.warning('目标子目录不能包含上级路径')
+  if (!entries.length || !uploadForm.code.trim()) {
     message.warning('请选择文件或文件夹并填写授权码')
     return
   }
   uploading.value = true
   uploadProgress.value = 0
   try {
-    await apiMethods.uploadRepositoryFiles(uploadForm.files, uploadForm.category, uploadForm.code, (event) => {
+    await apiMethods.uploadRepositoryFiles(entries, uploadForm.category, uploadForm.code.trim(), (event) => {
       if (event?.total) uploadProgress.value = Math.min(100, Math.round((event.loaded / event.total) * 100))
     })
     uploadProgress.value = 100
-    message.success(uploadForm.files.length > 1 ? `已上传 ${uploadForm.files.length} 个文件` : '文件已上传')
+    message.success(`已上传 ${entries.length} 个文件`)
     uploadOpen.value = false
     resetUploadSelection()
     await loadRepository()
@@ -1226,6 +1443,24 @@ onMounted(loadRepository)
 .logout-button { width: 100%; margin-top: 20px; color: #a96a8a; border-top: 1px solid rgba(189, 114, 151, .16); border-radius: 0; }
 .logout-button:hover { color: #d3417d; }
 
+/* 薄荷色信息块配合原有粉色操作按钮，长路径可自然折行。 */
+.header-actions { align-items: center; }
+.tree-panel :deep(.ant-segmented) { align-self: flex-start; margin-top: 12px; color: #a44b75; background: #ffe4f080; }
+.tree-title { flex-wrap: wrap; gap: 5px; white-space: normal; overflow-wrap: anywhere; }
+.tree-title :deep(.ant-tag), .header-actions :deep(.ant-tag) { margin: 0; border-radius: 8px; }
+.tree-title small { color: var(--repo-mint); }
+.repo-summary { padding: 10px 12px; margin-bottom: 10px; background: rgba(42, 167, 149, .08); border: 1px solid rgba(42, 167, 149, .19); border-radius: 12px; font-size: 13px; text-align: left; line-height: 1.75; overflow-wrap: anywhere; }
+.repo-summary strong { color: #289889; }
+.repo-summary ul { margin: 0; padding-left: 18px; }
+.overwrite-list { color: #cf7040; max-height: 140px; overflow: auto; overflow-wrap: anywhere; }
+.overwrite-list summary { cursor: pointer; }
+/* 管理中心按可用宽度排布分类统计和搜索控件。 */
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
+.admin-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.admin-filters :deep(.ant-select) { min-width: 120px; }
+.admin-filters :deep(.ant-input-search) { flex: 1 1 150px; }
+.admin-tree-copy { flex: 1; }
+.code-item-main { overflow-wrap: anywhere; }
 @media (max-width: 1080px) {
   .repository-content { grid-template-columns: minmax(190px, 220px) minmax(0, 1fr); }
   .detail-panel { grid-column: 1 / -1; min-height: 250px; }
@@ -1236,7 +1471,7 @@ onMounted(loadRepository)
   .repository-header { align-items: flex-start; flex-direction: column; padding: 22px 19px; }
   .repository-header h1 { font-size: 30px; }
   .header-actions { width: 100%; justify-content: stretch; }
-  .header-actions :deep(.ant-btn) { flex: 1; min-width: 0; padding-inline: 8px; }
+  .header-actions :deep(.ant-btn) { flex: 1 0 auto; padding-inline: 8px; }
   .repository-content { display: block; min-height: 0; }
   .repository-panel { margin-bottom: 14px; padding: 18px; }
   .category-panel { min-height: 0; }
