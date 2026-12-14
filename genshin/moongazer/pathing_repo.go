@@ -19,9 +19,10 @@ import (
 )
 
 const (
-	officialRepoTreeURL   = "https://api.github.com/repos/babalae/bettergi-scripts-list/git/trees/main?recursive=1"
-	officialRepoRawPrefix = "https://raw.githubusercontent.com/babalae/bettergi-scripts-list/main/repo/pathing/"
-	officialRepoCacheTTL  = 30 * time.Minute
+	officialRepoTreeURL      = "https://api.github.com/repos/babalae/bettergi-scripts-list/git/trees/main?recursive=1"
+	officialRepoRawPrefix    = "https://raw.githubusercontent.com/babalae/bettergi-scripts-list/main/repo/pathing/"
+	officialRepoCacheTTL     = 30 * time.Minute
+	pathingRepoFilesCacheTTL = 2 * time.Minute
 )
 
 var officialRepoCache struct {
@@ -29,6 +30,18 @@ var officialRepoCache struct {
 	files     []string
 	fetchedAt time.Time
 }
+
+// pathingRepoFilesCacheEntry 保存指定 BetterGI 目录的合并路线及缓存时间。
+type pathingRepoFilesCacheEntry struct {
+	files    []string
+	cachedAt time.Time
+}
+
+// pathingRepoFilesCache 使用互斥锁保护按 BetterGI 根目录区分的路线缓存。
+var pathingRepoFilesCache = struct {
+	mu      sync.Mutex
+	entries map[string]pathingRepoFilesCacheEntry
+}{entries: make(map[string]pathingRepoFilesCacheEntry)}
 
 // PathingRepoFallback 为本地 Repos 目录缺失时提供脚本屋/远程仓库兜底能力。
 type PathingRepoFallback struct {
@@ -50,6 +63,15 @@ func RegisterPathingRepoRoutes(authenticated *gin.RouterGroup, bgiRootFn func() 
 	group.GET("/files", func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
 		bgiRoot := strings.TrimSpace(bgiRootFn())
+		refresh := shouldRefreshPathingRepoFiles(c.Query("refresh"))
+		// 缓存有效时直接返回副本，避免重复扫描和远程合并。
+		if !refresh {
+			if files, ok := getCachedPathingRepoFiles(bgiRoot); ok {
+				c.JSON(http.StatusOK, gin.H{"data": files})
+				return
+			}
+		}
+
 		merged := make(map[string]struct{}, 1024)
 		addAll := func(items []string) {
 			for _, item := range items {
@@ -65,7 +87,7 @@ func RegisterPathingRepoRoutes(authenticated *gin.RouterGroup, bgiRootFn func() 
 				addAll(warehouseFiles)
 			}
 		}
-		if remoteFiles, err := listRemoteOfficialPathingFiles(c.Request.Context()); err == nil {
+		if remoteFiles, err := listRemoteOfficialPathingFiles(c.Request.Context(), refresh); err == nil {
 			addAll(remoteFiles)
 		}
 
@@ -74,6 +96,8 @@ func RegisterPathingRepoRoutes(authenticated *gin.RouterGroup, bgiRootFn func() 
 			files = append(files, item)
 		}
 		sort.Strings(files)
+		// 保存本次合并结果，供相同 BetterGI 目录的后续请求复用。
+		setCachedPathingRepoFiles(bgiRoot, files)
 		c.JSON(http.StatusOK, gin.H{"data": files})
 	})
 
@@ -140,6 +164,38 @@ func RegisterPathingRepoRoutes(authenticated *gin.RouterGroup, bgiRootFn func() 
 	})
 }
 
+// shouldRefreshPathingRepoFiles 判断请求是否要求绕过路线列表缓存并重新扫描。
+func shouldRefreshPathingRepoFiles(value string) bool {
+	value = strings.TrimSpace(value)
+	return value == "1" || strings.EqualFold(value, "true")
+}
+
+// getCachedPathingRepoFiles 在缓存未过期时返回指定目录的路线副本。
+func getCachedPathingRepoFiles(bgiRoot string) ([]string, bool) {
+	pathingRepoFilesCache.mu.Lock()
+	defer pathingRepoFilesCache.mu.Unlock()
+
+	entry, ok := pathingRepoFilesCache.entries[bgiRoot]
+	if !ok {
+		return nil, false
+	}
+	if time.Since(entry.cachedAt) >= pathingRepoFilesCacheTTL {
+		delete(pathingRepoFilesCache.entries, bgiRoot)
+		return nil, false
+	}
+	return append([]string(nil), entry.files...), true
+}
+
+// setCachedPathingRepoFiles 保存合并路线的副本，避免调用方修改缓存内容。
+func setCachedPathingRepoFiles(bgiRoot string, files []string) {
+	pathingRepoFilesCache.mu.Lock()
+	defer pathingRepoFilesCache.mu.Unlock()
+
+	pathingRepoFilesCache.entries[bgiRoot] = pathingRepoFilesCacheEntry{
+		files:    append([]string(nil), files...),
+		cachedAt: time.Now(),
+	}
+}
 func listLocalRepoPathingFiles(bgiRoot string) []string {
 	if bgiRoot == "" {
 		return []string{}
@@ -201,9 +257,9 @@ func readLocalRepoPathingFile(bgiRoot, rel string) ([]byte, error) {
 	return os.ReadFile(srcPath)
 }
 
-func listRemoteOfficialPathingFiles(ctx context.Context) ([]string, error) {
+func listRemoteOfficialPathingFiles(ctx context.Context, refresh bool) ([]string, error) {
 	officialRepoCache.mu.Lock()
-	if len(officialRepoCache.files) > 0 && time.Since(officialRepoCache.fetchedAt) < officialRepoCacheTTL {
+	if !refresh && len(officialRepoCache.files) > 0 && time.Since(officialRepoCache.fetchedAt) < officialRepoCacheTTL {
 		cached := append([]string(nil), officialRepoCache.files...)
 		officialRepoCache.mu.Unlock()
 		return cached, nil

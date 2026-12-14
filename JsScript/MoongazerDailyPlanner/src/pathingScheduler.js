@@ -17,7 +17,7 @@ function matchPriority(path, keywords) {
 
 // 按材料及别名调度本地路线，本地缺失时可按需从 ABGI 仓库检索并安装路线。
 export async function runPathingTasks(targets, mode, localFiles, coolingSet, config, ct, deadlineMs, repoFallback, refreshPlan, cooldownStore) {
-    const stats = { executed: 0, skippedCooling: 0, unmatched: 0, failed: 0, unconfirmed: 0, installedFromRepo: 0, attemptedPaths: [] };
+    const stats = { executed: 0, skippedCooling: 0, unmatched: 0, failed: 0, unconfirmed: 0, installedFromRepo: 0, attemptedPaths: [], details: [] };
     const maxRoutes = Number(mode === "gather" ? config.maxGatherRoutes : config.maxFightRoutes);
     if (!Array.isArray(targets) || targets.length === 0 || maxRoutes === 0) {
         return stats;
@@ -74,7 +74,7 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
                 list.push({ relPath, normalizedPath, priority });
             }
         }
-        list.sort((left, right) => left.priority - right.priority);
+        list.sort((left, right) => left.priority - right.priority || left.normalizedPath.localeCompare(right.normalizedPath, "zh-CN", { numeric: true }));
         return list;
     }
 
@@ -101,6 +101,24 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
             log.info("当前进度：{name}（{have}/{need}）", currentTarget.materialName, Number(currentTarget.have) || 0, Number(currentTarget.need));
         }
 
+        // 每个目标独立累计路线结果，最终只记录实际运行过路线或没有匹配路线的目标。
+        const detail = {
+            materialKey: currentTarget.materialKey,
+            materialName: currentTarget.materialName,
+            owners: Array.isArray(currentTarget.owners) ? currentTarget.owners.slice() : [],
+            ranRoutes: 0,
+            succeeded: 0,
+            failed: 0,
+            unconfirmed: 0,
+            skippedCooling: 0,
+            unmatched: 0
+        };
+        function recordTargetDetail() {
+            if (detail.ranRoutes > 0 || detail.unmatched > 0) {
+                stats.details.push(detail);
+            }
+        }
+
         const keywords = [currentTarget.materialName, ...(currentTarget.aliases || [])]
             .filter(keyword => typeof keyword === "string" && keyword.trim() !== "");
         let candidates = collectCandidates(files, keywords);
@@ -114,7 +132,9 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
 
         if (candidates.length === 0) {
             stats.unmatched += 1;
+            detail.unmatched += 1;
             log.warn("未找到材料 {materialName} 对应的本地或仓库路线", currentTarget.materialName);
+            recordTargetDetail();
             continue;
         }
 
@@ -122,6 +142,7 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
         for (const { relPath, normalizedPath } of candidates) {
             if (ct?.isCancellationRequested || !(Date.now() < deadlineMs)
                 || (maxRoutes > 0 && stats.executed + stats.failed + stats.unconfirmed >= maxRoutes)) {
+                recordTargetDetail();
                 return stats;
             }
             if (executedPaths.has(normalizedPath)) {
@@ -133,6 +154,7 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
             if (coolingSet?.has(relPath) || coolingSet?.has(normalizedPath) || coolingSet?.has(fileName)
                 || cooldownStore?.isOnCooldown(normalizedPath, mode)) {
                 stats.skippedCooling += 1;
+                detail.skippedCooling += 1;
                 continue;
             }
 
@@ -151,15 +173,27 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
             // 调用前登记路径，明确的布尔结果才计成功或失败，其他返回值均记未确认。
             executedPaths.add(normalizedPath);
             stats.attemptedPaths.push(normalizedPath);
-            const res = await pathingScript.runFileFromUser(relPath);
-            // 路线宿主调用正常返回后记录今日冷却，避免重复运行同一路线。
-            cooldownStore?.markExecuted(normalizedPath, mode);
+            let res;
+            try {
+                res = await pathingScript.runFileFromUser(relPath);
+            } catch (error) {
+                res = false;
+                log.warn("路线 {path} 执行异常，按失败记录：{reason}", relPath, String(error && error.message || error));
+            }
+            detail.ranRoutes += 1;
+            // 明确失败的路线不写入长期冷却，保留后续重试机会。
+            if (!(res === false || res?.success === false)) {
+                cooldownStore?.markExecuted(normalizedPath, mode);
+            }
             if (res === true || res?.success === true) {
                 stats.executed += 1;
+                detail.succeeded += 1;
             } else if (res === false || res?.success === false) {
                 stats.failed += 1;
+                detail.failed += 1;
             } else {
                 stats.unconfirmed += 1;
+                detail.unconfirmed += 1;
             }
             await sleep(300);
 
@@ -185,6 +219,7 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
                             log.info("材料 {name} 已满足需求", currentTarget.materialName);
                         }
                         if (latestTargetsMap.size === 0) {
+                            recordTargetDetail();
                             return stats;
                         }
                         break;
@@ -192,6 +227,7 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
                 }
             }
         }
+        recordTargetDetail();
     }
     return stats;
 }

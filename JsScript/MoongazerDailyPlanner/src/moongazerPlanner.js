@@ -105,7 +105,7 @@ function indexAccountItems(goodExport) {
         weapons.push({
             key: item.key,
             phase: Number(item.ascension) || 0,
-            location: typeof item.location === "string" ? item.location : "",
+            location: item.location || "",
             guid: typeof item.gi_guid === "string" ? item.gi_guid : (typeof item.guid === "string" ? item.guid : "")
         });
     }
@@ -133,6 +133,21 @@ function findWeaponSnapshot(weapons, goal) {
     }
     const idx = Number.isInteger(goal.copy) ? goal.copy : 0;
     return sameKey[idx] || sameKey[0];
+}
+
+// 按目标类型解析材料归属，武器优先使用账号快照中实际装备者。
+function resolveGoalOwnerName(goal, data, indexed) {
+    if (goal.kind === "character") {
+        return data.characterNames?.[goal.key] || goal.key;
+    }
+    if (goal.kind === "weapon") {
+        const location = findWeaponSnapshot(indexed.weapons, goal)?.location || "";
+        if (location) {
+            return (data.characterNames?.[location] || location) + "的武器";
+        }
+        return "武器:" + goal.key;
+    }
+    return goal.key || "未知目标";
 }
 
 function addNeed(needMap, costObj) {
@@ -288,7 +303,7 @@ export function buildDailyPlan(goodExport, plannerDoc, nowMs = Date.now()) {
     const indexed = indexAccountItems(goodExport);
     const goals = Array.isArray(plannerDoc && plannerDoc.goals) ? plannerDoc.goals : [];
 
-    // 按目标优先级顺序分配库存并记录每种缺口材料的最早优先级与累计缺口。
+    // 按目标优先级顺序分配库存并记录每种缺口材料的累计缺口与去重归属。
     const missingMap = new Map();
     const totalNeedMap = new Map();
     goals.forEach((goal, priority) => {
@@ -314,11 +329,15 @@ export function buildDailyPlan(goodExport, plannerDoc, nowMs = Date.now()) {
         for (const [key, rest] of afterDirect) {
             const missing = consumeWithCombine(key, rest, bag, data.combine);
             if (missing > 0) {
+                const ownerName = resolveGoalOwnerName(goal, data, indexed);
                 const prev = missingMap.get(key);
                 if (prev) {
                     prev.missing += missing;
+                    if (!prev.owners.includes(ownerName)) {
+                        prev.owners.push(ownerName);
+                    }
                 } else {
-                    missingMap.set(key, { key, missing, priority });
+                    missingMap.set(key, { key, missing, priority, owners: [ownerName] });
                 }
             }
         }
@@ -358,6 +377,7 @@ export function buildDailyPlan(goodExport, plannerDoc, nowMs = Date.now()) {
                         have,
                         need,
                         missing: entry.missing,
+                        owners: entry.owners,
                         priority: entry.priority
                     });
                 }
@@ -380,6 +400,7 @@ export function buildDailyPlan(goodExport, plannerDoc, nowMs = Date.now()) {
                         have,
                         need,
                         missing: entry.missing,
+                        owners: entry.owners,
                         priority: entry.priority
                     });
                 }
@@ -398,6 +419,7 @@ export function buildDailyPlan(goodExport, plannerDoc, nowMs = Date.now()) {
                 have,
                 need,
                 missing: entry.missing,
+                owners: entry.owners,
                 priority: entry.priority,
                 aliases: mergeAliases([materialName], buildAliases(key, data), mapped && mapped.keywords)
             });
@@ -409,6 +431,7 @@ export function buildDailyPlan(goodExport, plannerDoc, nowMs = Date.now()) {
                 have,
                 need,
                 missing: entry.missing,
+                owners: entry.owners,
                 priority: entry.priority,
                 aliases: mergeAliases([materialName], mapped && mapped.keywords)
             });

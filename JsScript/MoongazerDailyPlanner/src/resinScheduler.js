@@ -29,6 +29,21 @@ function recordTask(stats, detail) {
     }
 }
 
+// 把计划材料及归属复制到体力结果，兜底任务没有对应养成材料时保留原结果结构。
+function attachPlannedMaterial(detail, plannedEntry) {
+    if (!plannedEntry || plannedEntry.fallback === true) return detail;
+    if (plannedEntry.materialKey !== undefined) detail.materialKey = plannedEntry.materialKey;
+    if (plannedEntry.materialName !== undefined) detail.materialName = plannedEntry.materialName;
+    detail.owners = Array.isArray(plannedEntry.owners) ? plannedEntry.owners.slice() : [];
+    return detail;
+}
+
+// 中止发生在任务开始前时也保留当前计划材料，供最终报告区分未执行与未知结果。
+function recordInterruptedTask(stats, detail) {
+    stats.details.push(detail);
+    log.info("体力任务 {name}：{message}", detail.name, detail.message);
+}
+
 // 检查与停止按钮联动的取消令牌和全局绝对截止时间，只在可继续时发起下一次宿主操作。
 function canContinue(ct, deadlineMs, stats) {
     stats.cancelled = !!ct.isCancellationRequested;
@@ -224,28 +239,28 @@ export async function runResinTasks(plan, config, ct, deadlineMs, refreshPlan, f
         const materialKey = plannedEntry && plannedEntry.materialKey != null ? String(plannedEntry.materialKey) : "";
         if (!stats.fallback && plannedEntry && plannedEntry.fallback !== true
             && materialKey !== "" && satisfiedMaterialKeys.has(materialKey)) {
-            recordTask(stats, {
+            recordTask(stats, attachPlannedMaterial({
                 type: String(plannedEntry.kind || plannedEntry.type || "resin"),
                 name: String(plannedEntry.materialName || plannedEntry.name || (index + 1) + " 项"),
                 status: "skipped",
                 message: "同材料需求已满足，跳过后续任务"
-            });
+            }, plannedEntry));
             continue;
         }
         let task;
         try {
             task = describeTask(plannedEntry, config);
         } catch (error) {
-            recordTask(stats, {
+            recordTask(stats, attachPlannedMaterial({
                 type: String(queue[index] && queue[index].type || "invalid"),
                 name: "第 " + (index + 1) + " 项",
                 status: "skipped",
                 message: "配置无效，已跳过：" + String(error && error.message || error)
-            });
+            }, plannedEntry));
             continue;
         }
         if (task.count === 0 && task.type !== "domain") {
-            recordTask(stats, { type: task.type, name: task.name, status: "skipped", message: "次数配置为零，已跳过" });
+            recordTask(stats, attachPlannedMaterial({ type: task.type, name: task.name, status: "skipped", message: "次数配置为零，已跳过" }, plannedEntry));
             continue;
         }
         try {
@@ -259,6 +274,12 @@ export async function runResinTasks(plan, config, ct, deadlineMs, refreshPlan, f
                     resinStatus = { known: false };
                 }
                 if (!canContinue(ct, deadlineMs, stats)) {
+                    recordInterruptedTask(stats, attachPlannedMaterial({
+                        type: task.type,
+                        name: task.name,
+                        status: "interrupted",
+                        message: stats.cancelled ? "任务已取消，未开始执行" : "已到截止时间，未开始执行"
+                    }, plannedEntry));
                     break;
                 }
                 if (resinStatus && resinStatus.known === true) {
@@ -268,7 +289,7 @@ export async function runResinTasks(plan, config, ct, deadlineMs, refreshPlan, f
                     const bossResinInsufficient = task.type === "boss" && resinStatus.originalResin < 40;
                     if (resinInsufficient || bossResinInsufficient) {
                         const message = bossResinInsufficient ? "原粹树脂不足 40，已跳过" : "树脂不足，已跳过";
-                        recordTask(stats, { type: task.type, name: task.name, count: task.count, status: "skipped", message });
+                        recordTask(stats, attachPlannedMaterial({ type: task.type, name: task.name, count: task.count, status: "skipped", message }, plannedEntry));
                         continue;
                     }
                 } else if (resinStatus && resinStatus.known === false) {
@@ -276,9 +297,21 @@ export async function runResinTasks(plan, config, ct, deadlineMs, refreshPlan, f
                 }
             }
             if (!await prepareParty(task.partyName, ct, deadlineMs, stats)) {
+                recordInterruptedTask(stats, attachPlannedMaterial({
+                    type: task.type,
+                    name: task.name,
+                    status: "interrupted",
+                    message: stats.cancelled ? "任务已取消，未开始执行" : "已到截止时间，未开始执行"
+                }, plannedEntry));
                 break;
             }
             if (!canContinue(ct, deadlineMs, stats)) {
+                recordInterruptedTask(stats, attachPlannedMaterial({
+                    type: task.type,
+                    name: task.name,
+                    status: "interrupted",
+                    message: stats.cancelled ? "任务已取消，未开始执行" : "已到截止时间，未开始执行"
+                }, plannedEntry));
                 break;
             }
             if (task.ignoredStrategy) {
@@ -288,17 +321,22 @@ export async function runResinTasks(plan, config, ct, deadlineMs, refreshPlan, f
             log.info("开始体力任务 {name}，计划次数 {count}", task.name, task.count);
             const value = await dispatchResinTask(task);
             const result = readTaskResult(value);
-            recordTask(stats, { type: task.type, name: task.name, count: task.count, status: result.status, message: result.message });
+            recordTask(stats, attachPlannedMaterial({ type: task.type, name: task.name, count: task.count, status: result.status, message: result.message }, plannedEntry));
             await refreshMaterialNeed(plannedEntry, task);
             if (!canContinue(ct, deadlineMs, stats)) {
                 break;
             }
         } catch (error) {
             if (!canContinue(ct, deadlineMs, stats)) {
-                stats.details.push({ type: task.type, name: task.name, status: "interrupted", message: stats.cancelled ? "任务已取消，结果未确认" : "已到截止时间，结果未确认" });
+                recordInterruptedTask(stats, attachPlannedMaterial({
+                    type: task.type,
+                    name: task.name,
+                    status: "interrupted",
+                    message: stats.cancelled ? "任务已取消，结果未确认" : "已到截止时间，结果未确认"
+                }, plannedEntry));
                 break;
             }
-            recordTask(stats, { type: task.type, name: task.name, status: "failed", message: String(error && error.message || error) });
+            recordTask(stats, attachPlannedMaterial({ type: task.type, name: task.name, status: "failed", message: String(error && error.message || error) }, plannedEntry));
         }
     }
     canContinue(ct, deadlineMs, stats);

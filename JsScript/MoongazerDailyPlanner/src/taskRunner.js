@@ -54,10 +54,15 @@ function formatPlanNotification(plan) {
     ].join("\n");
 }
 
-// 收益条目使用材料名称与库存增量展示，没有新增库存时明确显示无。
-function formatYieldItems(items) {
+// 收益条目使用材料名称与库存增量展示，超出通知上限时折叠其余种类。
+function formatYieldItems(items, maxItems = 0) {
     if (!Array.isArray(items) || items.length === 0) return "无";
-    return items.map(item => item.name + "×" + item.count).join("、");
+    const visibleItems = maxItems > 0 ? items.slice(0, maxItems) : items;
+    const formattedItems = visibleItems.map(item => item.name + "×" + item.count);
+    if (maxItems > 0 && items.length > maxItems) {
+        formattedItems.push("等" + (items.length - maxItems) + "种");
+    }
+    return formattedItems.join("、");
 }
 
 // 可升级角色逐项列出已满足材料条件的项目，避免只展示角色名称。
@@ -66,19 +71,108 @@ function formatReadyUpgrades(readyUpgrades) {
     return readyUpgrades.map(item => item.characterName + "：" + item.actions.join("、")).join("；");
 }
 
-// 将执行结果、三类收益及可升级项目合并为日志与通知共用的总结。
-function formatCompletionNotification(plan, resin, gather, fight, yields, readyUpgrades, usedCachedExport) {
+// 最多展示两个归属名称，额外归属用数量概括以控制通知长度。
+function formatOwnerLabel(owners) {
+    if (!Array.isArray(owners) || owners.length === 0) return "";
+    const visibleOwners = owners.slice(0, 2);
+    const extraCount = owners.length - visibleOwners.length;
+    return visibleOwners.join("、") + (extraCount > 0 ? "等" + extraCount + "位" : "");
+}
+
+// 体力执行明细只列出实际尝试或中断的任务，计划跳过项由独立字段说明。
+function formatResinDetails(resin, maxItems = 0) {
+    const details = (resin?.details || []).filter(item =>
+        ["succeeded", "failed", "unknown", "interrupted"].includes(item.status));
+    if (details.length === 0) return "无";
+    const statusNames = { succeeded: "成功", failed: "失败", unknown: "未确认", interrupted: "中断" };
+    const formatted = details.slice(0, maxItems > 0 ? maxItems : details.length).map(item => {
+        const taskName = item.name || "未知任务";
+        const materialName = item.materialName || item.materialKey;
+        const ownerLabel = formatOwnerLabel(item.owners);
+        const attribution = materialName
+            ? "(" + materialName + (ownerLabel ? "·" + ownerLabel : "") + ")"
+            : "";
+        return taskName + attribution + "：" + statusNames[item.status];
+    });
+    if (maxItems > 0 && details.length > maxItems) formatted.push("等" + (details.length - maxItems) + "项");
+    return formatted.join("、");
+}
+
+// 体力跳过与失败明细单独展示，不折叠日志中的完整清单。
+function formatSkippedResin(resin) {
+    const details = (resin?.details || [])
+        .filter(item => (item.status === "skipped" || item.status === "failed")
+            && !(item.status === "skipped" && item.name === "空队列"));
+    if (details.length === 0) return "无";
+    return details.map(item => (item.name || "未知任务") + "(" + (item.message || item.status) + ")").join("、");
+}
+
+// 只列出至少调用过一条路线的目标，并省略为零的结果项。
+function formatPathingDetails(stats, maxItems = 0) {
+    const details = (stats?.details || []).filter(item => Number(item.ranRoutes) > 0);
+    if (details.length === 0) return "无";
+    const formatted = details.slice(0, maxItems > 0 ? maxItems : details.length).map(item => {
+        const materialName = item.materialName || item.materialKey || "未知材料";
+        const ownerLabel = formatOwnerLabel(item.owners);
+        const resultParts = [];
+        if (Number(item.succeeded) > 0) resultParts.push("成" + item.succeeded);
+        if (Number(item.failed) > 0) resultParts.push("失" + item.failed);
+        if (Number(item.unconfirmed) > 0) resultParts.push("未确认" + item.unconfirmed);
+        if (Number(item.skippedCooling) > 0) resultParts.push("冷却跳过" + item.skippedCooling);
+        if (Number(item.unmatched) > 0) resultParts.push("无匹配" + item.unmatched);
+        return materialName + (ownerLabel ? "(" + ownerLabel + ")" : "")
+            + "：跑" + item.ranRoutes + "条"
+            + (resultParts.length > 0 ? "(" + resultParts.join("/") + ")" : "");
+    });
+    if (maxItems > 0 && details.length > maxItems) formatted.push("等" + (details.length - maxItems) + "项");
+    return formatted.join("、");
+}
+
+// 汇总最终计划中仍有缺口的体力、采集和打怪目标进度。
+function formatRemainingTargets(plan, maxItems = 0) {
+    const targets = [
+        ...(plan.resinQueue || []),
+        ...(plan.gatherTargets || []),
+        ...(plan.fightTargets || [])
+    ].filter(item => Number(item.missing) > 0);
+    if (targets.length === 0) return "无";
+    const visibleTargets = maxItems > 0 ? targets.slice(0, maxItems) : targets;
+    const formattedTargets = visibleTargets.map(item => {
+        const name = item.materialName || item.name || item.materialKey || "未知材料";
+        const ownerLabel = formatOwnerLabel(item.owners);
+        return name + (ownerLabel ? "(" + ownerLabel + ")" : "")
+            + "：" + (item.have ?? 0) + "/" + (item.need ?? 0) + "，缺" + (item.missing ?? 0);
+    });
+    if (maxItems > 0 && targets.length > maxItems) {
+        formattedTargets.push("等" + (targets.length - maxItems) + "项");
+    }
+    return formattedTargets.join("、");
+}
+
+// 将执行状态、剩余体力、未完成目标、树脂跳过项与收益整理为总结。
+function formatCompletionNotification(plan, resin, gather, fight, yields, readyUpgrades, usedCachedExport, endStatus, elapsedText, resinStatus, isNotification) {
+    const remainingResin = resinStatus && resinStatus.known
+        ? "原粹 " + resinStatus.originalResin + " / 浓缩 " + resinStatus.condensedResin
+        : "未知";
+    const itemLimit = isNotification ? 8 : 0;
     return [
-        "ABGI每日规划完成",
+        "ABGI每日规划结束：" + endStatus,
+        "耗时：" + elapsedText,
+        "剩余体力：" + remainingResin,
         plan.summaryText || "未提供规划摘要",
         "执行结果：",
         "树脂任务：" + countText(resin),
+        "体力执行：" + formatResinDetails(resin, isNotification ? 6 : 0),
         "采集路线：" + countText(gather),
+        "采集执行：" + formatPathingDetails(gather, isNotification ? 6 : 0),
         "打怪路线：" + countText(fight),
+        "打怪执行：" + formatPathingDetails(fight, isNotification ? 6 : 0),
+        "仍未满额目标：" + formatRemainingTargets(plan, isNotification ? 6 : 0),
+        "体力跳过/失败：" + formatSkippedResin(resin),
         "收益（库存净增长）：",
         "摩拉：" + yields.mora,
-        "天赋书：" + formatYieldItems(yields.talentBooks),
-        "材料：" + formatYieldItems(yields.materials),
+        "天赋书：" + formatYieldItems(yields.talentBooks, itemLimit),
+        "材料：" + formatYieldItems(yields.materials, itemLimit),
         "可升级角色及项目：" + formatReadyUpgrades(readyUpgrades),
         ...(usedCachedExport ? ["最新导出读取失败，收益与可升级项目使用最近缓存计算"] : [])
     ].join("\n");
@@ -86,6 +180,7 @@ function formatCompletionNotification(plan, resin, gather, fight, yields, readyU
 
 // 使用同一截止时间串联树脂、采集和打怪，停止按钮会在各调度器内部被检查。
 export async function runDailyPlanner() {
+    const startMs = Date.now();
     const config = loadConfig() || {};
     const ct = dispatcher.getLinkedCancellationToken();
     const deadlineMs = Date.now() + readRunMinutes(config) * 60 * 1000;
@@ -99,7 +194,7 @@ export async function runDailyPlanner() {
     } catch (error) {
         log.warn("注册实时自动拾取触发器失败，将依赖宿主配置：{reason}", String(error && error.message || error));
     }
-    notification.send("ABGI每日规划开始");
+
     log.info("ABGI每日规划开始，截止时间 {deadline}", new Date(deadlineMs).toISOString());
 
     try {
@@ -125,11 +220,10 @@ export async function runDailyPlanner() {
             return latestExport;
         }
 
-        // 每项任务完成后同步最新导出与规划；请求失败时保留已取得的缓存。
+        // 每项任务完成后只刷新导出，复用已缓存的规划文档。
         async function refreshDailyPlan() {
             try {
                 const refreshedExport = await fetchLatestExport();
-                latestPlannerDoc = await client.fetchPlanner(snapshot.uid);
                 return buildDailyPlan(refreshedExport, latestPlannerDoc);
             } catch (error) {
                 log.warn("ABGI每日规划刷新失败，将继续使用当前计划：{reason}", String(error && error.message || error));
@@ -150,7 +244,7 @@ export async function runDailyPlanner() {
         const plan = buildDailyPlan(goodExport, plannerDoc);
         const planMessage = formatPlanNotification(plan);
         log.info("ABGI每日规划内容：\n{plan}", planMessage);
-        notification.send(planMessage);
+        notification.send("ABGI每日规划开始\n" + planMessage);
         const localFiles = await client.fetchLocalPathingFiles();
         const remoteCooling = await client.fetchCooldownRoutes();
         if (remoteCooling && typeof remoteCooling.forEach === "function") {
@@ -182,11 +276,22 @@ export async function runDailyPlanner() {
             usedCachedExport = true;
             log.warn("读取最终望月导出失败，将使用最近缓存生成总结：{reason}", String(error && error.message || error));
         }
+        const finalPlan = buildDailyPlan(finalExport, latestPlannerDoc);
+        const resinStatus = extractResinStatus(finalExport);
         const yields = summarizeYields(initialExport, finalExport);
         const readyUpgrades = findReadyUpgrades(finalExport, latestPlannerDoc);
-        const summaryMessage = formatCompletionNotification(plan, resin, gather, fight, yields, readyUpgrades, usedCachedExport);
+        const finishedAtMs = Date.now();
+        const endStatus = ct.isCancellationRequested
+            ? "已手动停止"
+            : (finishedAtMs >= deadlineMs || resin?.timedOut ? "达到时限结束" : "正常完成");
+        const elapsedSeconds = Math.max(0, Math.floor((finishedAtMs - startMs) / 1000));
+        const elapsedText = elapsedSeconds >= 60
+            ? Math.floor(elapsedSeconds / 60) + "分" + (elapsedSeconds % 60) + "秒"
+            : elapsedSeconds + "秒";
+        const summaryMessage = formatCompletionNotification(finalPlan, resin, gather, fight, yields, readyUpgrades, usedCachedExport, endStatus, elapsedText, resinStatus, false);
+        const notificationMessage = formatCompletionNotification(finalPlan, resin, gather, fight, yields, readyUpgrades, usedCachedExport, endStatus, elapsedText, resinStatus, true);
         log.info("ABGI每日规划总结：\n{summary}", summaryMessage);
-        notification.send(summaryMessage);
+        notification.send(notificationMessage);
         return { plan, resin, gather, fight, coolingSet };
     } catch (error) {
         const message = String(error && error.message || error);
