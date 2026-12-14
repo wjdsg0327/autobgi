@@ -26,7 +26,7 @@
             <span class="mod-icon pink-glow">🌸</span>
             <span class="mod-text">ABGI 在线更新</span>
           </div>
-          <button class="circle-btn" @click="refresh" :disabled="checking" title="刷新状态">
+          <button class="circle-btn" @click="refresh" :disabled="checking || loading || restarting" title="刷新状态">
             <span class="icon-spin" :class="{ 'is-spinning': checking }">↻</span>
           </button>
         </div>
@@ -48,11 +48,25 @@
 
         <div class="action-row">
           <!-- 正在更新、等待恢复或检测超时后只允许重新检测，避免重复下发更新。 -->
-          <button class="btn-primary" @click="doUpdate" :disabled="!isDifferent || loading || restarting || restartTimedOut || downloading || bgiRollingBack || bgiRepositorySaving">
+          <button class="btn-primary" @click="doUpdate" :disabled="!canStartAbgiUpdate">
             <span v-if="loading" class="btn-loader"></span>
             <span>{{ loading ? '更新中...' : (isDifferent ? '立即更新 (Update)' : '已是最新版') }}</span>
           </button>
-          <div class="warning-text animate-slide-down" v-if="isDifferent">
+          <!-- 更新过程中复用下载进度布局，未知总大小时保留已下载量。 -->
+          <div v-if="loading && abgiProgress && !restarting" class="dl-progress-wrapper animate-slide-down">
+            <div class="dl-track" role="progressbar" aria-label="ABGI 更新进度" :aria-valuenow="abgiPercent">
+              <div class="dl-bar stripes abgi-bar" :style="{ width: abgiPercent + '%' }"></div>
+            </div>
+            <div class="dl-stage">
+              <span class="dl-phase">{{ abgiPhaseLabels[abgiProgress.phase] || '更新中' }} · {{ abgiPercent }}%</span>
+              <span v-if="abgiProgress.message" class="dl-info">{{ abgiProgress.message }}</span>
+              <span v-if="abgiProgress.phase === 'downloading' || abgiProgress.current > 0 || abgiProgress.total > 0" class="dl-info">
+                已下载 {{ formatAbgiSize(abgiProgress.current) }} / {{ abgiProgress.total > 0 ? formatAbgiSize(abgiProgress.total) : '未知大小' }}
+                · {{ formatAbgiSize(abgiProgress.speed) }}/s
+              </span>
+            </div>
+          </div>
+          <div class="warning-text animate-slide-down" v-if="isDifferent && !loading && !restarting">
             <span class="warn-icon">⚠️</span> 更新成功后 ABGI 将自动重启并刷新页面
           </div>
           <!-- 中文注释：显示 ABGI 重启检测状态，避免用户误以为更新请求失败。 -->
@@ -258,6 +272,22 @@ const router = useRouter()
 const currentVersion = ref('加载中...')
 const latestVersion = ref('加载中...')
 const loading = ref(false)
+// 保留最近一次完整状态，短暂断线时仍可查看进度。
+const abgiProgress = ref(null)
+const abgiPhaseLabels = {
+  checking: '检查版本', preparing: '准备重启助手', downloading: '下载更新包',
+  verifying: '校验文件', applying: '替换程序'
+}
+// 兼容带百分号的字符串和数值，限制进度条宽度。
+const abgiPercent = computed(() => {
+  const value = Number.parseFloat(abgiProgress.value?.percent)
+  return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0
+})
+// 大小和速度均按字节换算，速度由模板追加每秒单位。
+const formatAbgiSize = (bytes) => {
+  const kb = Math.max(0, Number(bytes) || 0) / 1024
+  return kb >= 1024 ? `${(kb / 1024).toFixed(2)} MB` : `${kb.toFixed(1)} KB`
+}
 const checking = ref(false)
 const note = ref('')
 const downloading = ref(false)
@@ -333,6 +363,9 @@ const isDifferent = computed(() => {
   return normalize(currentVersion.value) !== normalize(latestVersion.value) && latestVersion.value !== ''
 })
 
+// 版本和任务状态确认后才允许提交，避免重复更新或打断 BGI 维护。
+const canStartAbgiUpdate = computed(() => isDifferent.value && !checking.value && !loading.value && !restarting.value && !restartTimedOut.value && !downloading.value && !bgiRollingBack.value && !bgiRepositorySaving.value)
+
 // 中文注释：版本和下载始终绑定当前选中的完整仓库记录。
 const selectedBgiRepository = computed(() => bgiRepositories.value.find(repository => repository.id === bgiSelectedRepositoryId.value))
 const bgiControlsBusy = computed(() => bgiInitializing.value || bgiRepositoryLoading.value || bgiRepositorySaving.value || bgiVersionChecking.value || downloading.value || bgiRollingBack.value || bgiHistoryLoading.value || loading.value || restarting.value)
@@ -369,25 +402,42 @@ const bgiDownloadPhaseLabel = computed(() => {
 
 const goHome = () => router.push('/')
 
+// 并行查询本地和远端版本，状态接管无需等待远端版本返回。
+const refreshVersions = async () => {
+  try {
+    const [cur, last] = await Promise.all([apiMethods.aBgiGetCurrentVersion(), apiMethods.aBgiGetLastVersion()])
+    if (bgiPageDisposed) return
+    currentInstanceID.value = cur?.instanceId || cur?.data?.instanceId || ''
+    currentVersion.value = cur?.version ?? cur?.data?.version ?? (typeof cur === 'string' ? cur : JSON.stringify(cur))
+    latestVersion.value = last?.version ?? last?.data?.version ?? (typeof last === 'string' ? last : JSON.stringify(last))
+  } catch (err) {
+    if (bgiPageDisposed || loading.value || restarting.value) return
+    message.error('获取版本信息失败')
+    note.value = err?.message || String(err)
+  }
+}
+
+// 首次打开和手动刷新共用状态检查，接管后由独立的更新流程持续跟踪。
 const refresh = async () => {
+  if (checking.value || loading.value || restarting.value) return
   checking.value = true
   note.value = ''
   try {
-    const cur = await apiMethods.aBgiGetCurrentVersion()
-    currentInstanceID.value = cur?.instanceId || '' // 保存更新前实例身份。
-    currentVersion.value = cur?.version ?? cur?.data?.version ?? (typeof cur === 'string' ? cur : JSON.stringify(cur))
-
-    const last = await apiMethods.aBgiGetLastVersion()
-    latestVersion.value = last?.version ?? last?.data?.version ?? (typeof last === 'string' ? last : JSON.stringify(last))
-  } catch (err) {
-    message.error('获取版本信息失败')
-    note.value = err?.message || String(err)
+    await Promise.all([refreshVersions(), resumeAbgiUpdate()])
   } finally {
     checking.value = false
   }
 }
 
-const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds))
+// 状态轮询和重启检测串行执行，卸载时清除等待并唤醒循环退出。
+let cancelAbgiDelay = null
+const sleep = (milliseconds) => new Promise((resolve) => {
+  const timer = setTimeout(resolve, milliseconds)
+  cancelAbgiDelay = () => {
+    clearTimeout(timer)
+    resolve()
+  }
+})
 
 // 中文注释：等待新版服务恢复，网络错误仅表示服务正在切换，不立即判定更新失败。
 const waitForABgiRestart = async (previousVersion, targetVersion = '') => {
@@ -455,10 +505,82 @@ const retryRestartCheck = async () => {
   }
 }
 
+// 统一消费状态快照，使用字节计量并保留实例身份以供重启健康检查。
+const applyAbgiStatus = (response) => {
+  const status = response?.data && typeof response.data === 'object' ? response.data : response
+  if (!status || typeof status !== 'object') return null
+  abgiProgress.value = { ...status, phase: normalize(status.phase).toLowerCase(), current: Number(status.current) || 0, total: Number(status.total) || 0, speed: Number(status.speed) || 0 }
+  if (status.instanceId) restartPreviousInstanceID.value = status.instanceId
+  return status
+}
+
+// 根据后端状态轮询；连接断开仅在可能即将退出的阶段转入重启检测。
+const pollAbgiUpdate = async (previousVersion, initialTargetVersion = '') => {
+  let targetVersion = normalize(initialTargetVersion)
+  let disconnectRetries = 0
+  while (!bgiPageDisposed) {
+    try {
+      const status = applyAbgiStatus(await apiMethods.aBgiUpdateStatus())
+      if (!status) throw new Error('ABGI 更新状态响应无效')
+      disconnectRetries = 0
+      targetVersion = normalize(status.targetVersion) || targetVersion
+      const state = normalize(status.status).toLowerCase()
+      if (state === 'error') throw Object.assign(new Error(status.error || status.message || 'ABGI 更新失败'), { abgiStatusError: true })
+      if (state === 'restarting' || state === 'done' || status.restartScheduled === true) {
+        if (state === 'done') abgiProgress.value = { ...abgiProgress.value, percent: 100 }
+        message.info('更新已完成，等待 ABGI 自动重启...')
+        await waitForABgiRestart(previousVersion, targetVersion)
+        return
+      }
+      if (state === 'idle') throw new Error('ABGI 更新任务已停止，未收到完成状态')
+    } catch (err) {
+      if (bgiPageDisposed) return
+      if (err?.abgiStatusError || !isRestartDisconnect(err)) throw err
+      const phase = normalize(abgiProgress.value?.phase).toLowerCase()
+      if (['verifying', 'applying', 'restarting'].includes(phase) || abgiProgress.value?.restartScheduled === true) {
+        message.info('更新已完成，等待 ABGI 自动重启...')
+        await waitForABgiRestart(previousVersion, targetVersion)
+        return
+      }
+      disconnectRetries += 1
+      if (disconnectRetries >= 5) throw new Error('连接 ABGI 更新状态失败，请检查网络后刷新页面重试')
+      note.value = `更新状态连接异常，正在重试（${disconnectRetries}/5）...`
+    }
+    await sleep(1000)
+    if (bgiPageDisposed) return
+  }
+}
+
+// 页面打开时接管后端已有的更新任务或重启检测。
+const resumeAbgiUpdate = async () => {
+  try {
+    const status = applyAbgiStatus(await apiMethods.aBgiUpdateStatus())
+    if (bgiPageDisposed || !status) return
+    const state = normalize(status.status).toLowerCase()
+    if (!['running', 'restarting'].includes(state) && status.restartScheduled !== true) return
+    const previousVersion = currentVersion.value === '加载中...' ? '' : currentVersion.value
+    restartPreviousInstanceID.value = currentInstanceID.value || status.instanceId || ''
+    loading.value = true
+    const target = normalize(status.targetVersion)
+    if (state === 'restarting' || status.restartScheduled === true) {
+      message.info('更新已完成，等待 ABGI 自动重启...')
+      try { await waitForABgiRestart(previousVersion, target) } finally { loading.value = false }
+    } else {
+      void pollAbgiUpdate(previousVersion, target).catch(err => {
+        if (!bgiPageDisposed) { note.value = err?.message || String(err); message.error(note.value) }
+      }).finally(() => { loading.value = false })
+    }
+  } catch (err) {
+    if (bgiPageDisposed) return
+    if (!isRestartDisconnect(err)) console.warn('检查 ABGI 更新状态失败', err)
+  }
+}
+
 const doUpdate = async () => {
-  if (!isDifferent.value || loading.value || restarting.value || restartTimedOut.value || downloading.value || bgiRollingBack.value || bgiRepositorySaving.value) return // 中文注释：BGI 维护和仓库保存期间也禁止重启宿主。
+  if (!canStartAbgiUpdate.value) return
   loading.value = true
   note.value = ''
+  abgiProgress.value = { status: 'running', phase: 'checking', percent: 0, current: 0, total: 0, speed: 0, message: '正在启动 ABGI 更新...' }
   // 中文注释：在请求开始前记录旧版本，用于断线后的版本变化判断。
   const previousVersion = currentVersion.value
   restartPreviousInstanceID.value = currentInstanceID.value // 断线之前保存旧实例。
@@ -466,27 +588,15 @@ const doUpdate = async () => {
   try {
     const result = await apiMethods.aBgiUpdate()
     restartPreviousInstanceID.value = result?.instanceId || restartPreviousInstanceID.value // 以服务返回的旧实例为准。
-    if (result?.restartScheduled !== true && result?.success !== true) {
-      throw new Error(result?.msg || '后端未安排自动重启')
-    }
+    if (result?.success !== true || result?.started !== true) throw new Error(result?.msg || '后端未能启动更新')
     // 中文注释：兼容后端返回 targetVersion、version 或 data.version 多种字段形态。
     targetVersion = result?.targetVersion ?? result?.version ?? result?.data?.targetVersion ?? targetVersion // 保留请求前获取的目标版本。
-    message.info(result?.msg || '更新已完成，等待 ABGI 自动重启...')
-    await waitForABgiRestart(previousVersion, targetVersion)
+    if (result?.alreadyRunning) message.info(result?.msg || 'ABGI 更新已在进行，正在接管进度...')
+    await pollAbgiUpdate(previousVersion, targetVersion)
   } catch (err) {
-    // 中文注释：连接被后端重启打断时继续轮询，避免把已成功的更新误报为失败。
-    // 中文注释：仅将 Axios 连接错误视为后端可能已退出，业务校验失败不进入重启轮询。
-    const networkError = err?.code !== 'ABGI_RESTART_TIMEOUT' && isRestartDisconnect(err) // 仅连接中断继续只读检测。
-    if (networkError && !restarting.value) {
-      try {
-        note.value = '更新请求连接中断，正在检测 ABGI 是否已重新启动...'
-        await waitForABgiRestart(previousVersion, targetVersion)
-        return
-      } catch (restartError) {
-        err = restartError
-      }
-    }
+    if (bgiPageDisposed) return
     const errorMessage = err?.message || err?.msg || err?.error || String(err)
+    abgiProgress.value = null
     note.value = errorMessage
     message.error(errorMessage)
   } finally {
@@ -896,6 +1006,10 @@ onUnmounted(() => {
   if (restartTimerId) {
     clearInterval(restartTimerId)
     restartTimerId = null
+  }
+  if (cancelAbgiDelay) {
+    cancelAbgiDelay()
+    cancelAbgiDelay = null
   }
   if (bgiTimerId) {
     stopBgiPolling()
@@ -1455,6 +1569,9 @@ html[data-theme="dark"] .elegant-bg :is(.glass-card, .module-block) {
   background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
   backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow);
 }
+
+/* 条纹叠加在 ABGI 主题色上，保证进度与轨道有明显对比。 */
+.dl-bar.abgi-bar { background-color: #f43f5e; }
 /* 自绘浮层使用实体深蓝面板，传送到 body 的仓库弹窗沿用专属类。 */
 html[data-theme="dark"] .elegant-bg .modal-panel,
 html[data-theme="dark"] .repository-modal { background: var(--abgi-surface-solid, #1b2540); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: var(--abgi-shadow); }

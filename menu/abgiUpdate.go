@@ -4,6 +4,7 @@ import (
 	"auto-bgi/abgiConstant"
 	"auto-bgi/autoLog"
 	"auto-bgi/tools"
+	"context"
 	"crypto/sha256"
 	"debug/pe"
 	_ "embed"
@@ -16,6 +17,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -26,7 +28,7 @@ var CurrentVersion string
 var errABGIUpToDate = errors.New("当前版本为最新版本")
 
 var versionHTTPClient = &http.Client{Timeout: 15 * time.Second}
-var updateHTTPClient = &http.Client{Timeout: 10 * time.Minute}
+var updateHTTPClient = &http.Client{Transport: &http.Transport{ResponseHeaderTimeout: 20 * time.Second, IdleConnTimeout: 90 * time.Second}}
 
 func GetVersion() (string, error) {
 	targetURL := strings.TrimSpace(abgiConstant.GetLastVersion)
@@ -80,11 +82,268 @@ type UpdateResult struct {
 	OldExecutablePath string // 保存本次更新生成的旧程序备份，交给重启助手回滚或清理。
 }
 
+// ABGIUpdateProgress 描述在线更新当前阶段及下载统计信息。
+type ABGIUpdateProgress struct {
+	Phase   string
+	Message string
+	Percent float64
+	Current int64
+	Total   int64
+	Speed   int64
+	Source  string
+}
+
 // 更新下载最多尝试三次，避免短暂的 CDN 断流直接让用户看到失败。
 const updateDownloadAttempts = 3
 
 // 每次重试前逐步增加等待时间，给远端连接和中间 CDN 留出恢复时间。
 const updateDownloadRetryDelay = time.Second
+
+// updateSourceURLs 合并编译配置与运行时镜像列表并去重。
+func updateSourceURLs() []string {
+	items := []string{strings.TrimSpace(os.Getenv("ABGI_UPDATE_URL")), strings.TrimSpace(abgiConstant.ABgiUpdateUrl)}
+	items = append(items, strings.FieldsFunc(os.Getenv("ABGI_UPDATE_MIRRORS"), func(r rune) bool { return r == ',' || r == ';' || r == '\n' || r == '\r' })...)
+	seen := map[string]bool{}
+	result := []string{}
+	for _, item := range items {
+		item = strings.TrimSpace(item)
+		if item != "" && !seen[item] {
+			seen[item] = true
+			result = append(result, item)
+		}
+	}
+	return result
+}
+
+// downloadUpdateFileProgress 探测 Range 能力，支持时并发分片，否则回退单流下载。
+func downloadUpdateFileProgress(client *http.Client, source, dir string, progress func(int64, int64, int64)) (updateDownloadResult, error) {
+	if client == nil {
+		client = updateHTTPClient
+	}
+	probeCtx, probeCancel := context.WithTimeout(context.Background(), 20*time.Second)
+	probeReq, err := http.NewRequestWithContext(probeCtx, http.MethodGet, source, nil)
+	if err != nil {
+		probeCancel()
+		return updateDownloadResult{}, err
+	}
+	probeReq.Header.Set("Range", "bytes=0-0")
+	probeReq.Header.Set("Accept-Encoding", "identity")
+	probeResp, err := client.Do(probeReq)
+	probeCancel()
+	if err != nil {
+		return updateDownloadResult{}, err
+	}
+	total := probeResp.ContentLength
+	if cr := probeResp.Header.Get("Content-Range"); cr != "" {
+		if i := strings.LastIndex(cr, "/"); i >= 0 {
+			if n, e := strconv.ParseInt(cr[i+1:], 10, 64); e == nil {
+				total = n
+			}
+		}
+	}
+	rangeOK := probeResp.StatusCode == http.StatusPartialContent && total > 0
+	probeResp.Body.Close()
+	if !rangeOK || total < 2*1024*1024 {
+		return downloadUpdateFileWithProgress(client, source, dir, progress)
+	}
+	tmp, err := os.CreateTemp(dir, ".abgi-update-*.tmp")
+	if err != nil {
+		return updateDownloadResult{}, err
+	}
+	path := tmp.Name()
+	remove := true
+	defer func() {
+		_ = tmp.Close()
+		if remove {
+			_ = os.Remove(path)
+		}
+	}()
+	if err = tmp.Truncate(total); err != nil {
+		return updateDownloadResult{}, err
+	}
+	const workers = 4
+	type segment struct{ start, end int64 }
+	segments := make(chan segment, workers)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	var completed int64
+	startTime := time.Now()
+	var firstErr error
+	for w := 0; w < workers; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for part := range segments {
+				var e error
+				offset := part.start
+				for attempt := 0; attempt < updateDownloadAttempts; attempt++ {
+					offset, e = downloadRange(client, source, tmp, offset, part.end, func(n int64) {
+						mu.Lock()
+						completed += n
+						elapsed := time.Since(startTime).Seconds()
+						speed := int64(0)
+						if elapsed > 0 {
+							speed = int64(float64(completed) / elapsed)
+						}
+						progress(completed, total, speed)
+						mu.Unlock()
+					})
+					if e == nil {
+						break
+					}
+					if attempt+1 < updateDownloadAttempts {
+						time.Sleep(updateDownloadRetryDelay * time.Duration(attempt+1))
+					}
+				}
+				if e != nil {
+					mu.Lock()
+					if firstErr == nil {
+						firstErr = e
+					}
+					mu.Unlock()
+				}
+			}
+		}()
+	}
+	chunk := (total + workers - 1) / workers
+	for i := 0; i < workers; i++ {
+		s := int64(i) * chunk
+		e := s + chunk - 1
+		if e >= total {
+			e = total - 1
+		}
+		if s <= e {
+			segments <- segment{s, e}
+		}
+	}
+	close(segments)
+	wg.Wait()
+	if firstErr != nil {
+		return updateDownloadResult{}, firstErr
+	}
+	if err = tmp.Sync(); err != nil {
+		return updateDownloadResult{}, err
+	}
+	_ = tmp.Close()
+	h, err := os.Open(path)
+	if err != nil {
+		return updateDownloadResult{}, err
+	}
+	sum := sha256.New()
+	n, err := io.Copy(sum, h)
+	h.Close()
+	if err != nil || n != total {
+		return updateDownloadResult{}, fmt.Errorf("分片文件长度校验失败: %w", err)
+	}
+	remove = false
+	return updateDownloadResult{Path: path, SHA256: fmt.Sprintf("%x", sum.Sum(nil)), ByteCount: n}, nil
+}
+
+// downloadRange 将指定字节区间写入临时文件，支持从断点 offset 继续并返回最新写入位置。
+func downloadRange(client *http.Client, source string, file *os.File, start, end int64, progress func(int64)) (int64, error) {
+	if start > end {
+		return start, nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	stallTimer := time.AfterFunc(20*time.Second, cancel)
+	defer stallTimer.Stop()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, source, nil)
+	if err != nil {
+		return start, err
+	}
+	req.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", start, end))
+	req.Header.Set("Accept-Encoding", "identity")
+	resp, err := client.Do(req)
+	if err != nil {
+		return start, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusPartialContent {
+		return start, fmt.Errorf("Range 请求状态异常: %d", resp.StatusCode)
+	}
+	buf := make([]byte, 64*1024)
+	offset := start
+	for {
+		stallTimer.Reset(20 * time.Second)
+		n, e := resp.Body.Read(buf)
+		if n > 0 {
+			if _, w := file.WriteAt(buf[:n], offset); w != nil {
+				return offset, w
+			}
+			offset += int64(n)
+			progress(int64(n))
+		}
+		if e == io.EOF {
+			break
+		}
+		if e != nil {
+			return offset, e
+		}
+	}
+	if offset != end+1 {
+		return offset, fmt.Errorf("分片长度不完整")
+	}
+	return offset, nil
+}
+
+// downloadUpdateFileWithProgress 对不支持分片的源执行带进度单流下载。
+func downloadUpdateFileWithProgress(client *http.Client, source, dir string, progress func(int64, int64, int64)) (updateDownloadResult, error) {
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, source, nil)
+	if err != nil {
+		return updateDownloadResult{}, err
+	}
+	req.Header.Set("Accept-Encoding", "identity")
+	resp, err := client.Do(req)
+	if err != nil {
+		return updateDownloadResult{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return updateDownloadResult{}, fmt.Errorf("下载失败，HTTP状态码: %d", resp.StatusCode)
+	}
+	tmp, err := os.CreateTemp(dir, ".abgi-update-*.tmp")
+	if err != nil {
+		return updateDownloadResult{}, err
+	}
+	path := tmp.Name()
+	remove := true
+	defer func() {
+		tmp.Close()
+		if remove {
+			os.Remove(path)
+		}
+	}()
+	hash := sha256.New()
+	buf := make([]byte, 64*1024)
+	var current int64
+	began := time.Now()
+	for {
+		n, e := resp.Body.Read(buf)
+		if n > 0 {
+			if _, err = io.MultiWriter(tmp, hash).Write(buf[:n]); err != nil {
+				return updateDownloadResult{}, err
+			}
+			current += int64(n)
+			speed := int64(float64(current) / time.Since(began).Seconds())
+			progress(current, resp.ContentLength, speed)
+		}
+		if e == io.EOF {
+			break
+		}
+		if e != nil {
+			return updateDownloadResult{}, e
+		}
+	}
+	if resp.ContentLength >= 0 && current != resp.ContentLength {
+		return updateDownloadResult{}, fmt.Errorf("更新文件长度校验失败，期望 %d 字节，实际 %d 字节", resp.ContentLength, current)
+	}
+	if err = tmp.Close(); err != nil {
+		return updateDownloadResult{}, err
+	}
+	remove = false
+	return updateDownloadResult{Path: path, SHA256: fmt.Sprintf("%x", hash.Sum(nil)), ByteCount: current}, nil
+}
 
 // updateDownloadResult 保存已完整落盘的更新文件信息。
 type updateDownloadResult struct {
@@ -197,7 +456,18 @@ func Update() error {
 
 // UpdateWithResult 下载并原子替换程序，同时返回目标版本和文件摘要。
 func UpdateWithResult() (UpdateResult, error) {
+	return UpdateWithProgress(nil)
+}
+
+// UpdateWithProgress 执行更新并在阶段或下载进度变化时通知调用方。
+func UpdateWithProgress(onProgress func(ABGIUpdateProgress)) (UpdateResult, error) {
 	var result UpdateResult
+	progress := func(p ABGIUpdateProgress) {
+		if onProgress != nil {
+			onProgress(p)
+		}
+	}
+	progress(ABGIUpdateProgress{Phase: "checking", Message: "正在检查版本"})
 	//版本判断
 	version, err := GetVersion()
 	if err != nil {
@@ -215,25 +485,42 @@ func UpdateWithResult() (UpdateResult, error) {
 	}
 	// 先准备独立更新助手，确保替换主程序后一定具备自启动能力。
 	executablePath := normalizeUpdateExecutablePath(mustExecutablePath())
+	progress(ABGIUpdateProgress{Phase: "preparing", Message: "正在准备更新"})
 	if err := tools.PrepareUpdater(executablePath); err != nil {
 		return result, fmt.Errorf("更新前准备重启助手失败: %w", err)
 	}
 
-	DownloadUrl := strings.TrimSpace(abgiConstant.ABgiUpdateUrl)
-	if DownloadUrl == "" {
+	urls := updateSourceURLs()
+	if len(urls) == 0 {
 		return result, errors.New("未配置 ABGI 更新下载地址（请通过 build.bat 构建或配置 .build.env / ABGI_UPDATE_URL）")
 	}
 
 	// 记录开始下载新版本的日志。
-	autoLog.Sugar.Infof("开始下载新版本: %s", DownloadUrl)
+	autoLog.Sugar.Infof("开始下载新版本: %s", urls[0])
 	// 先写入同目录临时文件，并在网络断流时重新下载。
-	downloaded, err := downloadUpdateFile(DownloadUrl, filepath.Dir(executablePath))
+	var downloaded updateDownloadResult
+	var lastDownloadErr error
+	for _, source := range urls {
+		progress(ABGIUpdateProgress{Phase: "downloading", Message: "正在下载更新", Source: source})
+		downloaded, lastDownloadErr = downloadUpdateFileProgress(updateHTTPClient, source, filepath.Dir(executablePath), func(current, total int64, speed int64) {
+			percent := float64(0)
+			if total > 0 {
+				percent = float64(current) * 100 / float64(total)
+			}
+			progress(ABGIUpdateProgress{Phase: "downloading", Message: "正在下载更新", Current: current, Total: total, Percent: percent, Speed: speed, Source: source})
+		})
+		if lastDownloadErr == nil {
+			break
+		}
+	}
+	err = lastDownloadErr
 	if err != nil {
 		return result, err
 	}
 	tmpPath := downloaded.Path
 	defer os.Remove(tmpPath)
 	result.SHA256 = downloaded.SHA256
+	progress(ABGIUpdateProgress{Phase: "verifying", Message: "正在校验更新文件", Current: downloaded.ByteCount, Total: downloaded.ByteCount, Percent: 100, Source: downloaded.Path})
 	// 读取临时文件头并校验最小长度，拒绝网页或空文件。
 	check, err := os.Open(tmpPath)
 	if err != nil {
@@ -257,6 +544,7 @@ func UpdateWithResult() (UpdateResult, error) {
 		return result, fmt.Errorf("读取更新临时文件失败: %w", err)
 	}
 	backupPath := newUpdateBackupPath(executablePath)
+	progress(ABGIUpdateProgress{Phase: "applying", Message: "正在应用更新", Percent: 100})
 	err = update.Apply(reader, update.Options{ // 显式使用唯一备份路径，避免残留 .old 被 Windows 锁定。
 		TargetPath:  executablePath,
 		OldSavePath: backupPath,

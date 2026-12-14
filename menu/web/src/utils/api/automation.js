@@ -105,10 +105,9 @@ export const createAutomationApi = (api) => ({
   aBgiGetLastVersion: () => api.post('/api/aBgiUpdate/GetLastVersion'),
   // 新的合并接口：获取当前和最新版本并返回 canUpdate
   aBgiGetVersions: () => api.get('/api/aBgiUpdate/GetBgiVersion'),
-  aBgiUpdate: () => api.post('/api/aBgiUpdate/Update', {}, {
-    timeout: 10 * 60 * 1000 // 10 分钟
-  })
-  ,
+  // 更新请求只负责启动后台任务，后续进度由状态接口提供。
+  aBgiUpdate: () => api.post('/api/aBgiUpdate/Update', {}, { timeout: 30 * 1000 }),
+  aBgiUpdateStatus: () => api.get('/api/aBgiUpdate/Status'),
   // 中文注释：仓库配置保存在服务端，所有浏览器和更新入口共用当前选择。
   getBgiUpdateRepositories: () => api.get('/api/UpdateBgi/Repositories'),
   saveBgiUpdateRepositories: (payload) => api.put('/api/UpdateBgi/Repositories', payload),

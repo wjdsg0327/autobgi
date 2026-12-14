@@ -5,13 +5,14 @@ import (
 	"auto-bgi/bgiStatus"
 	"auto-bgi/config"
 	"auto-bgi/tools"
-	"errors"
 	"fmt"
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"net/http"
 	"os" // 将服务进程标识用于助手健康检查。
+	"strconv"
 	"strings"
+	"sync"
+	"time"
 )
 
 func GetCurrentVersion(c *gin.Context) {
@@ -34,6 +35,33 @@ func GetLastVersion(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"version": version, "msg": "获取版本成功"})
 
+}
+
+// abgiUpdateStatus 保存 ABGI 后台更新状态，读写均由互斥锁保护。
+type abgiUpdateStatus struct {
+	Status, Phase, Message, Percent, Source, Error, TargetVersion, InstanceID string
+	Current, Total, Speed                                                     int64
+	RestartScheduled                                                          bool
+}
+
+var abgiStatusMu sync.RWMutex
+var abgiStatus = abgiUpdateStatus{Status: "idle", Percent: "0.00"}
+
+// setABgiUpdateStatus 原子更新后台任务状态。
+func setABgiUpdateStatus(update func(*abgiUpdateStatus)) {
+	abgiStatusMu.Lock()
+	defer abgiStatusMu.Unlock()
+	update(&abgiStatus)
+}
+
+// GetABgiUpdateStatus 返回不可缓存的后台更新进度。
+func GetABgiUpdateStatus(c *gin.Context) {
+	abgiStatusMu.RLock()
+	s := abgiStatus
+	abgiStatusMu.RUnlock()
+	p, _ := strconv.ParseFloat(s.Percent, 64)
+	c.Header("Cache-Control", "no-store")
+	c.JSON(http.StatusOK, gin.H{"status": s.Status, "phase": s.Phase, "message": s.Message, "percent": s.Percent, "percentValue": p, "current": s.Current, "total": s.Total, "speed": s.Speed, "source": s.Source, "error": s.Error, "targetVersion": s.TargetVersion, "instanceId": s.InstanceID, "restartScheduled": s.RestartScheduled})
 }
 
 // prepareABGIUpdate 为网页、托盘和定时任务执行更新，并返回助手就绪后的退出动作。
@@ -61,35 +89,62 @@ func prepareABGIUpdate() (UpdateResult, func(), error) {
 
 // UpdateABgi 向网页反馈更新结果，响应发送后才安排旧进程退出。
 func UpdateABgi(c *gin.Context) {
-	updateResult, exit, err := prepareABGIUpdate()
-	if errors.Is(err, tools.ErrProgramMaintenanceBusy) {
+	abgiStatusMu.Lock()
+	if abgiStatus.Status == "running" || abgiStatus.Status == "restarting" {
+		id := abgiStatus.InstanceID
+		abgiStatusMu.Unlock()
+		c.JSON(http.StatusAccepted, gin.H{"success": true, "started": true, "alreadyRunning": true, "instanceId": id, "msg": "ABGI 正在后台更新中"})
+		return
+	}
+	abgiStatusMu.Unlock()
+	release, acquired := tools.TryBeginProgramMaintenance()
+	if !acquired {
 		// 提示其他入口已占用维护操作。
-		c.JSON(http.StatusConflict, gin.H{"success": false, "msg": err.Error()})
+		c.JSON(http.StatusConflict, gin.H{"success": false, "msg": tools.ErrProgramMaintenanceBusy.Error()})
 		return
 	}
-	if err != nil {
-		// 保留网页用来区分写入失败和写入后无法重启的响应字段。
-		autoLog.Sugar.Error(err.Error())
-		if updateResult.OldExecutablePath != "" {
-			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "restartScheduled": false, "targetVersion": updateResult.TargetVersion, "msg": err.Error()})
-		} else {
-			c.JSON(http.StatusInternalServerError, gin.H{"success": false, "msg": "更新失败: " + err.Error()})
-		}
-		return
-	}
-
-	// 更新编号、实例和目标版本供网页识别本次重启。
-	updateID := uuid.NewString()
-	c.JSON(http.StatusAccepted, gin.H{
-		"success":          true,
-		"restartScheduled": true,
-		"updateId":         updateID,
-		"instanceId":       restartInstanceID, // 前端据此排除旧实例响应。
-		"targetVersion":    updateResult.TargetVersion,
-		"msg":              "更新成功，ABGI 正在自动重启",
+	setABgiUpdateStatus(func(s *abgiUpdateStatus) {
+		*s = abgiUpdateStatus{Status: "running", Phase: "checking", Message: "正在检查版本", Percent: "0.00", InstanceID: restartInstanceID}
 	})
-	c.Writer.Flush()
-	exit() // HTTP 响应已发送后才安排退出。
+	c.JSON(http.StatusAccepted, gin.H{"success": true, "started": true, "restartScheduled": false, "instanceId": restartInstanceID, "msg": "已启动 ABGI 后台更新"})
+	go func() {
+		result, err := UpdateWithProgress(func(p ABGIUpdateProgress) {
+			setABgiUpdateStatus(func(s *abgiUpdateStatus) {
+				s.Phase = p.Phase
+				s.Message = p.Message
+				s.Percent = fmt.Sprintf("%.2f", p.Percent)
+				s.Current = p.Current
+				s.Total = p.Total
+				s.Speed = p.Speed
+				s.Source = p.Source
+			})
+		})
+		if err != nil {
+			release()
+			autoLog.Sugar.Error(err.Error())
+			setABgiUpdateStatus(func(s *abgiUpdateStatus) { s.Status = "error"; s.Error = err.Error(); s.Message = "更新失败" })
+			return
+		}
+		exit, err := tools.PrepareRestartWithBackup(result.TargetVersion, tools.RestartHealthURL(), true, result.OldExecutablePath)
+		if err != nil {
+			release()
+			setABgiUpdateStatus(func(s *abgiUpdateStatus) {
+				s.Status = "error"
+				s.Error = err.Error()
+				s.Message = "更新已写入，但未安排重启"
+				s.TargetVersion = result.TargetVersion
+			})
+			return
+		}
+		setABgiUpdateStatus(func(s *abgiUpdateStatus) {
+			s.Status = "restarting"
+			s.RestartScheduled = true
+			s.TargetVersion = result.TargetVersion
+			s.Message = "更新完成，正在重启"
+		})
+		time.Sleep(800 * time.Millisecond)
+		exit()
+	}()
 
 }
 

@@ -157,6 +157,7 @@ func registerTaskRoutes(needAuth *gin.RouterGroup, oneLongService *OneLong.OneLo
 		aBgiUpdate.POST("/GetLastVersion", GetLastVersion)
 		//更新abgi
 		aBgiUpdate.POST("/Update", UpdateABgi)
+		aBgiUpdate.GET("/Status", GetABgiUpdateStatus)
 
 	}
 
