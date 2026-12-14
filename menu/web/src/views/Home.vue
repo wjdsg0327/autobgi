@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="home-container" :class="{ 'effects-ready': effectsReady, 'bg-transparent': bgTransparent }">
     <canvas ref="animeCanvas" class="anime-canvas"></canvas>
 
@@ -3043,7 +3043,7 @@ html[data-theme="dark"] .home-container .page-header::after {
 html[data-theme="dark"] .home-container :is(.page-header, .header-content) {
   position: relative;
   background: transparent;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  border: 1px solid var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
   box-shadow: none !important;
   text-shadow: none;
 }
@@ -3052,7 +3052,7 @@ html[data-theme="dark"] .home-container :is(.glass-panel, .status-card, .common-
 html[data-theme="dark"] .home-container.bg-transparent :is(.glass-panel, .status-card, .common-menu-panel),
 html[data-theme="dark"] .home-container.effects-ready :is(.glass-panel, .status-card) {
   background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  border: 1px solid var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
   color: var(--abgi-text, #e3e9f6);
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
@@ -3065,14 +3065,14 @@ html[data-theme="dark"] .home-container :is(.glass-panel, .status-card):hover {
 html[data-theme="dark"] .home-container :is(.meta-item, .empty-favorite-tip),
 html[data-theme="dark"] .home-container.bg-transparent :is(.meta-item, .empty-favorite-tip) {
   background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  border: 1px solid var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
   color: var(--abgi-text, #e3e9f6);
   box-shadow: none !important;
 }
 html[data-theme="dark"] .home-container :is(.ExpectedToEnd, .menu-context-popup),
 html[data-theme="dark"] .home-container.bg-transparent :is(.ExpectedToEnd, .menu-context-popup) {
   background: var(--abgi-surface-solid, #1b2540) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  border: 1px solid var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
   color: var(--abgi-text, #e3e9f6);
   box-shadow: var(--abgi-shadow) !important;
 }
@@ -3100,9 +3100,9 @@ html[data-theme="dark"] .home-container .status-pill.is-idle { color: var(--abgi
 html[data-theme="dark"] .home-container button,
 html[data-theme="dark"] .home-container.bg-transparent button,
 html[data-theme="dark"] .home-container :is(.refresh-btn, .menu-button, .context-action-btn, .is-favorite) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  background: transparent !important;
   color: var(--abgi-text, #e3e9f6) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  border: 1px solid var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
   box-shadow: none !important;
   text-shadow: none;
 }

@@ -265,7 +265,8 @@ func (i inspection) run(ctx context.Context, first gameFrame) (Outcome, string, 
 				if errors.Is(err, errGameNotRunning) {
 					return OutcomeUnconfirmed, summary, err
 				}
-				return OutcomeUnconfirmed, summary, fmt.Errorf("%s。操作前窗口或目标已变化，或输入未完成。%s", view.Reason, remedy(view.State))
+				// 将本机输入复核给出的具体原因写入通知，便于区分遮挡、窗口变化和输入失败。
+				return OutcomeUnconfirmed, summary, fmt.Errorf("%s。%s。%s", view.Reason, err.Error(), remedy(view.State))
 			}
 			// 记录本机实际发送的操作和截图相对坐标，不把模型建议误写成已执行。
 			count++

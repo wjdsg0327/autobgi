@@ -93,34 +93,79 @@ func ageNoticeConfirmTarget(size image.Point, target image.Rectangle) bool {
 		center.Y >= size.Y*79/100 && center.Y <= size.Y*84/100
 }
 
-// sameTextEdges 比较文字笔画的横向明暗边缘，允许云层或文字呼吸效果改变整体亮度。
+// sameTextEdges 以一像素邻域匹配横向笔画，允许云层移动、文字亮度呼吸和轻微栅格位移。
 func sameTextEdges(old, current *image.RGBA, target image.Rectangle) bool {
-	var beforeEdges, afterEdges, matched int
+	const edgeThreshold = 18
+	beforeEdges := make(map[image.Point]int)
+	currentEdges := make(map[image.Point]int)
 	for y := target.Min.Y; y < target.Max.Y; y++ {
 		for x := target.Min.X; x+1 < target.Max.X; x++ {
-			// 在绿色通道比对深浅文字的笔画方向，容许亮度小幅变化。
-			i := old.PixOffset(old.Rect.Min.X+x, old.Rect.Min.Y+y)
-			j := current.PixOffset(current.Rect.Min.X+x, current.Rect.Min.Y+y)
-			before := int(old.Pix[i+5]) - int(old.Pix[i+1])
-			after := int(current.Pix[j+5]) - int(current.Pix[j+1])
-			if before >= 18 || before <= -18 {
-				beforeEdges++
+			before := horizontalGreenEdge(old, x, y)
+			if before >= edgeThreshold || before <= -edgeThreshold {
+				beforeEdges[image.Pt(x, y)] = sign(before)
 			}
-			if after >= 18 || after <= -18 {
-				afterEdges++
-			}
-			if before >= 18 && after >= 18 || before <= -18 && after <= -18 {
-				matched++
+			after := horizontalGreenEdge(current, x, y)
+			if after >= edgeThreshold || after <= -edgeThreshold {
+				currentEdges[image.Pt(x, y)] = sign(after)
 			}
 		}
 	}
-	// 同时约束两个方向的匹配率，防止提示消失、换字或被另一行文字覆盖后仍然点击。
-	return matched >= 12 && matched*100 >= beforeEdges*75 && matched*100 >= afterEdges*75
+	matchedBefore, matchedCurrent := 0, 0
+	for point, direction := range beforeEdges {
+		if hasNearbyTextEdge(current, target, point, direction, edgeThreshold) {
+			matchedBefore++
+		}
+	}
+	for point, direction := range currentEdges {
+		if hasNearbyTextEdge(old, target, point, direction, edgeThreshold) {
+			matchedCurrent++
+		}
+	}
+	// 两帧都须含有足量且方向相同的字形笔画，避免把纹理背景或纯色加载屏当作按钮。
+	return len(beforeEdges) >= 8 && len(currentEdges) >= 8 && matchedBefore*100 >= len(beforeEdges)*55 && matchedCurrent*100 >= len(currentEdges)*55
 }
 
-// sameDoorScene 在门扉所在区域稀疏采样；容许光效轻微变化，拒绝新弹窗或加载画面遮住门扉。
+// horizontalGreenEdge 返回客户区相对坐标处绿色通道的横向亮度差。
+func horizontalGreenEdge(frame *image.RGBA, x, y int) int {
+	left := frame.PixOffset(frame.Rect.Min.X+x, frame.Rect.Min.Y+y)
+	return int(frame.Pix[left+5]) - int(frame.Pix[left+1])
+}
+
+// hasNearbyTextEdge 查找相邻一像素范围内同方向的字形笔画。
+func hasNearbyTextEdge(frame *image.RGBA, target image.Rectangle, point image.Point, direction, threshold int) bool {
+	for dy := -1; dy <= 1; dy++ {
+		y := point.Y + dy
+		if y < target.Min.Y || y >= target.Max.Y {
+			continue
+		}
+		for dx := -1; dx <= 1; dx++ {
+			x := point.X + dx
+			if x < target.Min.X || x+1 >= target.Max.X {
+				continue
+			}
+			edge := horizontalGreenEdge(frame, x, y)
+			if direction > 0 && edge >= threshold || direction < 0 && edge <= -threshold {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// sign 返回数值的方向，调用处只传入超过阈值的笔画差值。
+func sign(value int) int {
+	if value > 0 {
+		return 1
+	}
+	return -1
+}
+
+// sameDoorScene 稀疏比较门区；容许明显的光效变化，同时拦截覆盖大半门体的弹窗和纯色加载屏。
 func sameDoorScene(old, current *image.RGBA, door image.Rectangle) bool {
-	var unchanged, total int
+	if door.Empty() {
+		return false
+	}
+	var similar, total int
 	for y := door.Min.Y; y < door.Max.Y; y += max(1, door.Dy()/16) {
 		for x := door.Min.X; x < door.Max.X; x += max(1, door.Dx()/16) {
 			i := old.PixOffset(old.Rect.Min.X+x, old.Rect.Min.Y+y)
@@ -130,13 +175,13 @@ func sameDoorScene(old, current *image.RGBA, door image.Rectangle) bool {
 				a, b := int(old.Pix[i+c]), int(current.Pix[j+c])
 				maxDiff = max(maxDiff, a-b, b-a)
 			}
-			if maxDiff <= 36 {
-				unchanged++
+			if maxDiff <= 64 {
+				similar++
 			}
 			total++
 		}
 	}
-	return total > 0 && unchanged*100 >= total*80
+	return total > 0 && similar*100 >= total*50
 }
 
 // matchingPixels 统计采样点的显著色差，并额外检验含字形和边缘的高对比采样点。
