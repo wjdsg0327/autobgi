@@ -625,3 +625,150 @@ const saveAsTemplate = () => {
   }
 }
 </style>
+<style>
+/* 望月暗色：限定当前页面及其弹窗，使用全局靛蓝色板并保持原有布局与浅色样式。 */
+html[data-theme="dark"] .calculate-container {
+  background: var(--abgi-bg-gradient, #141c30) !important;
+}
+
+html[data-theme="dark"] .calculate-container .calculate-card {
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .calculate-container .ant-card-head-title {
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .calculate-container .ant-table-thead > tr > th {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .calculate-container .ant-btn-primary {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+}
+
+html[data-theme="dark"] .calculate-container .ant-btn-primary:hover {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+}
+
+html[data-theme="dark"] .calculate-container .ant-statistic-title {
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+}
+
+html[data-theme="dark"] .calculate-container .ant-switch-checked {
+  background: var(--abgi-accent, #1668dc) !important;
+}
+
+/* 暗夜主题：补齐组件内部文字、输入控件和禁用状态，覆盖原有内联颜色。 */
+html[data-theme="dark"] .calculate-container {
+  color: var(--abgi-text, #e3e9f6);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .calculate-container :is(h1, h2, h3, h4, .ant-card-head-title, .ant-typography, .ant-form-item-label > label, .ant-statistic-content, .ant-statistic-content-value) {
+  color: var(--abgi-text, #e3e9f6) !important;
+  text-shadow: none !important;
+}
+html[data-theme="dark"] .calculate-container :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-input-number-input, .ant-select-selector, .ant-picker, .ant-picker-input > input) {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .calculate-container :is(input, textarea)::placeholder {
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+html[data-theme="dark"] .calculate-container :is(.ant-card, .ant-alert, .ant-collapse, .ant-collapse-content, .ant-upload-drag, .ant-tabs-tab, .ant-radio-button-wrapper, .ant-tag:where(:not([class*="ant-tag-"]):not([style*="background"]):not([style*="color"]))) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .calculate-container :is(.ant-card-head, .ant-divider, .ant-list-item) {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+html[data-theme="dark"] .calculate-container :is(.ant-alert-message, .ant-alert-description, .ant-checkbox-wrapper, .ant-radio-wrapper, .ant-select-selection-item, .ant-select-arrow, .ant-collapse-header, .ant-empty-description, .ant-tabs-tab-btn) {
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .calculate-container :is(.ant-btn, .ant-radio-button-wrapper-checked, .ant-tabs-tab-active) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .calculate-container :is(.ant-btn, button):disabled,
+html[data-theme="dark"] .calculate-container :is(.ant-input-disabled, .ant-select-disabled .ant-select-selector) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+}
+html[data-theme="dark"] .calculate-container :is(button, input, textarea, select):focus-visible {
+  outline-color: var(--abgi-accent-text, #7fb2ff);
+}
+
+/* 望月暗色：开关启用态使用星海蓝，滑块沿用高对比文字色。 */
+html[data-theme="dark"] .calculate-container .ant-switch {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+html[data-theme="dark"] .calculate-container .ant-switch-checked {
+  background: var(--abgi-accent, #1668dc) !important;
+}
+html[data-theme="dark"] .calculate-container .ant-switch .ant-switch-handle::before {
+  background: var(--abgi-text, #e3e9f6) !important;
+}
+
+/* 暗夜主题：伪元素独立匹配，确保标签页分隔线使用深色边框。 */
+html[data-theme="dark"] .calculate-container .ant-tabs-nav::before {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+
+/* 望月暗色：玻璃卡片与主操作独立设置，保持普通按钮、已选项和禁用控件的层级。 */
+html[data-theme="dark"] .calculate-container :is(.ant-card) {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  backdrop-filter: blur(12px) !important;
+  box-shadow: var(--abgi-shadow) !important;
+}
+
+html[data-theme="dark"] .calculate-container :is(.ant-radio-button-wrapper-checked,.ant-tabs-tab-active) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+
+html[data-theme="dark"] .calculate-container :is(.ant-tabs-tab-active .ant-tabs-tab-btn,.ant-btn-link) {
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+
+html[data-theme="dark"] .calculate-container .ant-btn-primary:not(:disabled) {
+  background: var(--abgi-accent, #1668dc) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .calculate-container .ant-btn-primary:not(:disabled):hover {
+  background: var(--abgi-accent, #1668dc) !important;
+  border-color: var(--abgi-accent-text, #7fb2ff) !important;
+  box-shadow: var(--abgi-shadow) !important;
+}
+
+html[data-theme="dark"] .calculate-container :is(.ant-input-disabled,.ant-select-disabled .ant-select-selector) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+
+/* 望月暗色：统计卡片共享玻璃阴影，表头使用次级靛蓝底色。 */
+html[data-theme="dark"] .calculate-container .calculate-card {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  backdrop-filter: blur(12px) !important;
+  box-shadow: var(--abgi-shadow) !important;
+}
+
+html[data-theme="dark"] .calculate-container .ant-table-thead > tr > th {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+</style>

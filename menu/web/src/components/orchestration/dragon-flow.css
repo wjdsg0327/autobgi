@@ -140,3 +140,51 @@
 .library-expanded .library-items { flex: none; overflow: visible; max-height: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
 .library-expanded .library-actions { display: flex; flex-wrap: wrap; }
 .library-expanded .library-actions .ant-btn { width: auto; }
+
+/* 暗夜主题只替换流程工作台的色板，画布和所有节点保留原有尺寸与操作。 */
+html[data-theme="dark"] .studio {
+  --accent: var(--abgi-accent-text, #7fb2ff);
+  --ink: var(--abgi-text, #e3e9f6);
+  --muted: var(--abgi-text-secondary, #93a2c3);
+  --line: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --teal: var(--abgi-accent-text, #7fb2ff);
+  --card: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .studio :is(.pane, .stage, .library-item, .flow-node, .terminal, .expand-library, .connector button) {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow:var(--abgi-shadow);backdrop-filter:blur(12px)}
+html[data-theme="dark"] .studio .stage-scroll {
+  background: var(--abgi-bg-gradient, #141c30);
+  scrollbar-color: var(--abgi-field-border, #3a4f7e) transparent;
+}
+html[data-theme="dark"] .studio .library-items { scrollbar-color: var(--abgi-field-border, #3a4f7e) transparent; }
+html[data-theme="dark"] .studio :is(.library-tabs, .selection-card, .node-icon, .group .node-icon, .state-label, .dirty, .library-tabs span, .library-tabs button[aria-pressed=true] span, h2 > .anticon) {
+  background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color:var(--abgi-text, #e3e9f6);
+  box-shadow: none;
+}
+html[data-theme="dark"] .studio :is(.library-tabs button[aria-pressed=true], .library-item:hover, .library-item:focus-within, .library-item .edit-entry:hover, .flow-node.disabled, .connector.targeted, .connector button:hover, .connector.targeted button) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+  box-shadow: none;
+}
+html[data-theme="dark"] .studio .flow-node.selected {
+  background:var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  border-color:var(--abgi-accent, #1668dc);
+  box-shadow:0 0 0 3px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)), var(--abgi-shadow);
+}
+html[data-theme="dark"] .studio :is(.stage-bar, .library-item .edit-entry, .node-counts) { border-color:var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .studio :is(.library-item .plus, .state-label, .handle) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .studio .connector::before { background: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .studio :is(button, .library-items):focus-visible { outline-color: var(--abgi-accent, #1668dc); }
+
+/* 图标、页签和目标连接点统一使用星海蓝，禁用节点保留较弱层次。 */
+html[data-theme="dark"] .studio :is(.node-icon,.group .node-icon,h2 > .anticon,.library-tabs button[aria-pressed=true],.connector.targeted button){background:var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));color:var(--abgi-accent-text, #7fb2ff)}
+html[data-theme="dark"] .studio .flow-node.disabled{background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));color:var(--abgi-text-secondary, #93a2c3)}
+html[data-theme="dark"] .studio .enabled-count::before{background:var(--abgi-accent, #1668dc)}

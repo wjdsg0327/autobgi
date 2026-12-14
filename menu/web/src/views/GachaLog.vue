@@ -263,6 +263,7 @@ import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/compon
 import { init, use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { apiMethods } from '../utils/api'
+import { useTheme } from '@/composables/useTheme'
 import MoongazerIcon from './moongazer/MoongazerIcon.vue'
 import { useMoongazerIconDirectory } from './moongazer/client'
 import { ITEM_IDS, itemOf } from './moongazer/upstream/domain/wishes'
@@ -271,6 +272,8 @@ import { lookup } from './moongazer/upstream/domain/names'
 use([BarChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
 
 const router = useRouter()
+// 图表配色订阅全局主题，切换主题时保留当前统计数据。
+const { isDark } = useTheme()
 
 const poolOptions = [
   { value: 0, label: '全部' },
@@ -434,6 +437,11 @@ watch(luckStats, () => {
 
 onMounted(loadAccounts)
 onBeforeUnmount(disposeLuckChart)
+
+// 已展开的统计图立即更新颜色，折叠的图表在下次展开时读取当前主题。
+watch(isDark, () => {
+  if (luckChartInstance) renderLuckChart()
+})
 
 function goHome() {
   router.push('/')
@@ -656,6 +664,9 @@ async function renderLuckChart() {
 
 function createLuckChartOption(width) {
   const compact = width < 520
+  // 默认主题沿用原配色，暗夜主题提高文字、网格和提示框对比度。
+  const chartText = isDark.value ? '#93a2c3' : '#d81b60'
+  const chartMuted = isDark.value ? '#93a2c3' : '#b54d7d'
   const rows = luckStats.value.rows
   const labelThreshold = compact ? 18 : 11
   return {
@@ -663,14 +674,14 @@ function createLuckChartOption(width) {
     color: luckBands.map(item => item.color),
     tooltip: {
       trigger: 'axis',
-      axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(255, 102, 163, 0.08)' } },
-      backgroundColor: 'rgba(255, 248, 252, 0.96)',
-      borderColor: '#ff99cc',
-      textStyle: { color: '#9c1c54', fontSize: 12 },
+      axisPointer: { type: 'shadow', shadowStyle: { color: isDark.value ? 'rgba(170, 195, 245, 0.12)' : 'rgba(255, 102, 163, 0.08)' } },
+      backgroundColor: isDark.value ? '#1b2540' : 'rgba(255, 248, 252, 0.96)',
+      borderColor: isDark.value ? 'rgba(160, 185, 235, 0.22)' : '#ff99cc',
+      textStyle: { color: isDark.value ? '#e3e9f6' : '#9c1c54', fontSize: 12 },
       formatter(params) {
         const row = rows[params[0]?.dataIndex]
         if (!row) return ''
-        const lines = [`<b style="color:#ff2a7f">${row.poolName}</b> · ${row.total} 金 · 平均 ${row.average.toFixed(1)} 抽`]
+        const lines = [`<b style="color:${isDark.value ? '#e3e9f6' : '#ff2a7f'}">${row.poolName}</b> · ${row.total} 金 · 平均 ${row.average.toFixed(1)} 抽`]
         luckBands.forEach(band => {
           const count = row.counts[band.key]
           const percent = row.total ? (count / row.total) * 100 : 0
@@ -686,7 +697,7 @@ function createLuckChartOption(width) {
       itemHeight: 8,
       itemGap: compact ? 10 : 20,
       selectedMode: false,
-      textStyle: { color: '#b54d7d', fontSize: 11, fontWeight: 700 },
+      textStyle: { color: chartMuted, fontSize: 11, fontWeight: 700 },
       formatter(name) {
         if (!compact) return name
         return luckBands.find(item => item.name === name)?.shortName || name
@@ -705,8 +716,8 @@ function createLuckChartOption(width) {
       interval: 25,
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: '#c46893', fontSize: 10, formatter: '{value}%' },
-      splitLine: { lineStyle: { color: 'rgba(255, 153, 204, 0.45)', type: 'dashed' } }
+      axisLabel: { color: isDark.value ? '#93a2c3' : '#c46893', fontSize: 10, formatter: '{value}%' },
+      splitLine: { lineStyle: { color: isDark.value ? 'rgba(160, 185, 235, 0.14)' : 'rgba(255, 153, 204, 0.45)', type: 'dashed' } }
     },
     yAxis: {
       type: 'category',
@@ -716,7 +727,7 @@ function createLuckChartOption(width) {
       axisTick: { show: false },
       axisLabel: {
         margin: 10,
-        color: '#d81b60',
+        color: chartText,
         fontSize: 11,
         lineHeight: 16,
         formatter(value, index) {
@@ -724,9 +735,9 @@ function createLuckChartOption(width) {
           return `{pool|${poolShortLabel(row.pool)}} {count|${row.total}金}\n{average|均 ${row.average.toFixed(1)} 抽}`
         },
         rich: {
-          pool: { color: '#d81b60', fontSize: 12, fontWeight: 800 },
-          count: { color: '#e64980', fontSize: 10, fontWeight: 700 },
-          average: { color: '#b54d7d', fontSize: 10 }
+          pool: { color: chartText, fontSize: 12, fontWeight: 800 },
+          count: { color: isDark.value ? '#93a2c3' : '#e64980', fontSize: 10, fontWeight: 700 },
+          average: { color: chartMuted, fontSize: 10 }
         }
       }
     },
@@ -740,7 +751,8 @@ function createLuckChartOption(width) {
       label: {
         show: true,
         position: 'inside',
-        color: '#fff',
+        // 彩色柱体较亮，暗夜模式用深色数字保持柱内标注清晰。
+        color: isDark.value ? '#1b2540' : '#fff',
         fontSize: 10,
         fontWeight: 700,
         formatter(params) {
@@ -1834,4 +1846,50 @@ function clearNotice() {
     height: 34px;
   }
 }
+</style>
+
+<style>
+/* 望月暗黑主题采用深海靛蓝配色，仅覆盖暗色模式。 */
+html[data-theme="dark"] .gacha-page { background: var(--abgi-bg-gradient, #141c30); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .gacha-page :is(.ambient-orb, .header-glow) { background: none; }
+html[data-theme="dark"] .gacha-page :is(.page-header, .header-bg, .glass-panel) { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: none; }
+html[data-theme="dark"] .gacha-page :is(.header-kicker, .manual-hint, .kpi-label, .kpi-time-text, .luck-sub, .luck-empty, .no-four-star, .empty-state p) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .gacha-page :is(.header-title, .manual-badge, .luck-heading strong, .kpi-value, .empty-state h2, .year-divider) { color: var(--abgi-text, #e3e9f6); text-shadow: none; }
+html[data-theme="dark"] .gacha-page :is(.header-subtitle, .year-divider span, .wish-date, .luck-grade, .nav-btn, .sync-btn, .primary-pill-btn, .pool-count) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: none; }
+html[data-theme="dark"] .gacha-page .pool-tab-btn { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .gacha-page :is(.pool-tab-btn:hover, .pool-tab-btn.active, .pool-tab-btn.active .pool-count, .nav-btn:hover, .sync-btn:hover:not(:disabled), .primary-pill-btn:hover:not(:disabled)) { background: var(--abgi-border, rgba(160, 185, 235, 0.22)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: var(--abgi-text, #e3e9f6); box-shadow: none; }
+html[data-theme="dark"] .gacha-page .pool-tab-btn.active { border-color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .gacha-page .kpi-card:hover { box-shadow: none; }
+html[data-theme="dark"] .gacha-page :is(.manual-panel, .luck-panel) :is(.ant-collapse-header, .ant-collapse-expand-icon),
+html[data-theme="dark"] .gacha-page .uid-select .ant-select-selection-item { color: var(--abgi-text, #e3e9f6) !important; }
+html[data-theme="dark"] .gacha-page :is(.uid-select .ant-select-selector, .manual-input.ant-input-affix-wrapper, .manual-input .ant-input-affix-wrapper) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; border-color: var(--abgi-field-border, #3a4f7e) !important; box-shadow: none !important; }
+html[data-theme="dark"] .gacha-page .luck-chart-shell { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .gacha-page .year-divider::before,
+html[data-theme="dark"] .gacha-page .year-divider::after { background: var(--abgi-field-border, #3a4f7e); }
+
+/* 将稀有度和运气用前景色标记，进度条改用能承载浅色文字的深色填充。 */
+html[data-theme="dark"] .gacha-page :is(.five-portrait, .four-portrait, .pity-track, .pity-track small, .four-portrait b, .lucky-tag) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: none; }
+html[data-theme="dark"] .gacha-page .wish-entry:is(:hover, .is-pending) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: none; }
+html[data-theme="dark"] .gacha-page :is(.is-gold .kpi-value, .luck-grade-gold, .lucky-tag, .five-portrait) { color: #fcd34d; }
+html[data-theme="dark"] .gacha-page :is(.is-purple .kpi-value, .four-portrait) { color: #c4b5fd; }
+html[data-theme="dark"] .gacha-page .luck-grade-green { color: #86efac; }
+html[data-theme="dark"] .gacha-page .luck-grade-yellow { color: #fde68a; }
+html[data-theme="dark"] .gacha-page .luck-grade-red { color: #fca5a5; }
+html[data-theme="dark"] .gacha-page .pity-red .pity-fill { background: #7f3434; }
+html[data-theme="dark"] .gacha-page .pity-yellow .pity-fill { background: #755020; }
+html[data-theme="dark"] .gacha-page .pity-green .pity-fill { background: #205c42; }
+html[data-theme="dark"] .gacha-page .pity-gold .pity-fill { background: #775b21; }
+
+/* 玻璃面板与选中状态共享望月配色，输入框保留独立的深蓝底色。 */
+html[data-theme="dark"] .gacha-page :is(.page-header, .header-bg, .glass-panel) { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .gacha-page :is(.pool-tab-btn:hover, .nav-btn:hover) { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .gacha-page :is(.pool-tab-btn.active, .pool-tab-btn.active .pool-count) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); border-color: var(--abgi-accent, #1668dc); color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .gacha-page :is(.sync-btn, .primary-pill-btn, .sync-btn:hover:not(:disabled), .primary-pill-btn:hover:not(:disabled)) { background: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent, #1668dc); color: var(--abgi-text, #e3e9f6); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .gacha-page .kpi-card:hover,
+html[data-theme="dark"] .gacha-page .wish-entry:is(:hover, .is-pending) { box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .gacha-page .wish-entry:is(:hover, .is-pending) { border-color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .gacha-page :is(.uid-select .ant-select-selector, .manual-input.ant-input-affix-wrapper, .manual-input .ant-input-affix-wrapper) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important; border-color: var(--abgi-field-border, #3a4f7e) !important; }
+html[data-theme="dark"] .gacha-page .luck-chart-shell { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .gacha-page .year-divider::before,
+html[data-theme="dark"] .gacha-page .year-divider::after { background: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
 </style>

@@ -540,3 +540,19 @@ onBeforeUnmount(() => {
   .maa-flow-workbench { min-height: 620px; }
 }
 </style>
+
+<style>
+/* 望月暗黑主题使用深海靛蓝玻璃面板与冷蓝高亮，仅覆盖暗色配色。 */
+html[data-theme="dark"] .workbench-loading,
+html[data-theme="dark"] .maa-flow-workbench { color: var(--abgi-text, #e3e9f6); background: var(--abgi-bg-gradient, #141c30); }
+html[data-theme="dark"] .maa-flow-workbench .mode-band,
+html[data-theme="dark"] .maa-flow-workbench .setup-band { color: var(--abgi-text-secondary, #93a2c3); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); box-shadow: var(--abgi-shadow); backdrop-filter: blur(12px); }
+/* 望月暗黑主题使用深海靛蓝玻璃面板与冷蓝高亮，仅覆盖暗色配色。 */
+html[data-theme="dark"] :is(.maa-flow-workbench, .maa-mobile-runner, .ant-drawer-content:has(.target-drawer), .ant-drawer-content:has(.raw-json-editor), .ant-drawer-content:has(.mobile-node-detail), .ant-drawer-content:has(.maa-node-inspector), .ant-drawer-content:has(.maa-node-palette), .ant-modal-content:has(.picker-toolbar), .ant-modal-content:has(.scan-row), .ant-modal-content:has(.pipeline-file-form)) :is(.ant-btn-default, .ant-input-number-group-addon, .ant-input-group-addon, .ant-segmented, .ant-alert, .ant-select-selection-item, .ant-select-selection-overflow-item .ant-select-selection-item) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] :is(.maa-flow-workbench, .maa-mobile-runner, .ant-drawer-content:has(.target-drawer), .ant-drawer-content:has(.raw-json-editor), .ant-drawer-content:has(.mobile-node-detail), .ant-drawer-content:has(.maa-node-inspector), .ant-drawer-content:has(.maa-node-palette), .ant-modal-content:has(.picker-toolbar), .ant-modal-content:has(.scan-row), .ant-modal-content:has(.pipeline-file-form)) :is(.ant-alert-message, .ant-alert-description, .ant-radio-wrapper, .ant-checkbox-wrapper, .ant-collapse-header, .ant-collapse-content, .ant-segmented-item-selected) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] :is(.maa-flow-workbench, .maa-mobile-runner, .ant-drawer-content:has(.target-drawer), .ant-drawer-content:has(.raw-json-editor), .ant-modal-content:has(.picker-toolbar), .ant-modal-content:has(.scan-row)) :is(.ant-empty-description, .ant-select-arrow, .ant-input-clear-icon, .ant-select-clear, .ant-segmented-item, .ant-select-selection-placeholder) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] :is(.maa-flow-workbench, .maa-mobile-runner, .ant-drawer-content:has(.target-drawer), .ant-drawer-content:has(.raw-json-editor), .ant-modal-content:has(.picker-toolbar), .ant-modal-content:has(.scan-row)) :is(.ant-segmented-thumb, .ant-segmented-item-selected, .ant-collapse-content, .ant-progress-inner) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
+html[data-theme="dark"] :is(.ant-modal-content:has(.picker-toolbar), .ant-modal-content:has(.scan-row), .ant-modal-content:has(.pipeline-file-form), .ant-drawer-content:has(.target-drawer), .ant-drawer-content:has(.raw-json-editor), .ant-drawer-content:has(.mobile-node-detail), .ant-drawer-content:has(.maa-node-inspector), .ant-drawer-content:has(.maa-node-palette)) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-solid, #1b2540); }
+/* 激活控件沿用星海蓝强调，弹层使用不透明靛蓝避免背景透字。 */
+html[data-theme="dark"] :is(.maa-flow-workbench, .maa-mobile-runner) :is(.ant-btn-default:hover, .ant-segmented-item-selected) { color: var(--abgi-accent-text, #7fb2ff); border-color: var(--abgi-accent, #1668dc); background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
+</style>

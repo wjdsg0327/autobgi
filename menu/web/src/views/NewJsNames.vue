@@ -2128,3 +2128,379 @@ button {
   }
 }
 </style>
+
+<style>
+/* 暗夜主题：望月深海靛蓝玻璃配色，仅覆盖当前页面及弹窗的暗色样式。 */
+html[data-theme="dark"] .app-container.anime-theme {
+  --pink: var(--abgi-accent-text, #7fb2ff) !important;
+  --pink-soft: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  --pink-bg: var(--abgi-bg, #141c30) !important;
+  --ink-title: var(--abgi-text, #e3e9f6) !important;
+  --ink-body: var(--abgi-text, #e3e9f6) !important;
+  --ink-sub: var(--abgi-text-secondary, #93a2c3) !important;
+  --glass-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  --glass-border: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  --glass-shadow: var(--abgi-shadow) !important;
+  background: var(--abgi-bg-gradient, #141c30) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .bg-pattern {
+  background-image: none !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .bg-glow,
+html[data-theme="dark"] .app-container.anime-theme .bg-pink,
+html[data-theme="dark"] .app-container.anime-theme .bg-purple,
+html[data-theme="dark"] .app-container.anime-theme .bg-blue,
+html[data-theme="dark"] .app-container.anime-theme .script-card.needs-update::before,
+html[data-theme="dark"] .app-container.anime-theme .script-card.unknown-card::before,
+html[data-theme="dark"] .app-container.anime-theme .modal-mask {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .glass-card,
+html[data-theme="dark"] .app-container.anime-theme .glass-modal {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  box-shadow: var(--abgi-shadow) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .home-pill-btn {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .home-pill-btn:hover,
+html[data-theme="dark"] .app-container.anime-theme .action-item:hover:not(.disabled-action),
+html[data-theme="dark"] .app-container.anime-theme .script-card:hover,
+html[data-theme="dark"] .app-container.anime-theme .btn-icon:hover:not(:disabled),
+html[data-theme="dark"] .app-container.anime-theme .btn-icon-ai:hover:not(:disabled),
+html[data-theme="dark"] .app-container.anime-theme .btn-icon-delete:hover:not(:disabled),
+html[data-theme="dark"] .app-container.anime-theme .history-item:hover,
+html[data-theme="dark"] .app-container.anime-theme .history-item.is-selected {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  border-color: var(--abgi-border-strong, rgba(160, 185, 235, 0.34)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .app-title,
+html[data-theme="dark"] .app-container.anime-theme .action-text,
+html[data-theme="dark"] .app-container.anime-theme .empty-img,
+html[data-theme="dark"] .app-container.anime-theme .empty-title,
+html[data-theme="dark"] .app-container.anime-theme .script-name,
+html[data-theme="dark"] .app-container.anime-theme .ver-badge,
+html[data-theme="dark"] .app-container.anime-theme .ver-badge.new,
+html[data-theme="dark"] .app-container.anime-theme .arrow,
+html[data-theme="dark"] .app-container.anime-theme .btn-icon.btn-icon-details,
+html[data-theme="dark"] .app-container.anime-theme .modal-header h3,
+html[data-theme="dark"] .app-container.anime-theme .desc-script-title,
+html[data-theme="dark"] .app-container.anime-theme .desc-script-subtitle,
+html[data-theme="dark"] .app-container.anime-theme .item-name,
+html[data-theme="dark"] .app-container.anime-theme .history-title-name,
+html[data-theme="dark"] .app-container.anime-theme .history-ver {
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .badge-total,
+html[data-theme="dark"] .app-container.anime-theme .source-chip,
+html[data-theme="dark"] .app-container.anime-theme .clear-icon,
+html[data-theme="dark"] .app-container.anime-theme .action-badge,
+html[data-theme="dark"] .app-container.anime-theme .btn-cancel:hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .repo-line,
+html[data-theme="dark"] .app-container.anime-theme .search-box,
+html[data-theme="dark"] .app-container.anime-theme .tabs,
+html[data-theme="dark"] .app-container.anime-theme .script-card.needs-update,
+html[data-theme="dark"] .app-container.anime-theme .version-row,
+html[data-theme="dark"] .app-container.anime-theme .desc-meta-card {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .repo-url,
+html[data-theme="dark"] .app-container.anime-theme .search-input::placeholder,
+html[data-theme="dark"] .app-container.anime-theme .modal-input::placeholder,
+html[data-theme="dark"] .app-container.anime-theme .action-sub,
+html[data-theme="dark"] .app-container.anime-theme .empty-sub,
+html[data-theme="dark"] .app-container.anime-theme .script-path,
+html[data-theme="dark"] .app-container.anime-theme .time-text,
+html[data-theme="dark"] .app-container.anime-theme .desc-script-path,
+html[data-theme="dark"] .app-container.anime-theme .input-label,
+html[data-theme="dark"] .app-container.anime-theme .item-desc,
+html[data-theme="dark"] .app-container.anime-theme .modal-tips,
+html[data-theme="dark"] .app-container.anime-theme .history-title-label,
+html[data-theme="dark"] .app-container.anime-theme .history-loading,
+html[data-theme="dark"] .app-container.anime-theme .history-empty {
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .search-box:focus-within {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .search-input,
+html[data-theme="dark"] .app-container.anime-theme .modal-input,
+html[data-theme="dark"] .app-container.anime-theme .tab-item {
+  background: transparent !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .tab-item:hover:not(.active) {
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .tab-item.active {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .tab-count {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .action-icon {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .card-icon,
+html[data-theme="dark"] .app-container.anime-theme .card-icon.is-flash {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .description,
+html[data-theme="dark"] .app-container.anime-theme .close-btn,
+html[data-theme="dark"] .app-container.anime-theme .desc-full-box,
+html[data-theme="dark"] .app-container.anime-theme .btn-cancel {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .description:hover,
+html[data-theme="dark"] .app-container.anime-theme .description:focus-visible {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .tag-update {
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .tag-ok,
+html[data-theme="dark"] .app-container.anime-theme .history-current {
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .tag-unknown {
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .card-action {
+  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .btn-icon {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .btn-icon-ai {
+  color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .btn-update,
+html[data-theme="dark"] .app-container.anime-theme .btn-confirm {
+  background: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .btn-update:hover:not(:disabled) {
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .btn-update:disabled,
+html[data-theme="dark"] .app-container.anime-theme .btn-confirm:disabled {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  box-shadow: none !important;
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .close-btn:hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border-strong, rgba(160, 185, 235, 0.34)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .modal-input {
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .modal-input:focus {
+  border-color: var(--abgi-accent, #1668dc) !important;
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .search-dropdown {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  box-shadow: none !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .search-dropdown::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .app-container.anime-theme .history-list::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .app-container.anime-theme .desc-full-box::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .app-container.anime-theme .search-item:hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .search-item {
+  background: transparent !important;
+}
+
+html[data-theme="dark"] .app-container.anime-theme .history-item {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+
+/* 暗夜主题：补齐组件内部文字、输入控件和禁用状态，覆盖原有内联颜色。 */
+html[data-theme="dark"] .app-container.anime-theme {
+  color: var(--abgi-text, #e3e9f6);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .app-container.anime-theme :is(h1, h2, h3, h4, .ant-card-head-title, .ant-typography, .ant-form-item-label > label, .ant-statistic-content, .ant-statistic-content-value) {
+  color: var(--abgi-text, #e3e9f6) !important;
+  text-shadow: none !important;
+}
+html[data-theme="dark"] .app-container.anime-theme :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-input-number-input, .ant-select-selector, .ant-picker, .ant-picker-input > input) {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .app-container.anime-theme :is(input, textarea)::placeholder {
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+html[data-theme="dark"] .app-container.anime-theme :is(.ant-card, .ant-alert, .ant-collapse, .ant-collapse-content, .ant-upload-drag, .ant-tabs-tab, .ant-radio-button-wrapper, .ant-tag:where(:not([class*="ant-tag-"]):not([style*="background"]):not([style*="color"]))) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .app-container.anime-theme :is(.ant-card-head, .ant-divider, .ant-list-item) {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+html[data-theme="dark"] .app-container.anime-theme :is(.ant-alert-message, .ant-alert-description, .ant-checkbox-wrapper, .ant-radio-wrapper, .ant-select-selection-item, .ant-select-arrow, .ant-collapse-header, .ant-empty-description, .ant-tabs-tab-btn) {
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .app-container.anime-theme :is(.ant-btn, .ant-radio-button-wrapper-checked, .ant-tabs-tab-active) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border-strong, rgba(160, 185, 235, 0.34)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .app-container.anime-theme :is(.ant-btn, button):disabled,
+html[data-theme="dark"] .app-container.anime-theme :is(.ant-input-disabled, .ant-select-disabled .ant-select-selector) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+html[data-theme="dark"] .app-container.anime-theme :is(button, input, textarea, select):focus-visible {
+  outline-color: var(--abgi-accent-text, #7fb2ff);
+}
+
+/* 暗夜主题：关闭背景装饰的亮色渐变，不改变装饰元素位置。 */
+html[data-theme="dark"] .app-container.anime-theme :is(.bg-pattern, .bg-glow) {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* 暗夜主题：伪元素独立匹配，确保标签页分隔线使用深色边框。 */
+html[data-theme="dark"] .app-container.anime-theme .ant-tabs-nav::before {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+
+/* 暗夜主题：遮罩采用半透明深海蓝，保留弹窗与底层页面的层次。 */
+html[data-theme="dark"] .app-container.anime-theme .modal-mask {
+  background: rgba(8, 14, 29, 0.72) !important;
+}
+
+/* 望月暗色：玻璃卡片保持通透层次，主按钮与已选状态使用星海蓝高亮。 */
+html[data-theme="dark"] .app-container.anime-theme .ant-card {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  backdrop-filter: blur(12px) !important;
+  box-shadow: var(--abgi-shadow) !important;
+}
+html[data-theme="dark"] .app-container.anime-theme .ant-btn-primary:not(:disabled) {
+  background: var(--abgi-accent, #1668dc) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .app-container.anime-theme :is(.ant-radio-button-wrapper-checked, .ant-tabs-tab-active) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .app-container.anime-theme .ant-btn:not(.ant-btn-primary):not(:disabled):hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+
+/* 望月暗色：弹窗与下拉层使用实色底，更新和订阅操作使用星海蓝。 */
+html[data-theme="dark"] .app-container.anime-theme .glass-modal,
+html[data-theme="dark"] .app-container.anime-theme .search-dropdown {
+  background: var(--abgi-surface-solid, #1b2540) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  box-shadow: var(--abgi-shadow) !important;
+}
+html[data-theme="dark"] .app-container.anime-theme :is(.btn-update, .btn-confirm):not(:disabled) {
+  background: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .app-container.anime-theme :is(.tab-item.active, .history-item.is-selected) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .app-container.anime-theme :is(.action-icon, .card-icon, .badge-total, .source-chip) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .app-container.anime-theme :is(.search-box, .modal-input) {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+}
+html[data-theme="dark"] .app-container.anime-theme :is(.search-input, .modal-input)::placeholder {
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+
+/* 望月暗色：待更新卡片沿用玻璃表面，状态由冷蓝侧线区分。 */
+html[data-theme="dark"] .app-container.anime-theme .script-card.needs-update {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+}
+html[data-theme="dark"] .app-container.anime-theme .script-card.needs-update::before {
+  background: var(--abgi-accent, #1668dc) !important;
+}
+</style>

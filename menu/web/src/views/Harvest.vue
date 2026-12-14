@@ -364,3 +364,23 @@ onMounted(() => {
   }
 }
 </style>
+
+<style>
+/* 望月暗黑主题采用深海靛蓝配色，仅覆盖暗色模式。 */
+html[data-theme="dark"] .harvest-container { background: var(--abgi-bg-gradient, #141c30); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .harvest-container .harvest-card { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; color: var(--abgi-text, #e3e9f6) !important; }
+html[data-theme="dark"] .harvest-container :is(.ant-card-head, .count-text) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .harvest-container :is(.header, .title) { color: var(--abgi-text, #e3e9f6); text-shadow: none; }
+html[data-theme="dark"] .harvest-container .ant-table-wrapper :is(table, td) { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important; color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; }
+html[data-theme="dark"] .harvest-container .ant-table-wrapper th,
+html[data-theme="dark"] .harvest-container .ant-table-wrapper tr:hover td { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; }
+html[data-theme="dark"] .harvest-container .ant-tag { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+
+/* 卡片保持玻璃层次，表格表面与悬停只切换配色。 */
+html[data-theme="dark"] .harvest-container .harvest-card { backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .harvest-container .ant-table-wrapper table { background: var(--abgi-surface-solid, #1b2540) !important; }
+html[data-theme="dark"] .harvest-container .ant-table-wrapper td { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; }
+html[data-theme="dark"] .harvest-container .ant-table-wrapper th { color: var(--abgi-text-secondary, #93a2c3) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; }
+html[data-theme="dark"] .harvest-container .ant-table-wrapper tr:hover td { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; }
+html[data-theme="dark"] .harvest-container .ant-tag { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: var(--abgi-accent-text, #7fb2ff); }
+</style>

@@ -2,6 +2,7 @@ package auth
 
 import (
 	"auto-bgi/autoLog"
+	"auto-bgi/config"
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
@@ -162,6 +163,7 @@ func GetSystemConfig(context *gin.Context) {
 		"systemName":            systemName + "のABGI",
 		"rdpEnabled":            IsRDPEnabled(),
 		"sessionActionsEnabled": IsSessionActionsEnabled(),
+		"webTheme":              config.NormalizeWebTheme(config.Cfg.WebTheme),
 	})
 
 }

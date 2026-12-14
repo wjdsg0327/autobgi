@@ -259,3 +259,35 @@ onMounted(async () => {
   await refresh()
 })
 </script>
+
+<style>
+/* 望月暗色：通过现有页头限定计划页，背景透出深海渐变，玻璃面板沿用冷蓝边框与阴影。 */
+html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="一条龙计划"]) {
+  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="一条龙计划"]) .ant-page-header {
+  background: transparent;
+}
+
+html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="一条龙计划"]) :is(.ant-page-header-heading-title,.ant-page-header-back-button) {
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="一条龙计划"]) .ant-page-header-heading-sub-title {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="一条龙计划"]) .glass {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="一条龙计划"]) .ant-col > div[style*="font-weight"] {
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+</style>

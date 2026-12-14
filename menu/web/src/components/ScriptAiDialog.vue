@@ -1152,3 +1152,107 @@ onUnmounted(() => {
   }
 }
 </style>
+
+<style>
+/* 望月暗色对话框采用深蓝遮罩与实色弹窗，兼容传送到 body 的窗口。 */
+html[data-theme="dark"] .script-ai-mask {
+  background: rgba(9, 15, 30, 0.72);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .script-ai-panel {
+  background: var(--abgi-surface-solid, #1b2540);
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .script-ai-panel :is(.script-ai-header, .quick-prompts, .script-ai-composer) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+html[data-theme="dark"] .script-ai-panel .message-list {
+  background: var(--abgi-bg-gradient, #141c30);
+  scrollbar-color: var(--abgi-field-border, #3a4f7e) transparent;
+}
+/* 回复使用玻璃卡片，图标与快捷入口使用次级深蓝层。 */
+html[data-theme="dark"] .script-ai-panel .message-bubble {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .script-ai-panel :is(.agent-mark, .message-avatar, .quick-prompts button, .composer-button) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .script-ai-panel .script-ai-composer textarea {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  border-color: var(--abgi-field-border, #3a4f7e);
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .script-ai-panel .message-user .message-bubble {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  border-color: var(--abgi-accent, #1668dc);
+}
+html[data-theme="dark"] .script-ai-panel .message-bubble.has-error {
+  border-color: #fca5a5;
+}
+html[data-theme="dark"] .script-ai-panel :is(.heading-copy h2, .empty-agent-icon, .empty-conversation strong, .message-meta span) {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .script-ai-panel :is(.heading-copy p, .empty-conversation, .message-meta, .tool-button, .thinking-indicator, .message-actions, .message-actions button),
+html[data-theme="dark"] .script-ai-panel .script-ai-composer textarea::placeholder {
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+}
+/* 输入提示使用弱文字色，发送操作及焦点以星海蓝突出。 */
+html[data-theme="dark"] .script-ai-panel .script-ai-composer textarea::placeholder {
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+html[data-theme="dark"] .script-ai-panel :is(.tool-button, .message-actions button, .quick-prompts button, .composer-button):hover:not(:disabled) {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  border-color: var(--abgi-accent, #1668dc);
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .script-ai-panel .send-button,
+html[data-theme="dark"] .script-ai-panel .send-button:hover:not(:disabled) {
+  background: var(--abgi-accent, #1668dc);
+  color: var(--abgi-text, #e3e9f6) !important;
+  box-shadow: 0 5px 14px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+}
+html[data-theme="dark"] .script-ai-panel .send-button:disabled {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text-muted, #6f81a8) !important;
+  box-shadow: none;
+}
+html[data-theme="dark"] .script-ai-panel :is(button, textarea):focus-visible {
+  outline-color: var(--abgi-accent-text, #7fb2ff);
+}
+html[data-theme="dark"] .script-ai-panel .script-ai-composer textarea:focus {
+  border-color: var(--abgi-accent, #1668dc);
+  box-shadow: 0 0 0 3px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+}
+/* Markdown 内容由 v-html 生成，使用对话框锚点覆盖标题、代码、引用和表格。 */
+html[data-theme="dark"] .script-ai-panel .markdown-body :is(h1, h2, h3, h4) {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .script-ai-panel .markdown-body a {
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+html[data-theme="dark"] .script-ai-panel .markdown-body :is(code, pre, blockquote, th) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .script-ai-panel .markdown-body pre code {
+  background: transparent;
+  color: inherit;
+}
+html[data-theme="dark"] .script-ai-panel .markdown-body :is(th, td) {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+html[data-theme="dark"] .script-ai-panel .markdown-body blockquote {
+  border-color: var(--abgi-accent, #1668dc);
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+</style>

@@ -1447,3 +1447,47 @@ onUnmounted(() => {
   .action-row { gap: 8px; }
 }
 </style>
+
+<style>
+/* 望月更新页：深海背景与玻璃卡片保留版本、仓库和下载控件的原有排布。 */
+html[data-theme="dark"] .elegant-bg { background: var(--abgi-bg-gradient, #141c30); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .elegant-bg :is(.glass-card, .module-block) {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow);
+}
+/* 自绘浮层使用实体深蓝面板，传送到 body 的仓库弹窗沿用专属类。 */
+html[data-theme="dark"] .elegant-bg .modal-panel,
+html[data-theme="dark"] .repository-modal { background: var(--abgi-surface-solid, #1b2540); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.back-btn, .sponsor-tag, .version-chip, .mod-icon, .circle-btn, .repository-picker, .version-display, .v-card.highlight, .btn-secondary, .btn-bg-progress, .dl-progress-wrapper, .modal-header, .modal-footer, .notice-box, .path-text, .radio-item, .btn-outline, .repository-item, .repository-badge, .repository-item-actions button) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: none;
+}
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.repository-select, .repository-form input) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-field-border, #3a4f7e); }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.back-btn:hover, .circle-btn:hover, .btn-secondary:hover:not(:disabled), .radio-item:hover, .btn-outline:hover, .repository-item-actions button:hover) {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); color: var(--abgi-accent-text, #7fb2ff); border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.radio-item.is-active, .repository-badge.is-selected, .v-card.highlight, .mod-icon, .version-chip) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); border-color: var(--abgi-accent, #1668dc); }
+/* 文字按主次层级呈现，错误和警告继续保留原有业务语义。 */
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.main-title, .mod-text, .v-val, .sponsor-tag .name, .repository-label, .modal-header h3, .modal-body.text-content p, .notice-box p, .ver-text, .dl-phase, .repository-item-heading strong, .repository-form h4, .repository-form label) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.sub-title, .v-label, .v-arrow, .repository-address, .repository-hint, .dl-info, .close-btn) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .elegant-bg :is(.warning-text, .restart-retry) { color: #ffd666; }
+html[data-theme="dark"] .elegant-bg .restart-status,
+html[data-theme="dark"] .repository-modal .repository-item-actions button:not(.repository-delete) { color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.error-alert, .repository-form-error, .repository-delete) { color: #ff7875; }
+html[data-theme="dark"] .elegant-bg .error-alert { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-left-color: #ff7875; }
+/* 主操作和进度条使用星海蓝，禁用状态使用弱文字与次级面板。 */
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) .btn-primary { background: var(--abgi-accent, #1668dc); color: var(--abgi-text, #e3e9f6); box-shadow: none; }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) .btn-primary:hover:not(:disabled),
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) .btn-primary:active:not(:disabled) { background: var(--abgi-accent, #1668dc); box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)), var(--abgi-shadow); }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.btn-primary:disabled, .btn-secondary:disabled, .repository-select:disabled, .repository-form input:disabled, .repository-form-actions .btn-primary:disabled) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text-muted, #6f81a8); border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); box-shadow: none; }
+html[data-theme="dark"] .elegant-bg :is(.arrow-line, .dl-track, .elegant-divider) { background: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .elegant-bg .dl-bar { background: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .elegant-bg .stripes { background-image: none; }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.modal-header, .modal-footer, .repository-form) { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .elegant-bg .check-circle { border-color: var(--abgi-field-border, #3a4f7e); }
+html[data-theme="dark"] .elegant-bg .radio-item.is-active .check-circle { background: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .elegant-bg .radio-item.is-active .check-circle::after { background: var(--abgi-text, #e3e9f6); }
+/* 遮罩只调整为深海色，字段焦点继续使用现有交互。 */
+html[data-theme="dark"] .elegant-bg .modal-backdrop,
+html[data-theme="dark"] .modal-backdrop:has(> .repository-modal) { background: rgba(8, 14, 28, 0.72); }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(input, select):focus-visible { outline-color: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent, #1668dc); }
+</style>

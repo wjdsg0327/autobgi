@@ -1009,3 +1009,32 @@ button:disabled {
   }
 }
 </style>
+
+<style>
+/* 望月归档：深海渐变与半透明玻璃面板保留原有网格、展开和响应式布局。 */
+html[data-theme="dark"] .archive-page { color: var(--abgi-text, #e3e9f6); background: var(--abgi-bg-gradient, #141c30); }
+html[data-theme="dark"] .archive-page :is(.ambient-orb, .header-glow) { background: none; box-shadow: none; }
+html[data-theme="dark"] .archive-page :is(.page-header, .header-carousel, .glass-panel) {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .archive-page .header-content { text-shadow: none; }
+/* 统计和历史记录使用次级底色，悬停与展开状态通过冷蓝边框区分。 */
+html[data-theme="dark"] .archive-page :is(.header-subtitle, .summary-item, .archive-card, .history-row, .count-pill, .expand-mark, .history-duration, .state-symbol, .nav-btn, .danger-btn, .refresh-btn, .sort-toggle, .icon-delete) {
+  color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: none;
+}
+html[data-theme="dark"] .archive-page :is(.archive-card:hover, .history-row:hover, .nav-btn:hover, .danger-btn:hover, .refresh-btn:hover, .sort-toggle:hover, .icon-delete:hover) {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-field-border, #3a4f7e); box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .archive-page :is(.archive-card.is-expanded, .archive-card.is-expanded .expand-mark, .count-pill, .refresh-btn) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); border-color: var(--abgi-field-border, #3a4f7e); color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .archive-page :is(.header-title, .panel-head h2, .summary-item strong, .group-title, .average-block strong) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .archive-page :is(.header-kicker, .panel-kicker, .summary-label, .group-subtitle, .average-label, .history-date, .state-panel, .select-arrow) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .archive-page :is(.state-panel.is-error, .danger-btn, .icon-delete) { color: #ff7875; }
+html[data-theme="dark"] .archive-page :is(.panel-head, .history-list, .card-stats) { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .archive-page .card-accent { background: var(--abgi-accent, #1668dc); box-shadow: none; }
+/* 排序字段与焦点环采用全局字段、强调变量。 */
+html[data-theme="dark"] .archive-page .sort-select { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .archive-page .sort-select:focus { border-color: var(--abgi-accent, #1668dc); box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
+</style>

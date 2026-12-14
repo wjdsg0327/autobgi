@@ -29,3 +29,8 @@ function ready({ width, height }) {
 }
 .remote-desktop-preview.is-compact { height: 100%; min-height: 0; max-height: none; aspect-ratio: auto; }
 </style>
+
+<style>
+/* 望月暗黑：远程画布外层采用深色字段底，不改变远程内容和显示比例。 */
+html[data-theme="dark"] .remote-desktop-preview { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); }
+</style>

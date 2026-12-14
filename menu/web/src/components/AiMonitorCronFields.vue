@@ -37,3 +37,30 @@ defineProps({
 .monitor-fields { gap: 12px; }
 small { color: #8c6a79; line-height: 1.5; }
 </style>
+
+<style>
+/* 望月暗色表单使用冷蓝文字与深蓝输入底，保留原有字段布局。 */
+html[data-theme="dark"] .monitor-fields {
+  color: var(--abgi-text, #e3e9f6);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .monitor-fields small {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+html[data-theme="dark"] .monitor-fields :is(.ant-input, .ant-input-affix-wrapper, .ant-select-selector) {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .monitor-fields :is(.ant-select-selection-item, .ant-select-arrow) {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .monitor-fields input::placeholder,
+html[data-theme="dark"] .monitor-fields .ant-select-selection-placeholder {
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+/* 冷蓝焦点沿用控件交互，仅更新输入区域的强调色。 */
+html[data-theme="dark"] .monitor-fields :is(.ant-input:hover, .ant-input:focus, .ant-input-affix-wrapper-focused, .ant-select-focused .ant-select-selector) {
+  border-color: var(--abgi-accent, #1668dc) !important;
+}
+</style>

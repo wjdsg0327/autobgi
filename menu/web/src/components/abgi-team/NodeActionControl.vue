@@ -228,3 +228,10 @@ onBeforeUnmount(() => {
 .node-actions__hint { color: var(--team-muted, #906b7b); }
 .node-actions__error { color: #b8293a; }
 </style>
+
+<style>
+/* 卡片操作文字在暗夜背景下保持清晰，错误提示使用高对比红色。 */
+html[data-theme="dark"] .node-actions.node-actions .node-actions__heading { color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .node-actions.node-actions .node-actions__hint { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .node-actions.node-actions .node-actions__error { color: #fca5a5; }
+</style>

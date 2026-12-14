@@ -129,3 +129,17 @@ function submit() {
 .rule-note .ant-input { margin-top: 8px; }
 @media (max-width: 600px) { .rule-grid { grid-template-columns: 1fr; } .settings-footer { flex-wrap: wrap; } .settings-footer > span { flex-basis: 100%; } }
 </style>
+
+<style>
+/* 望月暗黑主题采用深海靛蓝配色，仅覆盖暗色模式。 */
+html[data-theme="dark"] .cooking-settings,
+html[data-theme="dark"] .cooking-settings .settings-table { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .cooking-settings :is(.settings-default, .settings-table th) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .cooking-settings .settings-table td { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .cooking-settings :is(.settings-default > span, .settings-note, .settings-footer > span, .settings-table th, .settings-table small) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .cooking-settings .settings-footer { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+
+/* 设置表随弹窗采用不透明深蓝表面，分隔线使用轻量冷蓝色。 */
+html[data-theme="dark"] .cooking-settings .settings-table td { background: var(--abgi-surface-solid, #1b2540); border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .cooking-settings .settings-footer { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+</style>

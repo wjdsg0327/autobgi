@@ -622,3 +622,312 @@ onMounted(loadPage)
 }
 </style>
 
+
+<style>
+/* 暗夜主题：望月深海靛蓝玻璃配色，仅覆盖当前页面及弹窗的暗色样式。 */
+html[data-theme="dark"] .backup-page {
+  --ink: var(--abgi-text, #e3e9f6) !important;
+  --muted: var(--abgi-text-secondary, #93a2c3) !important;
+  --line: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  --purple: var(--abgi-accent-text, #7fb2ff) !important;
+  --pink: var(--abgi-accent-text, #7fb2ff) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-bg-gradient, #141c30) !important;
+}
+
+html[data-theme="dark"] .backup-page .orb-left,
+html[data-theme="dark"] .backup-page .orb-right,
+html[data-theme="dark"] .backup-page .backup-table .ant-table-tbody > tr,
+html[data-theme="dark"] .backup-page .backup-table .ant-table-tbody > tr:nth-child(2n),
+html[data-theme="dark"] .backup-page .backup-table .ant-table-tbody > tr:nth-child(2n) > td,
+html[data-theme="dark"] .backup-page .backup-table .ant-table-tbody > tr > .ant-table-cell-fix-right,
+html[data-theme="dark"] .backup-page .backup-table .ant-table-tbody > tr:nth-child(2n) > .ant-table-cell-fix-right {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+
+html[data-theme="dark"] .backup-page .backup-hero,
+html[data-theme="dark"] .backup-page .backup-action {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  box-shadow: var(--abgi-shadow) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+html[data-theme="dark"] .backup-page .hero-eyebrow,
+html[data-theme="dark"] .backup-page .section-kicker,
+html[data-theme="dark"] .backup-page .backup-hero p,
+html[data-theme="dark"] .backup-page .file-tile small,
+html[data-theme="dark"] .backup-page .overview-card span,
+html[data-theme="dark"] .backup-page .overview-card small,
+html[data-theme="dark"] .backup-page .section-heading span:not(.section-icon),
+html[data-theme="dark"] .backup-page .panel-heading span,
+html[data-theme="dark"] .backup-page .remote-heading span,
+html[data-theme="dark"] .backup-page .target-hint,
+html[data-theme="dark"] .backup-page .help-text,
+html[data-theme="dark"] .backup-page .footer-note,
+html[data-theme="dark"] .backup-page .run-section p,
+html[data-theme="dark"] .backup-page .run-selection span,
+html[data-theme="dark"] .backup-page .action-copy small,
+html[data-theme="dark"] .backup-page .action-arrow,
+html[data-theme="dark"] .backup-page .time-cell,
+html[data-theme="dark"] .backup-page .size-cell,
+html[data-theme="dark"] .backup-page .record-name,
+html[data-theme="dark"] .backup-page .muted-text {
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+}
+
+html[data-theme="dark"] .backup-page .eyebrow-dot {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .backup-page .backup-hero h1,
+html[data-theme="dark"] .backup-page .meta-pill.meta-ok,
+html[data-theme="dark"] .backup-page .meta-pill.meta-warning,
+html[data-theme="dark"] .backup-page .banner-title,
+html[data-theme="dark"] .backup-page .overview-card strong,
+html[data-theme="dark"] .backup-page .section-heading strong,
+html[data-theme="dark"] .backup-page .panel-heading strong,
+html[data-theme="dark"] .backup-page .remote-heading strong,
+html[data-theme="dark"] .backup-page .limit-item,
+html[data-theme="dark"] .backup-page .run-section h2,
+html[data-theme="dark"] .backup-page .run-selection strong,
+html[data-theme="dark"] .backup-page .unsaved-notice,
+html[data-theme="dark"] .backup-page .backup-table .record-delete-button,
+html[data-theme="dark"] .backup-page .backup-table .record-delete-button:hover,
+html[data-theme="dark"] .backup-page .section-card .ant-form-item-label > label {
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .backup-page .hero-title-icon,
+html[data-theme="dark"] .backup-page .meta-pill {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+
+html[data-theme="dark"] .backup-page .hero-ring,
+html[data-theme="dark"] .backup-page .ring-two,
+html[data-theme="dark"] .backup-page .soft-divider {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+
+html[data-theme="dark"] .backup-page .file-tile {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .backup-page .tile-bgi,
+html[data-theme="dark"] .backup-page .tile-abgi,
+html[data-theme="dark"] .backup-page .records-total {
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+
+html[data-theme="dark"] .backup-page .info-banner,
+html[data-theme="dark"] .backup-page .overview-card,
+html[data-theme="dark"] .backup-page .section-card {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  box-shadow: var(--abgi-shadow) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+html[data-theme="dark"] .backup-page .overview-purple .overview-icon,
+html[data-theme="dark"] .backup-page .overview-blue .overview-icon,
+html[data-theme="dark"] .backup-page .overview-pink .overview-icon,
+html[data-theme="dark"] .backup-page .icon-purple,
+html[data-theme="dark"] .backup-page .icon-blue,
+html[data-theme="dark"] .backup-page .panel-icon,
+html[data-theme="dark"] .backup-page .remote-icon,
+html[data-theme="dark"] .backup-page .target-panel .panel-icon,
+html[data-theme="dark"] .backup-page .target-chip,
+html[data-theme="dark"] .backup-page .empty-chip,
+html[data-theme="dark"] .backup-page .backup-action .anticon,
+html[data-theme="dark"] .backup-page .destination-badge,
+html[data-theme="dark"] .backup-page .bgi-badge,
+html[data-theme="dark"] .backup-page .abgi-badge {
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  backdrop-filter: blur(12px) !important;
+  box-shadow: var(--abgi-shadow) !important;
+}
+
+html[data-theme="dark"] .backup-page .section-card .ant-card-head {
+  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+
+html[data-theme="dark"] .backup-page .setting-panel,
+html[data-theme="dark"] .backup-page .remote-panel,
+html[data-theme="dark"] .backup-page .run-selection,
+html[data-theme="dark"] .backup-page .backup-table .ant-table {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+
+html[data-theme="dark"] .backup-page .destination-checks .ant-checkbox-wrapper {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+
+html[data-theme="dark"] .backup-page .destination-checks .ant-checkbox-wrapper-checked {
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+}
+
+html[data-theme="dark"] .backup-page .test-button {
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .backup-page .test-button:hover {
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: transparent !important;
+}
+
+html[data-theme="dark"] .backup-page .settings-footer {
+  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+
+html[data-theme="dark"] .backup-page .run-section {
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  box-shadow: var(--abgi-shadow) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+html[data-theme="dark"] .backup-page .backup-action:hover:not(:disabled) {
+  border-color: var(--abgi-border-strong, rgba(160, 185, 235, 0.34)) !important;
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+}
+
+html[data-theme="dark"] .backup-page .bgi-action .anticon,
+html[data-theme="dark"] .backup-page .abgi-action .anticon,
+html[data-theme="dark"] .backup-page .backup-table .ant-table-tbody > tr:hover > td,
+html[data-theme="dark"] .backup-page .backup-table .ant-table-tbody > tr:hover > .ant-table-cell-fix-right {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+}
+
+html[data-theme="dark"] .backup-page .backup-table .ant-table-thead > tr > th,
+html[data-theme="dark"] .backup-page .backup-table .ant-table-tbody > tr > td {
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+
+html[data-theme="dark"] .backup-page .section-card .ant-input,
+html[data-theme="dark"] .backup-page .section-card .ant-input-number,
+html[data-theme="dark"] .backup-page .section-card .ant-input-affix-wrapper,
+html[data-theme="dark"] .backup-page .section-card .ant-select-selector {
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+}
+
+html[data-theme="dark"] .backup-page .section-card .ant-input:focus,
+html[data-theme="dark"] .backup-page .section-card .ant-input-affix-wrapper-focused,
+html[data-theme="dark"] .backup-page .section-card .ant-input-number-focused {
+  border-color: var(--abgi-accent, #1668dc) !important;
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+}
+
+/* 暗夜主题：补齐组件内部文字、输入控件和禁用状态，覆盖原有内联颜色。 */
+html[data-theme="dark"] .backup-page {
+  color: var(--abgi-text, #e3e9f6);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .backup-page :is(h1, h2, h3, h4, .ant-card-head-title, .ant-typography, .ant-form-item-label > label, .ant-statistic-content, .ant-statistic-content-value) {
+  color: var(--abgi-text, #e3e9f6) !important;
+  text-shadow: none !important;
+}
+html[data-theme="dark"] .backup-page :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-input-number-input, .ant-select-selector, .ant-picker, .ant-picker-input > input) {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .backup-page :is(input, textarea)::placeholder {
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+html[data-theme="dark"] .backup-page :is(.ant-card, .ant-alert, .ant-collapse, .ant-collapse-content, .ant-upload-drag, .ant-tabs-tab, .ant-radio-button-wrapper, .ant-tag:where(:not([class*="ant-tag-"]):not([style*="background"]):not([style*="color"]))) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .backup-page :is(.ant-card-head, .ant-divider, .ant-list-item) {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+html[data-theme="dark"] .backup-page :is(.ant-alert-message, .ant-alert-description, .ant-checkbox-wrapper, .ant-radio-wrapper, .ant-select-selection-item, .ant-select-arrow, .ant-collapse-header, .ant-empty-description, .ant-tabs-tab-btn) {
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .backup-page :is(.ant-btn, .ant-radio-button-wrapper-checked, .ant-tabs-tab-active) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border-strong, rgba(160, 185, 235, 0.34)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .backup-page :is(.ant-btn, button):disabled,
+html[data-theme="dark"] .backup-page :is(.ant-input-disabled, .ant-select-disabled .ant-select-selector) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+html[data-theme="dark"] .backup-page :is(button, input, textarea, select):focus-visible {
+  outline-color: var(--abgi-accent-text, #7fb2ff);
+}
+
+/* 暗夜主题：移除环境光的亮底，让深海渐变自然透出。 */
+html[data-theme="dark"] .backup-page .ambient-orb {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 暗夜主题：伪元素独立匹配，确保标签页分隔线使用深色边框。 */
+html[data-theme="dark"] .backup-page .ant-tabs-nav::before {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+
+/* 望月暗色：玻璃卡片保持通透层次，主按钮与已选状态使用星海蓝高亮。 */
+html[data-theme="dark"] .backup-page .ant-card {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  backdrop-filter: blur(12px) !important;
+  box-shadow: var(--abgi-shadow) !important;
+}
+html[data-theme="dark"] .backup-page .ant-btn-primary:not(:disabled) {
+  background: var(--abgi-accent, #1668dc) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .backup-page :is(.ant-radio-button-wrapper-checked, .ant-tabs-tab-active) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .backup-page .ant-btn:not(.ant-btn-primary):not(:disabled):hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+
+/* 望月暗色：备份图标和目标选中标记采用统一冷蓝强调。 */
+html[data-theme="dark"] .backup-page :is(.hero-title-icon, .overview-icon, .panel-icon, .remote-icon, .target-chip, .destination-badge, .bgi-badge, .abgi-badge) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .backup-page .destination-checks .ant-checkbox-wrapper-checked {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .backup-page .eyebrow-dot {
+  background: var(--abgi-accent, #1668dc) !important;
+}
+html[data-theme="dark"] .backup-page .backup-action:not(:disabled):hover {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+}
+</style>

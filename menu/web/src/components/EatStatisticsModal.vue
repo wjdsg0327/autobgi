@@ -71,6 +71,9 @@ import { ReloadOutlined } from '@ant-design/icons-vue'
 import * as echarts from 'echarts'
 import { apiMethods } from '@/utils/api'
 import { buildEatStatistics, buildEatTrend } from '@/utils/eatStatistics.mjs'
+import { useTheme } from '@/composables/useTheme'
+
+const { isDark } = useTheme()
 
 // 弹窗开关由父页面管理，账号、日期和图表状态独立保存在组件内。
 const props = defineProps({ open: { type: Boolean, default: false } })
@@ -196,14 +199,36 @@ async function renderChart() {
     }
   }
   const data = trend.value
+  const dark = isDark.value
   chart.setOption({
     animationDuration: 220,
     color: ['#bf4658', '#3e8a78', '#537da6', '#b58b35', '#8b6aa8', '#ba7247'],
-    tooltip: { trigger: 'axis', renderMode: 'richText', valueFormatter: value => value === null || value === undefined ? '无记录' : `${number(value)} 份` },
-    legend: { type: 'scroll', bottom: 0, textStyle: { color: '#53677a' } },
+    tooltip: {
+      trigger: 'axis',
+      renderMode: 'richText',
+      backgroundColor: dark ? '#1b2540' : undefined,
+      borderColor: dark ? 'rgba(160, 185, 235, 0.22)' : undefined,
+      textStyle: dark ? { color: '#e3e9f6' } : undefined,
+      valueFormatter: value => value === null || value === undefined ? '无记录' : `${number(value)} 份`
+    },
+    legend: { type: 'scroll', bottom: 0, textStyle: { color: dark ? '#93a2c3' : '#53677a' } },
     grid: { left: 44, right: 18, top: 36, bottom: 62 },
-    xAxis: { type: 'category', data: data.dates, axisLabel: { formatter: value => value.slice(5) }, axisTick: { show: false } },
-    yAxis: { type: 'value', min: 0, minInterval: 1, name: metric.value === 'consumed' ? '消耗 / 份' : '补充 / 份', splitLine: { lineStyle: { color: '#e7edf2' } } },
+    xAxis: {
+      type: 'category',
+      data: data.dates,
+      axisLabel: { color: dark ? '#93a2c3' : undefined, formatter: value => value.slice(5) },
+      axisLine: dark ? { lineStyle: { color: 'rgba(160, 185, 235, 0.22)' } } : undefined,
+      axisTick: { show: false }
+    },
+    yAxis: {
+      type: 'value',
+      min: 0,
+      minInterval: 1,
+      name: metric.value === 'consumed' ? '消耗 / 份' : '补充 / 份',
+      nameTextStyle: dark ? { color: '#93a2c3' } : undefined,
+      axisLabel: dark ? { color: '#93a2c3' } : undefined,
+      splitLine: { lineStyle: { color: dark ? 'rgba(160, 185, 235, 0.14)' : '#e7edf2' } }
+    },
     series: data.series.map(series => ({ ...series, type: 'line', smooth: false, connectNulls: false, symbolSize: 7, lineStyle: { width: 2 } }))
   }, true)
   chart.resize()
@@ -217,7 +242,7 @@ watch([selectedDate, medicine], () => { page.value = 1 })
 watch(day, value => {
   if (!value?.items.some(item => item.name === medicine.value)) medicine.value = ''
 })
-watch([trend, loading, chartRef], renderChart, { flush: 'post' })
+watch([trend, loading, chartRef, isDark], renderChart, { flush: 'post' })
 
 // 卸载后禁止任何异步结果回写，并移除窗口尺寸监听。
 window.addEventListener('resize', resizeChart)
@@ -309,5 +334,91 @@ onBeforeUnmount(() => {
   .nutrition-record { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 14px 0; }
   .nutrition-record > *, .nutrition-record > :nth-child(n+3) { display: flex; justify-content: space-between; gap: 16px; text-align: right; overflow-wrap: anywhere; }
   .nutrition-record > *::before { content: attr(data-label); color: #8898a5; font-weight: 400; flex-shrink: 0; }
+}
+</style>
+
+<style>
+/* 望月暗色弹窗使用实色深蓝外壳，覆盖传送到 body 的弹窗内容。 */
+html[data-theme="dark"] .nutrition-statistics-modal :is(.ant-modal-content, .ant-modal-header) {
+  background: var(--abgi-surface-solid, #1b2540) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+}
+/* 统计卡片以半透明玻璃层承载数据，与弹窗外壳保持层次。 */
+html[data-theme="dark"] .nutrition-shell :is(.nutrition-panel, .nutrition-kpis article) {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .nutrition-shell {
+  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text, #e3e9f6);
+  color-scheme: dark;
+  scrollbar-color: var(--abgi-field-border, #3a4f7e) transparent;
+}
+html[data-theme="dark"] .nutrition-statistics-modal :is(.ant-modal-title, .ant-modal-close),
+html[data-theme="dark"] .nutrition-shell :is(.nutrition-heading h3, .nutrition-item h4, .nutrition-state strong) {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .nutrition-shell :is(.nutrition-item, .nutrition-record-head, .nutrition-tag) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+html[data-theme="dark"] .nutrition-shell .nutrition-record {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+html[data-theme="dark"] .nutrition-shell :is(.nutrition-field small, .nutrition-note, .nutrition-state, .nutrition-kpis article > small, .nutrition-heading small, .nutrition-tag, .nutrition-record-head, .nutrition-record time, .muted),
+html[data-theme="dark"] .nutrition-shell .nutrition-record > *::before {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+/* 消耗、补充与错误继续使用语义色，保持深蓝背景上的辨识度。 */
+html[data-theme="dark"] .nutrition-shell .consumed,
+html[data-theme="dark"] .nutrition-shell .error-state strong {
+  color: #fca5a5;
+}
+html[data-theme="dark"] .nutrition-shell .replenished {
+  color: #86efac;
+}
+/* 筛选输入使用专用字段底色，按钮和分页采用次级面板层。 */
+html[data-theme="dark"] .nutrition-shell .ant-select-selector {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .nutrition-shell :is(.ant-btn-default, .ant-radio-button-wrapper, .ant-pagination-item) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .nutrition-shell :is(.ant-select-selection-item, .ant-pagination-item a) {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .nutrition-shell :is(.ant-select-selection-placeholder, .ant-select-arrow) {
+  color: var(--abgi-text-muted, #6f81a8);
+}
+/* 趋势切换及当前页用星海蓝标记，刷新悬停保留轻量高亮。 */
+html[data-theme="dark"] .nutrition-shell .ant-radio-button-wrapper-checked,
+html[data-theme="dark"] .nutrition-shell .ant-pagination-item-active {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .nutrition-shell .ant-pagination-item-active a {
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+html[data-theme="dark"] .nutrition-shell .ant-btn-default:hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .nutrition-shell .ant-radio-button-wrapper::before {
+  background: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+html[data-theme="dark"] .nutrition-shell .ant-radio-button-wrapper-checked::before {
+  background: var(--abgi-accent, #1668dc) !important;
+}
+/* 图表由 Canvas 绘制，使用显示滤镜适配坐标文字与网格，不改动图表逻辑。 */
+html[data-theme="dark"] .nutrition-chart canvas {
+  filter: invert(1) hue-rotate(180deg);
 }
 </style>

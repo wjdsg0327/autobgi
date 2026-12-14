@@ -22,6 +22,7 @@ import (
 	"time"
 	"unicode"
 
+	"auto-bgi/config"
 	"github.com/gin-gonic/gin"
 )
 
@@ -29,10 +30,7 @@ import (
 var defaultRepositoryURL = ""
 
 func init() {
-	defaultRepositoryURL = strings.TrimSpace(defaultRepositoryURL)
-	if defaultRepositoryURL == "" {
-		defaultRepositoryURL = strings.TrimSpace(os.Getenv("ABGI_REPOSITORY_URL"))
-	}
+	defaultRepositoryURL = config.ResolveBuildEnv(defaultRepositoryURL, "ABGI_REPOSITORY_URL")
 }
 
 const (

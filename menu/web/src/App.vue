@@ -1,12 +1,27 @@
 <template>
-  <div id="app">
-    <router-view />
-  </div>
+  <a-config-provider :theme="antdThemeConfig">
+    <div id="app">
+      <router-view />
+    </div>
+  </a-config-provider>
 </template>
 
 <script>
+import { onMounted } from 'vue'
+import './styles/dark-theme.css'
+import { useTheme } from '@/composables/useTheme'
+
 export default {
-  name: 'App'
+  name: 'App',
+  setup() {
+    const { antdThemeConfig, initTheme } = useTheme()
+    onMounted(() => {
+      initTheme()
+    })
+    return {
+      antdThemeConfig
+    }
+  }
 }
 </script>
 

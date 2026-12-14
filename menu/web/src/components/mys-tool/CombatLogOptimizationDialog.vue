@@ -178,3 +178,28 @@ export default {
 /* 小屏幕上下排列原文和优化结果，避免压缩到无法核对。 */
 @media (max-width: 760px) { .optimization-previews { grid-template-columns: 1fr; } }
 </style>
+
+<style>
+
+/* 望月暗黑主题：优化结果使用冷蓝边线与深蓝代码预览底色。 */
+html[data-theme="dark"] .optimization-dialog,
+html[data-theme="dark"] .optimization-dialog h3,
+html[data-theme="dark"] .optimization-dialog h4 {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .optimization-dialog .optimization-candidate {
+  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+html[data-theme="dark"] .optimization-dialog .optimization-candidate small {
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+}
+html[data-theme="dark"] .optimization-dialog .optimization-previews pre {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important; border-color: var(--abgi-field-border, #3a4f7e) !important; color: var(--abgi-text, #e3e9f6) !important;
+}
+/* 优化预览弹窗采用实色深蓝浮层，避免背景透出干扰结果核对。 */
+html[data-theme="dark"] .ant-modal:has(.optimization-dialog) :is(.ant-modal-content, .ant-modal-header) {
+  background: var(--abgi-surface-solid, #1b2540) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+</style>

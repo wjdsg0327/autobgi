@@ -2076,3 +2076,215 @@ onBeforeUnmount(() => {
   }
 }
 </style>
+
+<style>
+/* 望月暗色主题统一深海渐变与玻璃面板，保留远程管理页原有布局。 */
+html[data-theme="dark"] .rdp-page {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-bg-gradient, #141c30);
+}
+html[data-theme="dark"] .rdp-page :is(.overview, .profile-card, .workspace-panel, .empty-state, .support-panels) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .rdp-page :is(h1, h2, h3, .performance-values b, .profile-facts dd, .profile-programs b) {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .rdp-page :is(.eyebrow, .page-heading p, .section-subtitle, .metric-label, .metric-detail, .metric-number > span, .performance-values small, .result-count, .profile-identity p, .profile-facts dt, .profile-programs, .account-footer, .empty-state p, .session-identity small, .session-id, .field-note, .secondary-cell, .support-title, .support-title > span:last-child, .host-details p, .setup-steps p, .guide-troubleshooting p),
+html[data-theme="dark"] .profile-editor :is(.field-note, .editor-intro, .secondary-cell) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+html[data-theme="dark"] .profile-editor h3 {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .rdp-page :is(.back-button, .tab-count, .profile-avatar, .empty-icon, .external-icon, .session-avatar, .connection-badge, .session-list-header, .support-panels code, .profile-programs .auto-run-badge) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] .rdp-page :is(.overview-item, .profile-programs, .session-list > li, .guide-troubleshooting, .ant-collapse-item, .ant-collapse-content) {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+html[data-theme="dark"] .rdp-page .profile-card:is(:hover, :focus-within) {
+  border-color: var(--abgi-accent, #1668dc);
+  box-shadow: var(--abgi-shadow);
+}
+/* 状态只保留高对比文字，避免状态徽章和提示块继续使用浅色底。 */
+html[data-theme="dark"] .rdp-page :is(.state-connected, .is-online) {
+  color: #86efac;
+}
+html[data-theme="dark"] .rdp-page :is(.state-starting, .state-reconnecting, .is-warning, .card-notice) {
+  color: #fcd34d;
+}
+html[data-theme="dark"] .rdp-page :is(.state-failed, .card-notice.is-error) {
+  color: #fca5a5;
+}
+html[data-theme="dark"] .rdp-page :is(.connection-badge, .card-notice, .card-notice.is-error) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+}
+/* 页面自己的浅色 ConfigProvider 配置由局部暗夜覆盖接管。 */
+html[data-theme="dark"] :is(.rdp-page, .profile-editor) :is(.ant-tabs, .ant-tabs-tab, .ant-tabs-tab-btn, .ant-collapse-header, .ant-collapse-content, .ant-radio-wrapper, .ant-checkbox-wrapper, .ant-empty-description, .ant-select-selection-item, .ant-select-arrow, .ant-input-number-input, .ant-form-item-extra) {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] :is(.rdp-page, .profile-editor) :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector, .ant-collapse-content) {
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+}
+html[data-theme="dark"] :is(.rdp-page, .profile-editor) .ant-btn:not(.ant-btn-primary):not(.ant-btn-dangerous) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] .rdp-page :is(.ant-alert, .ant-tag) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] .rdp-page :is(.ant-alert-message, .ant-alert-description) {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .profile-editor :is(.ant-divider, .ant-divider-inner-text, .ant-select-selection-overflow-item) {
+  color: var(--abgi-text, #e3e9f6);
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] .profile-editor .ant-form-item-extra {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+/* 局部浅色配置仍会传给复选框和分页，显式补齐控件内部及选中状态。 */
+html[data-theme="dark"] .profile-editor .ant-checkbox-inner,
+html[data-theme="dark"] .rdp-page :is(.ant-pagination-item, .ant-pagination-item-link) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+}
+html[data-theme="dark"] .profile-editor .ant-checkbox-checked .ant-checkbox-inner,
+html[data-theme="dark"] .rdp-page .ant-pagination-item-active {
+  background: var(--abgi-accent, #1668dc) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+}
+html[data-theme="dark"] .profile-editor .ant-checkbox-checked .ant-checkbox-inner::after {
+  border-color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .rdp-page .ant-pagination-item a {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .rdp-page :is(.ant-pagination-disabled .ant-pagination-item-link, .ant-pagination-item-ellipsis) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+/* 数值输入的步进按钮和选择器清空按钮有独立底色，避免悬停时出现白块。 */
+html[data-theme="dark"] :is(.rdp-page, .profile-editor) :is(.ant-input-number-handler-wrap, .ant-select-clear) {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] :is(.rdp-page, .profile-editor) .ant-input-number-handler {
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] :is(.rdp-page, .profile-editor) :is(.ant-input-number-handler-up-inner, .ant-input-number-handler-down-inner, .ant-input-password-icon, .ant-input-clear-icon, .ant-select-selection-item-remove) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+/* 本页的下拉菜单和管理员验证弹窗挂在 body 下，以页面存在条件限定覆盖。 */
+html[data-theme="dark"]:has(.rdp-page) .ant-select-dropdown {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-solid, #1b2540);
+}
+html[data-theme="dark"]:has(.rdp-page) :is(.ant-select-item, .ant-select-selection-item, .ant-select-arrow, .ant-modal-confirm-title, .ant-modal-confirm-content) {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"]:has(.rdp-page) :is(.ant-select-selection-placeholder, .ant-select-item-option-disabled, .ant-select-clear, .ant-empty-description) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+/* 更多菜单及无专属类的认证弹窗也继承本页配置，覆盖浅色背景和文字。 */
+html[data-theme="dark"]:has(.rdp-page) .ant-dropdown-menu {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-solid, #1b2540);
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+html[data-theme="dark"]:has(.rdp-page) .ant-dropdown-menu-item {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"]:has(.rdp-page) :is(.ant-dropdown-menu-item-group-title, .ant-dropdown-menu-item-disabled) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+html[data-theme="dark"]:has(.rdp-page) .ant-dropdown-menu-item-danger:not(.ant-dropdown-menu-item-disabled) {
+  color: #fca5a5;
+}
+html[data-theme="dark"]:has(.rdp-page) :is(.ant-dropdown-menu-item:hover, .ant-dropdown-menu-item-active, .ant-dropdown-menu-item-selected) {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+}
+html[data-theme="dark"]:has(.rdp-page) :is(.ant-modal-footer, .ant-modal-confirm-btns) .ant-btn:not(.ant-btn-primary):not(.ant-btn-dangerous) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"]:has(.rdp-page) :is(.ant-modal-footer, .ant-modal-confirm-btns) .ant-btn:not(.ant-btn-primary):not(.ant-btn-dangerous):hover {
+  color: var(--abgi-accent-text, #7fb2ff);
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  border-color: var(--abgi-accent, #1668dc);
+}
+/* 预定程序和认证弹窗中的内部控件也需避开页面的白底 token。 */
+html[data-theme="dark"]:has(.rdp-page) .ant-modal :is(.ant-select-clear, .ant-input-number-handler-wrap) {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"]:has(.rdp-page) .ant-modal :is(.ant-input-password-icon, .ant-input-clear-icon, .ant-select-selection-item-remove) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+html[data-theme="dark"]:has(.rdp-page) :is(.rdp-page, .ant-modal) .ant-btn-default.ant-btn-dangerous {
+  color: #fca5a5;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+/* 弹窗关闭图标悬停时也会读取局部深色文字配置，单独保持高对比。 */
+html[data-theme="dark"]:has(.rdp-page) .ant-modal .ant-modal-close {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+html[data-theme="dark"]:has(.rdp-page) .ant-modal .ant-modal-close:is(:hover, :focus-visible) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+}
+/* 表单与普通按钮分别使用输入底和次级底，选中状态使用星海蓝。 */
+html[data-theme="dark"] :is(.rdp-page, .profile-editor) .ant-collapse-content {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+html[data-theme="dark"] :is(.rdp-page, .profile-editor) :is(.ant-input, .ant-input-number, .ant-input-affix-wrapper, .ant-select-selector):is(:hover, :focus, :focus-within),
+html[data-theme="dark"] :is(.rdp-page, .profile-editor) .ant-btn:not(.ant-btn-primary):not(.ant-btn-dangerous):hover {
+  border-color: var(--abgi-accent, #1668dc) !important;
+}
+html[data-theme="dark"] :is(.rdp-page, .profile-editor) :is(.ant-input, .ant-input-number-input)::placeholder {
+  color: var(--abgi-text-muted, #6f81a8);
+}
+html[data-theme="dark"] .profile-editor .ant-radio-inner {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] :is(.rdp-page, .profile-editor) .ant-btn-primary:not(:disabled),
+html[data-theme="dark"]:has(.rdp-page) .ant-modal .ant-btn-primary:not(:disabled) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-accent, #1668dc);
+  border-color: var(--abgi-accent, #1668dc);
+}
+html[data-theme="dark"] .rdp-page .ant-tabs-tab-active .ant-tabs-tab-btn,
+html[data-theme="dark"]:has(.rdp-page) .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+html[data-theme="dark"] .rdp-page .ant-tabs-ink-bar,
+html[data-theme="dark"] .profile-editor .ant-radio-checked .ant-radio-inner {
+  background: var(--abgi-accent, #1668dc);
+  border-color: var(--abgi-accent, #1668dc);
+}
+html[data-theme="dark"]:has(.rdp-page) .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+}
+html[data-theme="dark"]:has(.rdp-page) .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+}
+/* 提示占位与禁用文字保留清晰的主次层级。 */
+html[data-theme="dark"]:has(.rdp-page) .ant-select-selection-placeholder {
+  color: var(--abgi-text-muted, #6f81a8);
+}
+</style>

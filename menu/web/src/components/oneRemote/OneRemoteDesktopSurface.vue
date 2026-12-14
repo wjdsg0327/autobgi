@@ -354,3 +354,48 @@ onBeforeUnmount(resetInput)
 .surface-overlay { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; text-align: center; padding: 8px; background: rgba(5,6,7,.88); }
 .refresh-feedback { position: absolute; top: 8px; left: 8px; max-width: calc(100% - 16px); padding: 3px 8px; border-radius: 4px; color: #d7f7e4; background: #203b30; font-size: 12px; overflow-wrap: anywhere; pointer-events: none; }
 </style>
+
+<style>
+/* 远程容器留白使用深蓝底，玻璃工具栏不改变画布内容的颜色。 */
+html[data-theme="dark"] .desktop-surface {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-solid, #1b2540);
+}
+html[data-theme="dark"] .desktop-surface .surface-tools {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .desktop-surface button {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] .desktop-surface .surface-overlay {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-solid, #1b2540);
+}
+html[data-theme="dark"] .desktop-surface .refresh-feedback {
+  color: #86efac;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+}
+/* 悬浮键盘保持实色可读，比例选择和展开状态采用蓝色高亮。 */
+html[data-theme="dark"] .desktop-surface .surface-keys {
+  background: var(--abgi-surface-solid, #1b2540);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .desktop-surface button:not(:disabled):hover {
+  color: var(--abgi-accent-text, #7fb2ff);
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  border-color: var(--abgi-accent, #1668dc);
+}
+html[data-theme="dark"] .desktop-surface .ant-segmented {
+  color: var(--abgi-text-secondary, #93a2c3);
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+}
+html[data-theme="dark"] .desktop-surface :is(.ant-segmented-item-selected, .ant-segmented-thumb, .keyboard-toggle[aria-pressed="true"]) {
+  color: var(--abgi-accent-text, #7fb2ff);
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  border-color: var(--abgi-accent, #1668dc);
+}
+</style>

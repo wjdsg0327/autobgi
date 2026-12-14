@@ -170,3 +170,15 @@ watch([scope, refreshVersion], async ([params, revision], [previousScope, previo
 .comparison-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .comparison-fields :deep(.ant-input-number) { width: 100%; }
 </style>
+
+<style>
+/* 望月暗黑主题使用深海靛蓝玻璃面板与冷蓝高亮，仅覆盖暗色配色。 */
+html[data-theme="dark"] .inventory-fields{color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .inventory-fields :is(.field,.quantity,.material-option span:last-child){color:var(--abgi-text-secondary, #93a2c3)}
+html[data-theme="dark"] .inventory-fields .quantity strong{color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .inventory-fields .load-error{color:#ff7875}
+
+html[data-theme="dark"] .ant-select-dropdown .material-option{color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .ant-select-dropdown .material-option span:last-child{color:var(--abgi-text-secondary, #93a2c3)}
+
+</style>

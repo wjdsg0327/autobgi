@@ -101,15 +101,9 @@ func InitYunzaiBridge(cfg config.YunzaiConfig, qqBotEnabled bool, qqBotAppID str
 		yunzaiLogErrorf("云崽桥接未启动：官方 QQ Bot AppID 为空")
 		return nil
 	}
-	// 编译期注入优先，空值分别回退到对应环境变量，并统一清理首尾空白。
-	cfg.URL = strings.TrimSpace(fixedYunzaiWSURL)
-	if cfg.URL == "" {
-		cfg.URL = strings.TrimSpace(os.Getenv("ABGI_YUNZAI_WS_URL"))
-	}
-	cfg.Authorization = strings.TrimSpace(fixedYunzaiAuthorization)
-	if cfg.Authorization == "" {
-		cfg.Authorization = strings.TrimSpace(os.Getenv("ABGI_YUNZAI_AUTHORIZATION"))
-	}
+	// 编译期注入优先，空值依次回退到环境变量和本地 .build.env。
+	cfg.URL = config.ResolveBuildEnv(fixedYunzaiWSURL, "ABGI_YUNZAI_WS_URL")
+	cfg.Authorization = config.ResolveBuildEnv(fixedYunzaiAuthorization, "ABGI_YUNZAI_AUTHORIZATION")
 	// 未配置地址时停止初始化，避免启动无效的后台重连。
 	if cfg.URL == "" {
 		yunzaiLogErrorf("云崽桥接未启动：未配置 WebSocket 地址")

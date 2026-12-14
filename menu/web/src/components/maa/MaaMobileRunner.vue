@@ -206,3 +206,24 @@ const showNodeDetail = (nodeId) => {
 .mobile-node-detail summary { min-height: 44px; cursor: pointer; color: #475569; font-size: 11px; line-height: 44px; }
 .mobile-node-detail pre { max-height: 360px; margin: 0; overflow: auto; color: #334155; font-size: 10px; line-height: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
+
+<style>
+/* 望月暗黑主题使用深海靛蓝玻璃面板与冷蓝高亮，仅覆盖暗色配色。 */
+html[data-theme="dark"] .maa-mobile-runner { color: var(--abgi-text, #e3e9f6); background: var(--abgi-bg-gradient, #141c30); }
+html[data-theme="dark"] .maa-mobile-runner :is(header, .mobile-toolbar, .mobile-flow, .mobile-logs, .mobile-flow > button, .mobile-logs > div > button) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); box-shadow: var(--abgi-shadow); backdrop-filter: blur(12px); }
+html[data-theme="dark"] .maa-mobile-runner .mobile-brand > span,
+html[data-theme="dark"] .maa-mobile-runner .step-index { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .maa-mobile-runner :is(.mobile-flow > button.current, .mobile-flow > button.failed, .mobile-logs button.level-error) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .maa-mobile-runner .mobile-flow > button.failed { color: #f87171; }
+html[data-theme="dark"] .maa-mobile-runner :is(.mobile-toolbar span, .mobile-flow small, .mobile-logs button > span) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .maa-mobile-runner .mobile-logs header span { color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .maa-mobile-runner .mobile-toolbar .connected { color: #4ade80; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .mobile-node-detail { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-solid, #1b2540); }
+html[data-theme="dark"] .mobile-node-detail :is(section, dl, details, dl > div + div) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .mobile-node-detail > section:first-child,
+html[data-theme="dark"] .mobile-node-detail .detail-flow li { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .mobile-node-detail :is(.detail-label, dt, .detail-empty, summary) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .mobile-node-detail :is(code, pre) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .mobile-node-detail .error-flow li { color: #f87171; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .maa-mobile-runner .mobile-flow > button.current { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); border-color: var(--abgi-accent, #1668dc); color: var(--abgi-accent-text, #7fb2ff); }
+</style>

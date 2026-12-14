@@ -855,3 +855,75 @@ onBeforeUnmount(() => {
 .qs-item .qs-account { margin-left: auto; color: var(--muted); font-size: 11px; }
 .qs-item:disabled { opacity: .5; cursor: default; }
 </style>
+
+<style>
+/* 桌面墙使用望月深海渐变与玻璃工具面板，保留全部监看和控制状态。 */
+html[data-theme="dark"] .rdp-console {
+  --line: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --muted: var(--abgi-text-secondary, #93a2c3);
+  --accent: var(--abgi-accent-text, #7fb2ff);
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-bg-gradient, #141c30);
+}
+html[data-theme="dark"] .rdp-console :is(.console-heading, .accounts, .workspace-bar, .tile-bar, .tile-actions) {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .rdp-console :is(.tile, .tile-stage) {
+  background: var(--abgi-surface-solid, #1b2540);
+}
+html[data-theme="dark"] .rdp-console :is(.live-count, .account-search input, .account-icon, .accounts .manage-button, .tile-bar strong, .tile-actions button, .empty-stage h2, .account-row.has-alert .account-name strong) {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .rdp-console .account-search input::placeholder,
+html[data-theme="dark"] .rdp-console :is(.empty-stage > .anticon, .tile-empty > .anticon, .circuit-overlay > span:not(.anticon)) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+html[data-theme="dark"] .rdp-console :is(.console-heading .native-wall-button, .tab.selected, .tile.selected, .tile.controlled, .tile-bar .control-button, .quick-start-list .qs-item) {
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] .rdp-console :is(.icon-button:hover:enabled, .account-toggle:hover, .manage-button:hover, .tab button:hover, .account-row:hover:enabled, .tile-actions button:hover:enabled, .qs-item:hover:enabled) {
+  color: var(--abgi-accent-text, #7fb2ff);
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+}
+/* 告警仍以高对比色区分，移除蓝灰和红褐色的面板底。 */
+html[data-theme="dark"] .rdp-console :is(.notice, .alert-badge, .tile-actions .logout-button:hover:enabled, .circuit-overlay button, .circuit-overlay button:hover:enabled) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+}
+html[data-theme="dark"] .rdp-console :is(.alert-badge, .tile-actions .logout-button, .circuit-overlay, .circuit-overlay button) {
+  color: #fca5a5;
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] .rdp-console .notice {
+  color: #fcd34d;
+}
+html[data-theme="dark"] .rdp-console .circuit-overlay {
+  background: var(--abgi-surface-solid, #1b2540);
+}
+/* 搜索字段、次级操作和选中桌面分别使用输入底、次级底与蓝色强调。 */
+html[data-theme="dark"] .rdp-console .account-search {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] .rdp-console .account-search:focus-within {
+  border-color: var(--abgi-accent, #1668dc);
+}
+html[data-theme="dark"] .rdp-console .account-search input::placeholder {
+  color: var(--abgi-text-muted, #6f81a8);
+}
+html[data-theme="dark"] .rdp-console .quick-start-list .qs-item {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+html[data-theme="dark"] .rdp-console :is(.account-filters button[aria-pressed="true"], .accounts .account-row.selected, .tab.selected, .layout-options button[aria-pressed="true"], .tile-bar .control-button[aria-pressed="true"], .empty-stage button, .tile-empty button, .notice button) {
+  color: var(--abgi-accent-text, #7fb2ff);
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  border-color: var(--abgi-accent, #1668dc);
+}
+html[data-theme="dark"] .rdp-console :is(.tile.selected, .tile.controlled) {
+  border-color: var(--abgi-accent, #1668dc);
+  box-shadow: var(--abgi-shadow);
+}
+</style>

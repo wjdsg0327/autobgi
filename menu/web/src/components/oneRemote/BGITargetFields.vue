@@ -48,3 +48,10 @@ async function load(list, fetchNames) {
 .ant-select { width: 100%; }
 .target-notice { margin-top: 4px; color: #637188; font-size: 13px; }
 </style>
+
+<style>
+/* 任务目标字段的说明文字在暗夜背景下保持可读。 */
+html[data-theme="dark"] .target-notice {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+</style>

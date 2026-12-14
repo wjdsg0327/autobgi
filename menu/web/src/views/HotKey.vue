@@ -1287,3 +1287,310 @@ kbd.empty {
 }
 
 </style>
+
+<style>
+/* 暗夜主题：望月深海靛蓝玻璃配色，仅覆盖当前页面及弹窗的暗色样式。 */
+html[data-theme="dark"] .hotkey-page {
+  background: var(--abgi-bg-gradient, #141c30) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .nav-btn,
+html[data-theme="dark"] .hotkey-page .send-btn,
+html[data-theme="dark"] .hotkey-page .save-btn {
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent, #1668dc) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .hotkey-page .page-title,
+html[data-theme="dark"] .hotkey-page .panel-title,
+html[data-theme="dark"] .hotkey-page .panel-heading h2,
+html[data-theme="dark"] .hotkey-page .screen-value,
+html[data-theme="dark"] .hotkey-page .search-icon,
+html[data-theme="dark"] .hotkey-page .list-toolbar strong,
+html[data-theme="dark"] .hotkey-page .custom-divider strong,
+html[data-theme="dark"] .hotkey-page .error-text,
+html[data-theme="dark"] .hotkey-page .shortcut-info strong,
+html[data-theme="dark"] .hotkey-page .conflict-tip {
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .page-subtitle,
+html[data-theme="dark"] .hotkey-page .panel-loading,
+html[data-theme="dark"] .hotkey-page .panel-empty,
+html[data-theme="dark"] .hotkey-page .section-kicker,
+html[data-theme="dark"] .hotkey-page .screen-meta,
+html[data-theme="dark"] .hotkey-page .screen-meta b,
+html[data-theme="dark"] .hotkey-page .panel-tip,
+html[data-theme="dark"] .hotkey-page .form-tip,
+html[data-theme="dark"] .hotkey-page .list-toolbar span,
+html[data-theme="dark"] .hotkey-page .custom-divider span:not(.count-badge),
+html[data-theme="dark"] .hotkey-page .shortcut-info span,
+html[data-theme="dark"] .hotkey-page .form-heading {
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .remote,
+html[data-theme="dark"] .hotkey-page .list-panel {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  box-shadow: var(--abgi-shadow) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .remote-screen {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .hotkey-page .btn-circle {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  box-shadow: none !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .btn-circle:active:not(:disabled),
+html[data-theme="dark"] .hotkey-page .btn-circle.active,
+html[data-theme="dark"] .hotkey-page .btn-pill:active:not(:disabled),
+html[data-theme="dark"] .hotkey-page .btn-pill.active {
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .hotkey-page .power-btn,
+html[data-theme="dark"] .hotkey-page .mini-btn {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .btn-pill {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  box-shadow: none !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .dpad-grid .center {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .hotkey-page .danger {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .panel-table {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .table-row,
+html[data-theme="dark"] .hotkey-page .table-row.header {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .col {
+  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .remote-panel,
+html[data-theme="dark"] .hotkey-page .list-panel {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  box-shadow: var(--abgi-shadow) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .status-badge,
+html[data-theme="dark"] .hotkey-page .count-badge,
+html[data-theme="dark"] .hotkey-page .status-badge.ready,
+html[data-theme="dark"] .hotkey-page .shortcut-icon,
+html[data-theme="dark"] .hotkey-page .custom-actions button:hover:not(:disabled) {
+  color: var(--abgi-text-muted, #6f81a8) !important;
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .status-dot {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .status-badge.ready .status-dot {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .hotkey-page .search-box,
+html[data-theme="dark"] .hotkey-page .shortcut-card,
+html[data-theme="dark"] .hotkey-page .custom-card,
+html[data-theme="dark"] .hotkey-page .custom-form {
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .search-box:focus-within,
+html[data-theme="dark"] .hotkey-page .shortcut-card:hover,
+html[data-theme="dark"] .hotkey-page .custom-card:hover,
+html[data-theme="dark"] .hotkey-page .form-fields input:focus {
+  border-color: var(--abgi-accent, #1668dc) !important;
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .search-box input,
+html[data-theme="dark"] .hotkey-page .search-box button,
+html[data-theme="dark"] .hotkey-page .cancel-edit,
+html[data-theme="dark"] .hotkey-page .custom-main,
+html[data-theme="dark"] .hotkey-page .custom-actions button {
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: transparent !important;
+}
+
+html[data-theme="dark"] .hotkey-page kbd.empty {
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .list-state,
+html[data-theme="dark"] .hotkey-page .custom-empty {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .loader {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .custom-divider {
+  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+
+html[data-theme="dark"] .hotkey-page .form-fields input {
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+}
+
+/* 暗夜主题：补齐组件内部文字、输入控件和禁用状态，覆盖原有内联颜色。 */
+html[data-theme="dark"] .hotkey-page {
+  color: var(--abgi-text, #e3e9f6);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .hotkey-page :is(h1, h2, h3, h4, .ant-card-head-title, .ant-typography, .ant-form-item-label > label, .ant-statistic-content, .ant-statistic-content-value) {
+  color: var(--abgi-text, #e3e9f6) !important;
+  text-shadow: none !important;
+}
+html[data-theme="dark"] .hotkey-page :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-input-number-input, .ant-select-selector, .ant-picker, .ant-picker-input > input) {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .hotkey-page :is(input, textarea)::placeholder {
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+html[data-theme="dark"] .hotkey-page :is(.ant-card, .ant-alert, .ant-collapse, .ant-collapse-content, .ant-upload-drag, .ant-tabs-tab, .ant-radio-button-wrapper, .ant-tag:where(:not([class*="ant-tag-"]):not([style*="background"]):not([style*="color"]))) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .hotkey-page :is(.ant-card-head, .ant-divider, .ant-list-item) {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+html[data-theme="dark"] .hotkey-page :is(.ant-alert-message, .ant-alert-description, .ant-checkbox-wrapper, .ant-radio-wrapper, .ant-select-selection-item, .ant-select-arrow, .ant-collapse-header, .ant-empty-description, .ant-tabs-tab-btn) {
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .hotkey-page :is(.ant-btn, .ant-radio-button-wrapper-checked, .ant-tabs-tab-active) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border-strong, rgba(160, 185, 235, 0.34)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .hotkey-page :is(.ant-btn, button):disabled,
+html[data-theme="dark"] .hotkey-page :is(.ant-input-disabled, .ant-select-disabled .ant-select-selector) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+html[data-theme="dark"] .hotkey-page :is(button, input, textarea, select):focus-visible {
+  outline-color: var(--abgi-accent-text, #7fb2ff);
+}
+
+/* 暗夜主题：用冷蓝高亮区分快捷键监听状态，保证状态点可见。 */
+html[data-theme="dark"] .hotkey-page .status-dot {
+  background: var(--abgi-text-secondary, #93a2c3) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .hotkey-page .status-badge.ready .status-dot {
+  background: var(--abgi-text, #e3e9f6) !important;
+}
+
+/* 暗夜主题：按下和激活的遥控按钮使用可识别的冷蓝高亮。 */
+html[data-theme="dark"] .hotkey-page :is(.btn-circle, .btn-pill).active,
+html[data-theme="dark"] .hotkey-page :is(.btn-circle, .btn-pill):active:not(:disabled) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border-strong, rgba(160, 185, 235, 0.34)) !important;
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+
+/* 暗夜主题：伪元素独立匹配，确保标签页分隔线使用深色边框。 */
+html[data-theme="dark"] .hotkey-page .ant-tabs-nav::before {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+
+/* 望月暗色：玻璃卡片保持通透层次，主按钮与已选状态使用星海蓝高亮。 */
+html[data-theme="dark"] .hotkey-page .ant-card {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  backdrop-filter: blur(12px) !important;
+  box-shadow: var(--abgi-shadow) !important;
+}
+html[data-theme="dark"] .hotkey-page .ant-btn-primary:not(:disabled) {
+  background: var(--abgi-accent, #1668dc) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .hotkey-page :is(.ant-radio-button-wrapper-checked, .ant-tabs-tab-active) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .hotkey-page .ant-btn:not(.ant-btn-primary):not(:disabled):hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+
+/* 望月暗色：发送按钮、按键和监听指示以冷蓝区分启用与按下状态。 */
+html[data-theme="dark"] .hotkey-page :is(.nav-btn, .send-btn, .save-btn):not(:disabled) {
+  background: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .hotkey-page kbd {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .hotkey-page kbd.empty {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+html[data-theme="dark"] .hotkey-page .status-badge.ready .status-dot {
+  background: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .hotkey-page :is(.btn-circle, .btn-pill).active,
+html[data-theme="dark"] .hotkey-page :is(.btn-circle, .btn-pill):active:not(:disabled) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .hotkey-page .search-box {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+}
+html[data-theme="dark"] .hotkey-page .loader {
+  border-top-color: var(--abgi-accent, #1668dc) !important;
+}
+</style>

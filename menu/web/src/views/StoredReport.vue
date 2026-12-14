@@ -941,3 +941,29 @@ onMounted(() => {
   .sr-title { font-size: 19px; }
 }
 </style>
+
+<style>
+/* 望月周报：深海渐变衬托玻璃面板，保留原有列表与详情动画。 */
+html[data-theme="dark"] .sr-page { background: var(--abgi-bg-gradient, #141c30); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .sr-page .petal { background: transparent; }
+html[data-theme="dark"] .sr-page .glass-card {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .sr-page :is(.glass-inner, .report-card, .cit-card, .chip, .repo-pill, .btn-back, .btn-refresh, .btn-view, .btn-close, .pg-btn) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: var(--abgi-text, #e3e9f6); box-shadow: none; }
+html[data-theme="dark"] .sr-page :is(.report-card:hover, .cit-card:hover, .stat-card:hover, .d-item:hover, .btn-back:hover, .btn-refresh:hover:not(:disabled), .btn-view:hover, .btn-close:hover, .pg-btn:hover:not(:disabled)) { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-field-border, #3a4f7e); color: var(--abgi-text, #e3e9f6); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .sr-page :is(.btn-refresh, .btn-view, .chip, .repo-pill) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); }
+/* 标题与正文按层级显示，页头和分页使用冷蓝分隔线。 */
+html[data-theme="dark"] .sr-page :is(.sr-title, .stat-val, .modal-htitle) { background: none; color: var(--abgi-text, #e3e9f6); -webkit-text-fill-color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .sr-page :is(.panel-title, .rc-summary, .d-hero-text, .d-item-summary, .blk-label, .cit-title) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .sr-page :is(.sr-sub, .stat-label, .state-text, .rc-period, .rc-time, .pg-info, .d-item-idx, .blk-text, .cit-id) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .sr-page :is(.panel-head, .pagination) { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+/* 详情浮层采用实体深蓝，避免半透明内容叠加后影响阅读。 */
+html[data-theme="dark"] .sr-page .modal-overlay { background: rgba(8, 14, 28, 0.72); }
+html[data-theme="dark"] .sr-page :is(.modal-box, .modal-hd) { background: var(--abgi-surface-solid, #1b2540); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .sr-page .cit-link { color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .sr-page .cit-link:hover { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .sr-page .spinner { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); border-top-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .sr-page .modal-body::-webkit-scrollbar-track { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .sr-page .modal-body::-webkit-scrollbar-thumb { background: var(--abgi-field-border, #3a4f7e); }
+</style>

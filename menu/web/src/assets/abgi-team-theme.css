@@ -269,3 +269,101 @@ body.abgi-team-moongazer .ant-message-notice-content {
   box-shadow: 0 10px 30px rgba(40, 60, 110, 0.14);
 }
 body.abgi-team-moongazer .ant-message .anticon { color: #1459bd; }
+
+/* 望月暗黑共享全局深海蓝变量，两套团酱外观保留原有布局与字体。 */
+html[data-theme="dark"] .team-page.team-page,
+html[data-theme="dark"] body.abgi-team-moongazer {
+  --team-bg: var(--abgi-bg-gradient, #141c30);
+  --team-bg-dot: transparent;
+  --team-text: var(--abgi-text, #e3e9f6);
+  --team-text-strong: var(--abgi-text, #e3e9f6);
+  --team-brand: var(--abgi-accent, #1668dc);
+  --team-brand-soft: var(--abgi-accent-text, #7fb2ff);
+  --team-brand-dark: var(--abgi-accent-text, #7fb2ff);
+  --team-accent: var(--abgi-accent-text, #7fb2ff);
+  --team-muted: var(--abgi-text-secondary, #93a2c3);
+  --team-panel: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --team-panel-strong: var(--abgi-surface-solid, #1b2540);
+  --team-panel-soft: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  --team-row-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --team-panel-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --team-card-muted: var(--abgi-text-secondary, #93a2c3);
+  --team-line: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --team-separator: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  --team-field: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  --team-field-line: var(--abgi-field-border, #3a4f7e);
+  --team-shadow: var(--abgi-shadow);
+  --team-card-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --team-card-shadow: var(--abgi-shadow);
+  --team-card-hover-shadow: var(--abgi-shadow);
+  --team-card-focus-shadow: 0 0 0 2px var(--abgi-accent-text, #7fb2ff);
+  --team-card-selected-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  --team-card-header-bg: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  --team-tint: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  --team-icon: var(--abgi-text-secondary, #93a2c3);
+  --team-media-overlay: var(--abgi-surface-solid, #1b2540);
+  --team-muted-strong: var(--abgi-text-secondary, #93a2c3);
+  --team-progress-track: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  --team-progress-shadow: 0 0 5px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  --team-brand-highlight: var(--abgi-accent-text, #7fb2ff);
+  --team-scrollbar: var(--abgi-field-border, #3a4f7e);
+  --team-active-bg: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  --team-row-shadow: var(--abgi-shadow);
+  --team-row-hover-shadow: var(--abgi-shadow);
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-bg-gradient, #141c30);
+}
+
+/* 望月暗黑面板采用半透明玻璃、冷蓝细边和统一阴影。 */
+html[data-theme="dark"] .team-page.team-page :is(.glass-panel, .monitor-card, .connection-row, .hotkey-button, .result-row, .cluster-stat) {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .team-page.team-page :is(.monitor-card:hover, .connection-row:hover, .hotkey-button:hover:not(:disabled)) {
+  border-color: var(--abgi-accent-text, #7fb2ff);
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  box-shadow: var(--abgi-shadow);
+}
+/* 节点选中状态以蓝色底和边框强调，区别于普通悬停。 */
+html[data-theme="dark"] .team-page.team-page :is(.connection-row.is-active, .monitor-card.is-selected, .monitor-card.is-focused) {
+  border-color: var(--abgi-accent, #1668dc);
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  box-shadow: var(--abgi-shadow);
+}
+/* 全屏节点保留完整深海蓝背景，键盘焦点始终使用清晰蓝色描边。 */
+html[data-theme="dark"] .team-page.team-page .monitor-card.monitor-card:is(.is-fullscreen, :fullscreen) { background: var(--abgi-bg-gradient, #141c30); }
+html[data-theme="dark"] .team-page.team-page .monitor-card.monitor-card:focus-visible { box-shadow: 0 0 0 2px var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .team-page.team-page .brand-mark {
+  background: var(--abgi-accent, #1668dc);
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: var(--abgi-shadow);
+}
+
+/* 望月门户弹层使用实心表面，避免底层内容透出干扰阅读。 */
+html[data-theme="dark"] body.abgi-team-moongazer :is(.ant-drawer-content, .ant-drawer-header, .ant-drawer-body, .ant-modal-content, .ant-modal-header, .ant-modal-body, .ant-modal-footer, .ant-select-dropdown, .ant-dropdown-menu, .ant-tooltip-inner, .ant-message-notice-content) {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-solid, #1b2540);
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] body.abgi-team-moongazer :is(.ant-drawer-title, .ant-modal-title, .ant-form-item-label > label, .ant-select-item, .ant-dropdown-menu-item) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] body.abgi-team-moongazer :is(.ant-select-item-option-active, .ant-dropdown-menu-item:hover) { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] body.abgi-team-moongazer .ant-select-item-option-selected { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] body.abgi-team-moongazer :is(.ant-drawer-close, .ant-modal-close, .ant-message .anticon) { color: var(--abgi-text-secondary, #93a2c3); }
+
+/* 默认团酱模式的门户容器用已有组件特征定位，不影响其他页面的弹窗。 */
+html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) :is(.ant-drawer-content, .ant-drawer-header, .ant-drawer-body, .ant-modal-content, .ant-modal-header, .ant-modal-body, .ant-modal-footer) {
+  background: var(--abgi-surface-solid, #1b2540);
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) :is(.ant-drawer-title, .ant-modal-title, .ant-form-item-label > label, .ant-select-selection-item) { color: var(--abgi-text, #e3e9f6); }
+/* 门户中的表单控件与分隔线单独使用字段层级和弱边框。 */
+html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) :is(.ant-input, .ant-input-affix-wrapper, .ant-select-selector) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) :is(.ant-drawer-header, .ant-modal-header, .ant-modal-footer) { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) .ant-input::placeholder,
+html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) :is(.ant-drawer-close, .ant-modal-close, .ant-select-selection-placeholder, .ant-select-arrow) { color: var(--abgi-text-secondary, #93a2c3) !important; }

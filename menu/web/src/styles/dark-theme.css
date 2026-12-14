@@ -1,0 +1,239 @@
+/* ==========================================================================
+   ABGI 望月同款深海靛蓝玻璃暗黑主题（仅在 html[data-theme="dark"] 时生效）
+   默认粉色主题下本文件不会产生任何样式影响。
+   ========================================================================== */
+
+html[data-theme="dark"] {
+  --abgi-bg: #141c30;
+  --abgi-bg-gradient:
+    radial-gradient(900px 520px at 14% 0%, rgba(22, 104, 220, 0.24), transparent 60%),
+    radial-gradient(760px 520px at 88% 100%, rgba(120, 80, 220, 0.16), transparent 62%),
+    #141c30;
+  --abgi-surface: rgba(34, 48, 82, 0.52);
+  --abgi-surface-solid: #1b2540;
+  --abgi-surface-2: rgba(24, 35, 62, 0.72);
+  --abgi-surface-hover: rgba(170, 195, 245, 0.12);
+  --abgi-field: rgba(15, 22, 40, 0.75);
+  --abgi-field-border: #3a4f7e;
+  --abgi-border: rgba(160, 185, 235, 0.22);
+  --abgi-border-strong: rgba(160, 185, 235, 0.34);
+  --abgi-separator: rgba(160, 185, 235, 0.14);
+  --abgi-text: #e3e9f6;
+  --abgi-text-secondary: #93a2c3;
+  --abgi-text-muted: #6f81a8;
+  --abgi-accent: #1668dc;
+  --abgi-accent-text: #7fb2ff;
+  --abgi-accent-soft: rgba(22, 104, 220, 0.22);
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 30px rgba(5, 10, 25, 0.28);
+  color-scheme: dark;
+}
+
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  font-family: "Segoe UI Variable", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif !important;
+  background: var(--abgi-bg-gradient) !important;
+  background-color: #141c30 !important;
+  background-attachment: fixed !important;
+  color: var(--abgi-text) !important;
+}
+
+html[data-theme="dark"] #app {
+  background: transparent;
+  color: var(--abgi-text);
+}
+
+/* 覆盖 App.vue 遗留的全局表格绿色样式 */
+html[data-theme="dark"] .ant-table-wrapper table {
+  border: 1px solid var(--abgi-border) !important;
+  background: var(--abgi-surface-solid) !important;
+}
+
+html[data-theme="dark"] .ant-table-wrapper th {
+  border-bottom: 1px solid var(--abgi-border) !important;
+  background: rgba(28, 40, 70, 0.92) !important;
+  color: var(--abgi-text) !important;
+}
+
+html[data-theme="dark"] .ant-table-wrapper td {
+  border-bottom: 1px solid var(--abgi-separator) !important;
+  background: rgba(20, 28, 48, 0.85) !important;
+  color: var(--abgi-text) !important;
+}
+
+html[data-theme="dark"] .ant-table-wrapper tbody tr:nth-child(2n) td {
+  background: rgba(27, 37, 64, 0.85) !important;
+}
+
+html[data-theme="dark"] .ant-table-wrapper tbody tr:hover td {
+  background: rgba(44, 62, 104, 0.72) !important;
+}
+
+/* Ant Design Vue 望月玻璃暗黑补强 */
+html[data-theme="dark"] .ant-card {
+  background: var(--abgi-surface) !important;
+  backdrop-filter: blur(14px);
+  border-color: var(--abgi-border) !important;
+  box-shadow: var(--abgi-shadow) !important;
+  color: var(--abgi-text) !important;
+}
+
+html[data-theme="dark"] .ant-card-head {
+  border-bottom-color: var(--abgi-separator) !important;
+  color: var(--abgi-text) !important;
+}
+
+html[data-theme="dark"] .ant-modal-content,
+html[data-theme="dark"] .ant-modal-header,
+html[data-theme="dark"] .ant-drawer-content,
+html[data-theme="dark"] .ant-drawer-header,
+html[data-theme="dark"] .ant-popover-inner,
+html[data-theme="dark"] .ant-dropdown-menu,
+html[data-theme="dark"] .ant-select-dropdown {
+  background: #1b2540 !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text) !important;
+}
+
+html[data-theme="dark"] .ant-modal-title,
+html[data-theme="dark"] .ant-drawer-title {
+  color: var(--abgi-text) !important;
+}
+
+html[data-theme="dark"] .ant-form-item-label > label {
+  color: var(--abgi-text) !important;
+}
+
+html[data-theme="dark"] .ant-input,
+html[data-theme="dark"] .ant-input-affix-wrapper,
+html[data-theme="dark"] .ant-input-number,
+html[data-theme="dark"] .ant-select-selector,
+html[data-theme="dark"] .ant-picker {
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text) !important;
+}
+
+html[data-theme="dark"] .ant-input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: var(--abgi-text-muted) !important;
+}
+
+/* 原生表单控件兜底 */
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background-color: var(--abgi-field);
+  color: var(--abgi-text);
+  border-color: var(--abgi-field-border);
+}
+
+/* 滚动条暗色适配 */
+html[data-theme="dark"] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: rgba(15, 22, 40, 0.5);
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(147, 162, 195, 0.26);
+  border-radius: 4px;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(147, 162, 195, 0.42);
+}
+
+/* Ant Design Vue 高频控件望月玻璃细节补强 */
+html[data-theme="dark"] .ant-tabs-tab {
+  color: var(--abgi-text-secondary) !important;
+}
+
+html[data-theme="dark"] .ant-tabs-tab:hover {
+  color: var(--abgi-accent-text) !important;
+}
+
+html[data-theme="dark"] .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--abgi-accent-text) !important;
+  text-shadow: 0 0 10px rgba(127, 178, 255, 0.25);
+}
+
+html[data-theme="dark"] .ant-tabs-ink-bar {
+  background: var(--abgi-accent-text) !important;
+}
+
+html[data-theme="dark"] .ant-tabs-nav::before {
+  border-bottom-color: var(--abgi-separator) !important;
+}
+
+html[data-theme="dark"] .ant-radio-group-solid .ant-radio-button-wrapper {
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text-secondary) !important;
+}
+
+html[data-theme="dark"] .ant-radio-group-solid .ant-radio-button-wrapper:hover {
+  color: var(--abgi-text) !important;
+}
+
+html[data-theme="dark"] .ant-radio-group-solid .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
+  background: var(--abgi-accent-soft) !important;
+  border-color: var(--abgi-accent-text) !important;
+  color: var(--abgi-text) !important;
+  box-shadow: inset 0 0 0 1px rgba(127, 178, 255, 0.25) !important;
+}
+
+html[data-theme="dark"] .ant-switch {
+  background: rgba(147, 162, 195, 0.26) !important;
+}
+
+html[data-theme="dark"] .ant-switch.ant-switch-checked {
+  background: var(--abgi-accent) !important;
+  box-shadow: 0 0 10px rgba(22, 104, 220, 0.45);
+}
+
+html[data-theme="dark"] .ant-alert {
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
+  backdrop-filter: blur(10px);
+}
+
+html[data-theme="dark"] .ant-alert-message {
+  color: var(--abgi-text) !important;
+}
+
+html[data-theme="dark"] .ant-alert-description {
+  color: var(--abgi-text-secondary) !important;
+}
+
+html[data-theme="dark"] .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  background: var(--abgi-surface-hover) !important;
+}
+
+html[data-theme="dark"] .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background: var(--abgi-accent-soft) !important;
+  color: var(--abgi-accent-text) !important;
+}
+
+html[data-theme="dark"] .ant-pagination .ant-pagination-item,
+html[data-theme="dark"] .ant-pagination .ant-pagination-prev .ant-pagination-item-link,
+html[data-theme="dark"] .ant-pagination .ant-pagination-next .ant-pagination-item-link {
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text-secondary) !important;
+}
+
+html[data-theme="dark"] .ant-pagination .ant-pagination-item-active {
+  background: var(--abgi-accent-soft) !important;
+  border-color: var(--abgi-accent-text) !important;
+}
+
+html[data-theme="dark"] .ant-pagination .ant-pagination-item-active a {
+  color: var(--abgi-accent-text) !important;
+}
+
+html[data-theme="dark"] .ant-empty-description {
+  color: var(--abgi-text-secondary) !important;
+}

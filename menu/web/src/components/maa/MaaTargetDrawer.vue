@@ -198,3 +198,19 @@ label > span { color: #475569; font-size: 11px; font-weight: 700; }
   .field-grid.two { grid-template-columns: 1fr; }
 }
 </style>
+
+<style>
+/* 暗夜目标抽屉覆盖诊断、窗口列表和截图说明，保留目标状态。 */
+html[data-theme="dark"] .target-drawer { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-solid, #1b2540); }
+html[data-theme="dark"] .target-drawer :is(h3, .check-list strong, label > span, .selected-target strong) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .target-drawer :is(.target-section > p, .check-list small, .target-list small, .selected-target small, .target-options) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .target-drawer :is(.check-list, .check-list > div, .target-list > button) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .target-drawer .check-list > div { color: #f87171; }
+html[data-theme="dark"] .target-drawer .check-list > div.ok { color: #4ade80; }
+html[data-theme="dark"] .target-drawer .target-list > button { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); box-shadow: var(--abgi-shadow); backdrop-filter: blur(12px); }
+html[data-theme="dark"] .target-drawer :is(.target-list > button:hover, .target-list > button.active, .target-icon, .selected-target) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .target-drawer .target-list > button.active { border-color: var(--abgi-accent, #1668dc); background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .target-drawer .screenshot-preview { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .target-drawer .screenshot-preview figcaption { color: var(--abgi-text-secondary, #93a2c3); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .target-drawer .target-list > button:hover:not(.active) { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
+</style>

@@ -45,6 +45,26 @@ type Config struct {
 	WebDAV         WebDAVConfig    `json:"WebDAV" comment:"WebDAV User备份配置"`
 	Backup         BackupConfig    `json:"Backup" comment:"统一备份管理配置"`
 	Maa            MaaConfig       `json:"Maa" comment:"Maa配置"`
+	WebTheme       string          `json:"WebTheme" comment:"网页主题(default/dark)"`
+}
+
+// NormalizeWebTheme 规范化网页主题标识，仅允许 default 与 dark。
+func NormalizeWebTheme(value string) string {
+	if strings.EqualFold(strings.TrimSpace(value), "dark") {
+		return "dark"
+	}
+	return "default"
+}
+
+// PreserveWebTheme 在旧版保存请求未携带 WebTheme 字段时保留现有主题配置。
+func PreserveWebTheme(next *string, prev string, rawConfig map[string]json.RawMessage) {
+	if rawConfig != nil {
+		if _, exists := rawConfig["WebTheme"]; !exists {
+			*next = NormalizeWebTheme(prev)
+			return
+		}
+	}
+	*next = NormalizeWebTheme(*next)
 }
 
 type MaaConfig struct {

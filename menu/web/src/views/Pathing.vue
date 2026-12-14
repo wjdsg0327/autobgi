@@ -496,3 +496,26 @@ button[type="button"] {
   }
 }
 </style>
+
+<style>
+/* 望月暗色仅覆盖地图追踪页，桌面表格和移动卡片共用玻璃表面。 */
+html[data-theme="dark"] .pathing-page { background: var(--abgi-bg-gradient, #141c30); color: var(--abgi-text, #e3e9f6); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .pathing-page :is(h2, .loading, .mobile-label) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .pathing-page :is(.pathing-table, .mobile-card) { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .pathing-page :is(.pathing-table th, .pathing-table td) { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .pathing-page .pathing-table th { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+/* 原生控件与级联输入框使用字段底色和冷蓝边框。 */
+html[data-theme="dark"] .pathing-page :is(input, select, .path-scroll input, .ant-select-selector) {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  box-shadow: none;
+}
+html[data-theme="dark"] .pathing-page :is(input, select)::placeholder,
+html[data-theme="dark"] .pathing-page .ant-select-selection-placeholder { color: var(--abgi-text-muted, #6f81a8); }
+html[data-theme="dark"] .pathing-page :is(.ant-select-arrow, .ant-select-clear) { color: var(--abgi-text-secondary, #93a2c3); }
+/* 操作按钮采用星海蓝，悬停与字段聚焦时用同一强调边框。 */
+html[data-theme="dark"] .pathing-page button { background: var(--abgi-accent, #1668dc) !important; color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-accent, #1668dc) !important; box-shadow: none; }
+html[data-theme="dark"] .pathing-page button:hover:not(:disabled) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; color: var(--abgi-accent-text, #7fb2ff) !important; }
+html[data-theme="dark"] .pathing-page :is(input:focus, select:focus, .ant-select-focused .ant-select-selector) { border-color: var(--abgi-accent, #1668dc) !important; }
+</style>

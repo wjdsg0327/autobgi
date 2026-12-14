@@ -7,9 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/go-resty/resty/v2"
@@ -24,16 +22,10 @@ var (
 )
 
 func init() {
-	fallbackEnv := func(dst *string, envName string) {
-		*dst = strings.TrimSpace(*dst)
-		if *dst == "" {
-			*dst = strings.TrimSpace(os.Getenv(envName))
-		}
-	}
-	fallbackEnv(&ABgiKey, "ABGI_KEY")
-	fallbackEnv(&GetLastVersion, "ABGI_GET_LAST_VERSION")
-	fallbackEnv(&ABgiUpdateUrl, "ABGI_UPDATE_URL")
-	fallbackEnv(&BgiRunForVersion, "ABGI_BGI_RUN_FOR_VERSION")
+	ABgiKey = config.ResolveBuildEnv(ABgiKey, "ABGI_KEY")
+	GetLastVersion = config.ResolveBuildEnv(GetLastVersion, "ABGI_GET_LAST_VERSION")
+	ABgiUpdateUrl = config.ResolveBuildEnv(ABgiUpdateUrl, "ABGI_UPDATE_URL")
+	BgiRunForVersion = config.ResolveBuildEnv(BgiRunForVersion, "ABGI_BGI_RUN_FOR_VERSION")
 }
 
 var jsPathBase = filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript")

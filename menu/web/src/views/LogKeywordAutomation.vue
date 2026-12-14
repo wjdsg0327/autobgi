@@ -3942,3 +3942,153 @@ onBeforeUnmount(() => {
   }
 }
 </style>
+
+<style>
+/* 望月编排页保留流程布局，以深海蓝渐变和柔和文字承载编辑内容。 */
+html[data-theme="dark"] .log-automation-page {
+  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text, #e3e9f6);
+}
+
+/* 原有柔光节点不改变占位，标题装饰沿用冷蓝边界。 */
+html[data-theme="dark"] .log-automation-page .hero-glow {
+  opacity: 0;
+}
+html[data-theme="dark"] .log-automation-page .page-hero::before,
+html[data-theme="dark"] .log-automation-page .page-hero::after {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+/* 顶部介绍、编辑区与规则卡统一使用半透明玻璃及轻量阴影。 */
+html[data-theme="dark"] .log-automation-page :is(.page-hero, .editor-card, .rule-card) {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+
+/* 流程预览、键盘编辑及节点内部使用次级面板，保持层次清楚。 */
+html[data-theme="dark"] .log-automation-page :is(.mascot-bubble, .flow-editor-item, .keyboard-action-editor, .editor-preview, .preview-chip, .stat-chip, .rule-flow-board, .step-content) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: none;
+}
+
+/* 标题使用清晰实色，说明与规则元信息采用次文字色。 */
+html[data-theme="dark"] .log-automation-page .page-hero h1 {
+  background: none;
+  color: var(--abgi-text, #e3e9f6);
+  -webkit-text-fill-color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .log-automation-page :is(.card-title, .flow-editor-head, .preview-chip-label, .rules-header h2, .stat-chip b, .step-title, .mascot-face, .hero-sparkle) {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .log-automation-page :is(.page-hero p, .switch-line, .behavior-desc, .task-cron-field-help, .keyboard-editor-tip, .keyboard-preview-text, .preview-caption, .rule-meta, .step-desc) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+/* 来源胶囊、编号和关键词使用蓝色柔底，保存按钮使用强调底色。 */
+html[data-theme="dark"] .log-automation-page :is(.hero-icon, .card-title-mark, .flow-node-index, .keyboard-step-index, .preview-source-chip, .preview-chip-index, .rule-flow-source, .rule-flow-step .step-badge) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+  box-shadow: none;
+}
+html[data-theme="dark"] .log-automation-page .save-btn {
+  background: var(--abgi-accent, #1668dc);
+  border-color: var(--abgi-accent, #1668dc);
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .log-automation-page .rule-flow-keywords strong {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+
+/* 流程连线与箭头改用冷蓝文字令牌，保留原有连接关系和绘制方式。 */
+html[data-theme="dark"] .log-automation-page .preview-arrow,
+html[data-theme="dark"] .log-automation-page .flow-editor-item:not(:last-child)::after,
+html[data-theme="dark"] .log-automation-page .rule-flow-step:not(:last-child)::before {
+  background: var(--abgi-text-muted, #6f81a8);
+}
+html[data-theme="dark"] .log-automation-page .flow-editor-item:not(:last-child)::before,
+html[data-theme="dark"] .log-automation-page .rule-flow-step:not(:last-child)::after {
+  border-top-color: var(--abgi-text-muted, #6f81a8);
+}
+html[data-theme="dark"] .log-automation-page .preview-arrow::after {
+  border-left-color: var(--abgi-text-muted, #6f81a8);
+}
+
+/* 拖动、悬停、选中和键盘焦点以蓝色边界提供反馈，禁用文字保持弱化。 */
+html[data-theme="dark"] .log-automation-page :is(.flow-node-drag-handle, .move-node-btn:not(:disabled), .ghost-btn) {
+  color: var(--abgi-text, #e3e9f6);
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+html[data-theme="dark"] .log-automation-page :is(.flow-node-drag-handle:hover:not(:disabled), .move-node-btn:hover:not(:disabled), .preview-action-item .preview-chip:hover, .flow-editor-item.action-sort-ghost, .preview-action-item.action-sort-ghost .preview-chip, .flow-editor-item.action-sort-chosen, .preview-action-item.action-sort-chosen .preview-chip) {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  color: var(--abgi-accent-text, #7fb2ff);
+  border-color: var(--abgi-accent, #1668dc);
+  box-shadow: none;
+}
+html[data-theme="dark"] .log-automation-page .flow-node-drag-handle:disabled {
+  color: var(--abgi-text-muted, #6f81a8);
+}
+html[data-theme="dark"] .log-automation-page .flow-node-drag-handle:focus-visible {
+  outline-color: var(--abgi-accent-text, #7fb2ff);
+}
+
+/* 表单使用输入底色，卡片分隔线和提示面板沿用冷蓝层次。 */
+html[data-theme="dark"] .log-automation-page :is(.ant-card-head, .rule-ops) {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+html[data-theme="dark"] .log-automation-page :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector) {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  border-color: var(--abgi-field-border, #3a4f7e);
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .log-automation-page :is(.ant-alert, .ant-btn-default) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .log-automation-page .ant-btn-default:hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  border-color: var(--abgi-accent, #1668dc);
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+
+/* 编辑区滚动条采用冷蓝滑块与深色轨道。 */
+html[data-theme="dark"] .log-automation-page .sticky-panel {
+  scrollbar-color: var(--abgi-field-border, #3a4f7e) var(--abgi-field, rgba(15, 22, 40, 0.75));
+}
+html[data-theme="dark"] .log-automation-page .sticky-panel::-webkit-scrollbar-thumb {
+  background: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] .log-automation-page .sticky-panel::-webkit-scrollbar-track {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+}
+
+/* 导入预览浮层使用实色面板，按当前页面限定覆盖范围。 */
+html[data-theme="dark"] body:has(.log-automation-page) :is(.ant-modal-content, .ant-modal-header, .ant-popover-inner) {
+  background: var(--abgi-surface-solid, #1b2540);
+  color: var(--abgi-text, #e3e9f6);
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] body:has(.log-automation-page) :is(.import-file-name, .import-conflict-head, .import-existing-rule-head, .import-progress) {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] body:has(.log-automation-page) :is(.import-conflict-row > span, .import-merge-note, .import-enable-option span) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+html[data-theme="dark"] body:has(.log-automation-page) :is(.import-conflict-list, .import-conflict-item, .import-existing-rule) {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+html[data-theme="dark"] body:has(.log-automation-page) :is(.import-summary .ant-descriptions-item-label, .import-summary .ant-descriptions-item-content, .import-summary .ant-descriptions-view) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  color: var(--abgi-text, #e3e9f6);
+}
+</style>

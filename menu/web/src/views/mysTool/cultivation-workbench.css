@@ -122,3 +122,18 @@
     justify-content: flex-start;
   }
 }
+
+/* 望月暗黑主题：养成上下文采用玻璃面板，选择器采用深蓝输入底。 */
+html[data-theme="dark"] .mys-tool .mys-panel-context {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important; color: var(--abgi-text, #e3e9f6) !important; backdrop-filter: blur(12px) !important; box-shadow: var(--abgi-shadow) !important;
+}
+html[data-theme="dark"] .mys-tool .mys-panel-context > label,
+html[data-theme="dark"] .mys-tool .avatar-roster-actions > small {
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+}
+html[data-theme="dark"] .mys-tool .mys-panel-context .ant-select-selector {
+  border-color: var(--abgi-field-border, #3a4f7e) !important; background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important; color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .mys-cultivation-sources {
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+}

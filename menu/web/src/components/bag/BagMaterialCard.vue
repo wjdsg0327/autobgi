@@ -138,3 +138,20 @@ export default {
   .mat-amount .long-value { font-size:13px }
 }
 </style>
+
+<style>
+/* 全局暗夜优先于背包页的独立主题，数量与关注状态保持原有卡片结构。 */
+html[data-theme="dark"] .bag-page .mat-card { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .bag-page .mat-card:hover,
+html[data-theme="dark"] .bag-page .mat-card.is-expanded { border-color: var(--abgi-accent, #1668dc); background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
+html[data-theme="dark"] .bag-page .mat-card:focus-visible { outline-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .bag-page .mat-card .mat-name,
+html[data-theme="dark"] .bag-page .mat-card .mat-amount b { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .bag-page .mat-card :is(.mat-source,.mat-amount span,.mat-change) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .bag-page .mat-card .mat-amount { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); box-shadow: none; }
+html[data-theme="dark"] .bag-page .mat-card .mat-change b { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .bag-page .mat-card .mat-change .up { color: #86efac; }
+html[data-theme="dark"] .bag-page .mat-card .mat-change .down { color: #fca5a5; }
+html[data-theme="dark"] .bag-page .mat-card .mat-status { color: var(--abgi-accent-text, #7fb2ff); background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
+html[data-theme="dark"] .bag-page .mat-card .mat-status.blocked { color: #fca5a5; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+</style>

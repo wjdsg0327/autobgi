@@ -181,3 +181,117 @@ function changeRoundMode(value) { vm.roundInput = value === 'all' ? '' : vm.roun
 @media (max-width: 900px) { .txt-layout { display: flex; flex-direction: column; }.txt-panel { width: 100%; }.txt-files { position: static; }.txt-file-list { max-height: 160px; }.txt-mobile-switch { display: block; align-self: center; margin: 8px 0; }.mobile-hidden { display: none; }.txt-topbar { gap: 10px; }.txt-topbar h2 { font-size: 18px; }.txt-toolbar { gap: 6px; }.txt-actions { max-height: 400px; }.txt-action-buttons { grid-template-columns: repeat(4, 1fr); }.txt-snippets { max-height: 380px; } }
 @media (max-width: 480px) { .txt-snippets { grid-template-columns: 1fr; }.txt-action-buttons { grid-template-columns: repeat(3, 1fr); }.txt-action-tools { flex-basis: 100%; justify-content: flex-end; }.txt-topbar p { font-size: 11px; }.txt-toolbar :deep(.ant-btn) { font-size: 12px; padding-inline: 9px; } }
 </style>
+
+<style>
+
+/* 望月暗黑主题：策略面板采用玻璃表面，选中动作采用星海蓝高亮。 */
+html[data-theme="dark"] .txt-workspace .txt-topbar p,
+html[data-theme="dark"] .txt-workspace .txt-panel-title > span,
+html[data-theme="dark"] .txt-workspace .txt-action-number,
+html[data-theme="dark"] .txt-workspace .txt-action code,
+html[data-theme="dark"] .txt-workspace .txt-action-buttons code,
+html[data-theme="dark"] .txt-workspace .txt-snippet p,
+html[data-theme="dark"] .txt-workspace .txt-preview span,
+html[data-theme="dark"] .txt-workspace .txt-preview code {
+  color: var(--abgi-text, #e3e9f6) !important;
+}html[data-theme="dark"] .txt-workspace {
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: transparent !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-eyebrow,
+html[data-theme="dark"] .txt-workspace .txt-hint,
+html[data-theme="dark"] .txt-workspace .txt-file small,
+html[data-theme="dark"] .txt-workspace .txt-segments small,
+html[data-theme="dark"] .txt-workspace .txt-action-library h4 small,
+html[data-theme="dark"] .txt-workspace .txt-text-status,
+html[data-theme="dark"] .txt-workspace .txt-snippet small,
+html[data-theme="dark"] .txt-workspace .txt-timings label {
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-dirty,
+html[data-theme="dark"] .txt-workspace .txt-diagnostics li.warning {
+  color: #ffd591 !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-panel {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; box-shadow: var(--abgi-shadow) !important;
+}
+/* 编辑器祖先不建立滤镜包含块，保留补全和诊断浮层原有的定位方式。 */
+html[data-theme="dark"] .txt-workspace .txt-panel:not(.txt-text) {
+  backdrop-filter: blur(12px) !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-file,
+html[data-theme="dark"] .txt-workspace .txt-diagnostics li button:not(.ant-btn) {
+  background: transparent !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-file > span {
+  color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-file:hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-file.selected {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; color: var(--abgi-accent-text, #7fb2ff) !important; border-color: var(--abgi-accent, #1668dc) !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-segments button,
+html[data-theme="dark"] .txt-workspace .txt-action-buttons button {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-segments button.active {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; border-color: var(--abgi-accent, #1668dc) !important; color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-segments button.invalid {
+  border-color: #ff7875 !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-action,
+html[data-theme="dark"] .txt-workspace .txt-snippet {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-action.active {
+  border-color: var(--abgi-accent, #1668dc) !important; background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-action-library {
+  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-action-buttons button:hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; border-color: var(--abgi-accent, #1668dc) !important;
+}
+html[data-theme="dark"] .txt-workspace .error {
+  color: #ff7875 !important;
+}
+html[data-theme="dark"] .txt-workspace .success {
+  color: #95de64 !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-snippet code,
+html[data-theme="dark"] .txt-workspace .txt-chip {
+  color: var(--abgi-text, #e3e9f6) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-preview > div {
+  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-code-preview {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+}
+/* 工作区沿用现有变量，暗色模式同步切换冷蓝边线与星海蓝强调色。 */
+html[data-theme="dark"] .txt-workspace {
+  --txt-accent: var(--abgi-accent-text, #7fb2ff);
+  --txt-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: transparent !important;
+}
+html[data-theme="dark"] .txt-workspace .txt-file,
+html[data-theme="dark"] .txt-workspace .txt-segments button,
+html[data-theme="dark"] .txt-workspace .txt-action-buttons button {
+  color: var(--abgi-text, #e3e9f6);
+}
+/* 策略编辑字段和主操作使用深蓝输入底与星海蓝按钮。 */
+html[data-theme="dark"] .txt-workspace :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector) {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+/* 保存和执行等主操作沿用蓝色强调。 */
+html[data-theme="dark"] .txt-workspace .ant-btn-primary:not(:disabled) {
+  background: var(--abgi-accent, #1668dc) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+</style>

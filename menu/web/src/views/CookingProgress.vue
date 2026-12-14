@@ -354,3 +354,37 @@ onBeforeUnmount(() => { disposed = true; requestID++; accountRequestID++; window
 @media (max-width: 1050px) { .summary-grid { grid-template-columns: 1fr 1fr; } .estimate-card { grid-column: span 2; } .dish-heading { flex-direction: column; gap: 4px; } .snapshot-caption { flex-basis: 100%; margin: 0; } }
 @media (max-width: 640px) { .cooking-page { padding: 0 12px 20px; } .cooking-nav { gap: 4px; } .cooking-nav > span { font-size: 10px; } .cooking-header { padding: 22px 2px; } .cooking-header h1 { font-size: 26px; } .header-mark { display: none; } .summary-grid { grid-template-columns: 1fr; } .estimate-card { grid-column: auto; } .account-bar { padding: 14px; gap: 8px; } .account-select { flex: 1; min-width: 150px; } .cooking-workspace { padding: 0 12px 16px; } .filter-bar .ant-select { flex: 1; min-width: 110px; } .main-search { max-width: none; flex-basis: 100%; } .group-status { white-space: normal; max-width: 110px; padding-left: 8px; text-align: right; } .dish-group > summary { padding: 12px 9px; } .main-pagination { text-align: center; } }
 </style>
+
+<style>
+/* 望月暗黑主题采用深海靛蓝配色，仅覆盖暗色模式。 */
+html[data-theme="dark"] .cooking-page { background: var(--abgi-bg-gradient, #141c30); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .cooking-page :is(.account-bar, .summary-card, .cooking-workspace, .dish-group > summary),
+html[data-theme="dark"] .cooking-page .material-table td { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .cooking-page :is(.dish-group[open] > summary, .material-table th, .data-warnings, .mini-tag) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .cooking-page :is(.cooking-nav, .dish-group, .estimate-card .summary-bottom),
+html[data-theme="dark"] .item-editor .inventory-editor { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .cooking-page :is(.cooking-header h1, .summary-value, .summary-bottom b, .dish-heading strong, .snapshot-caption strong, .summary-title, .text-action),
+html[data-theme="dark"] .item-editor { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .cooking-page :is(.cooking-nav > span, .eyebrow, .cooking-header p, .header-mark, .account-bar > label, .snapshot-caption, .summary-title > span:last-child, .summary-value small, .summary-card p, .summary-bottom, .overview-caption, .list-caption, .dish-arrow, .dish-heading > span, .group-status, .material-details, .cell-caption, .catalog-footer),
+html[data-theme="dark"] .item-editor .editor-note { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .cooking-page .material-table { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .cooking-page .material-table th { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .cooking-page :is(.summary-meter, .mini-tag) { background: var(--abgi-field-border, #3a4f7e); }
+html[data-theme="dark"] .cooking-page .summary-meter > span { background: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .cooking-page .warning-label,
+html[data-theme="dark"] .cooking-page .summary-title > .warning-label { color: #facc15; }
+html[data-theme="dark"] .cooking-page .dish-group > summary:hover { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .cooking-page .text-action:hover { color: var(--abgi-text-secondary, #93a2c3); }
+
+/* 料理卡片采用玻璃表面，表格、进度条和操作入口使用冷蓝层级。 */
+html[data-theme="dark"] .cooking-page :is(.account-bar, .summary-card, .cooking-workspace) { backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .cooking-page :is(.dish-group > summary, .material-table td) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .cooking-page .material-table td,
+html[data-theme="dark"] .cooking-page :is(.cooking-nav, .estimate-card .summary-bottom),
+html[data-theme="dark"] .item-editor .inventory-editor { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .cooking-page :is(.summary-meter, .mini-tag) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
+html[data-theme="dark"] .cooking-page .summary-meter > span { background: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .cooking-page .dish-group > summary:hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
+html[data-theme="dark"] .cooking-page .text-action { color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .cooking-page .text-action:hover { color: var(--abgi-text, #e3e9f6); }
+</style>

@@ -278,3 +278,50 @@ h3 { font-size: 14px; margin: 24px 0 18px; font-weight: 650; } /* 区分默认�
 .zzz-log-empty { color: #a99ab9; margin: 0; } /* 提供日志区域的空状态。 */
 @media (max-width: 780px) { .zzz-grid { grid-template-columns: 1fr; } .zzz-page { padding: 22px 14px; } .zzz-panel { padding: 20px; } .zzz-header-actions { width: 100%; justify-content: space-between; } .zzz-heading { width: 100%; } .zzz-title-line { flex-wrap: wrap; } h1 { font-size: 23px; } .zzz-log-output { height: 320px; } } /* 小屏幕改为单栏并保持主要控件可见。 */
 </style> <!-- 结束控制台局部样式。 -->
+
+<style>
+/* 望月暗色：控制台与日志使用靛蓝分层，玻璃面板保留运行中的绿色状态灯。 */
+html[data-theme="dark"] .zzz-page {
+  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .zzz-page .zzz-panel {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+
+html[data-theme="dark"] .zzz-page :is(h1,h2,h3,.zzz-option-field label,.zzz-option-switch) {
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .zzz-page :is(.zzz-poll-hint,.zzz-kicker,.zzz-eyebrow,.zzz-header p,.zzz-help,.zzz-empty-state p,.zzz-run-meta dt,.zzz-log-time,.zzz-log-empty) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+html[data-theme="dark"] .zzz-page .zzz-status-dot:not(.active) {
+  background: var(--abgi-text-muted, #6f81a8);
+}
+
+html[data-theme="dark"] .zzz-page :is(.zzz-run-message,.zzz-empty-state,.zzz-empty-icon,.zzz-log-count) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .zzz-page .zzz-empty-icon {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+
+html[data-theme="dark"] .zzz-page .zzz-log-output {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .zzz-page .zzz-log-source {
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+</style>

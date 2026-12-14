@@ -1041,6 +1041,7 @@ import { apiMethods } from '@/utils/api'
 import api from '@/utils/api'
 import { Modal, message } from 'ant-design-vue'
 import { markRaw, provide } from 'vue'
+import { useTheme } from '@/composables/useTheme'
 import { Backpack, Moon, Sun, Layers, Star, NotebookText, Sprout, Utensils, TreePine, Hammer, BookOpen, Gem, Leaf, Pickaxe, Sparkles, Coins } from '@lucide/vue'
 import {
   ArrowLeftOutlined,
@@ -1119,6 +1120,9 @@ export default {
   // 本页所有材料图标共用同一份服务器目录，避免每个物品单独查询设置。
   setup() {
     provide('moongazerIconDirectory', useMoongazerIconDirectory())
+    // 全局暗夜只参与图表配色，保留本页原有独立主题按钮和偏好。
+    const { isDark: globalIsDark } = useTheme()
+    return { globalIsDark }
   },
   components: {
     BagMaterialCard,
@@ -1784,6 +1788,17 @@ export default {
     },
 
     chartPalette() {
+      // Canvas 不继承页面样式，全局暗夜使用与深蓝玻璃面板一致的配色。
+      if (this.globalIsDark) {
+        return {
+          line: '#7fb2ff', point: '#a3c9ff', secondary: '#b59aef',
+          positive: '#86efac', negative: '#fca5a5',
+          axis: '#93a2c3', axisLine: 'rgba(160, 185, 235, 0.22)', grid: 'rgba(160, 185, 235, 0.14)',
+          tooltipBg: '#1b2540', tooltipBorder: 'rgba(160, 185, 235, 0.22)', tooltipText: '#e3e9f6',
+          areaStart: 'rgba(147,197,253,.20)', areaEnd: 'rgba(147,197,253,.02)',
+          seriesColors: ['#93c5fd', '#c4b5fd', '#5eead4', '#fde68a', '#7dd3fc', '#f9a8d4', '#86efac', '#a5b4fc']
+        }
+      }
       // Canvas 不继承 CSS 变量，为图表提供与玻璃面板一致的明暗色值。
       return this.isDarkMode
         ? {
@@ -1806,6 +1821,15 @@ export default {
   },
 
   watch: {
+    // 全局主题即时切换时重绘现有画布，返回默认主题后恢复原页面色板。
+    globalIsDark() {
+      this.$nextTick(() => {
+        if (this.detailChart) this.renderDetailChart()
+        if (this.trendChart) this.renderTrendChart()
+        if (this.inlineOverviewChart) this.renderInlineOverviewChart()
+        if (this.modalOverviewChart) this.renderModalOverviewChart()
+      })
+    },
     // 记住卡片排序；即使浏览器禁止存储，本次切换仍可即时生效。
     materialSortMode(mode) {
       try { localStorage.setItem(BAG_MATERIAL_SORT_KEY, mode) }
@@ -2436,6 +2460,12 @@ export default {
         tooltip: {
           trigger: 'axis',
           confine: true,
+          // 默认主题保留 ECharts 原有提示框，暗夜下只覆盖视觉配色。
+          ...(this.globalIsDark ? {
+            backgroundColor: palette.tooltipBg,
+            borderColor: palette.tooltipBorder,
+            textStyle: { color: palette.tooltipText }
+          } : {}),
           valueFormatter: v => formatNumber(v, group.isExternalScript)
         },
         grid: { top: 20, left: 54, right: 24, bottom: 28 },
@@ -2849,6 +2879,12 @@ export default {
           color: [palette.line],
           tooltip: {
             trigger: 'axis',
+            // 提示框由图表生成，需要与全局暗夜面板使用同一组颜色。
+            ...(this.globalIsDark ? {
+              backgroundColor: palette.tooltipBg,
+              borderColor: palette.tooltipBorder,
+              textStyle: { color: palette.tooltipText }
+            } : {}),
             valueFormatter: value => formatNumber(value, summary.isExternalScript)
           },
           grid: { top: 36, left: 56, right: 28, bottom: 48 },
@@ -2862,6 +2898,7 @@ export default {
           yAxis: {
             type: 'value',
             name: '数量',
+            ...(this.globalIsDark ? { nameTextStyle: { color: palette.axis } } : {}),
             axisLabel: {
               color: palette.axis,
               formatter: value => formatNumber(value, summary.isExternalScript)
@@ -3190,3 +3227,27 @@ export default {
 </style>
 
 <style scoped src="@/assets/bag-journal-layout.css"></style>
+
+<style>
+/* 使用非 scoped 主题块，让根主题属性和页面专属后代选择器完整编译。 */
+html[data-theme="dark"] .bag-page.bag-journal-page,
+html[data-theme="dark"] body.bag-journal-page {
+  --mg-bg: var(--abgi-bg, #141c30); --mg-panel: var(--abgi-surface, rgba(34, 48, 82, 0.52)); --mg-side: var(--abgi-surface, rgba(34, 48, 82, 0.52)); --mg-soft: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  --mg-text: var(--abgi-text, #e3e9f6); --mg-muted: var(--abgi-text-secondary, #93a2c3);
+  --mg-line: var(--abgi-border, rgba(160, 185, 235, 0.22)); --mg-separator: var(--abgi-separator, rgba(160, 185, 235, 0.14)); --mg-field-line: var(--abgi-field-border, #3a4f7e);
+  --mg-field: var(--abgi-field, rgba(15, 22, 40, 0.75)); --mg-brand: var(--abgi-accent, #1668dc); --mg-accent: var(--abgi-accent-text, #7fb2ff);
+  --mg-on-accent: var(--abgi-text, #e3e9f6); --mg-tint: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  --mg-positive: #86efac; --mg-negative: #fca5a5; --mg-gold: #fde68a;
+  --mg-glow-a: transparent; --mg-glow-b: transparent; --mg-thumb: var(--abgi-field-border, #3a4f7e);
+  --mg-shadow: var(--abgi-shadow); --mg-inset: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+html[data-theme="dark"] .bag-page.bag-journal-page { background: var(--abgi-bg-gradient, #141c30) !important; }
+html[data-theme="dark"] .bag-page.bag-journal-page::before { background: none; }
+/* 页面面板共用冷蓝玻璃层，保持原有分区与操作尺寸。 */
+html[data-theme="dark"] .bag-page.bag-journal-page :is(.journal-caption,.journal-sidebar,.journal-summary > div,.overview-studio,.mat-card) { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .bag-page.bag-journal-page .journal-sort { color-scheme: dark; }
+/* 已选视图以星海蓝突出，按钮仍沿用原有交互。 */
+html[data-theme="dark"] .bag-page.bag-journal-page .journal-content :is(.studio-mode-btn.active,.mini-pill-btn.active) { color: var(--abgi-accent-text, #7fb2ff); background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); border-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .bag-page.bag-journal-page .journal-shell .ant-btn.ant-btn-primary,
+html[data-theme="dark"] .bag-page.bag-journal-page .journal-shell .ant-btn.ant-btn-primary:not(:disabled):hover { color: var(--abgi-text, #e3e9f6); background: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent, #1668dc); }
+</style>

@@ -347,6 +347,91 @@ html, body {
 }
 </style>
 
+<style>
+/* 望月日志页复用全局深海蓝与文字令牌，保留现有主题切换布局。 */
+html[data-theme="dark"] .app-container:has(> #bg-canvas) {
+  --bg-core: var(--abgi-bg, #141c30);
+  --bg-gradient: var(--abgi-bg-gradient, #141c30);
+  --glass-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --glass-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --primary: var(--abgi-accent-text, #7fb2ff);
+  --text-main: var(--abgi-text, #e3e9f6);
+  --text-dim: var(--abgi-text-secondary, #93a2c3);
+  --shadow: var(--abgi-shadow);
+  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text, #e3e9f6);
+}
+
+/* 背景保留原有占位，由深海蓝渐变提供暗夜氛围。 */
+html[data-theme="dark"] .app-container:has(> #bg-canvas) #bg-canvas,
+html[data-theme="dark"] .app-container:has(> #bg-canvas) .swiper-wrapper {
+  opacity: 0;
+}
+
+/* 导航、正文和侧栏采用半透明玻璃，冷蓝细边框区分内容层次。 */
+html[data-theme="dark"] .app-container:has(> #bg-canvas) .navbar,
+html[data-theme="dark"] .app-container:has(> #bg-canvas) .panel-section,
+html[data-theme="dark"] .app-container:has(> #bg-canvas) .swiper-container {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+
+/* 标题条使用次级底色，原生选项使用实色浮层保证阅读清晰。 */
+html[data-theme="dark"] .app-container:has(> #bg-canvas) .panel-header {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+html[data-theme="dark"] .app-container:has(> #bg-canvas) .glass-select option {
+  background: var(--abgi-surface-solid, #1b2540);
+  color: var(--abgi-text, #e3e9f6);
+}
+
+/* 按钮、选择框和装饰框分别使用面板、输入底色及透明边界。 */
+html[data-theme="dark"] .app-container:has(> #bg-canvas) .glass-btn {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .app-container:has(> #bg-canvas) .glass-select {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  border-color: var(--abgi-field-border, #3a4f7e);
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .app-container:has(> #bg-canvas) .decorative-frame {
+  background: transparent;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  box-shadow: none;
+}
+
+/* 悬停和键盘焦点以星海蓝反馈，标题与状态点使用相同强调色。 */
+html[data-theme="dark"] .app-container:has(> #bg-canvas) .glass-btn:is(:hover, :focus-visible) {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  border-color: var(--abgi-accent, #1668dc);
+  color: var(--abgi-accent-text, #7fb2ff);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .app-container:has(> #bg-canvas) .page-title,
+html[data-theme="dark"] .app-container:has(> #bg-canvas) .status-dot {
+  color: var(--abgi-accent-text, #7fb2ff);
+  text-shadow: none;
+  box-shadow: none;
+}
+
+/* 滚动轨道融入输入底色，滑块使用冷蓝边界与强调色。 */
+html[data-theme="dark"] .app-container:has(> #bg-canvas) .log-viewport::-webkit-scrollbar-track {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+}
+html[data-theme="dark"] .app-container:has(> #bg-canvas) .log-viewport::-webkit-scrollbar-thumb {
+  background: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] .app-container:has(> #bg-canvas) .log-viewport::-webkit-scrollbar-thumb:hover {
+  background: var(--abgi-accent-text, #7fb2ff);
+}
+</style>
+
 <style scoped>
 @import '../assets/css2.css';
 

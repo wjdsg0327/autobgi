@@ -146,3 +146,24 @@ const conditionText = item => {
 .raw-data { margin-top: 12px; color: #666779; font-size: 12px; } .raw-data summary { cursor: pointer; }
 .raw-data pre { max-height: 230px; padding: 12px; overflow: auto; white-space: pre-wrap; background: #f5f5f8; border-radius: 8px; }
 </style>
+
+<style>
+/* 望月暗黑主题使用深海靛蓝玻璃面板与冷蓝高亮，仅覆盖暗色配色。 */
+html[data-theme="dark"] :is(.preview-body,.history-entry,.history-detail){color:var(--abgi-text, #e3e9f6);border-color:var(--abgi-border, rgba(160, 185, 235, 0.22))}
+html[data-theme="dark"] .preview-body :is(.route-summary,.action-names span){background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22))}
+html[data-theme="dark"] .preview-body :is(h3,strong){color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .history-entry .history-toggle{background:var(--abgi-surface, rgba(34, 48, 82, 0.52));color:var(--abgi-text, #e3e9f6);box-shadow:var(--abgi-shadow);backdrop-filter:blur(12px)}
+html[data-theme="dark"] .history-entry .history-toggle:hover{background:var(--abgi-surface-hover, rgba(170, 195, 245, 0.12))}
+html[data-theme="dark"] :is(.preview-body,.history-entry) :is(small,.raw-data){color:var(--abgi-text-secondary, #93a2c3)}
+html[data-theme="dark"] :is(.preview-body,.history-entry) .raw-data pre{background:var(--abgi-field, rgba(15, 22, 40, 0.75));color:var(--abgi-text, #e3e9f6)}
+
+html[data-theme="dark"] :is(.preview-body,.history-entry) .condition-result{border-color:var(--abgi-border, rgba(160, 185, 235, 0.22))}
+html[data-theme="dark"] :is(.preview-body,.history-entry) .status{background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72))}
+html[data-theme="dark"] :is(.preview-body,.history-entry) .status.good{color:#95de64}
+html[data-theme="dark"] :is(.preview-body,.history-entry) .status.neutral{color:var(--abgi-text-secondary, #93a2c3)}
+html[data-theme="dark"] :is(.preview-body,.history-entry) .status.warn{color:#ffd666}
+html[data-theme="dark"] :is(.preview-body,.history-entry) .status.bad{color:#ff7875}
+/* 历史记录卡片使用半透明玻璃底色，详情与状态保留原有展开行为。 */
+html[data-theme="dark"] .history-entry{background:var(--abgi-surface, rgba(34, 48, 82, 0.52));box-shadow:var(--abgi-shadow);backdrop-filter:blur(12px)}
+
+</style>

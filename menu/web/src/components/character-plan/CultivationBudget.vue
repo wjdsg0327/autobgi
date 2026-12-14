@@ -108,3 +108,14 @@ summary{cursor:pointer;line-height:1.8}
 /* 手机端将材料名称单独成行，避免数量字段挤出卡片边界。 */
 @media(max-width:640px){.cult-budget{padding:12px}.budget-heading{align-items:flex-start;flex-wrap:wrap}.budget-heading>.ant-btn{flex-shrink:0}.budget-material{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.material-name{grid-column:1/-1}.budget-summary>.ant-select{margin-left:0}.consumer-row{display:grid}}
 </style>
+
+<style>
+/* 暗色主题使用望月靛蓝玻璃面板与星海蓝高亮，保留原有布局与交互。 */
+html[data-theme="dark"] .cult-budget{background:var(--abgi-surface, rgba(34, 48, 82, 0.52));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6);backdrop-filter:blur(12px);box-shadow:var(--abgi-shadow)}
+html[data-theme="dark"] .cult-budget :is(.budget-summary,.budget-material,.material-name img,.budget-plans>details){background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22))}
+html[data-theme="dark"] .cult-budget :is(.budget-heading p,.budget-empty,.budget-source,.budget-material span,.material-name small){color:var(--abgi-text-secondary, #93a2c3)}
+html[data-theme="dark"] .cult-budget .budget-material>.material-missing strong{color:#ff7875}
+
+html[data-theme="dark"] .cult-budget .character-budget{border-color:var(--abgi-separator, rgba(160, 185, 235, 0.14))}
+
+</style>

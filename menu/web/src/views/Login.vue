@@ -552,3 +552,62 @@ const onFinishFailed = (errorInfo) => {
   .star-4 { display: none; }
 }
 </style>
+
+<style>
+/* 望月暗黑：登录页透出深海渐变，装饰保留原有尺寸与占位。 */
+html[data-theme="dark"] .login-container {
+  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .login-container :is(.bg-layer, .grid-pattern) { background: transparent; }
+html[data-theme="dark"] .login-container :is(.bg-decoration, .card-ribbon) { visibility: hidden; }
+html[data-theme="dark"] .login-container .login-card-wrapper {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .login-container .system-title {
+  color: var(--abgi-text, #e3e9f6);
+  text-shadow: none;
+}
+/* 望月暗黑：标签、输入底色和焦点轮廓分别使用浅蓝强调与深色字段变量。 */
+html[data-theme="dark"] .login-container :is(.subtitle-badge, .contact-pill) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+html[data-theme="dark"] .login-container .input-group {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  border-color: var(--abgi-field-border, #3a4f7e);
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .login-container .input-group:focus-within {
+  border-color: var(--abgi-accent, #1668dc);
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+}
+html[data-theme="dark"] .login-container .subtitle-badge span { color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .login-container :is(.kawaii-input, .ant-input) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .login-container .ant-input::placeholder { color: var(--abgi-text-muted, #6f81a8) !important; }
+html[data-theme="dark"] .login-container .footer-text,
+html[data-theme="dark"] .login-container .ant-input-password-icon { color: var(--abgi-text-secondary, #93a2c3) !important; }
+html[data-theme="dark"] .login-container .ant-input-password-icon:hover { color: var(--abgi-accent-text, #7fb2ff) !important; }
+/* 望月暗黑：登录按钮使用星海蓝，错误提示继续保留红色语义。 */
+html[data-theme="dark"] .login-container .kawaii-button {
+  background: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: var(--abgi-shadow);
+  text-shadow: none;
+}
+html[data-theme="dark"] .login-container .kawaii-button:is(:hover, :focus) {
+  background: var(--abgi-accent, #1668dc) !important;
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)), var(--abgi-shadow);
+}
+html[data-theme="dark"] .login-container .error-bubble {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: #fca5a5;
+}
+html[data-theme="dark"] .login-container .footer-divider { background: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+</style>

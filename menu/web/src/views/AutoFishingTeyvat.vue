@@ -571,6 +571,10 @@ import { computed, nextTick, onMounted, onUnmounted, provide, reactive, ref, wat
 import { onBeforeRouteLeave, useRouter } from 'vue-router';
 import { Empty, message, Modal } from 'ant-design-vue';
 import * as echarts from 'echarts';
+import { useTheme } from '@/composables/useTheme';
+
+// 主题状态仅更新图表配色，切换后同步刷新画布。
+const { isDark } = useTheme();
 import { apiMethods } from '../utils/api';
 import FishingPeriod from '../components/fishing/FishingPeriod.vue';
 import {
@@ -1035,7 +1039,7 @@ async function renderChart() {
       left: index ? '75%' : '25%',
       top: '3%',
       textAlign: 'center',
-      textStyle: { color: '#593a4a', fontSize: 15, fontWeight: 700 }
+      textStyle: { color: isDark.value ? '#e3e9f6' : '#593a4a', fontSize: 15, fontWeight: 700 }
     },
     {
       text: String(filteredPoints.value.length),
@@ -1045,7 +1049,7 @@ async function renderChart() {
       textAlign: 'center',
       itemGap: 5,
       textStyle: { color: '#f45b8f', fontSize: 30, fontWeight: 800 },
-      subtextStyle: { color: '#866374', fontSize: 12, fontWeight: 600 }
+      subtextStyle: { color: isDark.value ? '#93a2c3' : '#866374', fontSize: 12, fontWeight: 600 }
     }
   ]);
   const series = periodSeries.value.map((period, index) => ({
@@ -1057,7 +1061,7 @@ async function renderChart() {
     stillShowZeroSum: false,
     label: { show: false },
     labelLine: { show: false },
-    itemStyle: { borderColor: '#fff', borderWidth: 3, borderRadius: 6 },
+    itemStyle: { borderColor: isDark.value ? '#1b2540' : '#fff', borderWidth: 3, borderRadius: 6 },
     emphasis: { scaleSize: 5 },
     selectedMode: false
   }));
@@ -1068,9 +1072,9 @@ async function renderChart() {
         tooltip: {
           trigger: 'item',
           confine: true,
-          backgroundColor: 'rgba(255, 250, 253, 0.96)',
-          borderColor: 'rgba(244, 91, 143, 0.35)',
-          textStyle: { color: '#36222c', fontSize: 12 },
+          backgroundColor: isDark.value ? '#1b2540' : 'rgba(255, 250, 253, 0.96)',
+          borderColor: isDark.value ? 'rgba(160, 185, 235, 0.22)' : 'rgba(244, 91, 143, 0.35)',
+          textStyle: { color: isDark.value ? '#e3e9f6' : '#36222c', fontSize: 12 },
           formatter: '{a}<br/>{b}：{c} 个钓点（{d}%）'
         },
         title: titles,
@@ -1082,7 +1086,7 @@ async function renderChart() {
           itemWidth: 9,
           itemHeight: 9,
           itemGap: 20,
-          textStyle: { color: '#593a4a', fontSize: 12, fontWeight: 600 }
+          textStyle: { color: isDark.value ? '#e3e9f6' : '#593a4a', fontSize: 12, fontWeight: 600 }
         },
         series
       },
@@ -1165,6 +1169,9 @@ onBeforeRouteLeave(async () => {
   }
   return confirmDiscard();
 });
+
+// 主题状态仅更新图表配色，切换后同步刷新画布。
+watch(isDark, renderChart);
 
 onMounted(() => {
   try {
@@ -2171,4 +2178,235 @@ p {
     color: var(--ink-title);
   }
 }
+</style>
+
+<style>
+/* 望月暗黑主题复用深蓝玻璃配色，保留原有布局与默认粉色样式。 */
+html[data-theme="dark"] .fishing-page {
+  --pink: var(--abgi-accent-text, #7fb2ff);
+  --pink-bg: var(--abgi-bg, #141c30);
+  --ink: var(--abgi-text, #e3e9f6);
+  --ink-deep: var(--abgi-text, #e3e9f6);
+  --ink-title: var(--abgi-text, #e3e9f6);
+  --ink-body: var(--abgi-text, #e3e9f6);
+  --ink-sub: var(--abgi-text-secondary, #93a2c3);
+  --ink-soft: var(--abgi-text-secondary, #93a2c3);
+  --ink-faint: var(--abgi-text-muted, #6f81a8);
+  --glass-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --glass-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --glass-shadow: var(--abgi-shadow);
+  --card-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --stroke: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --stroke-pink: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --shadow-card: var(--abgi-shadow);
+}
+
+html[data-theme="dark"] .fishing-page {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-bg-gradient, #141c30);
+}
+
+html[data-theme="dark"] .fishing-page .bg-pattern,
+html[data-theme="dark"] .fishing-page .bg-glow {
+  background: none;
+}
+
+html[data-theme="dark"] .fishing-page .glass-card {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  box-shadow: var(--abgi-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+html[data-theme="dark"] .fishing-page .back-btn,
+html[data-theme="dark"] .fishing-page .page-btn,
+html[data-theme="dark"] .fishing-page .m-mini-btn {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .fishing-page .back-btn:hover,
+html[data-theme="dark"] .fishing-page .page-btn:hover:not(:disabled) {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .fishing-page .eyebrow,
+html[data-theme="dark"] .fishing-page h1,
+html[data-theme="dark"] .fishing-page h2,
+html[data-theme="dark"] .fishing-page .profile-control label,
+html[data-theme="dark"] .fishing-page .summary-card strong,
+html[data-theme="dark"] .fishing-page .diag-tile strong,
+html[data-theme="dark"] .fishing-page .point-name,
+html[data-theme="dark"] .fishing-page .td-baits,
+html[data-theme="dark"] .fishing-page .history-panel summary,
+html[data-theme="dark"] .fishing-page .history-list strong,
+html[data-theme="dark"] .fishing-page .settings-grid .ant-form-item-label > label,
+html[data-theme="dark"] .fishing-page .m-point-name,
+html[data-theme="dark"] .fishing-page .m-bait-line,
+html[data-theme="dark"] .fishing-page .m-period-label {
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .fishing-page p,
+html[data-theme="dark"] .fishing-page .muted,
+html[data-theme="dark"] .fishing-page .card-top span,
+html[data-theme="dark"] .fishing-page .summary-card small,
+html[data-theme="dark"] .fishing-page .diag-tile span,
+html[data-theme="dark"] .fishing-page .point-subline,
+html[data-theme="dark"] .fishing-page .td-empty,
+html[data-theme="dark"] .fishing-page .page-info,
+html[data-theme="dark"] .fishing-page .field-hint,
+html[data-theme="dark"] .fishing-page .mobile-empty,
+html[data-theme="dark"] .fishing-page .m-point-sub {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+html[data-theme="dark"] .fishing-page .meta-pill {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .fishing-page .pill-chip,
+html[data-theme="dark"] .fishing-page .pill-chip.pill-warn,
+html[data-theme="dark"] .fishing-page .fish-badge {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text, #e3e9f6);
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .fishing-page .pill-chip.pill-ok {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: #86efac;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .fishing-page .fishing-tabs .ant-tabs-nav,
+html[data-theme="dark"] .fishing-page .diag-tile,
+html[data-theme="dark"] .fishing-page .history-list article {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .fishing-page .fishing-tabs .ant-tabs-tab {
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+}
+
+html[data-theme="dark"] .fishing-page .fishing-tabs .ant-tabs-tab:hover {
+  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+}
+
+html[data-theme="dark"] .fishing-page .fishing-tabs .ant-tabs-tab-active {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .fishing-page .fishing-tabs .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+  text-shadow: none !important;
+}
+
+html[data-theme="dark"] .fishing-page .refresh-btn,
+html[data-theme="dark"] .fishing-page .primary-pink-btn {
+  background: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .fishing-page .refresh-btn:disabled,
+html[data-theme="dark"] .fishing-page .primary-pink-btn:disabled {
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .fishing-page .summary-card,
+html[data-theme="dark"] .fishing-page .pagination,
+html[data-theme="dark"] .fishing-page .m-period-grid {
+  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+
+html[data-theme="dark"] .fishing-page .summary-card:hover,
+html[data-theme="dark"] .fishing-page .fish-table tbody tr:hover td {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+}
+
+html[data-theme="dark"] .fishing-page .filter-grid .ant-select-selector,
+html[data-theme="dark"] .fishing-page .filter-grid .ant-input-affix-wrapper,
+html[data-theme="dark"] .fishing-page .filter-grid .ant-input,
+html[data-theme="dark"] .fishing-page .profile-control .ant-select-selector,
+html[data-theme="dark"] .fishing-page .configuration-select .ant-select-selector,
+html[data-theme="dark"] .fishing-page .plan-config-select .ant-select-selector {
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+}
+
+html[data-theme="dark"] .fishing-page .plan-summary {
+  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .fishing-page .state-ok-text {
+  color: #86efac;
+}
+
+html[data-theme="dark"] .fishing-page .state-warn-text {
+  color: #fcd34d;
+}
+
+html[data-theme="dark"] .fishing-page .table-wrap {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+}
+
+html[data-theme="dark"] .fishing-page .fish-table thead tr,
+html[data-theme="dark"] .fishing-page .m-period-box {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+}
+
+html[data-theme="dark"] .fishing-page .fish-table th {
+  color: var(--abgi-text, #e3e9f6);
+  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+
+html[data-theme="dark"] .fishing-page .fish-table td {
+  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+
+html[data-theme="dark"] .fishing-page .page-size-select {
+  border-color: var(--abgi-field-border, #3a4f7e);
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+}
+
+html[data-theme="dark"] .fishing-page .settings-groups {
+  background: transparent !important;
+}
+
+html[data-theme="dark"] .fishing-page .mobile-point-card {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+
+html[data-theme="dark"] .fishing-page .m-mini-btn.is-danger {
+  color: #fca5a5;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+}
+
+
+/* 保留焦点提示与加载反馈，只替换装饰颜色。 */
+html[data-theme="dark"] .fishing-page :focus-visible {
+  outline-color: var(--abgi-accent-text, #7fb2ff);
+}
+
+html[data-theme="dark"] .fishing-page .state-emoji {
+  filter: none;
+}
+
 </style>

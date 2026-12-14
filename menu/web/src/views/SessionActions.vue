@@ -651,3 +651,22 @@ h2 { font-size: 16px; line-height: 1.4; }
   .template-heading .ant-btn { width: 100%; min-height: 44px; }
 }
 </style>
+
+<style>
+/* 望月会话动作：页面透出深海渐变，工作区保持原有表单、页签和表格结构。 */
+html[data-theme="dark"] .session-actions-page { background: var(--abgi-bg-gradient, #141c30); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .session-actions-page .workspace-tabs .ant-tabs-content-holder { background: transparent; color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .session-actions-page :is(.page-header, .launch-band, .workspace-section, .workspace-tabs) {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .session-actions-page :is(h1, h2, .control-label, .primary-cell) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .session-actions-page :is(.header-meta, .section-heading span, .action-description, .launch-result, .secondary-cell) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .session-actions-page .error-text { color: #ff7875; }
+/* 字段与选中页签采用冷蓝边框和星海蓝强调，动作逻辑保持原样。 */
+html[data-theme="dark"] .session-actions-page :is(.ant-select-selector, .ant-input, .ant-input-affix-wrapper) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .session-actions-page .ant-tabs-tab { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .session-actions-page .ant-tabs-tab-active .ant-tabs-tab-btn { color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .session-actions-page .ant-tabs-ink-bar { background: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .session-actions-page .ant-btn-primary { background: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent, #1668dc); color: var(--abgi-text, #e3e9f6); }
+</style>

@@ -617,3 +617,63 @@ const oneRemoteRowSelection = computed(() => ({
   font-size: 12px;
 }
 </style>
+
+<style>
+/* 望月暗黑：首页辅助弹窗使用不透明靛蓝浮层，保持挂载与原有交互。 */
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .ant-modal-content {
+  background: var(--abgi-surface-solid, #1b2540);
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .ant-modal-header {
+  background: var(--abgi-surface-solid, #1b2540);
+  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .ant-modal-title { color: var(--abgi-text, #e3e9f6); }
+/* 望月暗黑：运行面板采用玻璃表面，配置选项和更新条目使用次级底色。 */
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .one-dragon-progress-shell {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-group-option, .note-item) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .one-dragon-group-option.is-completed { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .one-dragon-group-option:hover,
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .one-dragon-group-option.is-completed:hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-progress-toolbar, .one-dragon-run-source, .modal-footer-custom) { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-count, .one-dragon-run-source, .one-dragon-progress-state, .note-date) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-group-name, .note-version, .note-list li) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.selection-shortcut, .selection-shortcut:hover, .selection-shortcut:focus-visible) { color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-count.is-completed, .one-dragon-group-status.is-completed) { color: #86efac; }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-count.is-pending, .one-dragon-group-status.is-pending) { color: #fcd34d; }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .one-dragon-progress-state.is-error { color: #fca5a5; }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .update-notes-content > div[style*="color"] { color: var(--abgi-text-secondary, #93a2c3) !important; }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .note-version { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); }
+/* 望月暗黑：次级操作使用冷蓝悬停，开始按钮使用星海蓝强调。 */
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.retry-progress-btn, .modal-footer-custom .cancel-btn) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.retry-progress-btn, .modal-footer-custom .cancel-btn):hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .retry-progress-btn:focus-visible { border-color: var(--abgi-accent, #1668dc) !important; outline-color: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .modal-footer-custom .start-btn {
+  background: var(--abgi-accent, #1668dc) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  box-shadow: var(--abgi-shadow) !important;
+}
+</style>

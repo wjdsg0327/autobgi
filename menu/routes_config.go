@@ -65,7 +65,33 @@ func registerConfigRoutes(needAuth *gin.RouterGroup) {
 			cfg.Control.AutoStart = autoStartEnabled
 		}
 		clearSensitiveConfig(&cfg)
+		cfg.WebTheme = config.NormalizeWebTheme(cfg.WebTheme)
 		context.JSON(http.StatusOK, gin.H{"status": "success", "data": cfg})
+	})
+
+	// 网页主题即时切换保存接口，无需提交全量配置表单
+	needAuth.POST("/setWebTheme", func(c *gin.Context) {
+		var req struct {
+			WebTheme string `json:"WebTheme"`
+		}
+		if err := c.ShouldBindJSON(&req); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "参数格式错误", "error": err.Error()})
+			return
+		}
+		normalized := config.NormalizeWebTheme(req.WebTheme)
+		updated := config.Cfg
+		updated.WebTheme = normalized
+		data, err := json.MarshalIndent(updated, "", "  ")
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": "序列化配置失败", "error": err.Error()})
+			return
+		}
+		if err := os.WriteFile(filepath.Join(".", "main.json"), data, 0644); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": "保存主题配置失败", "error": err.Error()})
+			return
+		}
+		_ = config.ReloadConfig()
+		c.JSON(http.StatusOK, gin.H{"status": "success", "webTheme": normalized})
 	})
 
 	//aBgi配置保存
@@ -109,6 +135,7 @@ func registerConfigRoutes(needAuth *gin.RouterGroup) {
 			c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 			return
 		}
+		config.PreserveWebTheme(&newConfig.WebTheme, config.Cfg.WebTheme, rawConfig)
 		if err := preserveSensitiveConfig(&newConfig, config.Cfg, rawConfig); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 			return

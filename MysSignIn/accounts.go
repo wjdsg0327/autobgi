@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"auto-bgi/Mihoyo"
+	"auto-bgi/config"
 	"auto-bgi/genshin/mysaccount"
 	"auto-bgi/models"
 	"time"
@@ -25,10 +26,7 @@ import (
 var defaultCaptchaEndpoint = ""
 
 func init() {
-	defaultCaptchaEndpoint = strings.TrimSpace(defaultCaptchaEndpoint)
-	if defaultCaptchaEndpoint == "" {
-		defaultCaptchaEndpoint = strings.TrimSpace(os.Getenv("ABGI_CAPTCHA_ENDPOINT"))
-	}
+	defaultCaptchaEndpoint = config.ResolveBuildEnv(defaultCaptchaEndpoint, "ABGI_CAPTCHA_ENDPOINT")
 }
 
 const cleanAccountTemplate = `enable: true

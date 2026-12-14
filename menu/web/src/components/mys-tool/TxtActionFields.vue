@@ -77,3 +77,28 @@ function changeMethod(method) {
 .txt-action-parameters :deep(.ant-checkbox-wrapper) { margin: 0; font-size: 11px; }
 .txt-action-error { margin: 0; font-size: 11px; line-height: 1.5; color: #c35f69; }
 </style>
+
+<style>
+
+/* 望月暗黑主题：动作说明采用蓝灰文字，保留错误提示的语义颜色。 */
+html[data-theme="dark"] .txt-action-fields {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .txt-action-fields .txt-action-help,
+html[data-theme="dark"] .txt-action-fields .txt-action-no-parameters,
+html[data-theme="dark"] .txt-action-fields .txt-action-parameters {
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+}
+html[data-theme="dark"] .txt-action-fields code {
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .txt-action-fields .txt-action-error {
+  color: #ff7875 !important;
+}
+/* 动作参数字段沿用统一的暗色输入层次。 */
+html[data-theme="dark"] .txt-action-fields :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector) {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+</style>

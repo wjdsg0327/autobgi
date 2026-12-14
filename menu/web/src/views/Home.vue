@@ -3018,3 +3018,118 @@ button:hover::after { left: 100%; }
   transform: translateX(20px);
 }
 </style>
+
+<style>
+/* 望月暗黑：首页以深海靛蓝渐变承托内容，保留轮播和装饰的原有占位。 */
+html[data-theme="dark"] .home-container {
+  background: var(--abgi-bg-gradient, #141c30) !important;
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .home-container .anime-canvas {
+  opacity: 0.35;
+}
+html[data-theme="dark"] .home-container .side-carousel .carousel-wrapper {
+  border: 1px solid var(--abgi-border, rgba(160, 185, 235, 0.22));
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .home-container .page-header::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(20, 28, 48, 0.1) 0%, rgba(20, 28, 48, 0.55) 75%, #141c30 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+html[data-theme="dark"] .home-container :is(.page-header, .header-content) {
+  position: relative;
+  background: transparent;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  box-shadow: none !important;
+  text-shadow: none;
+}
+/* 望月暗黑：玻璃卡片统一表面与阴影，兼容首页透明开关和加载后的样式。 */
+html[data-theme="dark"] .home-container :is(.glass-panel, .status-card, .common-menu-panel),
+html[data-theme="dark"] .home-container.bg-transparent :is(.glass-panel, .status-card, .common-menu-panel),
+html[data-theme="dark"] .home-container.effects-ready :is(.glass-panel, .status-card) {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6);
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  box-shadow: var(--abgi-shadow) !important;
+}
+html[data-theme="dark"] .home-container :is(.glass-panel, .status-card):hover {
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+}
+/* 望月暗黑：元信息使用次级表面，悬浮菜单与预计结束提示使用不透明浮层。 */
+html[data-theme="dark"] .home-container :is(.meta-item, .empty-favorite-tip),
+html[data-theme="dark"] .home-container.bg-transparent :is(.meta-item, .empty-favorite-tip) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .home-container :is(.ExpectedToEnd, .menu-context-popup),
+html[data-theme="dark"] .home-container.bg-transparent :is(.ExpectedToEnd, .menu-context-popup) {
+  background: var(--abgi-surface-solid, #1b2540) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: var(--abgi-shadow) !important;
+}
+html[data-theme="dark"] .home-container .meta-item:hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+}
+/* 望月暗黑：标题、辅助文字与运行状态保持层次和语义辨识。 */
+html[data-theme="dark"] .home-container :is(.header-title, .header-subtitle, .status-monitor, .status-monitor h2, .progress-count, .progress-percent, .meta-value, .group-title, .tool-label, .context-menu-title) {
+  color: var(--abgi-text, #e3e9f6);
+  text-shadow: none;
+}
+html[data-theme="dark"] .home-container :is(.monitor-brand, .meta-label, .group-tip, .collapse-indicator, .context-menu-desc, .section-toggle-label, .loading-placeholder) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+html[data-theme="dark"] .home-container :is(.header-subtitle, .status-pill, .favorite-badge),
+html[data-theme="dark"] .home-container.bg-transparent .favorite-badge {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+html[data-theme="dark"] .home-container .status-pill.is-running { color: #86efac; }
+html[data-theme="dark"] .home-container .status-pill.is-complete { color: #fcd34d; }
+html[data-theme="dark"] .home-container .status-pill.is-error { color: #fca5a5; }
+html[data-theme="dark"] .home-container .status-pill.is-idle { color: var(--abgi-text-muted, #6f81a8); }
+/* 望月暗黑：菜单以冷蓝细边框呈现，进度和开关的激活态使用星海蓝。 */
+html[data-theme="dark"] .home-container button,
+html[data-theme="dark"] .home-container.bg-transparent button,
+html[data-theme="dark"] .home-container :is(.refresh-btn, .menu-button, .context-action-btn, .is-favorite) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  box-shadow: none !important;
+  text-shadow: none;
+}
+html[data-theme="dark"] .home-container button:hover:not(:disabled),
+html[data-theme="dark"] .home-container.bg-transparent button:hover:not(:disabled) {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  border-color: var(--abgi-accent-text, #7fb2ff) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+  box-shadow: 0 4px 14px rgba(22, 104, 220, 0.24) !important;
+  transform: translateY(-1px);
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .home-container button::after { background: none; }
+html[data-theme="dark"] .home-container .favorite-draggable.drag-over-target { outline-color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .home-container .monitor-divider { background: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .home-container :is(.chunk, .section-switch-slider) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  box-shadow: none;
+}
+html[data-theme="dark"] .home-container .chunk.active,
+html[data-theme="dark"] .home-container .section-switch input:checked + .section-switch-slider {
+  background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);
+  border-color: var(--abgi-accent-text, #7fb2ff);
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.45);
+  border-color: var(--abgi-accent, #1668dc);
+  box-shadow: 0 0 0 1px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+}
+html[data-theme="dark"] .home-container .section-switch-slider::before { background: var(--abgi-text, #e3e9f6); }
+</style>

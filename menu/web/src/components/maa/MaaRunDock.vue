@@ -246,3 +246,22 @@ header { display: flex; min-width: 0; align-items: center; gap: 4px; padding: 0 
   .window-pane { grid-template-columns: 1fr; }
 }
 </style>
+
+<style>
+/* 望月暗黑主题使用深海靛蓝玻璃面板与冷蓝高亮，仅覆盖暗色配色。 */
+html[data-theme="dark"] .maa-run-dock { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); box-shadow: var(--abgi-shadow); backdrop-filter: blur(12px); }
+html[data-theme="dark"] .maa-run-dock :is(header, .pane-tools, .window-pane section) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .maa-run-dock :is(.dock-tab, .job-summary, .collapse-button, .pane-tools, .log-time, .problem-row code, .window-pane dt) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .maa-run-dock :is(.dock-tab.active, .job-summary strong) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .maa-run-dock .dock-tab.active { border-color: var(--abgi-accent, #1668dc); color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .maa-run-dock .syncing { color: #fbbf24; }
+html[data-theme="dark"] .maa-run-dock :is(.log-row, .problem-row) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .maa-run-dock :is(.log-row:hover, .log-row.level-error, .log-row.level-warn, .log-row.level-warning, .problem-row:hover, .dock-tab span, .log-level, .window-alias, .alias-list span) { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .maa-run-dock .level-error .log-level { color: #f87171; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .maa-run-dock :is(.level-warn .log-level, .level-warning .log-level) { color: #fbbf24; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .maa-run-dock .level-success .log-level { color: #4ade80; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .maa-run-dock .problem-row.level-error > span:first-child { color: #f87171; }
+html[data-theme="dark"] .maa-run-dock .problem-row.level-warning > span:first-child { color: #fbbf24; }
+html[data-theme="dark"] .maa-run-dock :is(.window-pane h3, .window-pane dd) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .maa-run-dock :is(.log-row:hover, .problem-row:hover) { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
+</style>

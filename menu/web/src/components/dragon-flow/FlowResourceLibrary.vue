@@ -226,3 +226,20 @@ async function remove() {
   .resource-actions .ant-btn { padding-inline: 10px; }
 }
 </style>
+
+<style>
+/* 资源编辑器覆盖原有彩色标签和源码底色，不改变正文编辑与焦点行为。 */
+html[data-theme="dark"] .bgi-flow-overlay .resource-editor { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .bgi-flow-overlay :is(.resource-types, .resource-toolbar, .resource-actions) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .bgi-flow-overlay .resource-toolbar { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); box-shadow: var(--abgi-shadow); backdrop-filter: blur(12px); }
+html[data-theme="dark"] .bgi-flow-overlay .resource-label { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .bgi-flow-overlay .resource-tab { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .bgi-flow-overlay .resource-tab.selected { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .bgi-flow-overlay .resource-code {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  border-color: var(--abgi-field-border, #3a4f7e);
+  color: var(--abgi-text, #e3e9f6);
+  caret-color: var(--abgi-accent-text, #7fb2ff);
+}
+html[data-theme="dark"] .bgi-flow-overlay .resource-code:focus-visible { outline-color: var(--abgi-accent, #1668dc); }
+</style>

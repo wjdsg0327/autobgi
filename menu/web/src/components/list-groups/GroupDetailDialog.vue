@@ -381,3 +381,29 @@ defineExpose({ open }) // 仅暴露父页面需要的打开方法。
 .pd-header-info { min-width: 0; } /* 允许完整配置组名称在窄屏内收缩。 */
 .pd-title { overflow-wrap: anywhere; } /* 子目录或长组名换行展示，避免挤出关闭按钮。 */
 </style> <!-- 结束共享详情样式。 -->
+
+<style>
+/* 暗色主题使用望月靛蓝玻璃面板与星海蓝高亮，保留原有布局与交互。 */
+html[data-theme="dark"] .pd-dialog{background:var(--abgi-surface-solid, #1b2540);color:var(--abgi-text, #e3e9f6);box-shadow:var(--abgi-shadow)}
+html[data-theme="dark"] .pd-dialog :is(.pd-header,.pd-footer,.pd-tabs,.pd-card){background:var(--abgi-surface-solid, #1b2540);border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .pd-dialog .pd-body{background:var(--abgi-bg-gradient, #141c30)}
+html[data-theme="dark"] .pd-dialog :is(.pd-toolbar,.pd-route-drawer-btn,.pd-info-item,.pd-btn-ghost,.pd-btn-primary,.pd-conflict){background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6);box-shadow:none}
+html[data-theme="dark"] .pd-dialog :is(.pd-card-title,.pd-info-value,.pd-settings-head){color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .pd-dialog :is(.pd-loading,.pd-empty,.pd-info-label,.pd-info-mono,.pd-edit-row label,.pd-setting-label,.pd-tabs button){color:var(--abgi-text-secondary, #93a2c3)}
+html[data-theme="dark"] .pd-dialog :is(.pd-unsaved,.pd-conflict){color:#ffd666}
+html[data-theme="dark"] .pd-dialog .pd-error{color:#ff7875}
+html[data-theme="dark"] .pathing-drawer :is(.ant-drawer-content,.ant-drawer-header,.ant-drawer-body,.ant-drawer-footer,.pathing-tree,.pathing-drawer-empty){background:var(--abgi-surface-solid, #1b2540);border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6)}
+
+html[data-theme="dark"] .pd-dialog :is(.pd-close,.pd-route-count,.pd-tag-index,.pd-tag-type,.pd-tag-on,.pd-tag-off){background:var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .pd-dialog .pd-tag-on{color:#95de64}
+html[data-theme="dark"] .pd-dialog .pd-tag-off{color:#ff7875}
+html[data-theme="dark"] .pd-dialog :is(.pd-card-head,.pd-settings){border-color:var(--abgi-border, rgba(160, 185, 235, 0.22))}
+html[data-theme="dark"] .pd-dialog :is(.pd-btn-ghost:hover,.pd-route-drawer-btn:hover:not(:disabled),.pd-btn-primary:hover:not(:disabled),.pd-card:hover){background:var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6);box-shadow:none}
+html[data-theme="dark"] .pd-dialog .pd-spinner{border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));border-top-color:var(--abgi-accent, #1668dc)}
+html[data-theme="dark"] .pathing-drawer :is(.ant-tree,.ant-drawer-title,.ant-drawer-close){background:transparent;color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .pathing-drawer .pathing-drawer-meta{color:var(--abgi-text-secondary, #93a2c3)}
+html[data-theme="dark"] .pathing-drawer .ant-tree .ant-tree-node-content-wrapper:is(:hover,.ant-tree-node-selected){background:var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));color:var(--abgi-text, #e3e9f6)}
+/* 详情卡片使用玻璃表面，主操作和选中页签使用冷蓝强调。 */
+html[data-theme="dark"] .pd-dialog .pd-card{background:var(--abgi-surface, rgba(34, 48, 82, 0.52));backdrop-filter:blur(12px);box-shadow:var(--abgi-shadow)}
+html[data-theme="dark"] .pd-dialog :is(.pd-btn-primary,.pd-tabs button.active){background:var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));border-color:var(--abgi-accent, #1668dc);color:var(--abgi-accent-text, #7fb2ff)}
+</style>

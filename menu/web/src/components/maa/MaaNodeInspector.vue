@@ -718,3 +718,16 @@ footer span { color: #64748b; font-size: 9px; }
 .inspector-empty strong { color: #475569; font-size: 12px; }
 .inspector-empty span { font-size: 10px; }
 </style>
+
+<style>
+/* 望月暗黑主题使用深海靛蓝玻璃面板与冷蓝高亮，仅覆盖暗色配色。 */
+html[data-theme="dark"] .maa-node-inspector { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); box-shadow: var(--abgi-shadow); backdrop-filter: blur(12px); }
+html[data-theme="dark"] .maa-node-inspector :is(.inspector-head, .form-section + .form-section, footer) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .maa-node-inspector footer { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .maa-node-inspector :is(.selected-summary strong, .form-section h3, .read-field strong, .field > span, .read-field > span, .switch-window-picker-head > span, .roi-copy strong, .inspector-empty strong) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .maa-node-inspector :is(.selected-summary code, .field small, .switch-window-picker-head small, .field-hint, .section-help, .roi-copy span, .flow-drag-handle, .empty-flow, footer span, .inspector-empty) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .maa-node-inspector :is(.summary-icon, .issue-summary, .read-field, .switch-window-picker, .switch-field, .coordinate-box, .roi-field, .roi-field button, .roi-field .clear-roi, .flow-order, .flow-row button) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .maa-node-inspector :is(.issue-summary strong, .issue-summary button, .raw-error, .flow-list.error .flow-list-title) { color: #f87171; }
+html[data-theme="dark"] .maa-node-inspector .flow-list-title { color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .maa-node-inspector :is(.field.invalid .ant-input, .field.invalid .ant-input-number, .field.invalid .ant-select-selector, .coordinate-box.invalid) { border-color: #f87171 !important; }
+</style>

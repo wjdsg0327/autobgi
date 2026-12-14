@@ -545,3 +545,54 @@ onBeforeUnmount(() => {
 /* 手机材料类型占整行，品质数量并排填写，避免页面横向滚动。 */
 @media(max-width:650px){.kawaii-page{padding:18px 10px 32px}.script-header{padding:0 6px}.script-header h1{font-size:23px}.script-shell{padding:16px 12px}.script-toolbar{gap:9px}.script-toolbar>label{max-width:none;flex-basis:100%}.script-toolbar>.ant-btn{flex:1}.script-material-section{padding:14px 11px}.script-material-row,.script-material-section:first-child .script-material-row,.script-material-row.script-material-row-boss{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;max-width:none}.script-material-type{grid-column:1/-1}.script-material-row .script-remove{grid-column:4;grid-row:3;justify-self:end}.script-material-section:first-child .script-material-row{grid-template-columns:repeat(3,minmax(0,1fr))}.script-material-section:first-child .script-remove{grid-column:3}.script-material-row-boss .script-material-count{grid-column:1/3}.script-options{gap:15px}.script-options>label{width:100%}.script-save-bar{gap:9px}.script-save-bar>div{flex-basis:100%;margin-bottom:4px}.script-save-bar>.ant-btn{flex:1}.script-history{padding:14px}.script-history-row{flex-wrap:wrap}.script-history-row>div{flex-basis:100%;margin-bottom:4px}.script-extra,.script-terms{font-size:11px}}
 </style>
+
+<style>
+/* 望月暗色：培养计划沿用全局玻璃面板、分层底色和冷蓝链接，不调整表单布局。 */
+html[data-theme="dark"] .cultivation-surface.kawaii-page {
+  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .cultivation-surface :is(.script-shell,.script-history) {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+
+html[data-theme="dark"] .cultivation-surface :is(.script-help,.script-generated,.script-material-section,.script-auto-result) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .cultivation-surface .script-generated .ant-tag {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+
+html[data-theme="dark"] .cultivation-surface :is(.script-editor,.script-header h1,.script-section-head h2,.script-help-text) {
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .cultivation-surface :is(.script-header p,.script-generated>span,.script-section-head>span,.script-material-row label,.script-options>label,.script-extra summary,.script-terms,.script-save-bar span,.script-history-toolbar,.script-history-row span,.script-history-row small,.script-help-note,.script-auto>label,.script-muted,.script-legacy,.script-auto-result small) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+html[data-theme="dark"] .cultivation-surface :is(.script-save-bar,.script-history-row) {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+
+html[data-theme="dark"] .cultivation-surface :is(.script-material-count.quality-0,.script-material-count.quality-1,.script-material-count.quality-2,.script-material-count.quality-3) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+html[data-theme="dark"] .cultivation-surface :is(.script-remove,.script-expand,.script-generated>.ant-btn-link) {
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+
+html[data-theme="dark"] .cultivation-surface .script-header>.ant-btn {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+</style>

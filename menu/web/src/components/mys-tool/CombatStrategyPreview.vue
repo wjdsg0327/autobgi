@@ -1059,3 +1059,196 @@ function normalizeTimeline(items) {
   .current-cooldown { display: inline; }
 }
 </style>
+
+<style>
+
+/* 望月暗黑主题：战斗预览采用玻璃表面，保留技能与冷却的语义颜色。 */
+html[data-theme="dark"] .combat-preview .battle-arena::before,
+html[data-theme="dark"] .combat-preview .battle-arena::after {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+}html[data-theme="dark"] .combat-preview {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  backdrop-filter: blur(12px) !important;
+  box-shadow: var(--abgi-shadow) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .combat-preview .control-button,
+html[data-theme="dark"] .combat-preview .current-event-card {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+html[data-theme="dark"] .combat-preview .loop-control select {
+  border-color: var(--abgi-field-border, #3a4f7e) !important; background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important; color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .combat-preview .speed-button {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: transparent !important;
+}
+html[data-theme="dark"] .combat-preview .speed-button:hover {
+  border-color: var(--abgi-accent, #1668dc) !important;
+}
+html[data-theme="dark"] .combat-preview .control-button:hover {
+  border-color: var(--abgi-accent, #1668dc) !important;
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+}
+html[data-theme="dark"] .combat-preview .control-primary {
+  border-color: var(--abgi-accent, #1668dc) !important; color: var(--abgi-text, #e3e9f6) !important; background: var(--abgi-accent, #1668dc) !important;
+}
+html[data-theme="dark"] .combat-preview .avatar-wrap {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .combat-preview .control-primary:hover {
+  background: var(--abgi-accent, #1668dc) !important; color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .combat-preview .speed-group,
+html[data-theme="dark"] .combat-preview .status-chip,
+html[data-theme="dark"] .combat-preview .status-action.active,
+html[data-theme="dark"] .combat-preview .character-lane.active .lane-track,
+html[data-theme="dark"] .combat-preview .current-event-icon {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+}
+html[data-theme="dark"] .combat-preview .speed-button.active {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; box-shadow: none !important; border-color: var(--abgi-accent, #1668dc) !important; color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .combat-preview .battle-stage,
+html[data-theme="dark"] .combat-preview .battle-character {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+html[data-theme="dark"] .combat-preview .battle-arena {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .combat-preview .battle-arena-glow.battle-effect-q,
+html[data-theme="dark"] .combat-preview .battle-arena-glow.battle-effect-e,
+html[data-theme="dark"] .combat-preview .battle-arena-glow.battle-effect-attack,
+html[data-theme="dark"] .combat-preview .battle-arena-glow.battle-effect-switch,
+html[data-theme="dark"] .combat-preview .battle-arena-glow.battle-effect-other,
+html[data-theme="dark"] .combat-preview .event-wait,
+html[data-theme="dark"] .combat-preview .event-other,
+html[data-theme="dark"] .combat-preview .cooldown-window,
+html[data-theme="dark"] .combat-preview .event-warning {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+html[data-theme="dark"] .combat-preview .battle-character--active {
+  border-color: var(--abgi-accent, #1668dc) !important; background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; box-shadow: none !important; color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .combat-preview .battle-character-avatar {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .combat-preview .battle-character-copy span,
+html[data-theme="dark"] .combat-preview .battle-arena-empty {
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+}
+html[data-theme="dark"] .combat-preview .battle-cooldown {
+  color: var(--abgi-text, #e3e9f6) !important; background: #17444a !important;
+}
+html[data-theme="dark"] .combat-preview .battle-cooldown--q {
+  color: var(--abgi-text, #e3e9f6) !important; background: #4c204f !important;
+}
+html[data-theme="dark"] .combat-preview .battle-cooldown.ready {
+  color: #95de64 !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+}
+html[data-theme="dark"] .combat-preview .battle-action-banner,
+html[data-theme="dark"] .combat-preview .battle-action-banner--cooldown {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; box-shadow: none !important;
+}
+html[data-theme="dark"] .combat-preview .battle-action-banner--cooldown .battle-action-symbol {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .combat-preview .battle-action-banner span,
+html[data-theme="dark"] .combat-preview .action-event {
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .combat-preview .switch-lane,
+html[data-theme="dark"] .combat-preview .character-lane {
+  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+html[data-theme="dark"] .combat-preview .status-e,
+html[data-theme="dark"] .combat-preview .status-q {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: var(--abgi-text-secondary, #93a2c3) !important;
+}
+html[data-theme="dark"] .combat-preview .status-e.ready,
+html[data-theme="dark"] .combat-preview .status-q.ready,
+html[data-theme="dark"] .combat-preview .cd-ready-icon {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: #95de64 !important;
+}
+html[data-theme="dark"] .combat-preview .lane-track {
+  background-image: none !important;
+}
+html[data-theme="dark"] .combat-preview .action-event--cooldown {
+  outline-color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .combat-preview .event-q {
+  background: #4c204f !important;
+}
+html[data-theme="dark"] .combat-preview .event-e {
+  background: #17444a !important;
+}
+html[data-theme="dark"] .combat-preview .event-attack {
+  background: #633822 !important;
+}
+html[data-theme="dark"] .combat-preview .cooldown-fill {
+  background: var(--abgi-accent, #1668dc) !important;
+}
+html[data-theme="dark"] .combat-preview .switch-event {
+  background: #633822 !important; color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .combat-preview .switch-event.active {
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .combat-preview .current-cooldown-warning {
+  color: #ffd591 !important;
+}
+html[data-theme="dark"] .combat-preview .cd-ready-notice {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: #95de64 !important;
+}
+html[data-theme="dark"] .combat-preview .preview-warnings {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: #ffd591 !important;
+}
+/* 复用原有预览色彩变量，确保继承变量的标题、时间轴和控制条同步切换。 */
+html[data-theme="dark"] .combat-preview {
+  --preview-bg: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  --preview-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --preview-text: var(--abgi-text, #e3e9f6);
+  --preview-muted: var(--abgi-text-secondary, #93a2c3);
+  --preview-accent: var(--abgi-accent-text, #7fb2ff);
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  backdrop-filter: blur(12px) !important;
+  box-shadow: var(--abgi-shadow) !important;
+}
+/* 主操作采用星海蓝底色，悬停与选中状态延续同一蓝色层次。 */
+html[data-theme="dark"] .combat-preview .control-primary {
+  background: var(--abgi-accent, #1668dc) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .combat-preview .control-button:hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+}
+html[data-theme="dark"] .combat-preview .control-primary:hover {
+  background: var(--abgi-accent, #1668dc) !important;
+  border-color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .combat-preview .speed-button.active {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent, #1668dc) !important;
+  color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .combat-preview .battle-action-banner--cooldown {
+  border-color: #ffd591 !important;
+}
+html[data-theme="dark"] .combat-preview .battle-action-banner--cooldown .battle-action-symbol,
+html[data-theme="dark"] .combat-preview .action-event--cooldown {
+  color: #ffd591 !important;
+  outline-color: #ffd591 !important;
+}
+/* 保留当前切人事件的可视提示，使用冷蓝光圈呼应暗色主题。 */
+html[data-theme="dark"] .combat-preview .switch-event.active {
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)), 0 0 0 4px var(--abgi-text-secondary, #93a2c3) !important;
+}
+/* 时间轴选中状态使用柔和蓝底，保持技能语义颜色和冷却提示。 */
+html[data-theme="dark"] .combat-preview .status-action.active, html[data-theme="dark"] .combat-preview .character-lane.active .lane-track {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+}
+</style>

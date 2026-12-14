@@ -227,3 +227,23 @@ defineExpose({ fitView })
 :deep(.vue-flow__edge.selected .vue-flow__edge-path) { stroke-width: 3; }
 :deep(.vue-flow__edge-textbg) { rx: 3; ry: 3; }
 </style>
+
+<style>
+/* 望月暗黑主题使用深海靛蓝玻璃面板与冷蓝高亮，仅覆盖暗色配色。 */
+html[data-theme="dark"] .maa-flow-canvas { color: var(--abgi-text, #e3e9f6); background: var(--abgi-bg-gradient, #141c30); }
+html[data-theme="dark"] .maa-flow-canvas :is(.canvas-meta, .canvas-hint, .canvas-empty) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .maa-flow-canvas :is(.canvas-meta strong, .canvas-empty strong) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .maa-flow-canvas .canvas-lock { color: #fbbf24; }
+html[data-theme="dark"] .maa-flow-canvas :is(.vue-flow__controls, .vue-flow__minimap) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); box-shadow: var(--abgi-shadow); backdrop-filter: blur(12px); }
+html[data-theme="dark"] .maa-flow-canvas .vue-flow__controls-button { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); box-shadow: var(--abgi-shadow); backdrop-filter: blur(12px); }
+html[data-theme="dark"] .maa-flow-canvas .vue-flow__controls-button:hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
+html[data-theme="dark"] .maa-flow-canvas .vue-flow__controls-button svg { fill: currentColor; }
+html[data-theme="dark"] .maa-flow-canvas .vue-flow__background { background: transparent !important; }
+html[data-theme="dark"] .maa-flow-canvas .vue-flow__background circle { fill: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; }
+html[data-theme="dark"] .maa-flow-canvas .vue-flow__minimap svg { background: var(--abgi-surface-solid, #1b2540); }
+html[data-theme="dark"] .maa-flow-canvas .vue-flow__minimap-mask { fill: rgba(15, 22, 40, 0.7) !important; }
+html[data-theme="dark"] .maa-flow-canvas .vue-flow__edge-textbg { fill: var(--abgi-surface-solid, #1b2540) !important; }
+html[data-theme="dark"] .maa-flow-canvas .vue-flow__edge-text { fill: var(--abgi-text, #e3e9f6) !important; }
+html[data-theme="dark"] .maa-flow-canvas :is(.vue-flow__selection, .vue-flow__nodesselection-rect) { border-color: var(--abgi-accent, #1668dc); background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
+html[data-theme="dark"] .maa-flow-canvas .flow-surface { background: transparent; color: var(--abgi-text, #e3e9f6); }
+</style>

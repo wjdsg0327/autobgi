@@ -733,3 +733,47 @@ const openFilePicker = () => {
   }
 }
 </style>
+
+<style>
+/* 望月暗黑：截图和上传弹窗使用不透明浮层，远程内容周边保留深色衬底。 */
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .ant-modal-content {
+  background: var(--abgi-surface-solid, #1b2540);
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .ant-modal-header { background: var(--abgi-surface-solid, #1b2540); border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .ant-modal-title { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) :is(.screenshot-view, .remote-empty-state) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) :is(.desktop-source-label, .modal-tool-label) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) :is(.desktop-source-message, .remote-empty-state > span:not(.anticon), .modal-tool-hint, .file-info, .loading-placeholder) { color: var(--abgi-text-secondary, #93a2c3); }
+/* 望月暗黑：工具栏使用玻璃面板，按钮悬停与焦点通过蓝色边框突出。 */
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool,
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool-refresh {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: none;
+}
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool:hover,
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool-refresh:hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  border-color: var(--abgi-accent, #1668dc);
+  color: var(--abgi-accent-text, #7fb2ff);
+  box-shadow: none;
+}
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool:focus-visible { outline-color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool-icon,
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool-refresh .modal-tool-icon { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool-compact .modal-tool-label { color: var(--abgi-text, #e3e9f6); }
+/* 望月暗黑：上传轨道使用次级底色，进度填充统一星海蓝。 */
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .upload-area .progress-bar { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .upload-area .progress-fill { background: var(--abgi-accent, #1668dc); color: var(--abgi-text, #e3e9f6); }
+</style>

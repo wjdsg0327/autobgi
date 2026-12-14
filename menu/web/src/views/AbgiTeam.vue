@@ -2099,3 +2099,37 @@ onBeforeUnmount(() => {
   .matrix-cell { animation: none; }
 }
 </style>
+
+<style>
+/* 望月暗黑仅更新颜色、玻璃质感和阴影，节点矩阵与控制台布局保持原样。 */
+html[data-theme="dark"] .team-page.team-page {
+  --pink: var(--abgi-accent, #1668dc);
+  --pink-soft: var(--abgi-accent-text, #7fb2ff);
+  --pink-dark: var(--abgi-accent-text, #7fb2ff);
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-bg-gradient, #141c30);
+}
+html[data-theme="dark"] .team-page.team-page :is(.glass-panel, .cluster-stat, .hotkey-button, .result-row) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .team-page.team-page :is(.brand-copy h1, .console-heading strong, .results-heading strong, .quick-action-heading strong, .cluster-stat strong, .hotkey-heading strong, .result-row > strong, .hotkey-button > strong) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .team-page.team-page :is(.brand-kicker, .console-kicker, .cluster-stat span, .node-toolbar__selection, .batch-compatibility, .batch-compatibility__hint, .hotkey-group-title, .hotkey-state, .result-message, .drawer-toolbar) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .ant-drawer:has(.connection-list) .drawer-toolbar { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .team-page.team-page .node-hotkeys { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .team-page.team-page :is(.hotkey-button > strong, .hotkey-button.is-custom > strong) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .team-page.team-page .hotkey-button:hover:not(:disabled) { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-accent-text, #7fb2ff); box-shadow: var(--abgi-shadow); }
+
+/* 操作结果保留语义色，背景统一为深色，避免成功或失败状态出现浅色块。 */
+html[data-theme="dark"] .team-page.team-page .result-state { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .team-page.team-page :is(.result-state.is-success, .batch-compatibility__summary, .cluster-stat.is-online strong) { color: #86efac; }
+html[data-theme="dark"] .team-page.team-page :is(.result-state.is-failed, .cluster-stat.is-alert strong) { color: #fca5a5; }
+html[data-theme="dark"] .team-page.team-page :is(.result-state.is-unknown, .console-errors) { color: #fcd34d; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .team-page.team-page .result-state.is-busy { color: #c4b5fd; }
+html[data-theme="dark"] .team-page.team-page :is(.cluster-stat.is-running strong, .hotkey-state.is-pressing) { color: var(--abgi-accent-text, #7fb2ff); }
+
+/* 页面控件覆盖望月模式的浅色字段与按钮，交互状态保留边框提示。 */
+html[data-theme="dark"] .team-page.team-page :is(.ant-input-affix-wrapper, .ant-select-selector) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .team-page.team-page .ant-btn-default { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .team-page.team-page :is(.ant-input, .ant-input-affix-wrapper input, .ant-select-selection-item) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .team-page.team-page .ant-input::placeholder,
+html[data-theme="dark"] .team-page.team-page :is(.ant-select-selection-placeholder, .ant-select-arrow, .ant-input-prefix) { color: var(--abgi-text-secondary, #93a2c3) !important; }
+html[data-theme="dark"] .team-page.team-page .header-actions > .ant-btn:hover { color: var(--abgi-accent-text, #7fb2ff); background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
+</style>

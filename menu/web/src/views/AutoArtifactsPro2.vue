@@ -63,9 +63,13 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import * as echarts from 'echarts'
+import { useTheme } from '@/composables/useTheme'
+
+// 主题状态仅更新图表配色，切换后同步刷新画布。
+const { isDark } = useTheme()
 
 const route = useRoute()
 const router = useRouter()
@@ -175,7 +179,7 @@ const renderChart = async (data, retryCount = 0) => {
   }
 
   // 初始化图表
-  chartInstance = echarts.init(chartContainer.value)
+  chartInstance = echarts.getInstanceByDom(chartContainer.value) || echarts.init(chartContainer.value)
 
   const dates = data.dates.slice().reverse()
   const lines = data.line.slice().reverse()
@@ -205,7 +209,7 @@ const renderChart = async (data, retryCount = 0) => {
     symbolSize: 7,
     sampling: 'lttb',
     lineStyle: { width: 3, color },
-    itemStyle: { color, borderColor: '#fff', borderWidth: 2 },
+    itemStyle: { color, borderColor: isDark.value ? '#1b2540' : '#fff', borderWidth: 2 },
     emphasis: { focus: 'series', scale: 1.4 },
     // 均次参考线
     markLine: {
@@ -229,24 +233,24 @@ const renderChart = async (data, retryCount = 0) => {
     animationEasing: 'cubicOut',
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'rgba(255, 255, 255, 0.96)',
-      borderColor: 'rgba(124, 92, 255, 0.25)',
+      backgroundColor: isDark.value ? '#1b2540' : 'rgba(255, 255, 255, 0.96)',
+      borderColor: isDark.value ? 'rgba(160, 185, 235, 0.22)' : 'rgba(124, 92, 255, 0.25)',
       borderWidth: 1,
       padding: [10, 14],
-      extraCssText: 'box-shadow: 0 12px 32px rgba(124, 92, 255, 0.18); border-radius: 12px;',
-      textStyle: { color: '#3b2358', fontSize: 12.5 },
+      extraCssText: isDark.value ? 'box-shadow: var(--abgi-shadow); border-radius: 12px;' : 'box-shadow: 0 12px 32px rgba(124, 92, 255, 0.18); border-radius: 12px;',
+      textStyle: { color: isDark.value ? '#e3e9f6' : '#3b2358', fontSize: 12.5 },
       axisPointer: {
         type: 'line',
-        lineStyle: { color: 'rgba(124, 92, 255, 0.4)', type: 'dashed' }
+        lineStyle: { color: isDark.value ? '#93a2c3' : 'rgba(124, 92, 255, 0.4)', type: 'dashed' }
       },
       formatter: function (params) {
         let html = `<div style="font-weight:800;margin-bottom:6px;">${params[0].axisValue}</div>`
         params.forEach((item) => {
           html += `<div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
             ${item.marker}
-            <span style="color:#6b5a86;">${item.seriesName}</span>
+            <span style="color:${isDark.value ? '#93a2c3' : '#6b5a86'};">${item.seriesName}</span>
             <span style="font-weight:800;margin-left:auto;padding-left:18px;font-variant-numeric:tabular-nums;">${Number(item.value).toLocaleString('zh-CN')}</span>
-            <span style="background:#f3eaff;color:#7c5cff;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;">路线 ${item.data.line}</span>
+            <span style="background:${isDark.value ? 'rgba(160, 185, 235, 0.14)' : '#f3eaff'};color:${isDark.value ? '#e3e9f6' : '#7c5cff'};border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;">路线 ${item.data.line}</span>
           </div>`
         })
         return html
@@ -258,7 +262,7 @@ const renderChart = async (data, retryCount = 0) => {
       itemWidth: 16,
       itemHeight: 5,
       itemGap: 20,
-      textStyle: { color: '#5a4a75', fontSize: 12, fontWeight: 600 },
+      textStyle: { color: isDark.value ? '#e3e9f6' : '#5a4a75', fontSize: 12, fontWeight: 600 },
       data: ['狗粮经验', '摩拉']
     },
     toolbox: {
@@ -267,7 +271,7 @@ const renderChart = async (data, retryCount = 0) => {
       feature: {
         saveAsImage: { title: '保存为图片', name: fileName.value || '收益折线图' }
       },
-      iconStyle: { borderColor: 'rgba(124, 92, 255, 0.55)' },
+      iconStyle: { borderColor: isDark.value ? '#93a2c3' : 'rgba(124, 92, 255, 0.55)' },
       emphasis: { iconStyle: { borderColor: EXP_COLOR } }
     },
     grid: {
@@ -282,9 +286,9 @@ const renderChart = async (data, retryCount = 0) => {
       boundaryGap: false,
       data: dates,
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: 'rgba(59, 35, 88, 0.18)' } },
+      axisLine: { lineStyle: { color: isDark.value ? 'rgba(160, 185, 235, 0.22)' : 'rgba(59, 35, 88, 0.18)' } },
       axisLabel: {
-        color: INK_SOFT,
+        color: isDark.value ? '#93a2c3' : INK_SOFT,
         fontSize: 11,
         hideOverlap: true,
         formatter: shortDate,
@@ -296,8 +300,8 @@ const renderChart = async (data, retryCount = 0) => {
       type: 'value',
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: INK_SOFT, fontSize: 11, formatter: fmtCompact },
-      splitLine: { lineStyle: { color: 'rgba(124, 92, 255, 0.12)', type: [4, 4] } }
+      axisLabel: { color: isDark.value ? '#93a2c3' : INK_SOFT, fontSize: 11, formatter: fmtCompact },
+      splitLine: { lineStyle: { color: isDark.value ? 'rgba(160, 185, 235, 0.14)' : 'rgba(124, 92, 255, 0.12)', type: [4, 4] } }
     },
     dataZoom: [
       {
@@ -311,15 +315,15 @@ const renderChart = async (data, retryCount = 0) => {
         height: 20,
         bottom: 8,
         borderColor: 'transparent',
-        backgroundColor: 'rgba(124, 92, 255, 0.07)',
+        backgroundColor: isDark.value ? '#1b2540' : 'rgba(124, 92, 255, 0.07)',
         fillerColor: 'rgba(255, 79, 168, 0.14)',
         handleIcon: 'circle',
         handleSize: '62%',
-        handleStyle: { color: '#fff', borderColor: EXP_COLOR, borderWidth: 2 },
+        handleStyle: { color: isDark.value ? 'rgba(160, 185, 235, 0.22)' : '#fff', borderColor: EXP_COLOR, borderWidth: 2 },
         moveHandleSize: 0,
         brushSelect: false,
         labelFormatter: (index, valueStr) => shortDate(valueStr),
-        textStyle: { color: INK_SOFT, fontSize: 10 },
+        textStyle: { color: isDark.value ? '#93a2c3' : INK_SOFT, fontSize: 10 },
         dataBackground: {
           lineStyle: { color: 'rgba(255, 79, 168, 0.3)' },
           areaStyle: { color: 'rgba(255, 79, 168, 0.08)' }
@@ -339,12 +343,12 @@ const renderChart = async (data, retryCount = 0) => {
         markPoint: {
           symbol: 'circle',
           symbolSize: 9,
-          itemStyle: { color: '#fff', borderColor: EXP_COLOR, borderWidth: 2.5 },
+          itemStyle: { color: isDark.value ? '#1b2540' : '#fff', borderColor: EXP_COLOR, borderWidth: 2.5 },
           label: {
             show: true,
             position: 'top',
             distance: 8,
-            color: '#d6336c',
+            color: isDark.value ? '#7fb2ff' : '#d6336c',
             fontWeight: 800,
             fontSize: 11,
             formatter: (p) => fmtCompact(p.value)
@@ -364,6 +368,11 @@ const renderChart = async (data, retryCount = 0) => {
 
   chartInstance.setOption(option)
 }
+
+// 切换主题时使用已有数据更新图表，避免重复初始化。
+watch(isDark, () => {
+  if (chartData.value && chartContainer.value) renderChart(chartData.value)
+})
 
 // 返回收益列表
 const goHome = () => {
@@ -726,5 +735,142 @@ onUnmounted(() => {
     height: clamp(340px, 56vh, 560px);
     border-radius: 12px;
   }
+}
+</style>
+
+<style>
+/* 望月暗黑主题复用深蓝玻璃配色，保留原有布局与默认粉色样式。 */
+html[data-theme="dark"] #rotate-wrapper.page {
+  --pink: var(--abgi-accent-text, #7fb2ff);
+  --pink-bg: var(--abgi-bg, #141c30);
+  --ink: var(--abgi-text, #e3e9f6);
+  --ink-deep: var(--abgi-text, #e3e9f6);
+  --ink-title: var(--abgi-text, #e3e9f6);
+  --ink-body: var(--abgi-text, #e3e9f6);
+  --ink-sub: var(--abgi-text-secondary, #93a2c3);
+  --ink-soft: var(--abgi-text-secondary, #93a2c3);
+  --ink-faint: var(--abgi-text-muted, #6f81a8);
+  --glass-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --glass-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --glass-shadow: var(--abgi-shadow);
+  --card-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --stroke: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --stroke-pink: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --shadow-card: var(--abgi-shadow);
+}
+
+html[data-theme="dark"] #rotate-wrapper.page {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-bg-gradient, #141c30);
+}
+
+html[data-theme="dark"] #rotate-wrapper.page::selection {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+}
+
+html[data-theme="dark"] #rotate-wrapper.page .orb-a,
+html[data-theme="dark"] #rotate-wrapper.page .orb-b,
+html[data-theme="dark"] #rotate-wrapper.page .orb-c,
+html[data-theme="dark"] #rotate-wrapper.page .bg-dots {
+  background: none;
+}
+
+html[data-theme="dark"] #rotate-wrapper.page .topbar {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  box-shadow: var(--abgi-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+html[data-theme="dark"] #rotate-wrapper.page .icon-btn,
+html[data-theme="dark"] #rotate-wrapper.page .back-pill {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] #rotate-wrapper.page .icon-btn:hover,
+html[data-theme="dark"] #rotate-wrapper.page .back-pill:hover {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] #rotate-wrapper.page .subtitle,
+html[data-theme="dark"] #rotate-wrapper.page .state-sub,
+html[data-theme="dark"] #rotate-wrapper.page .hint,
+html[data-theme="dark"] #rotate-wrapper.page .footer {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+html[data-theme="dark"] #rotate-wrapper.page .file-chip,
+html[data-theme="dark"] #rotate-wrapper.page .chip {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] #rotate-wrapper.page .state-panel,
+html[data-theme="dark"] #rotate-wrapper.page .chart-shell {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  box-shadow: var(--abgi-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+html[data-theme="dark"] #rotate-wrapper.page .spinner {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  border-top-color: var(--abgi-accent-text, #7fb2ff);
+}
+
+html[data-theme="dark"] #rotate-wrapper.page .retry-btn {
+  background: var(--abgi-accent, #1668dc);
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] #rotate-wrapper.page .retry-btn:hover {
+  box-shadow: none;
+}
+
+html[data-theme="dark"] #rotate-wrapper.page .chip-dot {
+  background: var(--abgi-text-secondary, #93a2c3);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] #rotate-wrapper.page #chart {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+
+/* 保留焦点提示与加载反馈，只替换装饰颜色。 */
+html[data-theme="dark"] #rotate-wrapper.page :focus-visible {
+  outline-color: var(--abgi-accent-text, #7fb2ff);
+}
+
+html[data-theme="dark"] #rotate-wrapper.page .state-emoji {
+  filter: none;
+}
+
+
+/* 加载圆环使用明亮前景色，保留原有旋转反馈。 */
+html[data-theme="dark"] #rotate-wrapper.page .spinner {
+  border-top-color: var(--abgi-accent-text, #7fb2ff);
+}
+
+
+/* 标签和选中文字使用星海蓝，保持图表容器及按钮布局。 */
+html[data-theme="dark"] #rotate-wrapper.page::selection,
+html[data-theme="dark"] #rotate-wrapper.page .file-chip,
+html[data-theme="dark"] #rotate-wrapper.page .chip {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+html[data-theme="dark"] #rotate-wrapper.page .icon-btn:hover,
+html[data-theme="dark"] #rotate-wrapper.page .back-pill:hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
 }
 </style>

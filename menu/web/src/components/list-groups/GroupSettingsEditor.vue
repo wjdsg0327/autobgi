@@ -128,3 +128,19 @@ defineExpose({ validate }) // 公开父组件保存动作需要的校验方法�
   .boolean-control { width: auto; } /* 避免布尔开关被拉伸到整行。 */
 } /* 结束移动端布局规则。 */
 </style> <!-- 结束配置组设置样式。 -->
+
+<style>
+/* 暗色主题使用望月靛蓝玻璃面板与星海蓝高亮，保留原有布局与交互。 */
+html[data-theme="dark"] .group-settings-editor{color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .group-settings-editor .settings-sections .ant-collapse-item{background:var(--abgi-surface, rgba(34, 48, 82, 0.52));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));backdrop-filter:blur(12px);box-shadow:var(--abgi-shadow)}
+html[data-theme="dark"] .group-settings-editor .settings-sections .ant-collapse-header{background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));color:var(--abgi-text, #e3e9f6)!important}
+html[data-theme="dark"] .group-settings-editor .settings-sections .ant-collapse-content{background:var(--abgi-surface, rgba(34, 48, 82, 0.52));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .group-settings-editor .setting-row{border-color:var(--abgi-separator, rgba(160, 185, 235, 0.14))}
+html[data-theme="dark"] .group-settings-editor .setting-label{color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .group-settings-editor :is(.settings-intro,.section-description,.setting-unit,.setting-help){color:var(--abgi-text-secondary, #93a2c3)}
+html[data-theme="dark"] .group-settings-editor :is(.has-error .setting-label,.setting-error){color:#ff7875}
+
+html[data-theme="dark"] .group-settings-editor .strategy-error{color:#ffd666}
+html[data-theme="dark"] .group-settings-editor .strategy-error button{color:var(--abgi-text, #e3e9f6)}
+
+</style>

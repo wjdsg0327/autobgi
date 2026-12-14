@@ -1366,3 +1366,82 @@ onBeforeUnmount(() => { // Vue 路由切换时在图片节点移除之前取消�
   } /* 结束小屏工具栏布局。 */
 } /* 结束小屏手机适配。 */
 </style>
+
+<style>
+/* 实时屏幕页采用深海渐变，玻璃效果仅作用于工具和状态面板。 */
+html[data-theme="dark"] .screen-page {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-bg-gradient, #141c30);
+}
+html[data-theme="dark"] .screen-page .viewer {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+}
+html[data-theme="dark"] .screen-page :is(.screen-header, .status-strip div) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .screen-page :is(.back-button, .toolbar button, .viewer-actions button, .keyboard-fab, .keyboard-remote button, .keyboard-custom-item) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] .screen-page :is(.back-button:hover, .toolbar button:hover, .keyboard-remote button:hover:not(:disabled), .keyboard-fab:hover) {
+  color: var(--abgi-accent-text, #7fb2ff);
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  border-color: var(--abgi-accent, #1668dc);
+}
+html[data-theme="dark"] .screen-page .keyboard-remote input::placeholder,
+html[data-theme="dark"] .screen-page :is(.title-block p, .status-strip span, .keyboard-remote-head span, .keyboard-empty) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+html[data-theme="dark"] .screen-page :is(.title-block h1, .keyboard-remote-head strong, .keyboard-custom-list strong, .status-strip strong) {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .screen-page :is(.viewer, .keyboard-empty, .keyboard-custom-item) {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+html[data-theme="dark"] .screen-page .overlay {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-solid, #1b2540);
+}
+html[data-theme="dark"] .screen-page .spinner {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  border-top-color: var(--abgi-accent-text, #7fb2ff);
+}
+/* 覆盖原有重要声明的快捷键删除按钮，仍以浅红文字提示删除操作。 */
+html[data-theme="dark"] .screen-page .keyboard-custom-delete {
+  color: #fca5a5 !important;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-left-color: var(--abgi-field-border, #3a4f7e) !important;
+}
+html[data-theme="dark"] .screen-page .keyboard-custom-delete:hover:not(:disabled) {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+}
+/* 浮动键盘使用实色底，输入控件与下拉选项使用独立字段底色。 */
+html[data-theme="dark"] .screen-page :is(.keyboard-remote, .fullscreen-exit, .viewer-notice) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-solid, #1b2540);
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .screen-page :is(.toolbar select, .keyboard-remote input, .keyboard-remote select) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] .screen-page select option {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-solid, #1b2540);
+}
+html[data-theme="dark"] .screen-page :is(input, select, button):focus-visible {
+  outline-color: var(--abgi-accent, #1668dc);
+  border-color: var(--abgi-accent, #1668dc);
+}
+html[data-theme="dark"] .screen-page .keyboard-remote input::placeholder {
+  color: var(--abgi-text-muted, #6f81a8);
+}
+</style>

@@ -118,3 +118,11 @@ function applyJson() {
 .parameter :deep(.ant-input-number), .parameter :deep(.ant-select) { min-width: 0; width: 100%; }
 .parameter textarea { font-weight: 400; }
 </style>
+
+<style>
+/* 参数表单与挂载在页面外的 JSON 编辑弹窗共用暗色文字。 */
+html[data-theme="dark"] .bgi-flow-overlay .parameter { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .bgi-flow-overlay .parameter-heading h4 { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .bgi-flow-overlay .parameters { border-color:var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .bgi-flow-overlay .parameters :is(p, [role="status"]) { color: var(--abgi-text-secondary, #93a2c3); }
+</style>

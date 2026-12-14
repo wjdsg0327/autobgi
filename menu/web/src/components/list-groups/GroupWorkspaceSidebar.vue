@@ -551,3 +551,20 @@ button:focus-visible {
   }
 }
 </style>
+
+<style>
+/* 暗色主题使用望月靛蓝玻璃面板与星海蓝高亮，保留原有布局与交互。 */
+html[data-theme="dark"] .workspace-sidebar-content{--sidebar-ink:var(--abgi-text, #e3e9f6);--sidebar-muted:var(--abgi-text-secondary, #93a2c3);--sidebar-rose:var(--abgi-accent-text, #7fb2ff);--sidebar-pink:var(--abgi-accent-text, #7fb2ff);--sidebar-lavender:var(--abgi-accent-text, #7fb2ff);--sidebar-mint:var(--abgi-accent-text, #7fb2ff);--sidebar-line:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .workspace-sidebar-content :is(.sidebar-filter,.sidebar-collection,.sidebar-count,.sidebar-icon-button,.collection-action,.sidebar-empty,.quick-set-icon,.missing-count){background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6);box-shadow:none}
+html[data-theme="dark"] .workspace-sidebar-content :is(.sidebar-filter:hover,.sidebar-collection:hover,.sidebar-filter.active,.sidebar-collection.active,.sidebar-collection.drag-over,.sidebar-icon-button:hover,.collection-action:hover){background:var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-accent-text, #7fb2ff);box-shadow:none}
+html[data-theme="dark"] .workspace-sidebar-content :is(.sidebar-section-note,.sidebar-filter-icon,.sidebar-count,.collection-drag){color:var(--abgi-text-secondary, #93a2c3)}
+
+html[data-theme="dark"] .workspace-sidebar-content :is(.collection-action.start,.collection-action.start:hover,.active .sidebar-count){background:var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));border-color:var(--abgi-accent, #1668dc);color:var(--abgi-accent-text, #7fb2ff);box-shadow:none}
+html[data-theme="dark"] .workspace-sidebar-content :is(.sidebar-filter.active,.sidebar-collection.active)::before{background:var(--abgi-accent, #1668dc)}
+html[data-theme="dark"] .workspace-sidebar-content .collection-color{border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));box-shadow:none}
+html[data-theme="dark"] .workspace-sidebar-content .sidebar-collection.dragging{border-color:var(--abgi-border, rgba(160, 185, 235, 0.22))}
+html[data-theme="dark"] .workspace-sidebar-content .sidebar-collection:hover .collection-drag{color:var(--abgi-text-secondary, #93a2c3)}
+html[data-theme="dark"] .workspace-sidebar-content .missing-count{color:#ffd666}
+/* 当前分类使用蓝色柔光，与悬停层次区分。 */
+html[data-theme="dark"] .workspace-sidebar-content :is(.sidebar-filter.active,.sidebar-collection.active,.sidebar-collection.drag-over){background:var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));border-color:var(--abgi-accent, #1668dc);color:var(--abgi-accent-text, #7fb2ff)}
+</style>

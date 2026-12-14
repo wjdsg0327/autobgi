@@ -35,3 +35,39 @@ const updateCloseGame = value => emit('update:modelValue', { ...props.modelValue
 .zzz-help { color: #807581; font-size: 12px; line-height: 1.65; } /* 将辅助说明与主要选项区分。 */
 .zzz-option-switch { display: flex; align-items: center; gap: 10px; color: #514855; } /* 对齐关闭游戏开关和文字。 */
 </style> <!-- 结束运行选项局部样式。 -->
+
+<style>
+/* 望月暗色运行选项统一使用冷蓝文字与深蓝控件底色。 */
+html[data-theme="dark"] .zzz-options,
+html[data-theme="dark"] .zzz-options .zzz-option-field label,
+html[data-theme="dark"] .zzz-options .zzz-option-switch {
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .zzz-options .zzz-help {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+html[data-theme="dark"] .zzz-options .ant-select-selector {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+/* 多选账号标签作为次级块显示，选中开关使用星海蓝强调。 */
+html[data-theme="dark"] .zzz-options .ant-select-selection-item {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .zzz-options .ant-switch-checked {
+  background: var(--abgi-accent, #1668dc);
+}
+html[data-theme="dark"] .zzz-options .ant-select-focused .ant-select-selector {
+  border-color: var(--abgi-accent, #1668dc) !important;
+}
+html[data-theme="dark"] .zzz-options :is(.ant-select-selection-placeholder, .ant-select-selection-item-remove, .ant-select-arrow) {
+  color: var(--abgi-text-muted, #6f81a8) !important;
+}
+html[data-theme="dark"] .zzz-options .ant-select-clear {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+</style>

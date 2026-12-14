@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="config-container">
     <div class="floating-elements">
       <div class="floating-heart" v-for="i in 6" :key="`heart-${i}`" :style="{ animationDelay: `${i * 0.5}s` }">💖</div>
@@ -25,6 +25,17 @@
         <a-card title="基础设置" class="config-card">
           <template #extra><span class="card-icon">⚙️</span></template>
           <a-row :gutter="24">
+            <a-col :span="24">
+              <a-form-item label="网页主题（全站总开关）" name="WebTheme" class="form-item-enhanced">
+                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                  <a-radio-group v-model:value="formData.WebTheme" button-style="solid" @update:value="handleWebThemeChange">
+                    <a-radio-button value="default">🌸 默认粉色主题</a-radio-button>
+                    <a-radio-button value="dark">🌙 极简暗夜主题</a-radio-button>
+                  </a-radio-group>
+                  <span class="help-text" style="margin-top: 0;">切换立即生效并自动保存至服务端</span>
+                </div>
+              </a-form-item>
+            </a-col>
             <a-col :xs="24" :md="12">
                <a-form-item label="BetterGI 本地路径" name="BetterGIAddress" class="form-item-enhanced">
                   <a-input v-model:value="formData.BetterGIAddress" placeholder="例如 D:\subject\lua\BetterGI" class="enhanced-input">
@@ -716,6 +727,7 @@ import {
 import { useRouter } from 'vue-router'
 // 假设这是你的API路径，保持不变
 import { apiMethods } from '@/utils/api'
+import { useTheme, normalizeTheme } from '@/composables/useTheme'
 import NoticeTemplateEditor from '@/components/notice/NoticeTemplateEditor.vue'
 const router = useRouter()
 const formRef = ref()
@@ -843,8 +855,25 @@ const autoStartEditor = reactive({
   dirty: false
 })
 
+const { setTheme } = useTheme()
+
+const handleWebThemeChange = async (valueOrEvent) => {
+  const raw = typeof valueOrEvent === 'string' ? valueOrEvent : valueOrEvent?.target?.value
+  const nextTheme = normalizeTheme(raw ?? formData.WebTheme)
+  formData.WebTheme = nextTheme
+  setTheme(nextTheme)
+  try {
+    await apiMethods.setWebTheme(nextTheme)
+    message.success(nextTheme === 'dark' ? '已切换为极简暗夜主题' : '已切换为默认粉色主题')
+  } catch (error) {
+    message.warning('本地主题已切换，但同步服务端失败: ' + (error?.message || '未知错误'))
+  }
+}
+
+
 // 表单数据 - 保持你的原始结构不变
 const formData = reactive({
+  WebTheme: 'default',
   BetterGIAddress: '',
   content: '',
   post: '10086',
@@ -1273,6 +1302,8 @@ const loadConfig = async () => {
     console.log(data)
 
     if (data) {
+      formData.WebTheme = normalizeTheme(data.WebTheme)
+      setTheme(formData.WebTheme)
       formData.BetterGIAddress = data.BetterGIAddress || ''
       formData.content = data.content || ''
       formData.post = (data.post || '').replace(':', '')
@@ -1352,6 +1383,7 @@ const handleSubmit = async () => {
   loading.value = true
   try {
     const payload = {
+      WebTheme: normalizeTheme(formData.WebTheme),
       BetterGIAddress: formData.BetterGIAddress,
       content: formData.content,
       BagStatistics: formData.bagKeywords.filter(k => k.trim()).join(','),
@@ -1778,5 +1810,66 @@ onMounted(() => {
   .auto-start-editor { grid-template-columns: minmax(0, 1fr); padding: 12px; }
   .qqbot-custom-menu-row { grid-template-columns: minmax(0, 1fr) auto; }
   .qqbot-custom-menu-row .enhanced-input:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+}
+</style>
+
+<style>
+/* 望月暗黑：配置页采用深海渐变与半透明玻璃卡片，保持配置排列不变。 */
+html[data-theme="dark"] .config-container { background: var(--abgi-bg-gradient, #141c30) !important; color: var(--abgi-text, #e3e9f6) !important; }
+html[data-theme="dark"] .config-container .floating-elements { visibility: hidden; }
+html[data-theme="dark"] .config-container .page-title { color: var(--abgi-text, #e3e9f6); text-shadow: none; }
+html[data-theme="dark"] .config-container .config-card,
+html[data-theme="dark"] .config-container .config-card:hover {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow) !important;
+}
+html[data-theme="dark"] .config-container .config-card:hover { border-color: var(--abgi-field-border, #3a4f7e) !important; }
+html[data-theme="dark"] .config-container .config-card .ant-card-head {
+  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  color: var(--abgi-text, #e3e9f6);
+}
+/* 望月暗黑：字段使用深色输入底，悬停与聚焦通过冷蓝边框反馈。 */
+html[data-theme="dark"] .config-container :is(.enhanced-input, .enhanced-textarea),
+html[data-theme="dark"] .config-container .enhanced-select .ant-select-selector {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: none;
+}
+html[data-theme="dark"] .config-container :is(.enhanced-input, .enhanced-textarea):is(:hover, :focus, :focus-within),
+html[data-theme="dark"] .config-container .enhanced-select:is(:hover, :focus-within) .ant-select-selector {
+  border-color: var(--abgi-accent, #1668dc) !important;
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+}
+html[data-theme="dark"] .config-container .enhanced-input :is(input, textarea),
+html[data-theme="dark"] .config-container .enhanced-checkbox,
+html[data-theme="dark"] .config-container .enhanced-checkbox:hover,
+html[data-theme="dark"] .config-container .switch-item > span[style*="color"] {
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .config-container :is(.help-text, .obs-test-result) { color: var(--abgi-text-secondary, #93a2c3); }
+/* 望月暗黑：辅助配置区使用次级表面，勾选状态与新增入口使用蓝色强调。 */
+html[data-theme="dark"] .config-container :is(.auto-start-editor, .highlight-box, .add-btn) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .config-container .add-btn:hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-accent, #1668dc); color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .config-container .ant-checkbox-inner { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); }
+html[data-theme="dark"] .config-container .ant-checkbox-checked .ant-checkbox-inner { background: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent, #1668dc); }
+/* 望月暗黑：保存按钮沿用原有位置与反馈，以星海蓝替换粉色渐变。 */
+html[data-theme="dark"] .config-container .submit-btn {
+  background: var(--abgi-accent, #1668dc);
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .config-container .submit-btn:hover {
+  background: var(--abgi-accent, #1668dc);
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)), var(--abgi-shadow);
 }
 </style>

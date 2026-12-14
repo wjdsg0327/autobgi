@@ -23,3 +23,13 @@
 @media (max-width: 700px) {
   .bag-overview-page .overview-table { min-width: 460px; }
 }
+/* 统一暗夜主题优先于页面原有的独立黑白偏好，表格仍保持原有列宽与滚动方式。 */
+html[data-theme="dark"] .bag-overview-page .overview-table-wrap { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .bag-overview-page .overview-table { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .bag-overview-page .overview-table th { color: var(--abgi-text-secondary, #93a2c3); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .bag-overview-page .overview-table td { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .bag-overview-page .overview-table tbody tr:hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
+html[data-theme="dark"] .bag-overview-page :is(.overview-material-cell strong,.overview-number) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .bag-overview-page :is(.overview-change,.overview-placeholder) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .bag-overview-page .overview-change.up { color: #86efac; }
+html[data-theme="dark"] .bag-overview-page .overview-change.down { color: #fca5a5; }

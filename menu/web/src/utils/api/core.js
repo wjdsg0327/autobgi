@@ -1,6 +1,7 @@
 // 核心状态与宏录制业务接口模块，统一复用共享 Axios 客户端。
 export const createCoreApi = (api) => ({
   getStatus: () => api.get('/api/index'),
+  setWebTheme: (webTheme) => api.post('/api/setWebTheme', { WebTheme: webTheme }),
   indexSX: (instanceId) => api.post('/api/indexSX', { instanceId }), // 绑定旧实例的 POST 避免断线重放导致新进程再次重启。
   updateABgi: () => api.post('/api/updateABgi'),
   getHomeFavoriteMenus: () => api.get('/api/homeMenu/favorites'),

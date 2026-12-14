@@ -89,6 +89,10 @@ import { message } from 'ant-design-vue'
 import * as echarts from 'echarts'
 import { useRouter } from 'vue-router'
 import { apiMethods } from '@/utils/api'
+import { useTheme } from '@/composables/useTheme'
+
+// 图表画布使用响应式主题状态，默认主题仍采用原有 ECharts 配色。
+const { isDark } = useTheme()
 
 const loading = ref(false)
 const statistics = ref([])
@@ -196,7 +200,7 @@ const initChart = () => {
   }
 }
 
-const updateChart = () => {
+const updateChart = (replaceOption = false) => {
   if (!chartInstance || !filteredSeries.value.length) {
     chartInstance?.clear()
     return
@@ -256,8 +260,13 @@ const updateChart = () => {
   })
 
   chartInstance.setOption({
+    ...(isDark.value ? { textStyle: { color: '#e3e9f6' } } : {}),
     tooltip: {
       trigger: 'axis',
+      // 提示框不继承页面 CSS，暗夜下单独设置不透明背景与明亮文字。
+      ...(isDark.value ? {
+        backgroundColor: '#1b2540', borderColor: 'rgba(160, 185, 235, 0.22)', textStyle: { color: '#e3e9f6' }
+      } : {}),
       axisPointer: {
         type: 'line'
       },
@@ -280,7 +289,12 @@ const updateChart = () => {
       type: 'category',
       boundaryGap: false,
       data: axisLabels,
+      ...(isDark.value ? {
+        axisLine: { lineStyle: { color: 'rgba(160, 185, 235, 0.22)' } },
+        axisTick: { lineStyle: { color: 'rgba(160, 185, 235, 0.22)' } }
+      } : {}),
       axisLabel: {
+        ...(isDark.value ? { color: '#93a2c3' } : {}),
         formatter(value) {
           return value.replace(' ', '\n')
         }
@@ -288,14 +302,17 @@ const updateChart = () => {
     },
     yAxis: {
       type: 'value',
+      ...(isDark.value ? { axisLine: { lineStyle: { color: 'rgba(160, 185, 235, 0.22)' } } } : {}),
       axisLabel: {
+        ...(isDark.value ? { color: '#93a2c3' } : {}),
         formatter(value) {
           return numberFormatter.format(value)
         }
       },
       splitLine: {
         lineStyle: {
-          type: 'dashed'
+          type: 'dashed',
+          ...(isDark.value ? { color: 'rgba(160, 185, 235, 0.14)' } : {})
         }
       }
     },
@@ -313,13 +330,13 @@ const updateChart = () => {
           color(params) {
             return pointColors[params.dataIndex] || flatColor
           },
-          borderColor: '#fff',
+          borderColor: isDark.value ? '#1b2540' : '#fff',
           borderWidth: 2
         },
         z: 4
       }
     ]
-  })
+  }, replaceOption)
 }
 
 const refresh = () => {
@@ -336,6 +353,11 @@ const handleResize = () => {
 
 watch(filteredSeries, () => {
   nextTick(() => updateChart())
+})
+
+// 仅主题切换时替换选项以清理暗色属性，材料数据刷新仍沿用原有合并更新。
+watch(isDark, () => {
+  nextTick(() => updateChart(true))
 })
 
 onMounted(async () => {
@@ -465,4 +487,25 @@ onBeforeUnmount(() => {
     font-size: 22px;
   }
 }
+</style>
+
+<style>
+/* 望月暗黑主题采用深海靛蓝配色，仅覆盖暗色模式。 */
+html[data-theme="dark"] .material-trend-page { color: var(--abgi-text, #e3e9f6); background: var(--abgi-bg-gradient, #141c30); }
+html[data-theme="dark"] .material-trend-page :is(.trend-header,.controls-card,.stat-card,.chart-card) { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: none; }
+html[data-theme="dark"] .material-trend-page :is(.control-label,.stat-value,.ant-card-head-title,.ant-page-header-heading-title,.ant-page-header-back-button) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .material-trend-page :is(.stat-label,.stat-hint,.ant-page-header-heading-sub-title,.ant-empty-description) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .material-trend-page .stat-value.up { color: #fca5a5; }
+html[data-theme="dark"] .material-trend-page .stat-value.down { color: #86efac; }
+html[data-theme="dark"] .material-trend-page .ant-card-head { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .material-trend-page :is(.ant-select:not(.ant-select-customize-input) .ant-select-selector,.ant-btn) { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-field-border, #3a4f7e); box-shadow: none; }
+html[data-theme="dark"] .material-trend-page .ant-btn:not(:disabled):hover { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .material-trend-page :is(.ant-select-selection-placeholder,.ant-select-arrow) { color: var(--abgi-text-secondary, #93a2c3); }
+
+/* 趋势面板增加玻璃层次，筛选器与按钮使用字段、悬停变量。 */
+html[data-theme="dark"] .material-trend-page :is(.trend-header,.controls-card,.stat-card,.chart-card) { backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .material-trend-page .ant-card-head { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .material-trend-page :is(.ant-select:not(.ant-select-customize-input) .ant-select-selector,.ant-btn) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); }
+html[data-theme="dark"] .material-trend-page .ant-btn:not(:disabled):hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-accent, #1668dc); color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .material-trend-page :is(.ant-select-selection-placeholder,.ant-select-arrow) { color: var(--abgi-text-muted, #6f81a8); }
 </style>

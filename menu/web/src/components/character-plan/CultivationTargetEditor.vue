@@ -80,3 +80,11 @@ label>.ant-input-number,label>.ant-select{width:100%}
 small{display:block;margin-top:10px;line-height:1.6}
 @media(max-width:680px){.target-editor-fields{grid-template-columns:repeat(3,minmax(0,1fr))}.target-editor-head>.ant-select{margin-left:0;width:100%}}
 </style>
+
+<style>
+/* 暗色主题使用望月靛蓝玻璃面板与星海蓝高亮，保留原有布局与交互。 */
+html[data-theme="dark"] .cultivation-target-editor{background:var(--abgi-surface, rgba(34, 48, 82, 0.52));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6);backdrop-filter:blur(12px);box-shadow:var(--abgi-shadow)}
+html[data-theme="dark"] .cultivation-target-editor .target-editor-head>strong{color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .cultivation-target-editor :is(.target-editor-head>span,small,label){color:var(--abgi-text-secondary, #93a2c3)}
+
+</style>

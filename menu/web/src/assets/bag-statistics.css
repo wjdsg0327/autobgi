@@ -779,3 +779,72 @@
   .bag-page .theme-button-label { display: none; }
   .bag-page .theme-button .anticon { margin: 0; font-size: 14px; }
 }
+/* 全局暗夜主题只覆盖配色；总览和统计共用深海渐变与冷蓝玻璃面板。 */
+html[data-theme="dark"] .bag-page {
+  --bag-ink: var(--abgi-text, #e3e9f6);
+  --bag-muted: var(--abgi-text-secondary, #93a2c3);
+  --bag-accent: var(--abgi-accent-text, #7fb2ff);
+  --bag-line: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --bag-soft: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  --bag-card-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --bag-card-hover-bg: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  --bag-card-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --bag-card-hover-border: var(--abgi-accent, #1668dc);
+  --bag-card-shadow: var(--abgi-shadow);
+  --bag-card-hover-shadow: var(--abgi-shadow);
+  --bag-card-focus-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  --bag-card-ink: var(--abgi-text, #e3e9f6);
+  --bag-card-value: var(--abgi-text, #e3e9f6);
+  --bag-card-muted: var(--abgi-text-secondary, #93a2c3);
+  --bag-card-subtle: var(--abgi-text-muted, #6f81a8);
+  --bag-card-soft: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  --bag-card-focus: var(--abgi-accent-text, #7fb2ff);
+  --bag-card-positive: #86efac;
+  --bag-card-negative: #fca5a5;
+  --bag-card-special: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  --bag-card-special-border: var(--abgi-accent, #1668dc);
+  --bag-card-special-mark: var(--abgi-accent-text, #7fb2ff);
+  --bag-card-source: var(--abgi-text-secondary, #93a2c3);
+  --bag-card-blacklist: var(--abgi-text-secondary, #93a2c3);
+  --bag-card-followed-border: var(--abgi-accent, #1668dc);
+  --bag-card-followed-ink: var(--abgi-accent-text, #7fb2ff);
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-bg-gradient, #141c30) !important;
+}
+html[data-theme="dark"] .bag-page :is(.bag-hero,.summary-strip,.bag-workspace,.material-section,.material-section-title,.material-section .material-grid,.filter-panel) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .bag-page :is(.nav-product,.hero-copy h1,.hero-links button,.hero-links button:hover,.stat strong,.collection-meta strong,.text-button,.text-button:hover,.filter-count,.trend-button.ant-btn) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .bag-page :is(.nav-location,.nav-divider,.hero-copy p,.hero-seal,.hero-links,.hero-links button > .anticon:last-child,.stat span,.stat small,.stat-date strong,.source-tabs button,.filter-panel > label,.collection-meta,.collection-help,.workspace-footer,.ant-empty-description,.toolbar-search .ant-input-prefix,.bag-toolbar .ant-input-prefix) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .bag-page :is(.hero-seal,.source-tabs button span,.source-tabs button.active span) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text-secondary, #93a2c3); border-color: var(--abgi-field-border, #3a4f7e); }
+html[data-theme="dark"] .bag-page .source-tabs button.active { color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .bag-page .source-tabs button.active::after,
+html[data-theme="dark"] .bag-page .record-dot { background: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .bag-page :is(.stat,.stat-date,.workspace-heading,.workspace-footer) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .bag-page .hero-links > span[aria-hidden="true"] { background: var(--abgi-field-border, #3a4f7e); }
+html[data-theme="dark"] .bag-page .hero-art,
+html[data-theme="dark"] .bag-page .hero-art::after { background: none !important; }
+/* 控件保留原有尺寸，悬停、选择、禁用和键盘焦点使用冷蓝层级。 */
+html[data-theme="dark"] .bag-page :is(.back-btn,.ant-btn,.ant-btn.ant-btn-primary,.ant-select:not(.ant-select-customize-input) .ant-select-selector,.ant-input-affix-wrapper) {
+  color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-field-border, #3a4f7e); box-shadow: none;
+}
+html[data-theme="dark"] .bag-page :is(.back-btn:hover,.ant-btn:not(:disabled):hover,.ant-btn.ant-btn-primary:not(:disabled):hover,.ant-btn.is-selected) {
+  color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-accent, #1668dc); box-shadow: none;
+}
+html[data-theme="dark"] .bag-page .ant-btn:disabled { color: var(--abgi-text-secondary, #93a2c3); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .bag-page .ant-input-affix-wrapper .ant-input { color: var(--abgi-text, #e3e9f6); background: transparent; }
+html[data-theme="dark"] .bag-page .ant-input::placeholder,
+html[data-theme="dark"] .bag-page :is(.ant-select-selection-placeholder,.ant-select-arrow,.ant-input-clear-icon) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .bag-page :is(.ant-input-affix-wrapper:not(.ant-input-affix-wrapper-disabled):hover,.ant-input-affix-wrapper-focused,.ant-select-focused:not(.ant-select-disabled) .ant-select-selector) { border-color: var(--abgi-field-border, #3a4f7e); box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
+html[data-theme="dark"] .bag-page button:focus-visible { outline-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .bag-page .ant-spin-dot-item { background-color: var(--abgi-accent, #1668dc); }
+
+/* 输入与激活操作分别使用深蓝表单层和星海蓝强调层。 */
+html[data-theme="dark"] .bag-page :is(.ant-select:not(.ant-select-customize-input) .ant-select-selector,.ant-input-affix-wrapper) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); }
+html[data-theme="dark"] .bag-page .ant-btn.ant-btn-primary:not(:disabled),
+html[data-theme="dark"] .bag-page .ant-btn.ant-btn-primary:not(:disabled):hover { color: var(--abgi-text, #e3e9f6); background: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .bag-page .ant-btn.is-selected { color: var(--abgi-accent-text, #7fb2ff); background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); border-color: var(--abgi-accent, #1668dc); }

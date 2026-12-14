@@ -70,3 +70,10 @@ const applyPreset = (value) => patch(value === '80'
 .character-breakthrough small{font-size:10px;color:var(--cult-muted)}
 @media(max-width:600px){.character-target-title{flex-wrap:wrap}.character-target-title .ant-select{width:160px}.character-target-line{grid-template-columns:28px repeat(2,minmax(0,1fr))}.character-target-line>span{grid-row:span 2}.character-breakthrough{grid-column:2/-1}}
 </style>
+
+<style>
+/* 暗色主题使用望月靛蓝玻璃面板与星海蓝高亮，保留原有布局与交互。 */
+html[data-theme="dark"] .script-character-target{background:var(--abgi-surface, rgba(34, 48, 82, 0.52));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6);backdrop-filter:blur(12px);box-shadow:var(--abgi-shadow)}
+html[data-theme="dark"] .script-character-target :is(.character-target-line>span,.character-target-line>label,.character-breakthrough small){color:var(--abgi-text-secondary, #93a2c3)}
+
+</style>

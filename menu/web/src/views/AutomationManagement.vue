@@ -786,3 +786,126 @@ defineExpose({ openRuns, saveRule, previewRule })
   .flow-summary { gap: 8px; }
 }
 </style>
+
+<style>
+/* 望月暗色：页面使用深海渐变，编辑面板保留玻璃层次，启用状态沿用绿色提示。 */
+html[data-theme="dark"] .automation-page {
+  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .automation-page :is(.page-header,.workspace) {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .automation-page :is(.rule-title-row,.preview-strip) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .automation-page :is(.page-header h1,.preview-summary strong,.rule-name-input) {
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .automation-page :is(.home-link,.name-icon,.flow-summary,.preview-summary,.route-missed,.graph-help) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+html[data-theme="dark"] .automation-page .rule-name-input:is(:hover,:focus) {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+
+html[data-theme="dark"] .automation-page .header-actions .run-button:not(:disabled) {
+  background: var(--abgi-accent, #1668dc);
+  border-color: var(--abgi-accent, #1668dc);
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .automation-page .header-actions .run-button:not(:disabled):hover {
+  background: var(--abgi-accent, #1668dc);
+  border-color: var(--abgi-accent-text, #7fb2ff);
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: var(--abgi-shadow);
+}
+
+html[data-theme="dark"] .automation-page .rule-item.active {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+
+html[data-theme="dark"] .automation-page .rule-item:not(.active):hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+}
+
+html[data-theme="dark"] .automation-page :is(.rule-item,.rule-navigation) {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+
+html[data-theme="dark"] .automation-page :is(.rule-item-main small,.sidebar-footer) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+html[data-theme="dark"] .automation-page .rule-status {
+  background: var(--abgi-text-muted, #6f81a8);
+}
+
+html[data-theme="dark"] .automation-page .rule-status.enabled {
+  background: #95de64;
+}
+
+html[data-theme="dark"] .automation-page :is(.home-link:hover,.home-link:focus-visible,.page-icon,.dirty-label) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .automation-page :is(.route-key,.route-missed)::before {
+  border-top-color: var(--abgi-text-secondary, #93a2c3);
+}
+
+/* 操作帮助通过浮层挂载，使用独立选择器保留页面外层的文字色。 */
+html[data-theme="dark"] .graph-help {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+/* 侧栏沿用独立选择器，适配现有导航容器。 */
+
+/* 望月暗色：侧栏使用次级底色与冷蓝选中态。 */
+html[data-theme="dark"] .rule-sidebar {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .rule-sidebar .rule-item {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .rule-sidebar .rule-item.active {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+
+html[data-theme="dark"] .rule-sidebar .rule-item:not(.active):hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .rule-sidebar :is(.rule-item-main small,.sidebar-footer) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+html[data-theme="dark"] .rule-sidebar .rule-status {
+  background: var(--abgi-text-muted, #6f81a8);
+}
+
+html[data-theme="dark"] .rule-sidebar .rule-status.enabled {
+  background: #95de64;
+}
+</style>

@@ -29,9 +29,13 @@ var versionHTTPClient = &http.Client{Timeout: 15 * time.Second}
 var updateHTTPClient = &http.Client{Timeout: 10 * time.Minute}
 
 func GetVersion() (string, error) {
+	targetURL := strings.TrimSpace(abgiConstant.GetLastVersion)
+	if targetURL == "" {
+		return "", errors.New("未配置 ABGI 版本检查地址（请通过 build.bat 构建或配置 .build.env / ABGI_GET_LAST_VERSION）")
+	}
 
 	// 创建请求
-	req, err := http.NewRequest("GET", abgiConstant.GetLastVersion, nil)
+	req, err := http.NewRequest("GET", targetURL, nil)
 	if err != nil {
 		return "", fmt.Errorf("创建版本请求失败: %w", err)
 	}
@@ -215,7 +219,10 @@ func UpdateWithResult() (UpdateResult, error) {
 		return result, fmt.Errorf("更新前准备重启助手失败: %w", err)
 	}
 
-	DownloadUrl := abgiConstant.ABgiUpdateUrl
+	DownloadUrl := strings.TrimSpace(abgiConstant.ABgiUpdateUrl)
+	if DownloadUrl == "" {
+		return result, errors.New("未配置 ABGI 更新下载地址（请通过 build.bat 构建或配置 .build.env / ABGI_UPDATE_URL）")
+	}
 
 	// 记录开始下载新版本的日志。
 	autoLog.Sugar.Infof("开始下载新版本: %s", DownloadUrl)

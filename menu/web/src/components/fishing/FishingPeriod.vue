@@ -27,3 +27,17 @@ const readyAt = computed(() => fishingTimestamp(props.slot.readyAt, props.timezo
 .chip-invalid { background: #fdeef1; color: #c05a72; border: 1px solid #f6c3ce; } /* 异常状态单独标识。 */
 .countdown { font-size: 13px; color: #c07f1f; font-variant-numeric: tabular-nums; } /* 等宽数字让倒计时变化时无需重新分配列宽。 */
 </style> <!-- 时段样式结束。 -->
+
+<style>
+/* 望月暗黑主题采用深海靛蓝配色，仅覆盖暗色模式。 */
+html[data-theme="dark"] .period-cell { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .period-cell small { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .period-cell .chip { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .period-cell .chip-ready { color: #86efac; }
+html[data-theme="dark"] .period-cell :is(.chip-cooling, .countdown) { color: #facc15; }
+html[data-theme="dark"] .period-cell .chip-unrecorded { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .period-cell .chip-invalid { color: #fda4af; }
+
+/* 状态标签保留语义文字色，边框统一使用冷蓝细线。 */
+html[data-theme="dark"] .period-cell .chip { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+</style>

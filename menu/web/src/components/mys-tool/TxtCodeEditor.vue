@@ -86,3 +86,60 @@ onBeforeUnmount(() => view?.destroy())
 .txt-code-host { height: 560px; min-width: 0; border: 1px solid #e6e1ec; border-radius: 12px; overflow: hidden; background: white; }
 @media (max-width: 900px) { .txt-code-host { height: 55vh; min-height: 340px; } }
 </style>
+
+<style>
+
+/* 望月暗黑主题：编辑器使用深蓝表面；不加滤镜，避免补全浮层受容器裁切。 */
+html[data-theme="dark"] .txt-code-host {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important; box-shadow: var(--abgi-shadow) !important;
+}
+/* 编辑器由 CodeMirror 动态生成，覆盖其内置浅色行号、补全、检索和词法高亮。 */
+html[data-theme="dark"] .txt-code-host .cm-editor,
+html[data-theme="dark"] .txt-code-host .cm-scroller,
+html[data-theme="dark"] .txt-code-host .cm-content {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+  caret-color: var(--abgi-accent-text, #7fb2ff);
+}
+html[data-theme="dark"] .txt-code-host .cm-gutters,
+html[data-theme="dark"] .txt-code-host .cm-panels {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+}
+html[data-theme="dark"] .txt-code-host .cm-tooltip {
+  background: var(--abgi-surface-solid, #1b2540) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text-secondary, #93a2c3) !important;
+}
+html[data-theme="dark"] .txt-code-host .cm-selectionMatch,
+html[data-theme="dark"] .txt-code-host .cm-searchMatch,
+html[data-theme="dark"] .txt-code-host .cm-tooltip-autocomplete ul li[aria-selected] {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .txt-code-host .cm-activeLine,
+html[data-theme="dark"] .txt-code-host .cm-activeLineGutter {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .txt-code-host .cm-selectionBackground {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+}
+html[data-theme="dark"] .txt-code-host .cm-content ::selection {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .txt-code-host .cm-cursor {
+  border-left-color: var(--abgi-accent-text, #7fb2ff) !important;
+}
+html[data-theme="dark"] .txt-code-host .cm-content .cm-line span {
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .txt-code-host .cm-diagnostic-error {
+  border-left-color: #ff7875 !important;
+}
+html[data-theme="dark"] .txt-code-host .cm-diagnostic-warning {
+  border-left-color: #ffd591 !important;
+}
+</style>

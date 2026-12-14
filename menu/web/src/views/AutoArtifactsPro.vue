@@ -1567,3 +1567,272 @@ export default {
   }
 }
 </style>
+
+<style>
+/* 望月暗黑主题复用深蓝玻璃配色，保留原有布局与默认粉色样式。 */
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) {
+  --pink: var(--abgi-accent-text, #7fb2ff);
+  --pink-bg: var(--abgi-bg, #141c30);
+  --ink: var(--abgi-text, #e3e9f6);
+  --ink-deep: var(--abgi-text, #e3e9f6);
+  --ink-title: var(--abgi-text, #e3e9f6);
+  --ink-body: var(--abgi-text, #e3e9f6);
+  --ink-sub: var(--abgi-text-secondary, #93a2c3);
+  --ink-soft: var(--abgi-text-secondary, #93a2c3);
+  --ink-faint: var(--abgi-text-muted, #6f81a8);
+  --glass-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --glass-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --glass-shadow: var(--abgi-shadow);
+  --card-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --stroke: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --stroke-pink: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --shadow-card: var(--abgi-shadow);
+}
+
+/* 通过既有专属顶栏限定收益列表，避免影响其他页面。 */
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-bg-gradient, #141c30);
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker)::selection,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .t-pink,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .t-cyan,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .t-rose,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .t-gold,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .card::before,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-list.is-expanded::-webkit-scrollbar-track,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-list.is-expanded::-webkit-scrollbar-thumb {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .orb-a,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .orb-b,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .orb-c {
+  background: none;
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .glass-panel {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  box-shadow: var(--abgi-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .topbar {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  box-shadow: var(--abgi-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .nav-pill-btn,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .expand-btn {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .nav-pill-btn.is-primary {
+  background: var(--abgi-accent, #1668dc);
+  color: var(--abgi-text, #e3e9f6);
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .nav-pill-btn:hover:not(:disabled),
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .retry-btn:hover,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .tile:hover,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .chart-btn:hover {
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .brand-art {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  box-shadow: none;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .brand-kicker,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .state-title,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .tile-value,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .file-name,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .stat-value,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .history-title {
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .title {
+  color: var(--abgi-text, #e3e9f6);
+  text-shadow: none;
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .badge-plain {
+  color: var(--abgi-text-secondary, #93a2c3);
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .badge-ok {
+  color: #86efac;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .badge-update {
+  color: #fcd34d;
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .state-sub,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .tile-label,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .tile-value small,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .stat-label,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .spark-caption,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .spark-empty,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .history-count,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-date,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .footer {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .spinner {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  border-top-color: var(--abgi-accent-text, #7fb2ff);
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .retry-btn,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .chart-btn {
+  background: var(--abgi-accent, #1668dc);
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .tile-icon {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .pos,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .stat-value.pos {
+  color: #86efac;
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .neg,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .stat-value.neg {
+  color: #fca5a5;
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .card:hover {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .file-badge,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .stat,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-list.is-expanded {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .chip-pink,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .chip-cyan {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .spark-box,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-row {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .peak-badge {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .route-tag,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-route {
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .top-collapse-btn {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .top-collapse-btn:hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-list.is-expanded::-webkit-scrollbar-thumb:hover,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-row:hover,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .expand-btn:hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .today-dot {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .raw-row {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .route-tag,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-route {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text, #e3e9f6);
+}
+
+
+/* 保留焦点提示与加载反馈，只替换装饰颜色。 */
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) :focus-visible {
+  outline-color: var(--abgi-accent-text, #7fb2ff);
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .state-emoji {
+  filter: none;
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .badge-update {
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .spark circle {
+  stroke: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+}
+
+
+/* 加载圆环使用明亮前景色，保留原有旋转反馈。 */
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .spinner {
+  border-top-color: var(--abgi-accent-text, #7fb2ff);
+}
+
+
+/* 星海蓝突出收益入口和卡片标记，次级区域保留玻璃层次。 */
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker)::selection,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .card::before,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .chip-pink,
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .chip-cyan {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .nav-pill-btn:hover:not(:disabled),
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .tile:hover {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+}
+html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-list.is-expanded::-webkit-scrollbar-thumb {
+  background: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+</style>

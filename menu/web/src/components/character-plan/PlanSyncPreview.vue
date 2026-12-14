@@ -67,3 +67,12 @@ const fieldLabel = (field) => {
 .preview-group p{font-size:12px;color:var(--cult-muted,#8a6a78);margin:0}
 @media(max-width:600px){.preview-change{grid-template-columns:1fr 1fr}.preview-change>strong{grid-column:1/-1}}
 </style>
+
+<style>
+/* 暗色主题使用望月靛蓝玻璃面板与星海蓝高亮，保留原有布局与交互。 */
+html[data-theme="dark"] .sync-preview{color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .sync-preview :is(.preview-plan,.preview-group){background:var(--abgi-surface, rgba(34, 48, 82, 0.52));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));backdrop-filter:blur(12px);box-shadow:var(--abgi-shadow)}
+html[data-theme="dark"] .sync-preview :is(.preview-plan span,.preview-group-head span,.preview-change small,.preview-group p){color:var(--abgi-text-secondary, #93a2c3);border-color:var(--abgi-separator, rgba(160, 185, 235, 0.14))}
+html[data-theme="dark"] .sync-preview .preview-change{border-color:var(--abgi-separator, rgba(160, 185, 235, 0.14))}
+
+</style>

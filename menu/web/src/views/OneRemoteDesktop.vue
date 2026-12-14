@@ -128,3 +128,37 @@ header :deep(.ant-btn) { color: inherit; }
 .native-message { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 0; padding: 24px; color: #d8dfe6; background: #050607; text-align: center; }
 .native-message span { color: #9eabb7; }
 </style>
+
+<style>
+/* 独立桌面页使用深海渐变与玻璃工具栏，远程画面保持原始颜色。 */
+html[data-theme="dark"] .desktop-page,
+html[data-theme="dark"] .desktop-page .native-message {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-bg-gradient, #141c30);
+}
+html[data-theme="dark"] .desktop-page header {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .desktop-page :is(.identity small, header span[role="status"], .native-message span) {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+html[data-theme="dark"] .desktop-page header .ant-btn:not(.ant-btn-primary) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+/* 连接按钮采用蓝色强调，普通工具悬停时显示冷蓝反馈。 */
+html[data-theme="dark"] .desktop-page header .ant-btn:not(.ant-btn-primary):not(:disabled):hover {
+  color: var(--abgi-accent-text, #7fb2ff);
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  border-color: var(--abgi-accent, #1668dc);
+}
+html[data-theme="dark"] .desktop-page .ant-btn-primary:not(:disabled) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-accent, #1668dc);
+  border-color: var(--abgi-accent, #1668dc);
+}
+</style>

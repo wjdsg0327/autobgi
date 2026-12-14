@@ -1221,3 +1221,93 @@ input {
   }
 }
 </style>
+
+<style>
+/* 望月分析页沿用现有局部变量，将粉色主题令牌映射为深海蓝玻璃配色。 */
+html[data-theme="dark"] .sakura-container {
+  --pink: var(--abgi-accent-text, #7fb2ff);
+  --pink-soft: var(--abgi-text-secondary, #93a2c3);
+  --pink-bg: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  --ink-title: var(--abgi-text, #e3e9f6);
+  --ink-body: var(--abgi-text, #e3e9f6);
+  --ink-sub: var(--abgi-text-secondary, #93a2c3);
+  --glass-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --glass-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --glass-shadow: var(--abgi-shadow);
+  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text, #e3e9f6);
+}
+
+/* 原有装饰保持原位，统一由页面深海蓝渐变呈现底色。 */
+html[data-theme="dark"] .sakura-container .bg-pattern,
+html[data-theme="dark"] .sakura-container .bg-glow {
+  background: none;
+}
+
+/* 内容卡片保留玻璃质感，普通胶囊和操作按钮使用次级面板。 */
+html[data-theme="dark"] .sakura-container .glass-card {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .sakura-container :is(.back-pill-btn, .status-pill, .summary-chip, .focus-btn, .focused-badge, .raw-chip, .home-btn, .item-category, .raw-values) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: none;
+}
+
+/* 筛选输入控件采用更深的输入底色，选项使用不透明浮层。 */
+html[data-theme="dark"] .sakura-container :is(.magic-select, .magic-input) {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  border-color: var(--abgi-field-border, #3a4f7e);
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: none;
+}
+html[data-theme="dark"] .sakura-container .magic-select option {
+  background: var(--abgi-surface-solid, #1b2540);
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .sakura-container .magic-input::placeholder {
+  color: var(--abgi-text-muted, #6f81a8);
+}
+
+/* 关注、排名和可操作状态统一使用蓝色高亮与细边框。 */
+html[data-theme="dark"] .sakura-container :is(.badge-decoration, .summary-chip.is-focus, .summary-chip.is-top, .rank-badge, .rank-1 .rank-badge, .rank-2 .rank-badge, .rank-3 .rank-badge, .clear-search-btn) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+  box-shadow: none;
+}
+html[data-theme="dark"] .sakura-container :is(.item-card:hover, .item-card.is-focused, .rank-1, .back-pill-btn:hover, .focus-btn:hover:not(:disabled), .focused-badge:hover:not(:disabled), .home-btn:hover) {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  border-color: var(--abgi-accent, #1668dc);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .sakura-container :is(.magic-select:focus, .magic-input:focus) {
+  border-color: var(--abgi-accent, #1668dc);
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+}
+html[data-theme="dark"] .sakura-container .retry-btn {
+  background: var(--abgi-accent, #1668dc);
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: var(--abgi-shadow);
+}
+
+/* 汇总数据采用强调文字，分隔线与加载环保持轻盈的冷蓝层次。 */
+html[data-theme="dark"] .sakura-container :is(.summary-chip b, .summary-chip.is-focus b, .summary-chip.is-top b) {
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+html[data-theme="dark"] .sakura-container .summary-bar {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+html[data-theme="dark"] .sakura-container .spinner-ring {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  border-top-color: var(--abgi-accent-text, #7fb2ff);
+}
+html[data-theme="dark"] .sakura-container .status-dot {
+  box-shadow: none;
+}
+</style>

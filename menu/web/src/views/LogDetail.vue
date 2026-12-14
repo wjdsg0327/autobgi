@@ -44,18 +44,125 @@
 <script>
 import api from '@/utils/api'
 import indexHtmlContent from '@/assets/index.html?raw'
+import { useTheme } from '@/composables/useTheme'
 
 const embeddedPageWidth = 980
 
+// 嵌入日志拥有独立文档，暗夜样式在本组件维护，不修改共享的日志模板资源。
+const iframeDarkThemeCss = `
+/* iframe 为独立文档，在暗夜根节点补齐深海蓝渐变和玻璃阴影令牌。 */
+html[data-theme="dark"] {
+    --abgi-bg-gradient: radial-gradient(900px 520px at 14% 0%, rgba(22, 104, 220, 0.24), transparent 60%), radial-gradient(760px 520px at 88% 100%, rgba(120, 80, 220, 0.16), transparent 62%), #141c30;
+    --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 30px rgba(5, 10, 25, 0.28);
+    background: var(--abgi-bg-gradient, #141c30) !important;
+    color: var(--abgi-text, #e3e9f6) !important;
+    color-scheme: dark;
+}
+/* 正文透出根节点渐变，表格与内容面板保留半透明玻璃层次。 */
+html[data-theme="dark"] body {
+    background: transparent !important;
+    color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] :is(#dropZone, .group-container, table, #fileUploadContainer) {
+    background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+    color: var(--abgi-text, #e3e9f6) !important;
+    border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+    backdrop-filter: blur(12px);
+    box-shadow: var(--abgi-shadow) !important;
+}
+html[data-theme="dark"] td {
+    background: transparent !important;
+    color: var(--abgi-text, #e3e9f6) !important;
+    border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+/* 弹窗、导航及提示使用实色浮层，避免内容透过后影响可读性。 */
+html[data-theme="dark"] :is(.coord-popup, .battle-popup, .quick-nav, .custom-alert) {
+    background: var(--abgi-surface-solid, #1b2540) !important;
+    color: var(--abgi-text, #e3e9f6) !important;
+    border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+    box-shadow: var(--abgi-shadow) !important;
+}
+/* 表头、分组与按钮采用次级底色和冷蓝边界。 */
+html[data-theme="dark"] :is(th, tr:nth-child(odd), tr:nth-child(even), .group-header, .group-header:hover, .team-roles-row, .team-roles-content, .coord-popup-header, .battle-popup-header, .quick-nav-header, .quick-nav-toggle, .control-btn, .custom-alert-btn, .mode-indicator, .filter-indicator, .time-toggle-indicator, .stats-toggle-indicator, .help-indicator, #quickNavTotalTime) {
+    background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+    color: var(--abgi-text, #e3e9f6) !important;
+    border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+    box-shadow: none !important;
+}
+html[data-theme="dark"] .quick-nav-search {
+    background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+    color: var(--abgi-text, #e3e9f6) !important;
+    border-color: var(--abgi-field-border, #3a4f7e) !important;
+}
+/* 原始日志行内文字在独立文档内按主文字与次文字分层覆盖。 */
+html[data-theme="dark"] :is(h2, h3, .main-row-name, .sub-row, .ignore-sort, .close-btn, .coord-item, .battle-item, #quickNavTotalTimeValue, .filter-keywords, [style*="color:#666"], [style*="color: #666"]) {
+    color: var(--abgi-text, #e3e9f6) !important;
+    border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+}
+html[data-theme="dark"] :is(#dropZone.empty, small, .quick-nav-item, [style*="color: #999"]) {
+    color: var(--abgi-text-secondary, #93a2c3) !important;
+}
+/* 悬停使用轻柔蓝底，选中与上传操作使用星海蓝强调。 */
+html[data-theme="dark"] :is(.quick-nav-item:hover, .close-btn:hover, #fileUploadBtn:hover) {
+    background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+    color: var(--abgi-accent-text, #7fb2ff) !important;
+    border-color: var(--abgi-accent, #1668dc) !important;
+}
+html[data-theme="dark"] :is(tr.highlighted, tr.highlighted > td, .quick-nav-item.active, .control-btn.active) {
+    background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+    color: var(--abgi-accent-text, #7fb2ff) !important;
+    border-color: var(--abgi-accent, #1668dc) !important;
+}
+html[data-theme="dark"] #fileUploadBtn {
+    background: var(--abgi-accent, #1668dc) !important;
+    color: var(--abgi-text, #e3e9f6) !important;
+    border-color: var(--abgi-accent, #1668dc) !important;
+}
+/* 错误、警告、暂停与药剂提示保留原有状态色。 */
+html[data-theme="dark"] :is(.red, .abnormal-alert, .strategy-error, .element-missing, .nahida-missing, .file-missing, .combat-script-error, .task-name-red, .duration-red) {
+    color: #fca5a5 !important;
+}
+html[data-theme="dark"] .dispatch-alert {
+    color: #fcd34d !important;
+}
+html[data-theme="dark"] :is(.pause-alert, .purple-alert) {
+    color: #d8b4fe !important;
+}
+html[data-theme="dark"] .auto-potion {
+    color: #86efac !important;
+}
+/* 面板内部使用细分隔线，遮罩保留深海蓝氛围。 */
+html[data-theme="dark"] :is(.coord-item, .battle-item, .quick-nav-header) {
+    border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+}
+html[data-theme="dark"] .overlay {
+    background: rgba(15, 22, 40, 0.75) !important;
+}
+`
+
 export default {
     name: 'LogDetail',
+    // 仅订阅已有主题状态，日志内容与解析流程保持原样。
+    setup() {
+        const { isDark } = useTheme()
+        return { isDark }
+    },
     data() {
         return {
             currentFileName: '',
             logContent: '',
             loading: false,
             iframeContent: '',
-            iframeResizeObserver: null
+            iframeResizeObserver: null,
+            // 保存嵌入文档的原始主题，切回默认主题时完整恢复。
+            iframeThemeDocument: null,
+            iframePreviousTheme: null
+        }
+    },
+    // Vue 会在组件卸载时自动清理本地主题监听。
+    watch: {
+        isDark() {
+            this.syncIframeTheme()
         }
     },
     async mounted() {
@@ -73,6 +180,38 @@ export default {
         this.iframeResizeObserver = null
     },
     methods: {
+        // 只在暗夜时注入样式，不重载 iframe，避免丢失折叠、筛选和滚动状态。
+        syncIframeTheme() {
+            const iframeDocument = this.$refs.logIframe?.contentDocument
+            if (!iframeDocument?.head) return
+
+            const styleId = 'abgi-log-detail-dark-theme'
+            let themeStyle = iframeDocument.getElementById(styleId)
+            if (this.isDark) {
+                if (this.iframeThemeDocument !== iframeDocument) {
+                    this.iframeThemeDocument = iframeDocument
+                    this.iframePreviousTheme = iframeDocument.documentElement.getAttribute('data-theme')
+                }
+                if (!themeStyle) {
+                    themeStyle = iframeDocument.createElement('style')
+                    themeStyle.id = styleId
+                    themeStyle.textContent = iframeDarkThemeCss
+                    iframeDocument.head.appendChild(themeStyle)
+                }
+                iframeDocument.documentElement.setAttribute('data-theme', 'dark')
+            } else if (themeStyle) {
+                // 恢复原始属性而不是强行指定默认色，保留日志模板自己的颜色切换。
+                themeStyle.remove()
+                if (this.iframePreviousTheme === null) {
+                    iframeDocument.documentElement.removeAttribute('data-theme')
+                } else {
+                    iframeDocument.documentElement.setAttribute('data-theme', this.iframePreviousTheme)
+                }
+                this.iframeThemeDocument = null
+                this.iframePreviousTheme = null
+            }
+        },
+
         // 加载日志内容
         async loadLogContent() {
             if (!this.currentFileName) return
@@ -231,6 +370,8 @@ export default {
             try {
                 const iframe = this.$refs.logIframe
                 if (iframe && iframe.contentWindow) {
+                    // iframe 完成载入后同步当前主题，后续切换由组件监听处理。
+                    this.syncIframeTheme()
                     this.observeIframeContainer()
                     this.syncIframeSize()
 
@@ -511,5 +652,53 @@ export default {
         height: 100%;
         min-height: 0;
     }
+}
+</style>
+
+<style>
+/* 望月日志详情外壳采用深海蓝渐变，iframe 内样式在组件字符串中单独同步。 */
+html[data-theme="dark"] .log-detail-page {
+    --primary-color: var(--abgi-accent-text, #7fb2ff);
+    --background-light: var(--abgi-bg, #141c30);
+    --text-color: var(--abgi-text, #e3e9f6);
+    --border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+    --hover-color: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+    background: var(--abgi-bg-gradient, #141c30);
+    color: var(--abgi-text, #e3e9f6);
+}
+
+/* 加载、空状态和日志 iframe 使用玻璃面板，保留当前尺寸和滚动行为。 */
+html[data-theme="dark"] .log-detail-page :is(.page-header, .page-header.enhanced-header, .panel, .loading-text, .no-data-text, .log-iframe) {
+    background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+    color: var(--abgi-text, #e3e9f6);
+    border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+    backdrop-filter: blur(12px);
+    box-shadow: var(--abgi-shadow);
+}
+
+/* 头部装饰和按钮使用冷蓝边界，不影响返回操作。 */
+html[data-theme="dark"] .log-detail-page :is(.header-bg, .header-divider) {
+    background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+    box-shadow: none;
+}
+html[data-theme="dark"] .log-detail-page :is(.logo-icon, .header-btn, .header-btn:hover) {
+    background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+    color: var(--abgi-text, #e3e9f6);
+    border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+    box-shadow: none;
+}
+html[data-theme="dark"] .log-detail-page .header-btn:hover {
+    background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+    border-color: var(--abgi-accent, #1668dc);
+    color: var(--abgi-accent-text, #7fb2ff);
+}
+
+/* 主标题使用主文字，当前文件名使用次文字。 */
+html[data-theme="dark"] .log-detail-page .page-header.enhanced-header h1 {
+    color: var(--abgi-text, #e3e9f6);
+    text-shadow: none;
+}
+html[data-theme="dark"] .log-detail-page .current-file {
+    color: var(--abgi-text-secondary, #93a2c3);
 }
 </style>

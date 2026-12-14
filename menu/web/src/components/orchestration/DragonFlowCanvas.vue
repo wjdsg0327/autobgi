@@ -294,3 +294,27 @@ defineExpose({
 </script>
 
 <style scoped src="./dragon-flow.css"></style>
+
+<style>
+/* 画布中的组件库控件由工作台根类限定，暗色规则不会扩散到其他页面。 */
+html[data-theme="dark"] .studio :is(.ant-input, .ant-input-affix-wrapper, .ant-select-selector) {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .studio :is(.ant-select-selection-item, .ant-select-selection-placeholder, .ant-input-prefix, .ant-input-clear-icon) { color:var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .studio .ant-btn:not(.ant-btn-link):not(.ant-btn-text) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  box-shadow: none;
+}
+html[data-theme="dark"] .studio .ant-btn:not(.ant-btn-dangerous) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .studio .ant-btn:not(:disabled):hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .studio .ant-btn:disabled { color:var(--abgi-text-muted, #6f81a8); background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .studio .ant-switch-checked { background: var(--abgi-accent, #1668dc); }
+/* 主操作和链接使用冷蓝强调，输入提示保持较低亮度。 */
+html[data-theme="dark"] .studio .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous){background:var(--abgi-accent, #1668dc);border-color:var(--abgi-accent, #1668dc);color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .studio :is(.ant-btn-link,.ant-btn-text):not(.ant-btn-dangerous){color:var(--abgi-accent-text, #7fb2ff)}
+html[data-theme="dark"] .studio .ant-select-selection-placeholder,
+html[data-theme="dark"] .studio .ant-input::placeholder{color:var(--abgi-text-muted, #6f81a8)}
+</style>

@@ -88,3 +88,15 @@ onBeforeUnmount(updater.dispose)
 .update-transfer { color: #666; font-size: 13px; }
 .update-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 </style>
+
+<style>
+/* 望月暗黑：更新弹窗使用不透明靛蓝表面，说明和传输信息使用次级文字。 */
+html[data-theme="dark"] .ant-modal:has(.update-intro) :is(.ant-modal-content, .ant-modal-header) {
+  background: var(--abgi-surface-solid, #1b2540);
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .ant-modal:has(.update-intro) .ant-modal-content { box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .ant-modal:has(.update-intro) :is(.update-intro, .update-transfer) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .ant-modal:has(.update-intro) :is(.update-task, .update-details, .update-path) { color: var(--abgi-text, #e3e9f6); }
+</style>

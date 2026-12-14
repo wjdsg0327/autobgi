@@ -69,3 +69,54 @@
   .bgi-flow-overlay .ant-modal { top: 12px; margin: 0 auto; max-width: calc(100vw - 16px); padding-bottom: 12px; }
   .bgi-flow-overlay .ant-modal-content { padding: 16px; }
 }
+
+/* 望月暗色浮层使用统一靛蓝色板，挂载到页面外的抽屉和弹窗保持不透明。 */
+html[data-theme="dark"] .bgi-flow-overlay {
+  --flow-ink: var(--abgi-text, #e3e9f6);
+  --flow-muted: var(--abgi-text-secondary, #93a2c3);
+  --flow-line: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --flow-accent: var(--abgi-accent, #1668dc);
+  --flow-pink:var(--abgi-accent-text, #7fb2ff);
+  --flow-soft: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  --flow-panel: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text, #e3e9f6);
+}
+html[data-theme="dark"] .bgi-flow-overlay :is(.ant-modal-content, .ant-modal-header, .ant-drawer-content, .ant-drawer-header, .ant-drawer-footer) {
+  background:var(--abgi-surface-solid, #1b2540) !important;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow:var(--abgi-shadow);
+}
+html[data-theme="dark"] .bgi-flow-overlay .ant-drawer-body { background:var(--abgi-surface-solid, #1b2540); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .bgi-flow-overlay .title-symbol { background:var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color:var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .bgi-flow-overlay :is(.ant-modal-title, .ant-drawer-title, .ant-form-item-label > label, .ant-result-title, .ant-alert-message) { color: var(--abgi-text, #e3e9f6) !important; }
+html[data-theme="dark"] .bgi-flow-overlay :is(.ant-modal-close, .ant-drawer-close, .ant-result-subtitle, .ant-alert-description) { color: var(--abgi-text-secondary, #93a2c3); }
+
+/* 控件使用冷蓝边框与高亮，保留禁用、危险和焦点状态。 */
+html[data-theme="dark"] .bgi-flow-overlay .ant-btn:not(.ant-btn-link):not(.ant-btn-text) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  box-shadow: none;
+}
+html[data-theme="dark"] .bgi-flow-overlay .ant-btn:not(.ant-btn-dangerous) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .bgi-flow-overlay .ant-btn:not(:disabled):hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .bgi-flow-overlay .ant-btn:disabled { color:var(--abgi-text-muted, #6f81a8); background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .bgi-flow-overlay :is(.ant-input, .ant-input-number, .ant-input-affix-wrapper, .ant-select-selector, .ant-select-dropdown) {
+  background:var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color:var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-text, #e3e9f6) !important;
+}
+html[data-theme="dark"] .bgi-flow-overlay :is(.ant-input-number-input, .ant-select-selection-item, .ant-select-item, .ant-checkbox-wrapper) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .bgi-flow-overlay :is(.ant-select-item-option-active, .ant-select-item-option-selected, .ant-select-multiple .ant-select-selection-item) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .bgi-flow-overlay :is(.ant-input, .ant-input-number-focused, .ant-select-focused .ant-select-selector):focus-within { box-shadow:0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));border-color:var(--abgi-accent, #1668dc) !important}
+html[data-theme="dark"] .bgi-flow-overlay .ant-switch-checked,
+html[data-theme="dark"] .bgi-flow-overlay .ant-switch-checked:not(.ant-switch-disabled):hover { background: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .bgi-flow-overlay .ant-alert { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+
+/* 弹层保留不透明底色，主操作与选中项使用冷蓝强调。 */
+html[data-theme="dark"] .bgi-flow-overlay .ant-select-dropdown{background:var(--abgi-surface-solid, #1b2540)!important}
+html[data-theme="dark"] .bgi-flow-overlay .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous){background:var(--abgi-accent, #1668dc);border-color:var(--abgi-accent, #1668dc);color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .bgi-flow-overlay :is(.ant-btn-link,.ant-btn-text):not(.ant-btn-dangerous){color:var(--abgi-accent-text, #7fb2ff)}
+html[data-theme="dark"] .bgi-flow-overlay :is(.ant-select-item-option-selected,.ant-select-multiple .ant-select-selection-item){background:var(--abgi-accent-soft, rgba(22, 104, 220, 0.22))!important;color:var(--abgi-accent-text, #7fb2ff)}
+html[data-theme="dark"] .bgi-flow-overlay .ant-input::placeholder,
+html[data-theme="dark"] .bgi-flow-overlay .ant-select-selection-placeholder{color:var(--abgi-text-muted, #6f81a8)}

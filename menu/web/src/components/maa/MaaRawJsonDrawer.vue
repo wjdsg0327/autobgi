@@ -73,3 +73,10 @@ watch(() => props.open, (value) => {
 .raw-json-editor { display: grid; gap: 12px; }
 .raw-json-editor :deep(textarea) { font-family: Consolas, monospace; font-size: 12px; line-height: 1.55; tab-size: 2; }
 </style>
+
+<style>
+/* 望月暗黑主题使用深海靛蓝玻璃面板与冷蓝高亮，仅覆盖暗色配色。 */
+html[data-theme="dark"] .raw-json-editor { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-solid, #1b2540); }
+html[data-theme="dark"] .raw-json-editor textarea { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-field-border, #3a4f7e); background: var(--abgi-field, rgba(15, 22, 40, 0.75)); }
+html[data-theme="dark"] .raw-json-editor textarea::placeholder { color: var(--abgi-text-muted, #6f81a8); }
+</style>

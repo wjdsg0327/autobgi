@@ -337,10 +337,13 @@ import {
   UpOutlined
 } from '@ant-design/icons-vue'
 import { apiMethods } from '@/utils/api'
+import { useTheme } from '@/composables/useTheme'
 // 独立吃药弹窗不影响外层统计筛选。
 import EatStatisticsModal from '@/components/EatStatisticsModal.vue'
 
 const router = useRouter()
+// 复用全局主题状态，图表不重新请求统计数据即可切换配色。
+const { isDark } = useTheme()
 const loading = ref(false)
 const statsMode = ref('group')
 const sourceFilter = ref('')
@@ -721,10 +724,11 @@ const renderChart = () => {
     color: ['#bf4658', '#c99435'],
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'rgba(23, 40, 59, 0.94)',
-      borderWidth: 0,
+      backgroundColor: isDark.value ? '#1b2540' : 'rgba(23, 40, 59, 0.94)',
+      borderColor: isDark.value ? 'rgba(160, 185, 235, 0.22)' : undefined,
+      borderWidth: isDark.value ? 1 : 0,
       padding: [9, 11],
-      textStyle: { color: '#f7fbfd', fontWeight: 700 },
+      textStyle: { color: isDark.value ? '#e3e9f6' : '#f7fbfd', fontWeight: 700 },
       formatter(params) {
         const items = Array.isArray(params) ? params : []
         const heal = Number(items.find(item => item.seriesName === '回血次数')?.value || 0)
@@ -739,24 +743,24 @@ const renderChart = () => {
       itemWidth: 14,
       itemHeight: 8,
       data: ['回血次数', '死亡次数'],
-      textStyle: { color: '#40566c', fontWeight: 700 }
+      textStyle: { color: isDark.value ? '#e3e9f6' : '#40566c', fontWeight: 700 }
     },
     grid: { left: 44, right: 18, top: 46, bottom: 34 },
     xAxis: {
       type: 'category',
       data: dates,
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: 'rgba(53, 78, 103, 0.24)' } },
+      axisLine: { lineStyle: { color: isDark.value ? 'rgba(160, 185, 235, 0.22)' : 'rgba(53, 78, 103, 0.24)' } },
       axisLabel: {
-        color: '#5d6f82',
+        color: isDark.value ? '#93a2c3' : '#5d6f82',
         formatter: value => String(value).slice(5)
       }
     },
     yAxis: {
       type: 'value',
       minInterval: 1,
-      splitLine: { lineStyle: { color: 'rgba(53, 78, 103, 0.12)' } },
-      axisLabel: { color: '#5d6f82' }
+      splitLine: { lineStyle: { color: isDark.value ? 'rgba(160, 185, 235, 0.14)' : 'rgba(53, 78, 103, 0.12)' } },
+      axisLabel: { color: isDark.value ? '#93a2c3' : '#5d6f82' }
     },
     series: [
       {
@@ -782,6 +786,11 @@ const renderChart = () => {
 const resizeChart = () => {
   if (chartInstance) chartInstance.resize()
 }
+
+// 主题切换只刷新已有图表，保留原有筛选、分页与加载流程。
+watch(isDark, () => {
+  if (chartInstance) renderChart()
+})
 
 onMounted(async () => {
   await loadStats()
@@ -2162,4 +2171,52 @@ onBeforeUnmount(() => {
     justify-content: center;
   }
 }
+</style>
+
+<style>
+/* 报表共用深海渐变与玻璃面板，回血和死亡继续保留各自的语义颜色。 */
+html[data-theme="dark"] .life-report-page {
+  --report-ink: var(--abgi-text, #e3e9f6);
+  --report-muted: var(--abgi-text-secondary, #93a2c3);
+  --report-line: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  --report-paper: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --report-paper-strong: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  --report-blue: var(--abgi-accent-text, #7fb2ff);
+  --report-heal: #fda4af;
+  --report-death: #fcd34d;
+  background: var(--abgi-bg-gradient, #141c30);
+}
+html[data-theme="dark"] .life-report-page :is(.report-card, .overview-panel, .trend-panel, .ranking-section, .ranking-ledger, .detail-ledger, .ranking-row, .detail-row, .panel-state, .chart-state) { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: var(--abgi-shadow); backdrop-filter: blur(12px); }
+html[data-theme="dark"] .life-report-page :is(.report-stamp, .scope-segment, .report-button, .main-trigger, .kpi-card, .ranking-date-note, .ledger-control, .search-control, .rank-index, .ranking-header, .detail-header, .detail-total-bar, .event-type span, .source-type span) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: none; }
+html[data-theme="dark"] .life-report-page .report-card::before,
+html[data-theme="dark"] .life-report-page .composition-row > i { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
+html[data-theme="dark"] .life-report-page .report-watermark { color: rgba(111, 129, 168, 0.10); }
+html[data-theme="dark"] .life-report-page :is(.main-trigger, .report-button, .ranking-header, .detail-header, .rank-stat.ratio strong, .rank-stat.neutral strong) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .life-report-page :is(.main-trigger > span, .main-trigger > small, .rank-index, .source-type.unknown span) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .life-report-page :is(.report-stamp strong, .rank-stat.heal strong, .event-type.heal span, .detail-counts .heal) { color: var(--report-heal); }
+html[data-theme="dark"] .life-report-page :is(.rank-index.rank-first, .rank-stat.death strong, .event-type.death span, .detail-counts .death) { color: var(--report-death); }
+html[data-theme="dark"] .life-report-page .rank-index.rank-second { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .life-report-page .rank-index.rank-third { color: #fdba74; }
+html[data-theme="dark"] .life-report-page .source-type.abgi span { color: var(--report-blue); }
+html[data-theme="dark"] .life-report-page .source-type.bgi span { color: #86efac; }
+
+/* 筛选、翻页和小屏明细行沿用原有操作反馈，只调整对比度。 */
+html[data-theme="dark"] .life-report-page .scope-segment button.active,
+html[data-theme="dark"] .life-report-page .report-button:hover:not(:disabled) { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-text-secondary, #93a2c3); box-shadow: none; }
+html[data-theme="dark"] .life-report-page .ranking-row:hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
+html[data-theme="dark"] .life-report-page .search-control input { background: transparent; color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .life-report-page .search-control input::placeholder { color: var(--abgi-text-muted, #6f81a8); }
+html[data-theme="dark"] .life-report-page :is(.ledger-control:focus, .search-control:focus-within) { border-color: var(--abgi-accent, #1668dc); box-shadow: none; }
+html[data-theme="dark"] .life-report-page :is(.ant-pagination-item, .ant-pagination-prev .ant-pagination-item-link, .ant-pagination-next .ant-pagination-item-link) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .life-report-page .ant-pagination-item-active { border-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .life-report-page .ant-pagination-item-active a { color: var(--abgi-text, #e3e9f6); }
+@media (max-width: 800px) {
+  html[data-theme="dark"] .life-report-page :is(.last-trigger, .detail-counts) { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+  html[data-theme="dark"] .life-report-page .rank-stat { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+}
+
+/* 保留报表结构，分别为输入、选中和悬停状态提供蓝色层次。 */
+html[data-theme="dark"] .life-report-page :is(.ledger-control, .search-control) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); }
+html[data-theme="dark"] .life-report-page .scope-segment button.active { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); border-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .life-report-page .ant-pagination-item-active a { color: var(--abgi-accent-text, #7fb2ff); }
 </style>

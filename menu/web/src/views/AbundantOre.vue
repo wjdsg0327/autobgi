@@ -284,6 +284,7 @@ import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/compon
 import { init, use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { apiMethods } from '../utils/api'
+import { useTheme } from '@/composables/useTheme'
 
 use([LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
 
@@ -298,6 +299,11 @@ const FORECAST_HOURS = [0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72]
 
 export default {
   name: 'AbundantOre',
+  // 主题状态仅更新图表配色，切换后同步刷新画布。
+  setup() {
+    const { isDark } = useTheme()
+    return { isDark }
+  },
   data() {
     return {
       loading: false,
@@ -497,6 +503,7 @@ export default {
     },
   },
   watch: {
+    isDark() { this.$nextTick(() => this.renderChart()) },
     filterType() { this.page = 1 },
     filterStatus() { this.page = 1 },
     filterRegion() { this.page = 1 },
@@ -576,24 +583,25 @@ export default {
     buildForecastOption(isMobile) {
       const points = this.forecastSeries
       const formatBreakdown = this.formatOreBreakdown
+      const isDark = this.isDark
       return {
         animationDuration: 350,
         tooltip: {
           trigger: 'axis',
-          backgroundColor: 'rgba(255, 250, 253, 0.97)',
-          borderColor: 'rgba(244, 91, 143, 0.35)',
-          textStyle: { color: '#36222c', fontSize: 12 },
+          backgroundColor: this.isDark ? '#1b2540' : 'rgba(255, 250, 253, 0.97)',
+          borderColor: this.isDark ? 'rgba(160, 185, 235, 0.22)' : 'rgba(244, 91, 143, 0.35)',
+          textStyle: { color: this.isDark ? '#e3e9f6' : '#36222c', fontSize: 12 },
           formatter(params) {
             const idx = params[0]?.dataIndex ?? 0
             const p = points[idx]
             if (!p) return ''
             const lines = [
-              `<b style="color:#f45b8f">${p.label}</b> <span style="color:#866374">(${p.clockText})</span>`,
-              `累计可挖矿石：<b>${p.ores}</b> 个 <span style="color:#866374">（${formatBreakdown(p.byType)}）</span>`,
+              `<b style="color:#f45b8f">${p.label}</b> <span style="color:${isDark ? '#93a2c3' : '#866374'}">(${p.clockText})</span>`,
+              `累计可挖矿石：<b>${p.ores}</b> 个 <span style="color:${isDark ? '#93a2c3' : '#866374'}">（${formatBreakdown(p.byType)}）</span>`,
               `累计可挖路线：<b>${p.routes}</b> 条`
             ]
             if (idx > 0 && p.deltaOres > 0) {
-              lines.push(`<span style="color:#1f8a52;font-weight:700">本时段新增刷新：+${p.deltaOres} 个</span>`)
+              lines.push(`<span style="color:${isDark ? '#86efac' : '#1f8a52'};font-weight:700">本时段新增刷新：+${p.deltaOres} 个</span>`)
             }
             return lines.join('<br/>')
           },
@@ -604,7 +612,7 @@ export default {
           left: isMobile ? 0 : 'auto',
           itemWidth: 14,
           itemHeight: 8,
-          textStyle: { color: '#593a4a', fontSize: 12, fontWeight: 600 },
+          textStyle: { color: this.isDark ? '#e3e9f6' : '#593a4a', fontSize: 12, fontWeight: 600 },
         },
         grid: {
           top: 38,
@@ -616,24 +624,24 @@ export default {
           type: 'category',
           boundaryGap: false,
           data: points.map(p => p.label),
-          axisLine: { lineStyle: { color: 'rgba(244, 91, 143, 0.25)' } },
+          axisLine: { lineStyle: { color: this.isDark ? 'rgba(160, 185, 235, 0.22)' : 'rgba(244, 91, 143, 0.25)' } },
           axisTick: { show: false },
-          axisLabel: { color: '#866374', fontSize: 11 },
+          axisLabel: { color: this.isDark ? '#93a2c3' : '#866374', fontSize: 11 },
         },
         yAxis: [
           {
             type: 'value',
             name: '矿石数',
-            nameTextStyle: { color: '#866374', fontSize: 11 },
-            splitLine: { lineStyle: { color: 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
-            axisLabel: { color: '#866374', fontSize: 11 },
+            nameTextStyle: { color: this.isDark ? '#93a2c3' : '#866374', fontSize: 11 },
+            splitLine: { lineStyle: { color: this.isDark ? 'rgba(160, 185, 235, 0.14)' : 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
+            axisLabel: { color: this.isDark ? '#93a2c3' : '#866374', fontSize: 11 },
           },
           {
             type: 'value',
             name: '路线数',
-            nameTextStyle: { color: '#866374', fontSize: 11 },
+            nameTextStyle: { color: this.isDark ? '#93a2c3' : '#866374', fontSize: 11 },
             splitLine: { show: false },
-            axisLabel: { color: '#866374', fontSize: 11 },
+            axisLabel: { color: this.isDark ? '#93a2c3' : '#866374', fontSize: 11 },
           },
         ],
         series: [
@@ -644,7 +652,7 @@ export default {
             smooth: 0.35,
             symbol: 'circle',
             symbolSize: 7,
-            itemStyle: { color: '#f45b8f', borderColor: '#fff', borderWidth: 1.5 },
+            itemStyle: { color: '#f45b8f', borderColor: this.isDark ? '#1b2540' : '#fff', borderWidth: 1.5 },
             lineStyle: { width: 3, color: '#f45b8f' },
             areaStyle: {
               color: {
@@ -665,7 +673,7 @@ export default {
             smooth: 0.35,
             symbol: 'circle',
             symbolSize: 6,
-            itemStyle: { color: '#7c5cff', borderColor: '#fff', borderWidth: 1.5 },
+            itemStyle: { color: '#7c5cff', borderColor: this.isDark ? '#1b2540' : '#fff', borderWidth: 1.5 },
             lineStyle: { width: 2, type: 'dashed', color: '#7c5cff' },
             data: points.map(p => p.routes),
           },
@@ -676,20 +684,21 @@ export default {
     buildHistoryOption(isMobile) {
       const days = this.historySeries
       const formatBreakdown = this.formatOreBreakdown
+      const isDark = this.isDark
       return {
         animationDuration: 350,
         tooltip: {
           trigger: 'axis',
-          backgroundColor: 'rgba(255, 250, 253, 0.97)',
-          borderColor: 'rgba(244, 91, 143, 0.35)',
-          textStyle: { color: '#36222c', fontSize: 12 },
+          backgroundColor: this.isDark ? '#1b2540' : 'rgba(255, 250, 253, 0.97)',
+          borderColor: this.isDark ? 'rgba(160, 185, 235, 0.22)' : 'rgba(244, 91, 143, 0.35)',
+          textStyle: { color: this.isDark ? '#e3e9f6' : '#36222c', fontSize: 12 },
           formatter(params) {
             const idx = params[0]?.dataIndex ?? 0
             const d = days[idx]
             if (!d) return ''
             return [
               `<b style="color:#f45b8f">${d.label}</b>`,
-              `采集矿石：<b>${d.ores}</b> 个 <span style="color:#866374">（${formatBreakdown(d.byType)}）</span>`,
+              `采集矿石：<b>${d.ores}</b> 个 <span style="color:${isDark ? '#93a2c3' : '#866374'}">（${formatBreakdown(d.byType)}）</span>`,
               `运行路线：<b>${d.routes}</b> 条`
             ].join('<br/>')
           },
@@ -700,7 +709,7 @@ export default {
           left: isMobile ? 0 : 'auto',
           itemWidth: 14,
           itemHeight: 8,
-          textStyle: { color: '#593a4a', fontSize: 12, fontWeight: 600 },
+          textStyle: { color: this.isDark ? '#e3e9f6' : '#593a4a', fontSize: 12, fontWeight: 600 },
         },
         grid: {
           top: 38,
@@ -712,24 +721,24 @@ export default {
           type: 'category',
           boundaryGap: false,
           data: days.map(d => d.label),
-          axisLine: { lineStyle: { color: 'rgba(244, 91, 143, 0.25)' } },
+          axisLine: { lineStyle: { color: this.isDark ? 'rgba(160, 185, 235, 0.22)' : 'rgba(244, 91, 143, 0.25)' } },
           axisTick: { show: false },
-          axisLabel: { color: '#866374', fontSize: 11 },
+          axisLabel: { color: this.isDark ? '#93a2c3' : '#866374', fontSize: 11 },
         },
         yAxis: [
           {
             type: 'value',
             name: '矿石数',
-            nameTextStyle: { color: '#866374', fontSize: 11 },
-            splitLine: { lineStyle: { color: 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
-            axisLabel: { color: '#866374', fontSize: 11 },
+            nameTextStyle: { color: this.isDark ? '#93a2c3' : '#866374', fontSize: 11 },
+            splitLine: { lineStyle: { color: this.isDark ? 'rgba(160, 185, 235, 0.14)' : 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
+            axisLabel: { color: this.isDark ? '#93a2c3' : '#866374', fontSize: 11 },
           },
           {
             type: 'value',
             name: '路线数',
-            nameTextStyle: { color: '#866374', fontSize: 11 },
+            nameTextStyle: { color: this.isDark ? '#93a2c3' : '#866374', fontSize: 11 },
             splitLine: { show: false },
-            axisLabel: { color: '#866374', fontSize: 11 },
+            axisLabel: { color: this.isDark ? '#93a2c3' : '#866374', fontSize: 11 },
           },
         ],
         series: [
@@ -740,7 +749,7 @@ export default {
             smooth: 0.35,
             symbol: 'circle',
             symbolSize: 7,
-            itemStyle: { color: '#13a8a8', borderColor: '#fff', borderWidth: 1.5 },
+            itemStyle: { color: '#13a8a8', borderColor: this.isDark ? '#1b2540' : '#fff', borderWidth: 1.5 },
             lineStyle: { width: 3, color: '#13a8a8' },
             areaStyle: {
               color: {
@@ -761,7 +770,7 @@ export default {
             smooth: 0.35,
             symbol: 'circle',
             symbolSize: 6,
-            itemStyle: { color: '#f45b8f', borderColor: '#fff', borderWidth: 1.5 },
+            itemStyle: { color: '#f45b8f', borderColor: this.isDark ? '#1b2540' : '#fff', borderWidth: 1.5 },
             lineStyle: { width: 2, type: 'dashed', color: '#f45b8f' },
             data: days.map(d => d.routes),
           },
@@ -1828,5 +1837,281 @@ select {
     font-weight: 600;
     color: var(--ink-sub);
   }
+}
+</style>
+
+<style>
+/* 望月暗黑主题复用深蓝玻璃配色，保留原有布局与默认粉色样式。 */
+html[data-theme="dark"] .ore-page {
+  --pink: var(--abgi-accent-text, #7fb2ff);
+  --pink-bg: var(--abgi-bg, #141c30);
+  --ink: var(--abgi-text, #e3e9f6);
+  --ink-deep: var(--abgi-text, #e3e9f6);
+  --ink-title: var(--abgi-text, #e3e9f6);
+  --ink-body: var(--abgi-text, #e3e9f6);
+  --ink-sub: var(--abgi-text-secondary, #93a2c3);
+  --ink-soft: var(--abgi-text-secondary, #93a2c3);
+  --ink-faint: var(--abgi-text-muted, #6f81a8);
+  --glass-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --glass-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --glass-shadow: var(--abgi-shadow);
+  --card-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --stroke: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --stroke-pink: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --shadow-card: var(--abgi-shadow);
+}
+
+html[data-theme="dark"] .ore-page {
+  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .ore-page .bg-pattern,
+html[data-theme="dark"] .ore-page .bg-glow {
+  background: none;
+}
+
+html[data-theme="dark"] .ore-page .glass-card {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  box-shadow: var(--abgi-shadow);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+html[data-theme="dark"] .ore-page .back-btn,
+html[data-theme="dark"] .ore-page .profile-select {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .ore-page .back-btn:hover,
+html[data-theme="dark"] .ore-page .page-btn:hover:not(:disabled) {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .ore-page .page-title,
+html[data-theme="dark"] .ore-page .select-arrow,
+html[data-theme="dark"] .ore-page .loading-title,
+html[data-theme="dark"] .ore-page .stat-blue .stat-value,
+html[data-theme="dark"] .ore-page .stat-purple .stat-value,
+html[data-theme="dark"] .ore-page .type-name,
+html[data-theme="dark"] .ore-page .type-line,
+html[data-theme="dark"] .ore-page .line-num,
+html[data-theme="dark"] .ore-page .chart-title,
+html[data-theme="dark"] .ore-page .table-title,
+html[data-theme="dark"] .ore-page .td-name,
+html[data-theme="dark"] .ore-page .td-count,
+html[data-theme="dark"] .ore-page .time-run,
+html[data-theme="dark"] .ore-page .m-route-name {
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .ore-page .total-badge,
+html[data-theme="dark"] .ore-page .filter-select,
+html[data-theme="dark"] .ore-page .page-btn {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .ore-page .profile-select:focus,
+html[data-theme="dark"] .ore-page .filter-select:focus {
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+
+html[data-theme="dark"] .ore-page .refresh-btn {
+  background: var(--abgi-accent, #1668dc);
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .ore-page .refresh-btn:hover:not(:disabled) {
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .ore-page .loading-sub,
+html[data-theme="dark"] .ore-page .stat-label,
+html[data-theme="dark"] .ore-page .line-num.gray,
+html[data-theme="dark"] .ore-page .chart-subtitle,
+html[data-theme="dark"] .ore-page .td-region,
+html[data-theme="dark"] .ore-page .time-wait,
+html[data-theme="dark"] .ore-page .time-never,
+html[data-theme="dark"] .ore-page .td-empty,
+html[data-theme="dark"] .ore-page .page-info,
+html[data-theme="dark"] .ore-page .mobile-empty {
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+html[data-theme="dark"] .ore-page .error-card {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: #fca5a5;
+}
+
+html[data-theme="dark"] .ore-page .stat-card:hover,
+html[data-theme="dark"] .ore-page .type-card:hover,
+html[data-theme="dark"] .ore-page .ore-table tbody tr:hover td {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+}
+
+html[data-theme="dark"] .ore-page .stat-icon,
+html[data-theme="dark"] .ore-page .chart-tabs {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .ore-page .stat-green .stat-value,
+html[data-theme="dark"] .ore-page .time-ok {
+  color: #86efac;
+}
+
+html[data-theme="dark"] .ore-page .stat-orange .stat-value {
+  color: #fcd34d;
+}
+
+html[data-theme="dark"] .ore-page .type-card,
+html[data-theme="dark"] .ore-page .type-crystal,
+html[data-theme="dark"] .ore-page .type-amethyst,
+html[data-theme="dark"] .ore-page .type-condessence,
+html[data-theme="dark"] .ore-page .type-rainbow,
+html[data-theme="dark"] .ore-page .pagination {
+  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+
+html[data-theme="dark"] .ore-page .type-percent {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .ore-page .type-progress,
+html[data-theme="dark"] .ore-page .ore-table thead tr,
+html[data-theme="dark"] .ore-page .row-avail td {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+}
+
+html[data-theme="dark"] .ore-page .type-progress-fill {
+  background: var(--abgi-text-secondary, #93a2c3);
+}
+
+html[data-theme="dark"] .ore-page .dot-green {
+  background: #86efac;
+}
+
+html[data-theme="dark"] .ore-page .dot-gray {
+  background: var(--abgi-text-muted, #6f81a8);
+}
+
+html[data-theme="dark"] .ore-page .chart-tab-btn {
+  background: transparent;
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+html[data-theme="dark"] .ore-page .chart-tab-btn:hover:not(.active) {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+}
+
+html[data-theme="dark"] .ore-page .chart-tab-btn.active {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .ore-page .route-count,
+html[data-theme="dark"] .ore-page .chip-ore,
+html[data-theme="dark"] .ore-page .chip-total,
+html[data-theme="dark"] .ore-page .chip-region,
+html[data-theme="dark"] .ore-page .badge-crystal_chunks,
+html[data-theme="dark"] .ore-page .badge-amethyst_lumps,
+html[data-theme="dark"] .ore-page .badge-condessence_crystals,
+html[data-theme="dark"] .ore-page .badge-rainbowdrop_crystals {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text, #e3e9f6);
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .ore-page .table-wrap {
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+}
+
+html[data-theme="dark"] .ore-page .ore-table th {
+  color: var(--abgi-text, #e3e9f6);
+  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+
+html[data-theme="dark"] .ore-page .ore-table td {
+  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+
+html[data-theme="dark"] .ore-page .chip-ok {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: #86efac;
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .ore-page .chip-wait {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text-secondary, #93a2c3);
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .ore-page .mobile-route-card {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+
+html[data-theme="dark"] .ore-page .mobile-route-card.is-avail {
+  border-left-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+
+html[data-theme="dark"] .ore-page .mobile-route-card.is-wait {
+  border-left-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+}
+
+html[data-theme="dark"] .ore-page .m-meta-pill {
+  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+}
+
+html[data-theme="dark"] .ore-page .m-card-bot {
+  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  color: var(--abgi-text-secondary, #93a2c3);
+}
+
+
+/* 保留焦点提示与加载反馈，只替换装饰颜色。 */
+html[data-theme="dark"] .ore-page :focus-visible {
+  outline-color: var(--abgi-accent-text, #7fb2ff);
+}
+
+html[data-theme="dark"] .ore-page .state-emoji {
+  filter: none;
+}
+
+
+/* 输入控件与进度强调分别复用全局字段色和星海蓝。 */
+html[data-theme="dark"] .ore-page .profile-select,
+html[data-theme="dark"] .ore-page .filter-select {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+html[data-theme="dark"] .ore-page .total-badge {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+html[data-theme="dark"] .ore-page .type-progress-fill {
+  background: var(--abgi-accent, #1668dc);
 }
 </style>

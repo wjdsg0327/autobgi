@@ -188,3 +188,14 @@ header span { color: #64748b; font-size: 10px; }
 .palette-copy small { color: #64748b; font-size: 10px; line-height: 14px; }
 .add-icon { color: #94a3b8; }
 </style>
+
+<style>
+/* 望月暗黑主题使用深海靛蓝玻璃面板与冷蓝高亮，仅覆盖暗色配色。 */
+html[data-theme="dark"] .maa-node-palette { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); box-shadow: var(--abgi-shadow); backdrop-filter: blur(12px); }
+html[data-theme="dark"] .maa-node-palette header { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .maa-node-palette :is(h2, .group-title strong) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .maa-node-palette :is(header span, .group-title, .palette-copy small, .add-icon) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .maa-node-palette :is(.group-title span, .palette-icon) { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .maa-node-palette .palette-node { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); box-shadow: var(--abgi-shadow); backdrop-filter: blur(12px); }
+html[data-theme="dark"] .maa-node-palette .palette-node:hover:not(:disabled) { border-color: var(--abgi-accent, #1668dc); background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
+</style>

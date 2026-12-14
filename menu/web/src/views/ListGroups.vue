@@ -2232,3 +2232,163 @@ const createGroup = create.createGroup
 }
 
 </style>
+
+<style>
+/* 望月暗色：配置组使用全局靛蓝渐变和玻璃卡片，弹窗使用实色面板，选中与加载状态统一冷蓝。 */
+html[data-theme="dark"] .list-groups-page {
+  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text, #e3e9f6);
+  --primary-color: var(--abgi-accent-text, #7fb2ff);
+  --secondary-color: var(--abgi-text, #e3e9f6);
+  --bg-gradient: var(--abgi-bg-gradient, #141c30);
+  --card-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  --glass-border: 1px solid var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --shadow-sm: var(--abgi-shadow);
+  --shadow-hover: var(--abgi-shadow);
+}
+
+html[data-theme="dark"] .list-groups-page :is(.page-header,.group-card,.selection-footer) {
+  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  backdrop-filter: blur(12px);
+  box-shadow: var(--abgi-shadow);
+}
+
+html[data-theme="dark"] .list-groups-page .header-overlay {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+}
+
+html[data-theme="dark"] .list-groups-page .search-box {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  border-color: var(--abgi-field-border, #3a4f7e);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .list-groups-page :is(.custom-groups-bar,.custom-group-chip,.card-header,.modal-item) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .list-groups-page .modal-content {
+  background: var(--abgi-surface-solid, #1b2540);
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  box-shadow: var(--abgi-shadow);
+}
+
+html[data-theme="dark"] .list-groups-page :is(.group-card:hover,.group-card.selected,.group-card:hover .card-header,.group-card.selected .card-header,.custom-group-chip.active,.sort-btn.sort-active) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  border-color: var(--abgi-accent, #1668dc);
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: var(--abgi-shadow);
+}
+
+html[data-theme="dark"] .list-groups-page :is(.detail-btn,.btn.ghost) {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .list-groups-page .btn.primary {
+  background: var(--abgi-accent, #1668dc);
+  border-color: var(--abgi-accent, #1668dc);
+  color: var(--abgi-text, #e3e9f6);
+  box-shadow: var(--abgi-shadow);
+}
+
+html[data-theme="dark"] .list-groups-page :is(.page-title,.groups-header h2,.group-name,.preview-text,.item-text,.search-input,.modal-header h3,.custom-groups-label,.create-group-label) {
+  color: var(--abgi-text, #e3e9f6);
+  text-shadow: none;
+}
+
+html[data-theme="dark"] .list-groups-page :is(.subtitle,.last-start-time,.last-start-time.never,.search-empty,.selection-text-col .label,.close-btn,.create-group-tip,.loading-text,.loading-message p) {
+  color: var(--abgi-text-secondary, #93a2c3);
+  text-shadow: none;
+}
+
+html[data-theme="dark"] .list-groups-page .search-input::placeholder {
+  color: var(--abgi-text-muted, #6f81a8);
+  text-shadow: none;
+}
+
+html[data-theme="dark"] .list-groups-page :is(.modal-header,.modal-footer) {
+  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+
+html[data-theme="dark"] .list-groups-page .checkbox-ui {
+  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  border-color: var(--abgi-field-border, #3a4f7e);
+}
+
+html[data-theme="dark"] .list-groups-page .checkbox-ui.checked {
+  background: var(--abgi-accent, #1668dc);
+  border-color: var(--abgi-accent, #1668dc);
+}
+
+html[data-theme="dark"] .list-groups-page :is(.loading-core,.particle,.dot,.progress-dots span) {
+  background: var(--abgi-accent-text, #7fb2ff);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .list-groups-page :is(.orbit-1,.orbit-2,.orbit-3,.spinner-ring) {
+  border-top-color: var(--abgi-accent-text, #7fb2ff);
+  border-right-color: var(--abgi-accent-text, #7fb2ff);
+}
+
+html[data-theme="dark"] .list-groups-page :is(.page-header,.group-card,.selection-footer,.modal-content)::before {
+  background: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+}
+
+html[data-theme="dark"] .list-groups-page :is(.group-card.selected,.group-name,.group-card.selected .group-name)::after {
+  background: var(--abgi-accent, #1668dc);
+}
+
+html[data-theme="dark"] .list-groups-page :is(.count-badge,.badge-hint,.preview-chip,.search-clear,.chip-count,.custom-group-chip.active .chip-count,.card-actions .start-btn,.core-inner) {
+  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-accent-text, #7fb2ff);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .list-groups-page .item-remove {
+  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: #ff7875;
+}
+
+html[data-theme="dark"] .list-groups-page :is(.search-box:focus-within,.custom-group-chip:hover,.btn.ghost:hover:not(:disabled),.detail-btn:hover) {
+  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  border-color: var(--abgi-accent, #1668dc);
+  color: var(--abgi-accent-text, #7fb2ff);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .list-groups-page .btn.primary:hover:not(:disabled) {
+  border-color: var(--abgi-accent-text, #7fb2ff);
+  box-shadow: var(--abgi-shadow);
+}
+
+html[data-theme="dark"] .list-groups-page .checkbox-ui.checked::after {
+  border-color: var(--abgi-text, #e3e9f6);
+}
+
+html[data-theme="dark"] .list-groups-page .count-badge.clickable {
+  border-color: var(--abgi-accent, #1668dc);
+}
+
+html[data-theme="dark"] .list-groups-page :is(.selected-tag,.heart) {
+  color: var(--abgi-accent-text, #7fb2ff);
+}
+
+html[data-theme="dark"] .list-groups-page .group-card.selected {
+  box-shadow: var(--abgi-shadow) !important;
+}
+
+html[data-theme="dark"] .list-groups-page .page-title {
+  text-shadow: none !important;
+}
+
+html[data-theme="dark"] .list-groups-page :is(.spinner-ring:nth-child(2),.spinner-ring:nth-child(3)) {
+  border-top-color: var(--abgi-accent-text, #7fb2ff);
+}
+</style>

@@ -43,3 +43,19 @@ const percent = value => `${(Number(value) * 100).toFixed(1)}%`
 .progress-track { height: 5px; width: 100px; border-radius: 9px; background: #f0e7ee; margin: 4px 0 6px; overflow: hidden; }
 .progress-track > span { display: block; height: 100%; border-radius: inherit; background: #c45d8b; }
 </style>
+
+<style>
+/* 望月暗黑主题采用深海靛蓝配色，仅覆盖暗色模式。 */
+html[data-theme="dark"] .cooking-item-scroll .cooking-item-table { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .cooking-item-scroll .cooking-item-table th { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .cooking-item-scroll .cooking-item-table td { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .cooking-item-scroll .row-caption { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .cooking-item-scroll .unknown { color: #facc15; }
+html[data-theme="dark"] .cooking-item-scroll .progress-track { background: var(--abgi-field-border, #3a4f7e); }
+html[data-theme="dark"] .cooking-item-scroll .progress-track > span { background: var(--abgi-text, #e3e9f6); }
+
+/* 明细表使用次级表面与细分隔线，进度条统一为星海蓝。 */
+html[data-theme="dark"] .cooking-item-scroll .cooking-item-table td { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .cooking-item-scroll .progress-track { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
+html[data-theme="dark"] .cooking-item-scroll .progress-track > span { background: var(--abgi-accent, #1668dc); }
+</style>
