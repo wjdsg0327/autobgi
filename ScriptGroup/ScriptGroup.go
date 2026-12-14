@@ -89,7 +89,7 @@ type AutoFightConfig struct {
 	FinishDetectConfig         FinishDetectConfig `json:"finishDetectConfig"`
 	PickDropsAfterFightEnabled bool               `json:"pickDropsAfterFightEnabled"`
 	PickDropsAfterFightSeconds int                `json:"pickDropsAfterFightSeconds"`
-	BattleThresholdForLoot     *string            `json:"battleThresholdForLoot"`
+	BattleThresholdForLoot     *int               `json:"battleThresholdForLoot"`
 	KazuhaPickupEnabled        bool               `json:"kazuhaPickupEnabled"`
 	GuardianAvatar             string             `json:"guardianAvatar"`
 	GuardianCombatSkip         bool               `json:"guardianCombatSkip"`

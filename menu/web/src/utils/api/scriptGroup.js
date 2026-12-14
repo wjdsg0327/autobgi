@@ -14,6 +14,7 @@ export const createScriptGroupApi = (api) => ({
   createScriptGroup: (name) => api.post('/api/scriptGroup/createGroup', { name }),
   getLocalJsScripts: () => api.get('/api/scriptGroup/localJsScripts'),
   getLocalPathingFiles: () => api.get('/api/scriptGroup/localPathingFiles'),
+  getLocalKeyMouseScripts: () => api.get('/api/scriptGroup/localKeyMouseScripts'),
   // 读取配置组所有的地图追踪
   listPathingUpdatePaths: () => api.get('/api/scriptGroup/listPathingUpdatePaths'),
   //查询配置组项目详情

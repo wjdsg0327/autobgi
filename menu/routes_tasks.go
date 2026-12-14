@@ -236,6 +236,9 @@ func registerTaskRoutes(needAuth *gin.RouterGroup, oneLongService *OneLong.OneLo
 		//查询本地地图追踪 JSON，不更新仓库
 		scriptGroup.GET("/localPathingFiles", scriptGroupConfig.ListLocalPathingFiles)
 
+		//查询本地键鼠脚本 JSON
+		scriptGroup.GET("/localKeyMouseScripts", scriptGroupConfig.ListLocalKeyMouseScripts)
+
 		//查询所有地图追踪文件
 		scriptGroup.GET("/listAllGroups", func(context *gin.Context) {
 			listAllPathing, err := scriptGroupConfig.ListAllPathing()
