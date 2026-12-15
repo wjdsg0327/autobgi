@@ -547,35 +547,35 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
-/* 望月暗黑：通知编辑器使用半透明玻璃面板，预览和参数区域保留层次。 */
+/* 深色玻璃主题：通知编辑器使用半透明玻璃面板，预览和参数区域保留层次。 */
 html[data-theme="dark"] .notice-template-editor {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: var(--abgi-text, #e3e9f6);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--abgi-surface);
+  border-color: var(--abgi-border);
+  color: var(--abgi-text);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow);
 }
-html[data-theme="dark"] .notice-template-editor :is(.image-options, .preview-panel, .sample-panel) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .notice-template-editor :is(.editor-heading h3, .preview-title, .sample-list strong) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .notice-template-editor :is(.editor-heading p, .variable-label, .option-label, .template-help, .background-path, .font-size-input-row, .offset-row, .sample-list div) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .notice-template-editor :is(.markdown-preview, .image-preview) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); color: var(--abgi-text, #e3e9f6); box-shadow: none; }
-html[data-theme="dark"] .notice-template-editor .preview-loading { background: var(--abgi-surface-solid, #1b2540); color: var(--abgi-text, #e3e9f6); box-shadow: var(--abgi-shadow); }
-/* 望月暗黑：颜色控件保留用户选择的色块，仅调整边框、字段底色和定位选中态。 */
-html[data-theme="dark"] .notice-template-editor .color-input-row input[type='color'] { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); }
-html[data-theme="dark"] .notice-template-editor .palette-color { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: 0 0 0 1px var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .notice-template-editor .position-button { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .notice-template-editor .position-button:hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-accent, #1668dc); color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .notice-template-editor .position-button.active { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); border-color: var(--abgi-accent, #1668dc); color: var(--abgi-accent-text, #7fb2ff); }
-/* 望月暗黑：动态 Markdown 文字和分隔线使用统一变量，链接采用蓝色强调。 */
-html[data-theme="dark"] .notice-template-editor .markdown-preview :is(h1, h2, h3, h4, h5, h6, strong, th, td) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .notice-template-editor .markdown-preview :is(pre, code, blockquote) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .notice-template-editor .markdown-preview a { color: var(--abgi-accent-text, #7fb2ff); }
-/* 望月暗黑：输入字段、普通按钮和单选选中态分别使用字段底、次级底与蓝色强调。 */
-html[data-theme="dark"] .notice-template-editor :is(.ant-input, .ant-input-number) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .notice-template-editor :is(.ant-btn-default, .ant-radio-button-wrapper) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .notice-template-editor :is(.image-options, .preview-panel, .sample-panel) { background: var(--abgi-surface-2); border-color: var(--abgi-border); }
+html[data-theme="dark"] .notice-template-editor :is(.editor-heading h3, .preview-title, .sample-list strong) { color: var(--abgi-text); }
+html[data-theme="dark"] .notice-template-editor :is(.editor-heading p, .variable-label, .option-label, .template-help, .background-path, .font-size-input-row, .offset-row, .sample-list div) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .notice-template-editor :is(.markdown-preview, .image-preview) { background: var(--abgi-field); color: var(--abgi-text); box-shadow: none; }
+html[data-theme="dark"] .notice-template-editor .preview-loading { background: var(--abgi-surface-solid); color: var(--abgi-text); box-shadow: var(--abgi-shadow); }
+/* 深色玻璃主题：颜色控件保留用户选择的色块，仅调整边框、字段底色和定位选中态。 */
+html[data-theme="dark"] .notice-template-editor .color-input-row input[type='color'] { background: var(--abgi-field); border-color: var(--abgi-field-border); }
+html[data-theme="dark"] .notice-template-editor .palette-color { border-color: var(--abgi-border); box-shadow: 0 0 0 1px var(--abgi-text-secondary); }
+html[data-theme="dark"] .notice-template-editor .position-button { background: var(--abgi-surface-2); border-color: var(--abgi-border); color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .notice-template-editor .position-button:hover { background: var(--abgi-surface-hover); border-color: var(--abgi-accent); color: var(--abgi-accent-text); }
+html[data-theme="dark"] .notice-template-editor .position-button.active { background: var(--abgi-accent-soft); border-color: var(--abgi-accent); color: var(--abgi-accent-text); }
+/* 深色玻璃主题：动态 Markdown 文字和分隔线使用统一变量，链接采用蓝色强调。 */
+html[data-theme="dark"] .notice-template-editor .markdown-preview :is(h1, h2, h3, h4, h5, h6, strong, th, td) { color: var(--abgi-text); border-color: var(--abgi-separator); }
+html[data-theme="dark"] .notice-template-editor .markdown-preview :is(pre, code, blockquote) { background: var(--abgi-surface-2); color: var(--abgi-text); border-color: var(--abgi-border); }
+html[data-theme="dark"] .notice-template-editor .markdown-preview a { color: var(--abgi-accent-text); }
+/* 深色玻璃主题：输入字段、普通按钮和单选选中态分别使用字段底、次级底与蓝色强调。 */
+html[data-theme="dark"] .notice-template-editor :is(.ant-input, .ant-input-number) { background: var(--abgi-field); border-color: var(--abgi-field-border); color: var(--abgi-text); }
+html[data-theme="dark"] .notice-template-editor :is(.ant-btn-default, .ant-radio-button-wrapper) { background: var(--abgi-surface-2); border-color: var(--abgi-border); color: var(--abgi-text); }
 html[data-theme="dark"] .notice-template-editor .ant-input::placeholder,
-html[data-theme="dark"] .notice-template-editor .ant-input-number-input::placeholder { color: var(--abgi-text-muted, #6f81a8) !important; }
-html[data-theme="dark"] .notice-template-editor .ant-input-number-input { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .notice-template-editor .ant-radio-button-wrapper-checked { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); border-color: var(--abgi-accent, #1668dc); color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .notice-template-editor .ant-input-number-input::placeholder { color: var(--abgi-text-muted) !important; }
+html[data-theme="dark"] .notice-template-editor .ant-input-number-input { color: var(--abgi-text); }
+html[data-theme="dark"] .notice-template-editor .ant-radio-button-wrapper-checked { background: var(--abgi-accent-soft); border-color: var(--abgi-accent); color: var(--abgi-accent-text); }
 </style>

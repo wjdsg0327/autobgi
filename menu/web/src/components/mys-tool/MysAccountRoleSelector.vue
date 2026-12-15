@@ -223,34 +223,34 @@ onBeforeUnmount(() => {
 
 <style>
 
-/* 望月暗黑主题：角色菜单使用实色深蓝底，选中项使用星海蓝高亮。 */
+/* 角色菜单使用不透明白底，选中项使用蓝色高亮。 */
 html[data-theme="dark"] .mys-role-selector .selector-line label {
-  color: var(--abgi-text-secondary, #93a2c3) !important;
+  color: var(--abgi-text-secondary) !important;
 }
 /* 角色下拉菜单挂载于 body，以已有专属类覆盖选项、选中态和说明文字。 */
 html[data-theme="dark"] .mys-role-selector-popup {
-  background: var(--abgi-surface-solid, #1b2540) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-solid) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text);
 }
 html[data-theme="dark"] .mys-role-selector-popup .ant-select-item {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .mys-role-selector-popup .ant-select-item-option-selected {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  background: var(--abgi-accent-soft) !important;
+  color: var(--abgi-accent-text) !important;
 }
 html[data-theme="dark"] .mys-role-selector-popup .ant-select-item-option-active {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  background: var(--abgi-surface-hover) !important;
 }
 html[data-theme="dark"] .mys-role-selector-popup .ant-select-item-option-state,
 html[data-theme="dark"] .mys-role-selector-popup .ant-select-item-empty {
-  color: var(--abgi-text-secondary, #93a2c3) !important;
+  color: var(--abgi-text-secondary) !important;
 }
-/* 角色选择器字段与浮层各自使用深蓝层次。 */
+/* 角色选择器字段与浮层各自使用深色层次。 */
 html[data-theme="dark"] .mys-role-selector .ant-select-selector {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text) !important;
 }
 </style>

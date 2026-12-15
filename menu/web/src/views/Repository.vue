@@ -1483,78 +1483,100 @@ onMounted(loadRepository)
 </style>
 
 <style>
-/* 望月暗黑主题：仓库页面采用深蓝渐变，已有专属弹层同步使用冷蓝配色。 */
+/* 液态玻璃：仓库页面采用深色渐变，已有专属弹层同步使用系统蓝配色。 */
+html[data-theme="dark"] .repository-page,
+html[data-theme="dark"] .repository-modal,
+html[data-theme="dark"] .admin-drawer {
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-separator: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #6e6e73;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
 html[data-theme="dark"] .repository-page {
-  --repo-ink: var(--abgi-text, #e3e9f6);
-  --repo-muted: var(--abgi-text-secondary, #93a2c3);
-  --repo-pink: var(--abgi-accent, #1668dc);
-  --repo-pink-soft: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
-  --repo-mint: var(--abgi-accent-text, #7fb2ff);
-  --repo-blue: var(--abgi-accent-text, #7fb2ff);
-  background: var(--abgi-bg-gradient, #141c30);
-  color: var(--abgi-text, #e3e9f6);
+  --repo-ink: var(--abgi-text);
+  --repo-muted: var(--abgi-text-secondary);
+  --repo-pink: var(--abgi-accent);
+  --repo-pink-soft: var(--abgi-accent-soft);
+  --repo-mint: var(--abgi-accent-text);
+  --repo-blue: var(--abgi-accent-text);
+  background: var(--abgi-bg-gradient);
+  color: var(--abgi-text);
 }
 html[data-theme="dark"] .repository-page::before { background: none; }
 /* 页头与三列内容面板使用统一玻璃表面，保留原有尺寸与排列。 */
 html[data-theme="dark"] .repository-page :is(.repository-header, .repository-panel) {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--abgi-surface);
+  border-color: var(--abgi-border);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow);
 }
-html[data-theme="dark"] .repository-page .repository-header::after { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .repository-page .repository-header::after { border-color: var(--abgi-border); }
 /* 分类、文件详情与树节点的文字分为正文和次要信息。 */
-html[data-theme="dark"] .repository-page :is(.repository-header h1, .panel-heading h2, .panel-toolbar h2, .file-detail h2, .detail-empty strong, .category-item, .category-note strong) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .repository-page :is(.eyebrow, .panel-caption, .header-meta, .category-copy small, .category-count, .category-note, .category-note small, .panel-subtitle, .file-type, .file-path, .file-meta, .detail-hint, .detail-preserve-hint, .detail-empty) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .repository-page :is(.header-status, .panel-count, .category-mark, .category-mark[data-category], .category-mark.all-mark, .note-icon, .file-icon, .file-icon.directory, .empty-mark) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-accent-text, #7fb2ff); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: none; }
+html[data-theme="dark"] .repository-page :is(.repository-header h1, .panel-heading h2, .panel-toolbar h2, .file-detail h2, .detail-empty strong, .category-item, .category-note strong) { color: var(--abgi-text); }
+html[data-theme="dark"] .repository-page :is(.eyebrow, .panel-caption, .header-meta, .category-copy small, .category-count, .category-note, .category-note small, .panel-subtitle, .file-type, .file-path, .file-meta, .detail-hint, .detail-preserve-hint, .detail-empty) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .repository-page :is(.header-status, .panel-count, .category-mark, .category-mark[data-category], .category-mark.all-mark, .note-icon, .file-icon, .file-icon.directory, .empty-mark) { background: var(--abgi-surface-2); color: var(--abgi-accent-text); border-color: var(--abgi-border); box-shadow: none; }
 /* 分类悬停与选中分别使用柔和悬停底色和蓝色强调底色。 */
-html[data-theme="dark"] .repository-page .category-item:hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: none; }
-html[data-theme="dark"] .repository-page .category-item.active { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); border-color: var(--abgi-accent, #1668dc); box-shadow: none; }
-html[data-theme="dark"] .repository-page :is(.header-stat, .category-note, .panel-toolbar) { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .repository-page :is(.eyebrow-dot, .status-dot, .tree-dot, .tree-dot.folder) { background: var(--abgi-accent-text, #7fb2ff); box-shadow: 0 0 0 3px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
+html[data-theme="dark"] .repository-page .category-item:hover { background: var(--abgi-surface-hover); color: var(--abgi-text); border-color: var(--abgi-border); box-shadow: none; }
+html[data-theme="dark"] .repository-page .category-item.active { background: var(--abgi-accent-soft); color: var(--abgi-accent-text); border-color: var(--abgi-accent); box-shadow: none; }
+html[data-theme="dark"] .repository-page :is(.header-stat, .category-note, .panel-toolbar) { border-color: var(--abgi-separator); }
+html[data-theme="dark"] .repository-page :is(.eyebrow-dot, .status-dot, .tree-dot, .tree-dot.folder) { background: var(--abgi-accent-text); box-shadow: 0 0 0 3px var(--abgi-accent-soft); }
 /* 输入字段、次级按钮与提示区分开着色，避免按钮和字段共用单一底色。 */
 html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(.ant-btn, .ant-tag, .ant-alert) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-2) !important;
+  color: var(--abgi-text) !important;
+  border-color: var(--abgi-border) !important;
   box-shadow: none;
 }
 html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(.ant-input, .ant-input-affix-wrapper, .ant-input-group-addon, .ant-select-selector, .admin-field input) {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  background: var(--abgi-field) !important;
+  color: var(--abgi-text) !important;
+  border-color: var(--abgi-field-border) !important;
 }
-html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) .ant-btn:not(:disabled):hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; color: var(--abgi-accent-text, #7fb2ff) !important; border-color: var(--abgi-accent, #1668dc) !important; box-shadow: none; }
-html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(.ant-input:focus, .ant-input-affix-wrapper-focused, .ant-select-focused .ant-select-selector, .admin-field input:focus) { border-color: var(--abgi-accent, #1668dc) !important; box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; }
-/* 下载、上传与管理员登录等主操作使用星海蓝按钮。 */
-html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(.ant-btn-primary, .admin-button, .login-button):not(:disabled) { background: var(--abgi-accent, #1668dc) !important; color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-accent, #1668dc) !important; }
-html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(.ant-btn-primary, .admin-button, .login-button):not(:disabled):hover { background: var(--abgi-accent, #1668dc) !important; color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-accent-text, #7fb2ff) !important; box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; }
-/* 弹窗和抽屉采用不透明深蓝表面，避免页面透出干扰表单内容。 */
+html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) .ant-btn:not(:disabled):hover { background: var(--abgi-surface-hover) !important; color: var(--abgi-accent-text) !important; border-color: var(--abgi-accent) !important; box-shadow: none; }
+html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(.ant-input:focus, .ant-input-affix-wrapper-focused, .ant-select-focused .ant-select-selector, .admin-field input:focus) { border-color: var(--abgi-accent) !important; box-shadow: 0 0 0 2px var(--abgi-accent-soft) !important; }
+/* 下载、上传与管理员登录等主操作使用系统蓝按钮。 */
+html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(.ant-btn-primary, .admin-button, .login-button):not(:disabled) { background: var(--abgi-accent) !important; color: var(--abgi-text) !important; border-color: var(--abgi-accent) !important; }
+html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(.ant-btn-primary, .admin-button, .login-button):not(:disabled):hover { background: var(--abgi-accent) !important; color: var(--abgi-text) !important; border-color: var(--abgi-accent-text) !important; box-shadow: 0 0 0 2px var(--abgi-accent-soft) !important; }
+/* 弹窗和抽屉采用不透明深色表面，避免页面透出干扰表单内容。 */
 html[data-theme="dark"] .repository-modal :is(.ant-modal-content, .ant-modal-header),
 html[data-theme="dark"] .admin-drawer :is(.ant-drawer-content, .ant-drawer-header, .ant-drawer-body) {
-  background: var(--abgi-surface-solid, #1b2540) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-solid) !important;
+  color: var(--abgi-text) !important;
+  border-color: var(--abgi-border) !important;
 }
-html[data-theme="dark"] :is(.repository-modal, .admin-drawer) :is(.ant-modal-title, .ant-modal-close, .ant-drawer-title, .ant-drawer-close) { color: var(--abgi-text, #e3e9f6) !important; }
+html[data-theme="dark"] :is(.repository-modal, .admin-drawer) :is(.ant-modal-title, .ant-modal-close, .ant-drawer-title, .ant-drawer-close) { color: var(--abgi-text) !important; }
 /* 树节点悬停与选中各自呈现层次，正文和分隔线沿用统一变量。 */
-html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(.ant-tree, .ant-tree-switcher, .ant-list-item, .ant-list-header, .ant-alert-message, .ant-alert-description, .ant-form-item-label > label) { background: transparent; color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] :is(.repository-page, .admin-drawer) .ant-tree .ant-tree-node-content-wrapper:hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] :is(.repository-page, .admin-drawer) .ant-tree .ant-tree-node-content-wrapper.ant-tree-node-selected { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(.ant-empty-description, .ant-select-arrow, .ant-input-clear-icon) { color: var(--abgi-text-secondary, #93a2c3) !important; }
-html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(.ant-btn:disabled, .ant-select-selection-placeholder) { color: var(--abgi-text-muted, #6f81a8) !important; }
-/* 上传区域与授权码管理使用次级深蓝块，文件字段独立使用输入底色。 */
-html[data-theme="dark"] .repository-modal :is(.upload-dropzone, .upload-mode-switch, .upload-file-list li) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .repository-modal .file-input { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-field-border, #3a4f7e); }
-html[data-theme="dark"] .repository-modal .upload-dropzone.dragging { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); border-color: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] .repository-modal :is(.upload-mode-switch button, .upload-selection-head > button, .upload-file-list button) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .repository-modal .upload-mode-switch button.active { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .repository-modal :is(.upload-mode-switch button:hover, .upload-selection-head > button:hover, .upload-file-list button:hover) { color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .repository-modal :is(.upload-drop-hint, .upload-code-hint, .upload-selection) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .admin-drawer :is(.admin-intro-icon, .admin-tree-icon) { color: var(--abgi-accent-text, #7fb2ff); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-html[data-theme="dark"] .admin-drawer :is(.admin-intro h3, .admin-field, .admin-section-title, .new-code-alert code, .code-item-value, .ant-list-item strong, .ant-list-item > span, .admin-tree-copy, .admin-file-path, .admin-file-path .anticon) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .admin-drawer :is(.admin-intro p, .admin-toolbar small, .code-list small, .ant-list-item small, .code-item-unavailable, .admin-tree-copy small) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(input, .ant-input)::placeholder { color: var(--abgi-text-muted, #6f81a8); }
-html[data-theme="dark"] .admin-drawer .logout-button { border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; }
+html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(.ant-tree, .ant-tree-switcher, .ant-list-item, .ant-list-header, .ant-alert-message, .ant-alert-description, .ant-form-item-label > label) { background: transparent; color: var(--abgi-text); border-color: var(--abgi-separator); }
+html[data-theme="dark"] :is(.repository-page, .admin-drawer) .ant-tree .ant-tree-node-content-wrapper:hover { background: var(--abgi-surface-hover); color: var(--abgi-text); }
+html[data-theme="dark"] :is(.repository-page, .admin-drawer) .ant-tree .ant-tree-node-content-wrapper.ant-tree-node-selected { background: var(--abgi-accent-soft); color: var(--abgi-accent-text); }
+html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(.ant-empty-description, .ant-select-arrow, .ant-input-clear-icon) { color: var(--abgi-text-secondary) !important; }
+html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(.ant-btn:disabled, .ant-select-selection-placeholder) { color: var(--abgi-text-muted) !important; }
+/* 上传区域与授权码管理使用次级深色块，文件字段独立使用输入底色。 */
+html[data-theme="dark"] .repository-modal :is(.upload-dropzone, .upload-mode-switch, .upload-file-list li) { background: var(--abgi-surface-2); color: var(--abgi-text); border-color: var(--abgi-border); }
+html[data-theme="dark"] .repository-modal .file-input { background: var(--abgi-field); color: var(--abgi-text); border-color: var(--abgi-field-border); }
+html[data-theme="dark"] .repository-modal .upload-dropzone.dragging { background: var(--abgi-accent-soft); border-color: var(--abgi-accent); }
+html[data-theme="dark"] .repository-modal :is(.upload-mode-switch button, .upload-selection-head > button, .upload-file-list button) { color: var(--abgi-text); }
+html[data-theme="dark"] .repository-modal .upload-mode-switch button.active { background: var(--abgi-accent-soft); color: var(--abgi-accent-text); }
+html[data-theme="dark"] .repository-modal :is(.upload-mode-switch button:hover, .upload-selection-head > button:hover, .upload-file-list button:hover) { color: var(--abgi-accent-text); }
+html[data-theme="dark"] .repository-modal :is(.upload-drop-hint, .upload-code-hint, .upload-selection) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .admin-drawer :is(.admin-intro-icon, .admin-tree-icon) { color: var(--abgi-accent-text); background: var(--abgi-surface-2); }
+html[data-theme="dark"] .admin-drawer :is(.admin-intro h3, .admin-field, .admin-section-title, .new-code-alert code, .code-item-value, .ant-list-item strong, .ant-list-item > span, .admin-tree-copy, .admin-file-path, .admin-file-path .anticon) { color: var(--abgi-text); }
+html[data-theme="dark"] .admin-drawer :is(.admin-intro p, .admin-toolbar small, .code-list small, .ant-list-item small, .code-item-unavailable, .admin-tree-copy small) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] :is(.repository-page, .repository-modal, .admin-drawer) :is(input, .ant-input)::placeholder { color: var(--abgi-text-muted); }
+html[data-theme="dark"] .admin-drawer .logout-button { border-top-color: var(--abgi-separator) !important; }
 </style>

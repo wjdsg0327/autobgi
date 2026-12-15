@@ -315,72 +315,75 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 </style>
 
 <style>
-/* 望月暗色更新详情复用全局变量，传送到 body 后保持深蓝配色。 */
+/* 深色玻璃更新详情复用全局变量，传送到 body 后保持深色配色。 */
 html[data-theme="dark"] .update-details-mask {
-  --details-pink: var(--abgi-accent-text, #7fb2ff);
-  --details-ink: var(--abgi-text, #e3e9f6);
-  --details-sub: var(--abgi-text-secondary, #93a2c3);
-  background: rgba(9, 15, 30, 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  --details-pink: var(--abgi-accent-text, #409cff);
+  --details-ink: var(--abgi-text, #f5f5f7);
+  --details-sub: var(--abgi-text-secondary, #a1a1a6);
+  background: rgba(0, 0, 0, 0.58);
   color-scheme: dark;
 }
 html[data-theme="dark"] .update-details-panel {
-  background: var(--abgi-surface-solid, #1b2540);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  box-shadow: var(--abgi-shadow);
+  background: var(--abgi-surface-solid, #1c1c1e);
+  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
+  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
 }
-/* 来源、文件和提交卡片使用玻璃面板，辅助按钮保留轻量深蓝底色。 */
+/* 来源、文件和提交卡片使用玻璃面板，辅助按钮保留轻量深色底色。 */
 html[data-theme="dark"] .update-details-panel :is(.source-card, .file-card, .commit-card) {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px);
-  box-shadow: var(--abgi-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: var(--abgi-surface, rgba(28, 28, 30, 0.72));
+  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
 }
 html[data-theme="dark"] .update-details-panel :is(.close-button, .secondary-button) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: var(--abgi-text-secondary, #93a2c3);
+  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
+  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
+  color: var(--abgi-text-secondary, #a1a1a6);
 }
 html[data-theme="dark"] .update-details-panel :is(.details-body, .details-footer) {
-  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1));
 }
 html[data-theme="dark"] .update-details-panel :is(.dependency-tag, .file-status, .warning-list) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
+  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
+  color: var(--abgi-text, #f5f5f7);
 }
-/* 主操作使用星海蓝，与辅助按钮和状态标签区分。 */
+/* 主操作使用蓝色，与辅助按钮和状态标签区分。 */
 html[data-theme="dark"] .update-details-panel .action-button:not(.secondary-button) {
-  background: var(--abgi-accent, #1668dc);
-  border-color: var(--abgi-accent, #1668dc);
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-accent, #0a84ff);
+  border-color: var(--abgi-accent, #0a84ff);
+  color: #ffffff;
 }
-/* 变更状态通过亮色区分，移除浅色标签和警告底色。 */
+/* 变更状态通过高对比语义色区分，统一标签和警告底色。 */
 html[data-theme="dark"] .update-details-panel .status-added {
-  color: #86efac;
+  color: var(--abgi-success, #30d158);
 }
 html[data-theme="dark"] .update-details-panel :is(.status-modified, .warning-list) {
-  color: #fcd34d;
+  color: var(--abgi-warning, #ff9f0a);
 }
 html[data-theme="dark"] .update-details-panel :is(.status-deleted, .error-state strong) {
-  color: #fca5a5;
+  color: var(--abgi-danger, #ff453a);
 }
 html[data-theme="dark"] .update-details-panel :is(.status-renamed, .status-copied, .dependency-tag) {
-  color: #c4b5fd;
+  color: #bf5af2;
 }
 html[data-theme="dark"] .update-details-panel .loading-ring {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  border-top-color: var(--abgi-accent-text, #7fb2ff);
+  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
+  border-top-color: var(--abgi-accent-text, #409cff);
 }
 html[data-theme="dark"] .update-details-panel :is(button:hover:not(:disabled), .commit-card > summary:hover) {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
-  color: var(--abgi-accent-text, #7fb2ff);
+  background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16));
+  color: var(--abgi-accent-text, #409cff);
 }
 html[data-theme="dark"] .update-details-panel .action-button:not(.secondary-button):hover:not(:disabled) {
-  background: var(--abgi-accent, #1668dc);
-  color: var(--abgi-text, #e3e9f6);
-  box-shadow: 0 0 0 3px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  background: var(--abgi-accent, #0a84ff);
+  color: #ffffff;
+  box-shadow: 0 0 0 3px var(--abgi-accent-soft, rgba(10, 132, 255, 0.2));
 }
 html[data-theme="dark"] .update-details-panel :is(button:focus-visible, a:focus-visible, summary:focus-visible) {
-  outline-color: var(--abgi-accent-text, #7fb2ff);
+  outline-color: var(--abgi-accent-text, #409cff);
 }
 </style>

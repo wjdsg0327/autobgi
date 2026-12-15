@@ -1163,29 +1163,29 @@ const applyCustomParam = () => {
 </style>
 
 <style>
-html[data-theme="dark"] .group-editor-pane { background: var(--abgi-surface, rgba(22, 32, 58, 0.85)); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .group-editor-pane.embedded { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .group-editor-pane .editor-header { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.85)); border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.16)); }
-html[data-theme="dark"] .group-editor-pane .editor-title { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .group-editor-pane { background: var(--abgi-surface); color: var(--abgi-text); backdrop-filter: blur(20px) saturate(180%); }
+html[data-theme="dark"] .group-editor-pane.embedded { border-color: var(--abgi-border); }
+html[data-theme="dark"] .group-editor-pane .editor-header { background: var(--abgi-surface-2); border-bottom-color: var(--abgi-separator); }
+html[data-theme="dark"] .group-editor-pane .editor-title { color: var(--abgi-text); }
 html[data-theme="dark"] .group-editor-pane .editor-subtitle,
-html[data-theme="dark"] .group-editor-pane .editor-empty-selection { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .group-editor-pane .editor-empty-selection h3 { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .group-editor-pane .editor-tabs { background: rgba(20, 30, 54, 0.72); border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.16)); }
-html[data-theme="dark"] .group-editor-pane .editor-tabs button { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .group-editor-pane .editor-tabs button.active { color: #60a5fa; border-bottom-color: #60a5fa; }
-html[data-theme="dark"] .group-editor-pane .tab-badge { background: rgba(147, 197, 253, 0.16); color: #bfdbfe; }
+html[data-theme="dark"] .group-editor-pane .editor-empty-selection { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .group-editor-pane .editor-empty-selection h3 { color: var(--abgi-text); }
+html[data-theme="dark"] .group-editor-pane .editor-tabs { background: var(--abgi-surface); border-bottom-color: var(--abgi-separator); backdrop-filter: blur(20px) saturate(180%); }
+html[data-theme="dark"] .group-editor-pane .editor-tabs button { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .group-editor-pane .editor-tabs button.active { color: var(--abgi-accent-text); border-bottom-color: var(--abgi-accent); }
+html[data-theme="dark"] .group-editor-pane .tab-badge { background: var(--abgi-accent-soft); color: var(--abgi-accent-text); }
 html[data-theme="dark"] .group-editor-pane .editor-body { background: transparent; }
 html[data-theme="dark"] .group-editor-pane .add-project-bar,
 html[data-theme="dark"] .group-editor-pane .project-item,
 html[data-theme="dark"] .group-editor-pane .js-params-box,
-html[data-theme="dark"] .group-editor-pane .projects-empty { background: var(--abgi-surface, rgba(34, 48, 82, 0.56)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .group-editor-pane .project-item-detail { background: rgba(19, 28, 50, 0.7); border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.16)); }
+html[data-theme="dark"] .group-editor-pane .projects-empty { background: var(--abgi-surface); border-color: var(--abgi-border); backdrop-filter: blur(20px) saturate(180%); }
+html[data-theme="dark"] .group-editor-pane .project-item-detail { background: var(--abgi-surface-2); border-top-color: var(--abgi-separator); }
 html[data-theme="dark"] .group-editor-pane .project-name,
 html[data-theme="dark"] .group-editor-pane .detail-label,
 html[data-theme="dark"] .group-editor-pane .js-param-label,
 html[data-theme="dark"] .group-editor-pane .js-params-box .parameter,
-html[data-theme="dark"] .group-editor-pane .js-params-box .parameter-heading h4 { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .group-editor-pane .mono-sub { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .group-editor-pane .pathing-pick-btn { background: rgba(34, 48, 82, 0.72); border-color: var(--abgi-border, rgba(160, 185, 235, 0.25)); color: #93c5fd; }
-html[data-theme="dark"] .group-editor-pane .editor-back-btn { background: rgba(34, 48, 82, 0.72); border-color: var(--abgi-border, rgba(160, 185, 235, 0.25)); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .group-editor-pane .js-params-box .parameter-heading h4 { color: var(--abgi-text); }
+html[data-theme="dark"] .group-editor-pane .mono-sub { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .group-editor-pane .pathing-pick-btn { background: var(--abgi-surface-2); border-color: var(--abgi-border); color: var(--abgi-accent-text); }
+html[data-theme="dark"] .group-editor-pane .editor-back-btn { background: var(--abgi-surface-2); border-color: var(--abgi-border); color: var(--abgi-text); }
 </style>

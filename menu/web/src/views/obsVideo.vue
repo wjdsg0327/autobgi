@@ -868,76 +868,98 @@ h2 { font-size: 17px; line-height: 1.3; }
 </style>
 
 <style>
-/* 望月暗色主题统一深海工作台变量，面板与视频保留原有布局。 */
+/* 液态玻璃统一深色工作台变量，面板与视频保留原有布局。 */
 html[data-theme="dark"] .obs-console {
-  --canvas: var(--abgi-bg-gradient, #141c30);
-  --surface: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  --surface-strong: var(--abgi-surface-solid, #1b2540);
-  --ink: var(--abgi-text, #e3e9f6);
-  --muted: var(--abgi-text-secondary, #93a2c3);
-  --line: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  --control: var(--abgi-accent, #1668dc);
-  --record: #f87171;
-  --replay: #86efac;
-  --rose: var(--abgi-accent-text, #7fb2ff);
-  --pink-light: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  --pink-primary: var(--abgi-accent-text, #7fb2ff);
-  --lavender: var(--abgi-accent-text, #7fb2ff);
-  background: var(--abgi-bg-gradient, #141c30);
-  color: var(--abgi-text, #e3e9f6);
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-separator: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #6e6e73;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
+  --abgi-success: #30d158;
+  --abgi-danger: #ff6961;
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
 }
-/* 装饰以冷蓝光点呼应玻璃面板，模糊仅应用在面板背景。 */
-html[data-theme="dark"] .obs-console :is(.cloud, .sakura) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); box-shadow: none; }
+html[data-theme="dark"] .obs-console {
+  --canvas: var(--abgi-bg-gradient);
+  --surface: var(--abgi-surface);
+  --surface-strong: var(--abgi-surface-solid);
+  --ink: var(--abgi-text);
+  --muted: var(--abgi-text-secondary);
+  --line: var(--abgi-border);
+  --control: var(--abgi-accent);
+  --record: var(--abgi-danger);
+  --replay: var(--abgi-success);
+  --rose: var(--abgi-accent-text);
+  --pink-light: var(--abgi-surface-2);
+  --pink-primary: var(--abgi-accent-text);
+  --lavender: var(--abgi-accent-text);
+  background: var(--abgi-bg-gradient);
+  color: var(--abgi-text);
+}
+/* 装饰以系统蓝光点呼应玻璃面板，模糊仅应用在面板背景。 */
+html[data-theme="dark"] .obs-console :is(.cloud, .sakura) { background: var(--abgi-accent-soft); box-shadow: none; }
 html[data-theme="dark"] .obs-console :is(.product-mark, .output-rail, .panel-surface) {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px);
+  background: var(--abgi-surface);
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
+  backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow);
 }
-html[data-theme="dark"] .obs-console .panel-heading { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-html[data-theme="dark"] .obs-console :is(.output-lane.active, .media-row.selected) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
-html[data-theme="dark"] .obs-console .media-row:hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
-html[data-theme="dark"] .obs-console .video-stage { background: var(--abgi-surface-solid, #1b2540); }
-html[data-theme="dark"] .obs-console .empty-stage { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .obs-console .empty-stage strong { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .obs-console .lane-signal { background: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .obs-console .scene-indicator { background: var(--abgi-text-muted, #6f81a8); }
-html[data-theme="dark"] .obs-console .scene-row.current .scene-indicator { background: var(--abgi-accent-text, #7fb2ff); box-shadow: 0 0 0 4px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
-html[data-theme="dark"] .obs-console .source-list { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .obs-console .panel-heading { background: var(--abgi-surface-2); }
+html[data-theme="dark"] .obs-console :is(.output-lane.active, .media-row.selected) { background: var(--abgi-accent-soft); }
+html[data-theme="dark"] .obs-console .media-row:hover { background: var(--abgi-surface-hover); }
+html[data-theme="dark"] .obs-console .video-stage { background: var(--abgi-surface-solid); }
+html[data-theme="dark"] .obs-console .empty-stage { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .obs-console .empty-stage strong { color: var(--abgi-text); }
+html[data-theme="dark"] .obs-console .lane-signal { background: var(--abgi-border); }
+html[data-theme="dark"] .obs-console .scene-indicator { background: var(--abgi-text-muted); }
+html[data-theme="dark"] .obs-console .scene-row.current .scene-indicator { background: var(--abgi-accent-text); box-shadow: 0 0 0 4px var(--abgi-accent-soft); }
+html[data-theme="dark"] .obs-console .source-list { border-color: var(--abgi-separator); }
 /* 操作按钮、搜索框和状态提示覆盖组件内原有浅底及强制粉色规则。 */
 html[data-theme="dark"] .obs-console :is(.ant-btn, .ant-btn-primary, .replay-save, .ant-input, .ant-input-affix-wrapper, .ant-input-group-addon, .ant-select-selector, .ant-tag, .ant-alert) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  background: var(--abgi-surface-2) !important;
+  color: var(--abgi-text) !important;
+  border-color: var(--abgi-field-border) !important;
   box-shadow: none;
 }
-html[data-theme="dark"] .obs-console .ant-btn:not(:disabled):hover { border-color: var(--abgi-accent, #1668dc) !important; background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; }
-html[data-theme="dark"] .obs-console :is(.ant-btn:disabled, .ant-select-arrow, .ant-input-clear-icon, .ant-empty-description, .ant-select-selection-placeholder) { color: var(--abgi-text-secondary, #93a2c3) !important; }
-html[data-theme="dark"] .obs-console .ant-input::placeholder { color: var(--abgi-text-muted, #6f81a8); }
-html[data-theme="dark"] .obs-console :is(.ant-alert-message, .ant-alert-description, .ant-tabs-tab-btn) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .obs-console .ant-tabs-nav::before { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .obs-console .ant-slider-rail { background: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .obs-console .ant-btn:not(:disabled):hover { border-color: var(--abgi-accent) !important; background: var(--abgi-surface-hover) !important; }
+html[data-theme="dark"] .obs-console :is(.ant-btn:disabled, .ant-select-arrow, .ant-input-clear-icon, .ant-empty-description, .ant-select-selection-placeholder) { color: var(--abgi-text-secondary) !important; }
+html[data-theme="dark"] .obs-console .ant-input::placeholder { color: var(--abgi-text-muted); }
+html[data-theme="dark"] .obs-console :is(.ant-alert-message, .ant-alert-description, .ant-tabs-tab-btn) { color: var(--abgi-text); }
+html[data-theme="dark"] .obs-console .ant-tabs-nav::before { border-color: var(--abgi-border); }
+html[data-theme="dark"] .obs-console .ant-slider-rail { background: var(--abgi-border); }
 html[data-theme="dark"] .obs-console .ant-slider-track,
-html[data-theme="dark"] .obs-console .ant-slider-handle::after { background: var(--abgi-accent, #1668dc); box-shadow: none; }
-/* 输入框使用深蓝字段底，主操作与当前标签使用星海蓝强调。 */
+html[data-theme="dark"] .obs-console .ant-slider-handle::after { background: var(--abgi-accent); box-shadow: none; }
+/* 输入框使用深色字段底，主操作与当前标签使用系统蓝强调。 */
 html[data-theme="dark"] .obs-console :is(.ant-input, .ant-input-affix-wrapper, .ant-input-group-addon, .ant-select-selector) {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-field-border) !important;
 }
 html[data-theme="dark"] .obs-console :is(.ant-input, .ant-input-affix-wrapper, .ant-select-selector):is(:focus, :focus-within, :hover) {
-  border-color: var(--abgi-accent, #1668dc) !important;
+  border-color: var(--abgi-accent) !important;
 }
 html[data-theme="dark"] .obs-console :is(.ant-btn-primary, .replay-save):not(:disabled),
 html[data-theme="dark"] .obs-console :is(.ant-btn-primary, .replay-save):not(:disabled):hover {
-  background: var(--abgi-accent, #1668dc) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .obs-console .ant-tabs-tab-active .ant-tabs-tab-btn {
-  color: var(--abgi-accent-text, #7fb2ff);
+  color: var(--abgi-accent-text);
 }
 html[data-theme="dark"] .obs-console .ant-tabs-ink-bar {
-  background: var(--abgi-accent, #1668dc);
+  background: var(--abgi-accent);
 }
 </style>

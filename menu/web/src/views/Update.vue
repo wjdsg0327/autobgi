@@ -1563,48 +1563,71 @@ onUnmounted(() => {
 </style>
 
 <style>
-/* 望月更新页：深海背景与玻璃卡片保留版本、仓库和下载控件的原有排布。 */
-html[data-theme="dark"] .elegant-bg { background: var(--abgi-bg-gradient, #141c30); color: var(--abgi-text, #e3e9f6); }
+/* 液态玻璃更新页：深色背景与玻璃卡片保留版本、仓库和下载控件的原有排布。 */
+html[data-theme="dark"] .elegant-bg,
+html[data-theme="dark"] .repository-modal {
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-separator: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #6e6e73;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff6961;
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .elegant-bg { background: var(--abgi-bg-gradient); color: var(--abgi-text); }
 html[data-theme="dark"] .elegant-bg :is(.glass-card, .module-block) {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow);
+  background: var(--abgi-surface); color: var(--abgi-text); border-color: var(--abgi-border);
+  backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--abgi-shadow);
 }
 
 /* 条纹叠加在 ABGI 主题色上，保证进度与轨道有明显对比。 */
 .dl-bar.abgi-bar { background-color: #f43f5e; }
-/* 自绘浮层使用实体深蓝面板，传送到 body 的仓库弹窗沿用专属类。 */
+/* 自绘浮层使用实体深色面板，传送到 body 的仓库弹窗沿用专属类。 */
 html[data-theme="dark"] .elegant-bg .modal-panel,
-html[data-theme="dark"] .repository-modal { background: var(--abgi-surface-solid, #1b2540); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .repository-modal { background: var(--abgi-surface-solid); color: var(--abgi-text); border-color: var(--abgi-border); box-shadow: var(--abgi-shadow); }
 html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.back-btn, .sponsor-tag, .version-chip, .mod-icon, .circle-btn, .repository-picker, .version-display, .v-card.highlight, .btn-secondary, .btn-bg-progress, .dl-progress-wrapper, .modal-header, .modal-footer, .notice-box, .path-text, .radio-item, .btn-outline, .repository-item, .repository-badge, .repository-item-actions button) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: none;
+  background: var(--abgi-surface-2); color: var(--abgi-text); border-color: var(--abgi-border); box-shadow: none;
 }
-html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.repository-select, .repository-form input) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-field-border, #3a4f7e); }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.repository-select, .repository-form input) { background: var(--abgi-field); color: var(--abgi-text); border-color: var(--abgi-field-border); }
 html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.back-btn:hover, .circle-btn:hover, .btn-secondary:hover:not(:disabled), .radio-item:hover, .btn-outline:hover, .repository-item-actions button:hover) {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); color: var(--abgi-accent-text, #7fb2ff); border-color: var(--abgi-field-border, #3a4f7e);
+  background: var(--abgi-surface-hover); color: var(--abgi-accent-text); border-color: var(--abgi-field-border);
 }
-html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.radio-item.is-active, .repository-badge.is-selected, .v-card.highlight, .mod-icon, .version-chip) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); border-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.radio-item.is-active, .repository-badge.is-selected, .v-card.highlight, .mod-icon, .version-chip) { background: var(--abgi-accent-soft); color: var(--abgi-accent-text); border-color: var(--abgi-accent); }
 /* 文字按主次层级呈现，错误和警告继续保留原有业务语义。 */
-html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.main-title, .mod-text, .v-val, .sponsor-tag .name, .repository-label, .modal-header h3, .modal-body.text-content p, .notice-box p, .ver-text, .dl-phase, .repository-item-heading strong, .repository-form h4, .repository-form label) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.sub-title, .v-label, .v-arrow, .repository-address, .repository-hint, .dl-info, .close-btn) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .elegant-bg :is(.warning-text, .restart-retry) { color: #ffd666; }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.main-title, .mod-text, .v-val, .sponsor-tag .name, .repository-label, .modal-header h3, .modal-body.text-content p, .notice-box p, .ver-text, .dl-phase, .repository-item-heading strong, .repository-form h4, .repository-form label) { color: var(--abgi-text); }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.sub-title, .v-label, .v-arrow, .repository-address, .repository-hint, .dl-info, .close-btn) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .elegant-bg :is(.warning-text, .restart-retry) { color: var(--abgi-warning); }
 html[data-theme="dark"] .elegant-bg .restart-status,
-html[data-theme="dark"] .repository-modal .repository-item-actions button:not(.repository-delete) { color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.error-alert, .repository-form-error, .repository-delete) { color: #ff7875; }
-html[data-theme="dark"] .elegant-bg .error-alert { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-left-color: #ff7875; }
-/* 主操作和进度条使用星海蓝，禁用状态使用弱文字与次级面板。 */
-html[data-theme="dark"] :is(.elegant-bg, .repository-modal) .btn-primary { background: var(--abgi-accent, #1668dc); color: var(--abgi-text, #e3e9f6); box-shadow: none; }
+html[data-theme="dark"] .repository-modal .repository-item-actions button:not(.repository-delete) { color: var(--abgi-accent-text); }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.error-alert, .repository-form-error, .repository-delete) { color: var(--abgi-danger); }
+html[data-theme="dark"] .elegant-bg .error-alert { background: var(--abgi-surface-2); border-left-color: var(--abgi-danger); }
+/* 主操作和进度条使用系统蓝，禁用状态使用弱文字与次级面板。 */
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) .btn-primary { background: var(--abgi-accent); color: var(--abgi-text); box-shadow: none; }
 html[data-theme="dark"] :is(.elegant-bg, .repository-modal) .btn-primary:hover:not(:disabled),
-html[data-theme="dark"] :is(.elegant-bg, .repository-modal) .btn-primary:active:not(:disabled) { background: var(--abgi-accent, #1668dc); box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)), var(--abgi-shadow); }
-html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.btn-primary:disabled, .btn-secondary:disabled, .repository-select:disabled, .repository-form input:disabled, .repository-form-actions .btn-primary:disabled) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text-muted, #6f81a8); border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); box-shadow: none; }
-html[data-theme="dark"] .elegant-bg :is(.arrow-line, .dl-track, .elegant-divider) { background: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .elegant-bg .dl-bar { background: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) .btn-primary:active:not(:disabled) { background: var(--abgi-accent); box-shadow: 0 0 0 2px var(--abgi-accent-soft), var(--abgi-shadow); }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.btn-primary:disabled, .btn-secondary:disabled, .repository-select:disabled, .repository-form input:disabled, .repository-form-actions .btn-primary:disabled) { background: var(--abgi-surface-2); color: var(--abgi-text-muted); border-color: var(--abgi-separator); box-shadow: none; }
+html[data-theme="dark"] .elegant-bg :is(.arrow-line, .dl-track, .elegant-divider) { background: var(--abgi-separator); }
+html[data-theme="dark"] .elegant-bg .dl-bar { background: var(--abgi-accent); }
 html[data-theme="dark"] .elegant-bg .stripes { background-image: none; }
-html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.modal-header, .modal-footer, .repository-form) { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .elegant-bg .check-circle { border-color: var(--abgi-field-border, #3a4f7e); }
-html[data-theme="dark"] .elegant-bg .radio-item.is-active .check-circle { background: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] .elegant-bg .radio-item.is-active .check-circle::after { background: var(--abgi-text, #e3e9f6); }
-/* 遮罩只调整为深海色，字段焦点继续使用现有交互。 */
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(.modal-header, .modal-footer, .repository-form) { border-color: var(--abgi-separator); }
+html[data-theme="dark"] .elegant-bg .check-circle { border-color: var(--abgi-field-border); }
+html[data-theme="dark"] .elegant-bg .radio-item.is-active .check-circle { background: var(--abgi-accent); border-color: var(--abgi-accent); }
+html[data-theme="dark"] .elegant-bg .radio-item.is-active .check-circle::after { background: var(--abgi-surface-solid); }
+/* 遮罩只调整为深色，字段焦点继续使用现有交互。 */
 html[data-theme="dark"] .elegant-bg .modal-backdrop,
-html[data-theme="dark"] .modal-backdrop:has(> .repository-modal) { background: rgba(8, 14, 28, 0.72); }
-html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(input, select):focus-visible { outline-color: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .modal-backdrop:has(> .repository-modal) { background: rgba(0, 0, 0, 0.55); }
+html[data-theme="dark"] :is(.elegant-bg, .repository-modal) :is(input, select):focus-visible { outline-color: var(--abgi-accent); border-color: var(--abgi-accent); }
 </style>

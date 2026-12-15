@@ -102,9 +102,6 @@ let chartInstance = null
 const router = useRouter()
 
 const numberFormatter = new Intl.NumberFormat('zh-CN')
-const riseColor = '#ff4d4f'
-const fallColor = '#52c41a'
-const flatColor = '#ff4d4f'
 
 const materialOptions = computed(() => {
   const set = new Set()
@@ -227,6 +224,10 @@ const updateChart = (replaceOption = false) => {
     target[i] = curr
   }
 
+  // 随主题切换重新取色，深色下用亮蓝区分持平区间。
+  const riseColor = isDark.value ? '#ff6961' : '#ff4d4f'
+  const fallColor = isDark.value ? '#30d158' : '#52c41a'
+  const flatColor = isDark.value ? '#409cff' : '#ff4d4f'
   const pointColors = valueSeries.map((value, index, arr) => {
     if (index === 0) {
       const next = arr[1]
@@ -260,12 +261,12 @@ const updateChart = (replaceOption = false) => {
   })
 
   chartInstance.setOption({
-    ...(isDark.value ? { textStyle: { color: '#e3e9f6' } } : {}),
+    ...(isDark.value ? { textStyle: { color: '#f5f5f7' } } : {}),
     tooltip: {
       trigger: 'axis',
-      // 提示框不继承页面 CSS，暗夜下单独设置不透明背景与明亮文字。
+      // 提示框不继承页面 CSS，深色主题下使用实体底色和亮色文字。
       ...(isDark.value ? {
-        backgroundColor: '#1b2540', borderColor: 'rgba(160, 185, 235, 0.22)', textStyle: { color: '#e3e9f6' }
+        backgroundColor: '#1c1c1e', borderColor: 'rgba(255, 255, 255, 0.14)', textStyle: { color: '#f5f5f7' }
       } : {}),
       axisPointer: {
         type: 'line'
@@ -290,11 +291,11 @@ const updateChart = (replaceOption = false) => {
       boundaryGap: false,
       data: axisLabels,
       ...(isDark.value ? {
-        axisLine: { lineStyle: { color: 'rgba(160, 185, 235, 0.22)' } },
-        axisTick: { lineStyle: { color: 'rgba(160, 185, 235, 0.22)' } }
+        axisLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.14)' } },
+        axisTick: { lineStyle: { color: 'rgba(255, 255, 255, 0.14)' } }
       } : {}),
       axisLabel: {
-        ...(isDark.value ? { color: '#93a2c3' } : {}),
+        ...(isDark.value ? { color: '#a1a1a6' } : {}),
         formatter(value) {
           return value.replace(' ', '\n')
         }
@@ -302,9 +303,9 @@ const updateChart = (replaceOption = false) => {
     },
     yAxis: {
       type: 'value',
-      ...(isDark.value ? { axisLine: { lineStyle: { color: 'rgba(160, 185, 235, 0.22)' } } } : {}),
+      ...(isDark.value ? { axisLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.14)' } } } : {}),
       axisLabel: {
-        ...(isDark.value ? { color: '#93a2c3' } : {}),
+        ...(isDark.value ? { color: '#a1a1a6' } : {}),
         formatter(value) {
           return numberFormatter.format(value)
         }
@@ -312,7 +313,7 @@ const updateChart = (replaceOption = false) => {
       splitLine: {
         lineStyle: {
           type: 'dashed',
-          ...(isDark.value ? { color: 'rgba(160, 185, 235, 0.14)' } : {})
+          ...(isDark.value ? { color: 'rgba(255, 255, 255, 0.14)' } : {})
         }
       }
     },
@@ -330,7 +331,7 @@ const updateChart = (replaceOption = false) => {
           color(params) {
             return pointColors[params.dataIndex] || flatColor
           },
-          borderColor: isDark.value ? '#1b2540' : '#fff',
+          borderColor: isDark.value ? '#1c1c1e' : '#fff',
           borderWidth: 2
         },
         z: 4
@@ -355,7 +356,7 @@ watch(filteredSeries, () => {
   nextTick(() => updateChart())
 })
 
-// 仅主题切换时替换选项以清理暗色属性，材料数据刷新仍沿用原有合并更新。
+// 仅主题切换时替换选项以清理旧主题属性，材料数据刷新仍沿用原有合并更新。
 watch(isDark, () => {
   nextTick(() => updateChart(true))
 })
@@ -490,22 +491,42 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
-/* 望月暗黑主题采用深海靛蓝配色，仅覆盖暗色模式。 */
-html[data-theme="dark"] .material-trend-page { color: var(--abgi-text, #e3e9f6); background: var(--abgi-bg-gradient, #141c30); }
-html[data-theme="dark"] .material-trend-page :is(.trend-header,.controls-card,.stat-card,.chart-card) { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: none; }
-html[data-theme="dark"] .material-trend-page :is(.control-label,.stat-value,.ant-card-head-title,.ant-page-header-heading-title,.ant-page-header-back-button) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .material-trend-page :is(.stat-label,.stat-hint,.ant-page-header-heading-sub-title,.ant-empty-description) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .material-trend-page .stat-value.up { color: #fca5a5; }
-html[data-theme="dark"] .material-trend-page .stat-value.down { color: #86efac; }
-html[data-theme="dark"] .material-trend-page .ant-card-head { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .material-trend-page :is(.ant-select:not(.ant-select-customize-input) .ant-select-selector,.ant-btn) { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-field-border, #3a4f7e); box-shadow: none; }
-html[data-theme="dark"] .material-trend-page .ant-btn:not(:disabled):hover { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .material-trend-page :is(.ant-select-selection-placeholder,.ant-select-arrow) { color: var(--abgi-text-secondary, #93a2c3); }
+/* 趋势图与筛选器共用液态玻璃主题色板。 */
+html[data-theme="dark"] .material-trend-page {
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-separator: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #6e6e73;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-success: #30d158;
+  --abgi-danger: #ff6961;
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .material-trend-page { color: var(--abgi-text); background: var(--abgi-bg-gradient); }
+html[data-theme="dark"] .material-trend-page :is(.trend-header,.controls-card,.stat-card,.chart-card) { color: var(--abgi-text); background: var(--abgi-surface); border-color: var(--abgi-border); box-shadow: none; }
+html[data-theme="dark"] .material-trend-page :is(.control-label,.stat-value,.ant-card-head-title,.ant-page-header-heading-title,.ant-page-header-back-button) { color: var(--abgi-text); }
+html[data-theme="dark"] .material-trend-page :is(.stat-label,.stat-hint,.ant-page-header-heading-sub-title,.ant-empty-description) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .material-trend-page .stat-value.up { color: var(--abgi-danger); }
+html[data-theme="dark"] .material-trend-page .stat-value.down { color: var(--abgi-success); }
+html[data-theme="dark"] .material-trend-page .ant-card-head { border-color: var(--abgi-border); }
+html[data-theme="dark"] .material-trend-page :is(.ant-select:not(.ant-select-customize-input) .ant-select-selector,.ant-btn) { color: var(--abgi-text); background: var(--abgi-surface); border-color: var(--abgi-field-border); box-shadow: none; }
+html[data-theme="dark"] .material-trend-page .ant-btn:not(:disabled):hover { color: var(--abgi-text); background: var(--abgi-surface-2); border-color: var(--abgi-border); }
+html[data-theme="dark"] .material-trend-page :is(.ant-select-selection-placeholder,.ant-select-arrow) { color: var(--abgi-text-secondary); }
 
 /* 趋势面板增加玻璃层次，筛选器与按钮使用字段、悬停变量。 */
-html[data-theme="dark"] .material-trend-page :is(.trend-header,.controls-card,.stat-card,.chart-card) { backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .material-trend-page .ant-card-head { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .material-trend-page :is(.ant-select:not(.ant-select-customize-input) .ant-select-selector,.ant-btn) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); }
-html[data-theme="dark"] .material-trend-page .ant-btn:not(:disabled):hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-accent, #1668dc); color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .material-trend-page :is(.ant-select-selection-placeholder,.ant-select-arrow) { color: var(--abgi-text-muted, #6f81a8); }
+html[data-theme="dark"] .material-trend-page :is(.trend-header,.controls-card,.stat-card,.chart-card) { backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .material-trend-page .ant-card-head { border-color: var(--abgi-separator); }
+html[data-theme="dark"] .material-trend-page :is(.ant-select:not(.ant-select-customize-input) .ant-select-selector,.ant-btn) { background: var(--abgi-field); border-color: var(--abgi-field-border); }
+html[data-theme="dark"] .material-trend-page .ant-btn:not(:disabled):hover { background: var(--abgi-surface-hover); border-color: var(--abgi-accent); color: var(--abgi-accent-text); }
+html[data-theme="dark"] .material-trend-page :is(.ant-select-selection-placeholder,.ant-select-arrow) { color: var(--abgi-text-muted); }
 </style>

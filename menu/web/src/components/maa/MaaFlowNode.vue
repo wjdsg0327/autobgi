@@ -249,19 +249,20 @@ header {
 </style>
 
 <style>
-/* 望月暗黑主题使用深海靛蓝玻璃面板与冷蓝高亮，仅覆盖暗色配色。 */
-html[data-theme="dark"] :is(.maa-flow-node, .maa-anchor-node) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); box-shadow: var(--abgi-shadow); backdrop-filter: blur(12px); }
-html[data-theme="dark"] .maa-flow-node:hover { border-color: var(--abgi-accent, #1668dc); background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .maa-flow-node.selected { border-color: var(--abgi-accent, #1668dc); box-shadow: var(--abgi-shadow), 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
-html[data-theme="dark"] .maa-flow-node :is(.node-icon, .node-meta span, .node-meta span:last-child) { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-html[data-theme="dark"] .maa-flow-node :is(.node-title code, .handle-label) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .maa-flow-node :is(.ready-state, .completed-state) { color: #4ade80; }
-html[data-theme="dark"] .maa-flow-node .running-state { color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .maa-flow-node :is(.failed-state, .error-state, .error-label) { color: #f87171; }
-html[data-theme="dark"] .maa-flow-node .warning-state { color: #fbbf24; }
+/* 深色玻璃面板和蓝色高亮仅在 Apple 主题下生效。 */
+html[data-theme="dark"] :is(.maa-flow-node, .maa-anchor-node) { color: var(--abgi-text); border-color: var(--abgi-border); background: var(--abgi-surface); box-shadow: var(--abgi-shadow); backdrop-filter: blur(20px) saturate(180%); }
+/* 悬停时保留深色底层，避免背景连线透过节点文字。 */
+html[data-theme="dark"] .maa-flow-node:hover { border-color: var(--abgi-accent); background: var(--abgi-field); }
+html[data-theme="dark"] .maa-flow-node.selected { border-color: var(--abgi-accent); box-shadow: var(--abgi-shadow), 0 0 0 2px var(--abgi-accent-soft); }
+html[data-theme="dark"] .maa-flow-node :is(.node-icon, .node-meta span, .node-meta span:last-child) { color: var(--abgi-text); background: var(--abgi-surface-2); }
+html[data-theme="dark"] .maa-flow-node :is(.node-title code, .handle-label) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .maa-flow-node :is(.ready-state, .completed-state) { color: var(--abgi-success); }
+html[data-theme="dark"] .maa-flow-node .running-state { color: var(--abgi-accent-text); }
+html[data-theme="dark"] .maa-flow-node :is(.failed-state, .error-state, .error-label) { color: var(--abgi-danger); }
+html[data-theme="dark"] .maa-flow-node .warning-state { color: var(--abgi-warning); }
 html[data-theme="dark"] .maa-flow-node.has-error,
-html[data-theme="dark"] .maa-flow-node.failed { border-color: #f87171; }
-html[data-theme="dark"] .maa-flow-node.has-warning { border-color: #fbbf24; }
-html[data-theme="dark"] .maa-flow-node.completed { border-color: #4ade80; }
-html[data-theme="dark"] :is(.maa-flow-node, .maa-anchor-node) .vue-flow__handle { border-color: var(--abgi-surface-solid, #1b2540); }
+html[data-theme="dark"] .maa-flow-node.failed { border-color: var(--abgi-danger); }
+html[data-theme="dark"] .maa-flow-node.has-warning { border-color: var(--abgi-warning); }
+html[data-theme="dark"] .maa-flow-node.completed { border-color: var(--abgi-success); }
+html[data-theme="dark"] :is(.maa-flow-node, .maa-anchor-node) .vue-flow__handle { border-color: var(--abgi-surface-solid); }
 </style>

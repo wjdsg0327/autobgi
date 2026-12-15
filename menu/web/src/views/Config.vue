@@ -30,7 +30,7 @@
                 <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                   <a-radio-group v-model:value="formData.WebTheme" button-style="solid" @update:value="handleWebThemeChange">
                     <a-radio-button value="default">🌸 默认粉色主题</a-radio-button>
-                    <a-radio-button value="dark">🌙 极简暗夜主题</a-radio-button>
+                    <a-radio-button value="dark">🌑 Apple 深色主题</a-radio-button>
                   </a-radio-group>
                   <span class="help-text" style="margin-top: 0;">切换立即生效并自动保存至服务端</span>
                 </div>
@@ -1814,62 +1814,89 @@ onMounted(() => {
 </style>
 
 <style>
-/* 望月暗黑：配置页采用深海渐变与半透明玻璃卡片，保持配置排列不变。 */
-html[data-theme="dark"] .config-container { background: var(--abgi-bg-gradient, #141c30) !important; color: var(--abgi-text, #e3e9f6) !important; }
+/* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
+html[data-theme="dark"]:has(.config-container) {
+  color-scheme: dark;
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #12141b, #0b0c10 72%);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.8);
+  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
+  --abgi-field: rgba(18, 18, 20, 0.78);
+  --abgi-field-border: rgba(255, 255, 255, 0.2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.26);
+  --abgi-separator: rgba(255, 255, 255, 0.1);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #8e8e93;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #64b5ff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff453a;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+}
+html[data-theme="dark"] .config-container { background: var(--abgi-bg-gradient) !important; color: var(--abgi-text) !important; }
 html[data-theme="dark"] .config-container .floating-elements { visibility: hidden; }
-html[data-theme="dark"] .config-container .page-title { color: var(--abgi-text, #e3e9f6); text-shadow: none; }
+html[data-theme="dark"] .config-container .page-title { color: var(--abgi-text); text-shadow: none; }
 html[data-theme="dark"] .config-container .config-card,
 html[data-theme="dark"] .config-container .config-card:hover {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--abgi-surface) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow) !important;
 }
-html[data-theme="dark"] .config-container .config-card:hover { border-color: var(--abgi-field-border, #3a4f7e) !important; }
+html[data-theme="dark"] .config-container .config-card:hover { border-color: var(--abgi-field-border) !important; }
 html[data-theme="dark"] .config-container .config-card .ant-card-head {
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
-  color: var(--abgi-text, #e3e9f6);
+  border-bottom-color: var(--abgi-separator) !important;
+  color: var(--abgi-text);
 }
-/* 望月暗黑：字段使用深色输入底，悬停与聚焦通过冷蓝边框反馈。 */
+/* Apple 主题：字段使用深灰输入底，悬停与聚焦通过冷蓝边框反馈。 */
 html[data-theme="dark"] .config-container :is(.enhanced-input, .enhanced-textarea),
 html[data-theme="dark"] .config-container .enhanced-select .ant-select-selector {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text);
   box-shadow: none;
 }
 html[data-theme="dark"] .config-container :is(.enhanced-input, .enhanced-textarea):is(:hover, :focus, :focus-within),
 html[data-theme="dark"] .config-container .enhanced-select:is(:hover, :focus-within) .ant-select-selector {
-  border-color: var(--abgi-accent, #1668dc) !important;
-  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent) !important;
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft) !important;
 }
 html[data-theme="dark"] .config-container .enhanced-input :is(input, textarea),
 html[data-theme="dark"] .config-container .enhanced-checkbox,
 html[data-theme="dark"] .config-container .enhanced-checkbox:hover,
 html[data-theme="dark"] .config-container .switch-item > span[style*="color"] {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
-html[data-theme="dark"] .config-container :is(.help-text, .obs-test-result) { color: var(--abgi-text-secondary, #93a2c3); }
-/* 望月暗黑：辅助配置区使用次级表面，勾选状态与新增入口使用蓝色强调。 */
+html[data-theme="dark"] .config-container :is(.help-text, .obs-test-result) { color: var(--abgi-text-secondary); }
+/* Apple 主题：辅助配置区使用次级表面，勾选状态与新增入口使用蓝色强调。 */
 html[data-theme="dark"] .config-container :is(.auto-start-editor, .highlight-box, .add-btn) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
+  color: var(--abgi-text);
 }
-html[data-theme="dark"] .config-container .add-btn:hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-accent, #1668dc); color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .config-container .ant-checkbox-inner { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); }
-html[data-theme="dark"] .config-container .ant-checkbox-checked .ant-checkbox-inner { background: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent, #1668dc); }
-/* 望月暗黑：保存按钮沿用原有位置与反馈，以星海蓝替换粉色渐变。 */
+html[data-theme="dark"] .config-container .add-btn:hover { background: var(--abgi-surface-hover); border-color: var(--abgi-accent); color: var(--abgi-accent-text); }
+html[data-theme="dark"] .config-container .ant-checkbox-inner { background: var(--abgi-field); border-color: var(--abgi-field-border); }
+html[data-theme="dark"] .config-container .ant-checkbox-checked .ant-checkbox-inner { background: var(--abgi-accent); border-color: var(--abgi-accent); }
+/* Apple 主题：保存按钮沿用原有位置与反馈，以系统蓝替换粉色渐变。 */
 html[data-theme="dark"] .config-container .submit-btn {
-  background: var(--abgi-accent, #1668dc);
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-accent);
+  color: var(--abgi-text);
   box-shadow: var(--abgi-shadow);
 }
 html[data-theme="dark"] .config-container .submit-btn:hover {
-  background: var(--abgi-accent, #1668dc);
-  color: var(--abgi-text, #e3e9f6);
-  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)), var(--abgi-shadow);
+  background: var(--abgi-accent);
+  color: var(--abgi-text);
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft), var(--abgi-shadow);
 }
 </style>

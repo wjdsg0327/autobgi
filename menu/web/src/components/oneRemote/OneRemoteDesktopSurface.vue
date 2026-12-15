@@ -356,46 +356,46 @@ onBeforeUnmount(resetInput)
 </style>
 
 <style>
-/* 远程容器留白使用深蓝底，玻璃工具栏不改变画布内容的颜色。 */
+/* 远程容器留白使用深色底，玻璃工具栏不改变画布内容的颜色。 */
 html[data-theme="dark"] .desktop-surface {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-solid, #1b2540);
+  color: var(--abgi-text);
+  background: var(--abgi-surface-solid);
 }
 html[data-theme="dark"] .desktop-surface .surface-tools {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  backdrop-filter: blur(12px);
+  background: var(--abgi-surface);
+  backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow);
 }
 html[data-theme="dark"] .desktop-surface button {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-field-border, #3a4f7e);
+  color: var(--abgi-text);
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-field-border);
 }
 html[data-theme="dark"] .desktop-surface .surface-overlay {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-solid, #1b2540);
+  color: var(--abgi-text);
+  background: var(--abgi-surface-solid);
 }
 html[data-theme="dark"] .desktop-surface .refresh-feedback {
-  color: #86efac;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-success);
+  background: var(--abgi-surface-2);
 }
 /* 悬浮键盘保持实色可读，比例选择和展开状态采用蓝色高亮。 */
 html[data-theme="dark"] .desktop-surface .surface-keys {
-  background: var(--abgi-surface-solid, #1b2540);
+  background: var(--abgi-surface-solid);
   box-shadow: var(--abgi-shadow);
 }
 html[data-theme="dark"] .desktop-surface button:not(:disabled):hover {
-  color: var(--abgi-accent-text, #7fb2ff);
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
-  border-color: var(--abgi-accent, #1668dc);
+  color: var(--abgi-accent-text);
+  background: var(--abgi-surface-hover);
+  border-color: var(--abgi-accent);
 }
 html[data-theme="dark"] .desktop-surface .ant-segmented {
-  color: var(--abgi-text-secondary, #93a2c3);
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  color: var(--abgi-text-secondary);
+  background: var(--abgi-field);
 }
 html[data-theme="dark"] .desktop-surface :is(.ant-segmented-item-selected, .ant-segmented-thumb, .keyboard-toggle[aria-pressed="true"]) {
-  color: var(--abgi-accent-text, #7fb2ff);
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
-  border-color: var(--abgi-accent, #1668dc);
+  color: var(--abgi-accent-text);
+  background: var(--abgi-accent-soft);
+  border-color: var(--abgi-accent);
 }
 </style>

@@ -3,10 +3,12 @@
 <script setup>
 // 编辑器独立异步加载，所有文本与可视化修改都进入同一份撤销历史。
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
-import { EditorState, Transaction } from '@codemirror/state'
+import { Compartment, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, undo, redo } from '@codemirror/commands'
-import { bracketMatching, StreamLanguage, syntaxHighlighting, defaultHighlightStyle } from '@codemirror/language'
+import { bracketMatching, StreamLanguage, syntaxHighlighting, defaultHighlightStyle, HighlightStyle } from '@codemirror/language'
+import { tags } from '@lezer/highlight'
+import { useTheme } from '../../composables/useTheme.js'
 import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { setDiagnostics, lintGutter } from '@codemirror/lint'
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search'
@@ -15,6 +17,23 @@ const props = defineProps({ modelValue: { type: String, default: '' }, catalog: 
 const emit = defineEmits(['update:modelValue', 'selection', 'save', 'focus'])
 const host = ref(null)
 let view
+
+// 单独切换深色高亮扩展，保留当前选区、撤销历史和默认主题的原始配色。
+const { isDark } = useTheme()
+const editorTheme = new Compartment()
+const darkHighlight = HighlightStyle.define([
+  { tag: tags.comment, color: 'var(--abgi-text-secondary)' },
+  { tag: tags.keyword, color: '#da8fff' },
+  { tag: tags.number, color: '#ffd60a' },
+  { tag: tags.variableName, color: '#64d2ff' },
+  { tag: tags.punctuation, color: 'var(--abgi-text)' },
+])
+function highlightTheme() {
+  return isDark.value
+    ? [EditorView.darkTheme.of(true), syntaxHighlighting(darkHighlight)]
+    : syntaxHighlighting(defaultHighlightStyle)
+}
+watch(isDark, () => view?.dispatch({ effects: editorTheme.reconfigure(highlightTheme()) }))
 
 // 中文角色、别名和动作共用目录补全；代码片段携带中文参数说明。
 function completions(context) {
@@ -61,7 +80,7 @@ defineExpose({ change, reset, focusRange, selection, undo: () => view && undo(vi
 function createState(doc) {
   return EditorState.create({ doc, extensions: [
     lineNumbers(), highlightActiveLine(), highlightActiveLineGutter(), history(), bracketMatching(), closeBrackets(), lintGutter(), language,
-    syntaxHighlighting(defaultHighlightStyle), highlightSelectionMatches(), autocompletion({ override: [completions] }), EditorView.lineWrapping,
+    editorTheme.of(highlightTheme()), highlightSelectionMatches(), autocompletion({ override: [completions] }), EditorView.lineWrapping,
     keymap.of([{ key: 'Mod-s', run: () => { emit('save'); return true } }, ...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...searchKeymap, ...completionKeymap]),
     EditorView.domEventHandlers({ focus: () => emit('focus') }),
     EditorView.updateListener.of((update) => {
@@ -89,57 +108,57 @@ onBeforeUnmount(() => view?.destroy())
 
 <style>
 
-/* 望月暗黑主题：编辑器使用深蓝表面；不加滤镜，避免补全浮层受容器裁切。 */
+/* 深色玻璃主题：编辑器使用深色表面；不加滤镜，避免补全浮层受容器裁切。 */
 html[data-theme="dark"] .txt-code-host {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important; box-shadow: var(--abgi-shadow) !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface-solid) !important; box-shadow: var(--abgi-shadow) !important;
 }
-/* 编辑器由 CodeMirror 动态生成，覆盖其内置浅色行号、补全、检索和词法高亮。 */
-html[data-theme="dark"] .txt-code-host .cm-editor,
+/* 底色只绘制一次，保留 CodeMirror 的深色语法高亮和选区图层。 */
+html[data-theme="dark"] .txt-code-host .cm-editor {
+  background: var(--abgi-surface-solid) !important;
+  color: var(--abgi-text) !important;
+}
 html[data-theme="dark"] .txt-code-host .cm-scroller,
 html[data-theme="dark"] .txt-code-host .cm-content {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
-  caret-color: var(--abgi-accent-text, #7fb2ff);
+  background: transparent !important;
+  color: var(--abgi-text) !important;
+  caret-color: var(--abgi-accent-text);
 }
 html[data-theme="dark"] .txt-code-host .cm-gutters,
 html[data-theme="dark"] .txt-code-host .cm-panels {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text-secondary, #93a2c3) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text-secondary) !important;
 }
 html[data-theme="dark"] .txt-code-host .cm-tooltip {
-  background: var(--abgi-surface-solid, #1b2540) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text-secondary, #93a2c3) !important;
+  background: var(--abgi-surface-solid) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text-secondary) !important;
 }
 html[data-theme="dark"] .txt-code-host .cm-selectionMatch,
 html[data-theme="dark"] .txt-code-host .cm-searchMatch,
 html[data-theme="dark"] .txt-code-host .cm-tooltip-autocomplete ul li[aria-selected] {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent-soft) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .txt-code-host .cm-activeLine,
 html[data-theme="dark"] .txt-code-host .cm-activeLineGutter {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-hover) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .txt-code-host .cm-selectionBackground {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  background: var(--abgi-accent-soft) !important;
 }
 html[data-theme="dark"] .txt-code-host .cm-content ::selection {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent-soft) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .txt-code-host .cm-cursor {
-  border-left-color: var(--abgi-accent-text, #7fb2ff) !important;
-}
-html[data-theme="dark"] .txt-code-host .cm-content .cm-line span {
-  color: var(--abgi-text, #e3e9f6) !important;
+  border-left-color: var(--abgi-accent-text) !important;
 }
 html[data-theme="dark"] .txt-code-host .cm-diagnostic-error {
-  border-left-color: #ff7875 !important;
+  border-left-color: var(--abgi-danger) !important;
 }
 html[data-theme="dark"] .txt-code-host .cm-diagnostic-warning {
-  border-left-color: #ffd591 !important;
+  border-left-color: var(--abgi-warning) !important;
 }
 </style>

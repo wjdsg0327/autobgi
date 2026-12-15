@@ -50,13 +50,13 @@ export default {
 </style>
 
 <style>
-/* 望月暗黑：使用专属生成的深海蓝鎏金透明图集，告别反色失真。 */
+/* 深色图集使用透明底，避免正片叠底压暗图标。 */
 html[data-theme="dark"] .genshin-ledger-icon {
   background-image: url('@/assets/genshin-ledger-icons-dark.png');
   mix-blend-mode: normal;
-  filter: drop-shadow(0 2px 6px rgba(10, 16, 36, 0.55));
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
 }
-html[data-theme="dark"] :is(.icon-combat, .icon-elite, .icon-slime, .icon-compass) {
+html[data-theme="dark"] .genshin-ledger-icon:is(.icon-combat, .icon-elite, .icon-slime, .icon-compass) {
   background-image: url('@/assets/genshin-combat-icons-dark.png');
 }
 </style>

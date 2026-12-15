@@ -80,25 +80,25 @@ function changeMethod(method) {
 
 <style>
 
-/* 望月暗黑主题：动作说明采用蓝灰文字，保留错误提示的语义颜色。 */
+/* 深色玻璃主题：动作说明采用蓝灰文字，保留错误提示的语义颜色。 */
 html[data-theme="dark"] .txt-action-fields {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
 html[data-theme="dark"] .txt-action-fields .txt-action-help,
 html[data-theme="dark"] .txt-action-fields .txt-action-no-parameters,
 html[data-theme="dark"] .txt-action-fields .txt-action-parameters {
-  color: var(--abgi-text-secondary, #93a2c3) !important;
+  color: var(--abgi-text-secondary) !important;
 }
 html[data-theme="dark"] .txt-action-fields code {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .txt-action-fields .txt-action-error {
-  color: #ff7875 !important;
+  color: var(--abgi-danger) !important;
 }
-/* 动作参数字段沿用统一的暗色输入层次。 */
+/* 动作参数字段沿用统一的深色输入层次。 */
 html[data-theme="dark"] .txt-action-fields :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector) {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text) !important;
 }
 </style>

@@ -877,45 +877,63 @@ pre { max-height: 440px; overflow: auto; white-space: pre-wrap; word-break: brea
 </style>
 
 <style>
-/* 望月暗黑主题：页面采用深蓝渐变，账户卡采用半透明玻璃面板。 */
-html[data-theme="dark"] .mys-sign-page { background: var(--abgi-bg-gradient, #141c30); color: var(--abgi-text, #e3e9f6); }
+/* 液态玻璃：页面采用深色渐变，账户卡采用半透明玻璃面板。 */
+html[data-theme="dark"] .mys-sign-page,
+html[data-theme="dark"] .ant-modal:has(.account-name-field, .settings-form, .import-options),
+html[data-theme="dark"] .ant-drawer:has(.mys-account-log-list) {
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .mys-sign-page { background: var(--abgi-bg-gradient); color: var(--abgi-text); }
 html[data-theme="dark"] .mys-sign-page :is(.page-header, .account-card, .security-notice, .empty-state) {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface) !important;
+  color: var(--abgi-text);
+  border-color: var(--abgi-border) !important;
   box-shadow: var(--abgi-shadow) !important;
-  backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
 }
-html[data-theme="dark"] .mys-sign-page :is(.account-avatar, .account-details, .account-issue, .setting-summary div, .current-run, .morale-status-item) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .mys-sign-page .card-actions { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .mys-sign-page :is(.eyebrow, .page-header p, .account-overview, .account-title span, .last-run, .setting-summary span, .role-summary, .role-summary small, .morale-status-list, .morale-status-error) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .mys-sign-page :is(h1, h2, strong, summary) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .mys-sign-page summary:focus-visible { outline-color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .mys-sign-page :is(.account-avatar, .account-details, .account-issue, .setting-summary div, .current-run, .morale-status-item) { background: var(--abgi-surface-2); color: var(--abgi-text); }
+html[data-theme="dark"] .mys-sign-page .card-actions { border-color: var(--abgi-border); }
+html[data-theme="dark"] .mys-sign-page :is(.eyebrow, .page-header p, .account-overview, .account-title span, .last-run, .setting-summary span, .role-summary, .role-summary small, .morale-status-list, .morale-status-error) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .mys-sign-page :is(h1, h2, strong, summary) { color: var(--abgi-text); }
+html[data-theme="dark"] .mys-sign-page summary:focus-visible { outline-color: var(--abgi-text); }
 /* 通过现有表单内容识别传送到页面外的签到弹窗，不影响其他页面弹层。 */
-html[data-theme="dark"] .ant-modal:has(.account-name-field, .settings-form, .import-options) :is(.account-name-field, .settings-hint, .advanced-settings > summary, .import-tip) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .ant-modal:has(.settings-form) :is(.settings-form, .setting-section h3, .switch-grid label) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .ant-modal:has(.settings-form) .setting-section { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-/* 签到日志抽屉中的折叠面板、日志正文与空状态使用暗色表面。 */
+html[data-theme="dark"] .ant-modal:has(.account-name-field, .settings-form, .import-options) :is(.account-name-field, .settings-hint, .advanced-settings > summary, .import-tip) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .ant-modal:has(.settings-form) :is(.settings-form, .setting-section h3, .switch-grid label) { color: var(--abgi-text); }
+html[data-theme="dark"] .ant-modal:has(.settings-form) .setting-section { background: var(--abgi-surface-2); }
+/* 签到日志抽屉中的折叠面板、日志正文与空状态使用深色表面。 */
 html[data-theme="dark"] .ant-drawer:has(.mys-account-log-list) :is(.ant-collapse, .ant-collapse-item, .ant-collapse-content, .ant-collapse-header, pre) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2);
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
 }
-html[data-theme="dark"] .mys-account-log-list pre { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .mys-account-log-list pre { background: var(--abgi-surface-2); color: var(--abgi-text); }
 /* 签到区域及其专属弹窗的控件覆盖默认浅底，保留禁用状态的可辨识度。 */
 html[data-theme="dark"] :is(.mys-sign-page, .ant-modal:has(.account-name-field, .settings-form, .import-options), .ant-drawer:has(.mys-account-log-list)) :is(.ant-btn, .ant-input, .ant-input-affix-wrapper, .ant-select-selector, .ant-tag, .ant-alert) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  background: var(--abgi-surface-2) !important;
+  color: var(--abgi-text) !important;
+  border-color: var(--abgi-field-border) !important;
   box-shadow: none;
 }
-html[data-theme="dark"] :is(.mys-sign-page, .ant-modal:has(.account-name-field, .settings-form, .import-options), .ant-drawer:has(.mys-account-log-list)) :is(.ant-btn:hover, .ant-btn:focus-visible) { border-color: var(--abgi-accent-text, #7fb2ff) !important; }
-html[data-theme="dark"] :is(.mys-sign-page, .ant-modal:has(.account-name-field, .settings-form, .import-options), .ant-drawer:has(.mys-account-log-list)) :is(.ant-btn:disabled, .ant-empty-description, .ant-select-selection-placeholder) { color: var(--abgi-text-secondary, #93a2c3) !important; }
-html[data-theme="dark"] :is(.mys-sign-page, .ant-modal:has(.account-name-field, .settings-form, .import-options), .ant-drawer:has(.mys-account-log-list)) :is(.ant-alert-message, .ant-alert-description, .ant-checkbox-wrapper, .ant-form-item-label > label) { color: var(--abgi-text, #e3e9f6); }
-/* 签到控件使用深蓝输入底，浮层采用实色背景保证正文清晰。 */
-html[data-theme="dark"] :is(.mys-sign-page, .ant-modal:has(.account-name-field, .settings-form, .import-options)) :is(.ant-input, .ant-input-affix-wrapper, .ant-select-selector) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important; border-color: var(--abgi-field-border, #3a4f7e) !important; color: var(--abgi-text, #e3e9f6) !important; }
-/* 主操作使用星海蓝强调，悬停保留清晰的冷蓝边线。 */
-html[data-theme="dark"] :is(.mys-sign-page, .ant-modal:has(.account-name-field, .settings-form, .import-options)) .ant-btn-primary:not(:disabled) { background: var(--abgi-accent, #1668dc) !important; border-color: var(--abgi-accent, #1668dc) !important; color: var(--abgi-text, #e3e9f6) !important; }
-/* 仅覆盖签到专属弹窗与日志抽屉的实色深蓝背景。 */
-html[data-theme="dark"] .ant-modal:has(.account-name-field, .settings-form, .import-options) :is(.ant-modal-content, .ant-modal-header), html[data-theme="dark"] .ant-drawer:has(.mys-account-log-list) :is(.ant-drawer-content, .ant-drawer-header) { background: var(--abgi-surface-solid, #1b2540) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; color: var(--abgi-text, #e3e9f6) !important; }
+html[data-theme="dark"] :is(.mys-sign-page, .ant-modal:has(.account-name-field, .settings-form, .import-options), .ant-drawer:has(.mys-account-log-list)) :is(.ant-btn:hover, .ant-btn:focus-visible) { border-color: var(--abgi-accent-text) !important; }
+html[data-theme="dark"] :is(.mys-sign-page, .ant-modal:has(.account-name-field, .settings-form, .import-options), .ant-drawer:has(.mys-account-log-list)) :is(.ant-btn:disabled, .ant-empty-description, .ant-select-selection-placeholder) { color: var(--abgi-text-secondary) !important; }
+html[data-theme="dark"] :is(.mys-sign-page, .ant-modal:has(.account-name-field, .settings-form, .import-options), .ant-drawer:has(.mys-account-log-list)) :is(.ant-alert-message, .ant-alert-description, .ant-checkbox-wrapper, .ant-form-item-label > label) { color: var(--abgi-text); }
+/* 签到控件使用深色输入底，浮层采用实色背景保证正文清晰。 */
+html[data-theme="dark"] :is(.mys-sign-page, .ant-modal:has(.account-name-field, .settings-form, .import-options)) :is(.ant-input, .ant-input-affix-wrapper, .ant-select-selector) { background: var(--abgi-field) !important; border-color: var(--abgi-field-border) !important; color: var(--abgi-text) !important; }
+/* 主操作使用系统蓝强调，悬停保留清晰的系统蓝边线。 */
+html[data-theme="dark"] :is(.mys-sign-page, .ant-modal:has(.account-name-field, .settings-form, .import-options)) .ant-btn-primary:not(:disabled) { background: var(--abgi-accent) !important; border-color: var(--abgi-accent) !important; color: var(--abgi-text) !important; }
+/* 仅覆盖签到专属弹窗与日志抽屉的深色实体表面背景。 */
+html[data-theme="dark"] .ant-modal:has(.account-name-field, .settings-form, .import-options) :is(.ant-modal-content, .ant-modal-header), html[data-theme="dark"] .ant-drawer:has(.mys-account-log-list) :is(.ant-drawer-content, .ant-drawer-header) { background: var(--abgi-surface-solid) !important; border-color: var(--abgi-border) !important; color: var(--abgi-text) !important; }
 </style>

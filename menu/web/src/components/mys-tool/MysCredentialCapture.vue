@@ -312,27 +312,27 @@ onBeforeUnmount(() => {
 
 <style>
 
-/* 望月暗黑主题：凭据说明采用蓝灰文字，日志与输入采用深蓝底色。 */
+/* 深色玻璃主题：凭据说明采用蓝灰文字，日志与输入采用深色底色。 */
 html[data-theme="dark"] .credential-capture {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
 html[data-theme="dark"] .credential-capture .qr-preview {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .credential-capture .qr-placeholder,
 html[data-theme="dark"] .credential-capture .scan-status,
 html[data-theme="dark"] .credential-capture .scan-hint,
 html[data-theme="dark"] .credential-capture .capture-diagnostics,
 html[data-theme="dark"] .credential-capture .manual-grid label {
-  color: var(--abgi-text-secondary, #93a2c3) !important;
+  color: var(--abgi-text-secondary) !important;
 }
 html[data-theme="dark"] .credential-capture .capture-log {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important; color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-field) !important; color: var(--abgi-text) !important;
 }
-/* 手工凭据输入采用深蓝字段底与冷蓝边线。 */
+/* 手工凭据输入采用深色字段底与蓝色边线。 */
 html[data-theme="dark"] .credential-capture :is(.ant-input, .ant-input-affix-wrapper) {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text) !important;
 }
 </style>

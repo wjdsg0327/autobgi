@@ -261,10 +261,20 @@ onMounted(async () => {
 </script>
 
 <style>
-/* 望月暗色：通过现有页头限定计划页，背景透出深海渐变，玻璃面板沿用冷蓝边框与阴影。 */
+/* 液态玻璃：通过现有页头限定计划页，背景透出深色渐变，玻璃面板沿用半透明边框与阴影。 */
 html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="一条龙计划"]) {
-  background: var(--abgi-bg-gradient, #141c30);
-  color: var(--abgi-text, #e3e9f6);
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="一条龙计划"]) {
+  background: var(--abgi-bg-gradient);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="一条龙计划"]) .ant-page-header {
@@ -272,22 +282,22 @@ html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="�
 }
 
 html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="一条龙计划"]) :is(.ant-page-header-heading-title,.ant-page-header-back-button) {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="一条龙计划"]) .ant-page-header-heading-sub-title {
-  color: var(--abgi-text-secondary, #93a2c3);
+  color: var(--abgi-text-secondary);
 }
 
 html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="一条龙计划"]) .glass {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px);
+  background: var(--abgi-surface);
+  border-color: var(--abgi-border);
+  backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow);
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="一条龙计划"]) .ant-col > div[style*="font-weight"] {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 </style>

@@ -130,35 +130,50 @@ header :deep(.ant-btn) { color: inherit; }
 </style>
 
 <style>
-/* 独立桌面页使用深海渐变与玻璃工具栏，远程画面保持原始颜色。 */
+/* 独立桌面页使用深色渐变与玻璃工具栏，远程画面保持原始颜色。 */
+html[data-theme="dark"] .desktop-page {
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
 html[data-theme="dark"] .desktop-page,
 html[data-theme="dark"] .desktop-page .native-message {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text);
+  background: var(--abgi-bg-gradient);
 }
 html[data-theme="dark"] .desktop-page header {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  backdrop-filter: blur(12px);
+  color: var(--abgi-text);
+  background: var(--abgi-surface);
+  backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow);
 }
 html[data-theme="dark"] .desktop-page :is(.identity small, header span[role="status"], .native-message span) {
-  color: var(--abgi-text-secondary, #93a2c3);
+  color: var(--abgi-text-secondary);
 }
 html[data-theme="dark"] .desktop-page header .ant-btn:not(.ant-btn-primary) {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-field-border, #3a4f7e);
+  color: var(--abgi-text);
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-field-border);
 }
-/* 连接按钮采用蓝色强调，普通工具悬停时显示冷蓝反馈。 */
+/* 连接按钮采用蓝色强调，普通工具悬停时显示系统蓝反馈。 */
 html[data-theme="dark"] .desktop-page header .ant-btn:not(.ant-btn-primary):not(:disabled):hover {
-  color: var(--abgi-accent-text, #7fb2ff);
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
-  border-color: var(--abgi-accent, #1668dc);
+  color: var(--abgi-accent-text);
+  background: var(--abgi-surface-hover);
+  border-color: var(--abgi-accent);
 }
 html[data-theme="dark"] .desktop-page .ant-btn-primary:not(:disabled) {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-accent, #1668dc);
-  border-color: var(--abgi-accent, #1668dc);
+  color: var(--abgi-text);
+  background: var(--abgi-accent);
+  border-color: var(--abgi-accent);
 }
 </style>

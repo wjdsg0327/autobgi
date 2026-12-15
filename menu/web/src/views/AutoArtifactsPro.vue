@@ -1569,30 +1569,57 @@ export default {
 </style>
 
 <style>
-/* 望月暗黑主题复用深蓝玻璃配色，保留原有布局与默认粉色样式。 */
+/* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
+html[data-theme="dark"]:has(.page > .topbar .brand-kicker) {
+  color-scheme: dark;
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #12141b, #0b0c10 72%);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.8);
+  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
+  --abgi-field: rgba(18, 18, 20, 0.78);
+  --abgi-field-border: rgba(255, 255, 255, 0.2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.26);
+  --abgi-separator: rgba(255, 255, 255, 0.1);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #8e8e93;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #64b5ff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff453a;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+}
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) {
-  --pink: var(--abgi-accent-text, #7fb2ff);
-  --pink-bg: var(--abgi-bg, #141c30);
-  --ink: var(--abgi-text, #e3e9f6);
-  --ink-deep: var(--abgi-text, #e3e9f6);
-  --ink-title: var(--abgi-text, #e3e9f6);
-  --ink-body: var(--abgi-text, #e3e9f6);
-  --ink-sub: var(--abgi-text-secondary, #93a2c3);
-  --ink-soft: var(--abgi-text-secondary, #93a2c3);
-  --ink-faint: var(--abgi-text-muted, #6f81a8);
-  --glass-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  --glass-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --pink: var(--abgi-accent-text);
+  --pink-bg: var(--abgi-bg);
+  --ink: var(--abgi-text);
+  --ink-deep: var(--abgi-text);
+  --ink-title: var(--abgi-text);
+  --ink-body: var(--abgi-text);
+  --ink-sub: var(--abgi-text-secondary);
+  --ink-soft: var(--abgi-text-secondary);
+  --ink-faint: var(--abgi-text-muted);
+  --glass-bg: var(--abgi-surface);
+  --glass-border: var(--abgi-border);
   --glass-shadow: var(--abgi-shadow);
-  --card-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  --stroke: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  --stroke-pink: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --card-bg: var(--abgi-surface);
+  --stroke: var(--abgi-border);
+  --stroke-pink: var(--abgi-border);
   --shadow-card: var(--abgi-shadow);
 }
 
 /* 通过既有专属顶栏限定收益列表，避免影响其他页面。 */
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text);
+  background: var(--abgi-bg-gradient);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker)::selection,
@@ -1603,7 +1630,7 @@ html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .t-gold,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .card::before,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-list.is-expanded::-webkit-scrollbar-track,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-list.is-expanded::-webkit-scrollbar-thumb {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  background: var(--abgi-surface-2);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .orb-a,
@@ -1613,33 +1640,33 @@ html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .orb-c {
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .glass-panel {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface);
   box-shadow: var(--abgi-shadow);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .topbar {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  background: var(--abgi-surface);
+  border-bottom-color: var(--abgi-separator);
   box-shadow: var(--abgi-shadow);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .nav-pill-btn,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .expand-btn {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  color: var(--abgi-text, #e3e9f6);
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface-2);
+  color: var(--abgi-text);
   box-shadow: none;
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .nav-pill-btn.is-primary {
-  background: var(--abgi-accent, #1668dc);
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-accent);
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .nav-pill-btn:hover:not(:disabled),
@@ -1650,9 +1677,9 @@ html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .chart-btn:hover {
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .brand-art {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  border-color: var(--abgi-border);
   box-shadow: none;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  background: var(--abgi-surface-2);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .brand-kicker,
@@ -1661,30 +1688,30 @@ html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .tile-value,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .file-name,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .stat-value,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .history-title {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .title {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
   text-shadow: none;
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .badge-plain {
-  color: var(--abgi-text-secondary, #93a2c3);
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text-secondary);
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .badge-ok {
-  color: #86efac;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: #30d158;
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .badge-update {
-  color: #fcd34d;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: #ff9f0a;
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .state-sub,
@@ -1696,109 +1723,109 @@ html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .spark-empty,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .history-count,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-date,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .footer {
-  color: var(--abgi-text-secondary, #93a2c3);
+  color: var(--abgi-text-secondary);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .spinner {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  border-top-color: var(--abgi-accent-text, #7fb2ff);
+  border-color: var(--abgi-border);
+  border-top-color: var(--abgi-accent-text);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .retry-btn,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .chart-btn {
-  background: var(--abgi-accent, #1668dc);
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-accent);
+  color: var(--abgi-text);
   box-shadow: none;
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .tile-icon {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .pos,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .stat-value.pos {
-  color: #86efac;
+  color: #30d158;
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .neg,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .stat-value.neg {
-  color: #fca5a5;
+  color: #ff6961;
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .card:hover {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  border-color: var(--abgi-border);
   box-shadow: none;
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .file-badge,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .stat,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-list.is-expanded {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
   box-shadow: none;
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .chip-pink,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .chip-cyan {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text);
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .spark-box,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-row {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .peak-badge {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .route-tag,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-route {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
   box-shadow: none;
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .top-collapse-btn {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  color: var(--abgi-text, #e3e9f6);
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface-2);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .top-collapse-btn:hover {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-hover);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-list.is-expanded::-webkit-scrollbar-thumb:hover,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-row:hover,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .expand-btn:hover {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  background: var(--abgi-surface-hover);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .today-dot {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text);
+  background: var(--abgi-surface-2);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .raw-row {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  color: var(--abgi-text-secondary, #93a2c3);
+  background: var(--abgi-surface-2);
+  color: var(--abgi-text-secondary);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .route-tag,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-route {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2) !important;
+  color: var(--abgi-text);
 }
 
 
 /* 保留焦点提示与加载反馈，只替换装饰颜色。 */
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) :focus-visible {
-  outline-color: var(--abgi-accent-text, #7fb2ff);
+  outline-color: var(--abgi-accent-text);
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .state-emoji {
@@ -1810,29 +1837,29 @@ html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .badge-update {
 }
 
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .spark circle {
-  stroke: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  stroke: var(--abgi-surface);
 }
 
 
 /* 加载圆环使用明亮前景色，保留原有旋转反馈。 */
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .spinner {
-  border-top-color: var(--abgi-accent-text, #7fb2ff);
+  border-top-color: var(--abgi-accent-text);
 }
 
 
-/* 星海蓝突出收益入口和卡片标记，次级区域保留玻璃层次。 */
+/* 系统蓝突出收益入口和卡片标记，次级区域保留玻璃层次。 */
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker)::selection,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .card::before,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .chip-pink,
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .chip-cyan {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
-  color: var(--abgi-accent-text, #7fb2ff);
+  background: var(--abgi-accent-soft);
+  color: var(--abgi-accent-text);
 }
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .nav-pill-btn:hover:not(:disabled),
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .tile:hover {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  background: var(--abgi-surface-hover);
 }
 html[data-theme="dark"] .page:has(> .topbar .brand-kicker) .run-list.is-expanded::-webkit-scrollbar-thumb {
-  background: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-border);
 }
 </style>

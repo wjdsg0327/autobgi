@@ -131,15 +131,15 @@ function submit() {
 </style>
 
 <style>
-/* 望月暗黑主题采用深海靛蓝配色，仅覆盖暗色模式。 */
+/* 深色玻璃主题使用全局表面、文字和强调色。 */
 html[data-theme="dark"] .cooking-settings,
-html[data-theme="dark"] .cooking-settings .settings-table { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .cooking-settings :is(.settings-default, .settings-table th) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-html[data-theme="dark"] .cooking-settings .settings-table td { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .cooking-settings :is(.settings-default > span, .settings-note, .settings-footer > span, .settings-table th, .settings-table small) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .cooking-settings .settings-footer { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+html[data-theme="dark"] .cooking-settings .settings-table { color: var(--abgi-text, #f5f5f7); }
+html[data-theme="dark"] .cooking-settings :is(.settings-default, .settings-table th) { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); }
+html[data-theme="dark"] .cooking-settings .settings-table td { background: var(--abgi-surface, rgba(28, 28, 30, 0.72)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); }
+html[data-theme="dark"] .cooking-settings :is(.settings-default > span, .settings-note, .settings-footer > span, .settings-table th, .settings-table small) { color: var(--abgi-text-secondary, #a1a1a6); }
+html[data-theme="dark"] .cooking-settings .settings-footer { border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); }
 
-/* 设置表随弹窗采用不透明深蓝表面，分隔线使用轻量冷蓝色。 */
-html[data-theme="dark"] .cooking-settings .settings-table td { background: var(--abgi-surface-solid, #1b2540); border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .cooking-settings .settings-footer { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+/* 设置表随弹窗采用不透明深色表面，分隔线使用半透明白色。 */
+html[data-theme="dark"] .cooking-settings .settings-table td { background: var(--abgi-surface-solid, #1c1c1e); border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
+html[data-theme="dark"] .cooking-settings .settings-footer { border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
 </style>

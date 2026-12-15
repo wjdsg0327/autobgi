@@ -892,22 +892,42 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
-/* 暗夜主题：望月深海靛蓝玻璃配色，仅覆盖当前页面及弹窗的暗色样式。 */
+/* 液态玻璃主题仅覆盖当前页面及弹窗。 */
 html[data-theme="dark"] .macro-page {
-  background: var(--abgi-bg-gradient, #141c30) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.28);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-separator: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #6e6e73;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .macro-page {
+  background: var(--abgi-bg-gradient) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] .macro-page .page-title {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
   text-shadow: none !important;
 }
 
 html[data-theme="dark"] .macro-page .pink-card {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface) !important;
+  border-color: var(--abgi-border) !important;
   box-shadow: var(--abgi-shadow) !important;
-  backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
 }
 
 html[data-theme="dark"] .macro-page .hover-effect:hover {
@@ -921,7 +941,7 @@ html[data-theme="dark"] .macro-page .detail-stats span,
 html[data-theme="dark"] .macro-page .import-box,
 html[data-theme="dark"] .macro-page .macro-desc,
 html[data-theme="dark"] .macro-page .macro-meta {
-  color: var(--abgi-text-secondary, #93a2c3) !important;
+  color: var(--abgi-text-secondary) !important;
 }
 
 html[data-theme="dark"] .macro-page .macro-topbar h1,
@@ -930,14 +950,14 @@ html[data-theme="dark"] .macro-page .ant-form-item-label > label,
 html[data-theme="dark"] .macro-page .telemetry-grid strong,
 html[data-theme="dark"] .macro-page .detail-stats strong,
 html[data-theme="dark"] .macro-page .macro-name {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] .macro-page .pink-input .ant-input,
 html[data-theme="dark"] .macro-page .pink-input .ant-select-selector,
 html[data-theme="dark"] .macro-page .pink-input .ant-input-affix-wrapper {
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border) !important;
+  background: var(--abgi-field) !important;
 }
 
 html[data-theme="dark"] .macro-page .pink-input .ant-input:focus,
@@ -946,132 +966,132 @@ html[data-theme="dark"] .macro-page .pink-input .ant-select-focused .ant-select-
 html[data-theme="dark"] .macro-page .pink-input .ant-input-affix-wrapper-focused,
 html[data-theme="dark"] .macro-page .macro-row:hover,
 html[data-theme="dark"] .macro-page .macro-row.selected {
-  border-color: var(--abgi-accent, #1668dc) !important;
-  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent) !important;
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft) !important;
 }
 
 html[data-theme="dark"] .macro-page .submit-btn {
-  background: var(--abgi-accent, #1668dc) !important;
+  background: var(--abgi-accent) !important;
   box-shadow: none !important;
 }
 
 html[data-theme="dark"] .macro-page .submit-btn:hover {
-  background: var(--abgi-accent, #1668dc) !important;
+  background: var(--abgi-accent) !important;
 }
 
 html[data-theme="dark"] .macro-page .ghost-btn {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text) !important;
+  background: var(--abgi-surface-2) !important;
 }
 
 html[data-theme="dark"] .macro-page .text-btn {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
   background: transparent !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  border-color: var(--abgi-border) !important;
 }
 
 html[data-theme="dark"] .macro-page .telemetry-grid div,
 html[data-theme="dark"] .macro-page .detail-stats div {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
 }
 
 html[data-theme="dark"] .macro-page .macro-row {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border) !important;
+  background: var(--abgi-surface-2) !important;
 }
 
 html[data-theme="dark"] .macro-page .macro-thumb {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2) !important;
+  color: var(--abgi-text) !important;
 }
 
-/* 暗夜主题：补齐组件内部文字、输入控件和禁用状态，覆盖原有内联颜色。 */
+/* 液态玻璃：补齐组件内部文字、输入控件和禁用状态，覆盖原有内联颜色。 */
 html[data-theme="dark"] .macro-page {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
   color-scheme: dark;
 }
 html[data-theme="dark"] .macro-page :is(h1, h2, h3, h4, .ant-card-head-title, .ant-typography, .ant-form-item-label > label, .ant-statistic-content, .ant-statistic-content-value) {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
   text-shadow: none !important;
 }
 html[data-theme="dark"] .macro-page :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-input-number-input, .ant-select-selector, .ant-picker, .ant-picker-input > input) {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text) !important;
   box-shadow: none !important;
 }
 html[data-theme="dark"] .macro-page :is(input, textarea)::placeholder {
-  color: var(--abgi-text-muted, #6f81a8) !important;
+  color: var(--abgi-text-muted) !important;
 }
 html[data-theme="dark"] .macro-page :is(.ant-card, .ant-alert, .ant-collapse, .ant-collapse-content, .ant-upload-drag, .ant-tabs-tab, .ant-radio-button-wrapper, .ant-tag:where(:not([class*="ant-tag-"]):not([style*="background"]):not([style*="color"]))) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .macro-page :is(.ant-card-head, .ant-divider, .ant-list-item) {
-  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-color: var(--abgi-separator) !important;
 }
 html[data-theme="dark"] .macro-page :is(.ant-alert-message, .ant-alert-description, .ant-checkbox-wrapper, .ant-radio-wrapper, .ant-select-selection-item, .ant-select-arrow, .ant-collapse-header, .ant-empty-description, .ant-tabs-tab-btn) {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .macro-page :is(.ant-btn, .ant-radio-button-wrapper-checked, .ant-tabs-tab-active) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border-strong, rgba(160, 185, 235, 0.34)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border-strong) !important;
+  color: var(--abgi-text) !important;
   box-shadow: none !important;
 }
 html[data-theme="dark"] .macro-page :is(.ant-btn, button):disabled,
 html[data-theme="dark"] .macro-page :is(.ant-input-disabled, .ant-select-disabled .ant-select-selector) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text-muted, #6f81a8) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text-muted) !important;
 }
 html[data-theme="dark"] .macro-page :is(button, input, textarea, select):focus-visible {
-  outline-color: var(--abgi-accent-text, #7fb2ff);
+  outline-color: var(--abgi-accent-text);
 }
 
-/* 暗夜主题：伪元素独立匹配，确保标签页分隔线使用深色边框。 */
+/* 液态玻璃：伪元素独立匹配，确保标签页分隔线使用深色边框。 */
 html[data-theme="dark"] .macro-page .ant-tabs-nav::before {
-  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-color: var(--abgi-separator) !important;
 }
 
-/* 望月暗色：玻璃卡片保持通透层次，主按钮与已选状态使用星海蓝高亮。 */
+/* 液态玻璃：玻璃卡片保持通透层次，主按钮与已选状态使用系统蓝高亮。 */
 html[data-theme="dark"] .macro-page .ant-card {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  backdrop-filter: blur(12px) !important;
+  background: var(--abgi-surface) !important;
+  border-color: var(--abgi-border) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
   box-shadow: var(--abgi-shadow) !important;
 }
 html[data-theme="dark"] .macro-page .ant-btn-primary:not(:disabled) {
-  background: var(--abgi-accent, #1668dc) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .macro-page :is(.ant-radio-button-wrapper-checked, .ant-tabs-tab-active) {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  background: var(--abgi-accent-soft) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-accent-text) !important;
 }
 html[data-theme="dark"] .macro-page .ant-btn:not(.ant-btn-primary):not(:disabled):hover {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  background: var(--abgi-surface-hover) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-accent-text) !important;
 }
 
-/* 望月暗色：录制主操作和当前宏记录使用冷蓝强调，缩略图沿用同一色系。 */
+/* 液态玻璃：录制主操作和当前宏记录使用系统蓝强调，缩略图沿用同一色系。 */
 html[data-theme="dark"] .macro-page .submit-btn:not(:disabled) {
-  background: var(--abgi-accent, #1668dc) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .macro-page .macro-row.selected {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
+  background: var(--abgi-accent-soft) !important;
+  border-color: var(--abgi-accent) !important;
 }
 html[data-theme="dark"] .macro-page .macro-thumb {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  background: var(--abgi-accent-soft) !important;
+  color: var(--abgi-accent-text) !important;
 }
 </style>

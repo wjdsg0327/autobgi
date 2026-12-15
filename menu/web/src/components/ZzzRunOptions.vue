@@ -37,37 +37,37 @@ const updateCloseGame = value => emit('update:modelValue', { ...props.modelValue
 </style> <!-- 结束运行选项局部样式。 -->
 
 <style>
-/* 望月暗色运行选项统一使用冷蓝文字与深蓝控件底色。 */
+/* 深色玻璃运行选项统一使用蓝色文字与深色控件底色。 */
 html[data-theme="dark"] .zzz-options,
 html[data-theme="dark"] .zzz-options .zzz-option-field label,
 html[data-theme="dark"] .zzz-options .zzz-option-switch {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text, #f5f5f7);
 }
 html[data-theme="dark"] .zzz-options .zzz-help {
-  color: var(--abgi-text-secondary, #93a2c3);
+  color: var(--abgi-text-secondary, #a1a1a6);
 }
 html[data-theme="dark"] .zzz-options .ant-select-selector {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-field, rgba(44, 44, 46, 0.72)) !important;
+  border-color: var(--abgi-field-border, rgba(255, 255, 255, 0.16)) !important;
+  color: var(--abgi-text, #f5f5f7) !important;
 }
-/* 多选账号标签作为次级块显示，选中开关使用星海蓝强调。 */
+/* 多选账号标签作为次级块显示，选中开关使用蓝色强调。 */
 html[data-theme="dark"] .zzz-options .ant-select-selection-item {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)) !important;
+  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)) !important;
+  color: var(--abgi-text, #f5f5f7) !important;
 }
 html[data-theme="dark"] .zzz-options .ant-switch-checked {
-  background: var(--abgi-accent, #1668dc);
+  background: var(--abgi-accent, #0a84ff);
 }
 html[data-theme="dark"] .zzz-options .ant-select-focused .ant-select-selector {
-  border-color: var(--abgi-accent, #1668dc) !important;
+  border-color: var(--abgi-accent, #0a84ff) !important;
 }
 html[data-theme="dark"] .zzz-options :is(.ant-select-selection-placeholder, .ant-select-selection-item-remove, .ant-select-arrow) {
-  color: var(--abgi-text-muted, #6f81a8) !important;
+  color: var(--abgi-text-muted, #6e6e73) !important;
 }
 html[data-theme="dark"] .zzz-options .ant-select-clear {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
-  color: var(--abgi-text-secondary, #93a2c3);
+  background: var(--abgi-field, rgba(44, 44, 46, 0.72));
+  color: var(--abgi-text-secondary, #a1a1a6);
 }
 </style>

@@ -3614,7 +3614,31 @@ onMounted(async () => {
 </style>
 
 <style>
-/* 望月暗色：限定当前页面及其弹窗，使用全局靛蓝色板并保持原有布局与浅色样式。 */
+/* 液态玻璃：限定当前页面及其弹窗，使用局部深色色板并保持原有布局与默认样式。 */
+html[data-theme="dark"] .task-cron-page,
+html[data-theme="dark"] .task-cron-flow-options,
+html[data-theme="dark"] .ai-monitor-note-help-steps,
+html[data-theme="dark"] .ant-select-dropdown .task-option-badge {
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-separator: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #6e6e73;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff6961;
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .maa-field-label,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .maa-field-label em,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .maa-field-error,
@@ -3634,12 +3658,12 @@ html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .list-pane
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .task-name,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .cron-box,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .empty-state h3 {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .maa-icon-button {
-  color: var(--abgi-text, #e3e9f6) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text) !important;
+  border-color: var(--abgi-border) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .maa-field-help,
@@ -3650,50 +3674,50 @@ html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .info-row,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .info-row .icon,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .sub-text,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .empty-state p {
-  color: var(--abgi-text-secondary, #93a2c3) !important;
+  color: var(--abgi-text-secondary) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .maa-advanced-settings {
-  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-top-color: var(--abgi-separator) !important;
+  border-bottom-color: var(--abgi-separator) !important;
 }
 
 html[data-theme="dark"] .task-cron-page {
-  background: var(--abgi-bg-gradient, #141c30) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-bg-gradient) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .circle-1,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .circle-2 {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  background: var(--abgi-surface-2) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .duty-profile,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .list-panel {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border) !important;
+  background: var(--abgi-surface-2) !important;
   box-shadow: none !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .duty-profile img {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  border-color: var(--abgi-border) !important;
   box-shadow: none !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .next-duty-line {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .pink-card {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  background: var(--abgi-surface-2) !important;
   box-shadow: none !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  border-color: var(--abgi-border) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .pink-card .ant-card-head,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .list-panel-head {
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-bottom-color: var(--abgi-separator) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .hover-effect:hover {
@@ -3703,52 +3727,52 @@ html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .hover-eff
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .cron-tip,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .param-guide,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .empty-state {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border) !important;
+  background: var(--abgi-surface-2) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .pink-input .ant-input,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .pink-input .ant-input-affix-wrapper,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .pink-input .ant-select-selector {
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border) !important;
+  background: var(--abgi-field) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .pink-input .ant-input:focus,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .pink-input .ant-input-affix-wrapper-focused,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .pink-input .ant-select-focused .ant-select-selector,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .pink-input .ant-select-selector:focus {
-  border-color: var(--abgi-accent, #1668dc) !important;
+  border-color: var(--abgi-accent) !important;
   box-shadow: none !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .task-option-badge {
-  color: var(--abgi-text, #e3e9f6) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .param-guide-line code {
-  color: var(--abgi-text, #e3e9f6) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text) !important;
+  background: var(--abgi-surface-2) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .preset-tags .ant-tag,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .action-btn {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border) !important;
+  background: var(--abgi-surface-2) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .preset-tags .ant-tag:hover,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .action-btn:hover {
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-field-border) !important;
+  background: var(--abgi-surface-2) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .submit-btn {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  background: var(--abgi-surface-2) !important;
   box-shadow: none !important;
 }
 
@@ -3757,85 +3781,85 @@ html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .run-btn:h
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .pause-btn:hover,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .resume-btn:hover,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .delete-btn:hover {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  background: var(--abgi-surface-2) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .ghost-btn {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .task-item-card {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
   box-shadow: none !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .task-order {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border) !important;
+  background: var(--abgi-surface-2) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .status-tag {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  border-color: var(--abgi-border) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .info-block {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .task-actions {
-  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-top-color: var(--abgi-separator) !important;
 }
 
-/* 暗夜主题：补齐组件内部文字、输入控件和禁用状态，覆盖原有内联颜色。 */
+/* 液态玻璃：补齐组件内部文字、输入控件和禁用状态，覆盖原有内联颜色。 */
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
   color-scheme: dark;
 }
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(h1, h2, h3, h4, .ant-card-head-title, .ant-typography, .ant-form-item-label > label, .ant-statistic-content, .ant-statistic-content-value) {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
   text-shadow: none !important;
 }
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-input-number-input, .ant-select-selector, .ant-picker, .ant-picker-input > input) {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text) !important;
   box-shadow: none !important;
 }
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(input, textarea)::placeholder {
-  color: var(--abgi-text-muted, #6f81a8) !important;
+  color: var(--abgi-text-muted) !important;
 }
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(.ant-card, .ant-alert, .ant-collapse, .ant-collapse-content, .ant-upload-drag, .ant-tabs-tab, .ant-radio-button-wrapper, .ant-tag:where(:not([class*="ant-tag-"]):not([style*="background"]):not([style*="color"]))) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(.ant-card-head, .ant-divider, .ant-list-item) {
-  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-color: var(--abgi-separator) !important;
 }
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(.ant-alert-message, .ant-alert-description, .ant-checkbox-wrapper, .ant-radio-wrapper, .ant-select-selection-item, .ant-select-arrow, .ant-collapse-header, .ant-empty-description, .ant-tabs-tab-btn) {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(.ant-btn, .ant-radio-button-wrapper-checked, .ant-tabs-tab-active) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text) !important;
   box-shadow: none !important;
 }
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(.ant-btn, button):disabled,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(.ant-input-disabled, .ant-select-disabled .ant-select-selector) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text-secondary, #93a2c3) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text-secondary) !important;
 }
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(button, input, textarea, select):focus-visible {
-  outline-color: var(--abgi-accent-text, #7fb2ff);
+  outline-color: var(--abgi-accent-text);
 }
 
-/* 暗夜主题：补齐内联帮助文字和传送到页面外层的选项、说明弹窗。 */
+/* 液态玻璃：补齐内联帮助文字和传送到页面外层的选项、说明弹窗。 */
 html[data-theme="dark"] .task-cron-page .bg-circle {
   background: transparent !important;
   box-shadow: none !important;
@@ -3843,116 +3867,116 @@ html[data-theme="dark"] .task-cron-page .bg-circle {
 html[data-theme="dark"] .task-cron-page .cron-tip .ant-alert-message span,
 html[data-theme="dark"] .task-cron-page .anticon-question-circle,
 html[data-theme="dark"] .ai-monitor-note-help-steps {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .ant-select-dropdown .task-option-badge {
-  color: var(--abgi-text, #e3e9f6) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
 }
 
-/* 暗夜主题：伪元素独立匹配，确保标签页分隔线使用深色边框。 */
+/* 液态玻璃：伪元素独立匹配，确保标签页分隔线使用深色边框。 */
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .ant-tabs-nav::before {
-  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-color: var(--abgi-separator) !important;
 }
 
-/* 望月暗色：玻璃卡片与主操作独立设置，保持普通按钮、已选项和禁用控件的层级。 */
+/* 液态玻璃：玻璃卡片与主操作独立设置，保持普通按钮、已选项和禁用控件的层级。 */
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(.ant-card) {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  backdrop-filter: blur(12px) !important;
+  background: var(--abgi-surface) !important;
+  border-color: var(--abgi-border) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
   box-shadow: var(--abgi-shadow) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(.ant-radio-button-wrapper-checked,.ant-tabs-tab-active) {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  background: var(--abgi-accent-soft) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-accent-text) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(.ant-tabs-tab-active .ant-tabs-tab-btn,.ant-btn-link) {
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  color: var(--abgi-accent-text) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .ant-btn-primary:not(:disabled) {
-  background: var(--abgi-accent, #1668dc) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .ant-btn-primary:not(:disabled):hover {
-  background: var(--abgi-accent, #1668dc) !important;
-  border-color: var(--abgi-accent-text, #7fb2ff) !important;
+  background: var(--abgi-accent) !important;
+  border-color: var(--abgi-accent-text) !important;
   box-shadow: var(--abgi-shadow) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(.ant-input-disabled,.ant-select-disabled .ant-select-selector) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text-muted, #6f81a8) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text-muted) !important;
 }
 
-/* 望月暗色：任务面板使用玻璃效果，主操作采用星海蓝，校验错误继续保留红色提示。 */
+/* 液态玻璃：任务面板使用玻璃效果，主操作采用系统蓝，校验错误继续保留红色提示。 */
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(.duty-profile,.list-panel,.pink-card,.task-item-card) {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  backdrop-filter: blur(12px) !important;
+  background: var(--abgi-surface) !important;
+  border-color: var(--abgi-border) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
   box-shadow: var(--abgi-shadow) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .hover-effect:hover {
   box-shadow: var(--abgi-shadow) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
+  border-color: var(--abgi-accent) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(.profile-kicker,.panel-kicker,.task-option-badge,.task-order,.param-example-btn,.text-btn) {
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  color: var(--abgi-accent-text) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .submit-btn {
-  background: var(--abgi-accent, #1668dc) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-text) !important;
   box-shadow: var(--abgi-shadow) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .submit-btn:hover {
-  background: var(--abgi-accent, #1668dc) !important;
-  border-color: var(--abgi-accent-text, #7fb2ff) !important;
+  background: var(--abgi-accent) !important;
+  border-color: var(--abgi-accent-text) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .maa-field-error,
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .maa-field-label em {
-  color: #ff7875 !important;
+  color: var(--abgi-danger) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .task-option-badge {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-accent-soft) !important;
+  border-color: var(--abgi-border) !important;
 }
 
-/* 望月暗色：下拉菜单挂载到页面外层时，任务标识仍沿用冷蓝强调。 */
+/* 液态玻璃：下拉菜单挂载到页面外层时，任务标识仍沿用系统蓝强调。 */
 html[data-theme="dark"] .ant-select-dropdown .task-option-badge {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  color: var(--abgi-accent-text, #7fb2ff) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-accent-soft) !important;
+  color: var(--abgi-accent-text) !important;
+  border-color: var(--abgi-border) !important;
 }
-/* 望月暗色：保留运行、暂停和删除的语义悬停色，深色文字保证按钮内容清晰。 */
+/* 液态玻璃：保留运行、暂停和删除的语义悬停色，深色文字保证按钮内容清晰。 */
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) :is(.run-btn, .resume-btn):not(:disabled):hover {
-  background: #18a058 !important;
-  border-color: #18a058 !important;
-  color: var(--abgi-bg, #141c30) !important;
+  background: var(--abgi-success) !important;
+  border-color: var(--abgi-success) !important;
+  color: var(--abgi-bg) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .pause-btn:not(:disabled):hover {
-  background: #d9a441 !important;
-  border-color: #d9a441 !important;
-  color: var(--abgi-bg, #141c30) !important;
+  background: var(--abgi-warning) !important;
+  border-color: var(--abgi-warning) !important;
+  color: var(--abgi-bg) !important;
 }
 
 html[data-theme="dark"] :is(.task-cron-page, .task-cron-flow-options) .delete-btn:not(:disabled):hover {
-  background: #f26f63 !important;
-  border-color: #f26f63 !important;
-  color: var(--abgi-bg, #141c30) !important;
+  background: var(--abgi-danger) !important;
+  border-color: var(--abgi-danger) !important;
+  color: var(--abgi-bg) !important;
 }
 </style>

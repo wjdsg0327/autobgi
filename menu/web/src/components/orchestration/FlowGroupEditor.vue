@@ -525,31 +525,31 @@ defineExpose({ open, create, canLeave, refreshResources, hasUnsavedChanges: dirt
 </style>
 
 <style>
-/* 组内节点与属性面板使用望月玻璃层次，原生选择器采用冷蓝字段色。 */
+/* 组内节点与属性面板使用深色玻璃层次，原生选择器采用蓝色字段色。 */
 html[data-theme="dark"] .bgi-flow-overlay :is(.view-choices, .palette, .empty-group, .group-editor .node, .group-editor .inspector) {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: var(--abgi-text, #e3e9f6);
-  box-shadow:var(--abgi-shadow);backdrop-filter:blur(12px)}
+  background: var(--abgi-surface);
+  border-color: var(--abgi-border);
+  color: var(--abgi-text);
+  box-shadow:var(--abgi-shadow);backdrop-filter:blur(20px) saturate(180%)}
 html[data-theme="dark"] .bgi-flow-overlay .type-choice select {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
-  border-color: var(--abgi-field-border, #3a4f7e);
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-field);
+  border-color: var(--abgi-field-border);
+  color: var(--abgi-text);
 }
-html[data-theme="dark"] .bgi-flow-overlay :is(.field, .toggle-field, .type-choice, .inspector-heading h3) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .bgi-flow-overlay :is(.field, .toggle-field, .type-choice, .inspector-heading h3) { color: var(--abgi-text); }
 html[data-theme="dark"] .bgi-flow-overlay :is(.group-editor .node, .group-editor .node[data-kind]) {
-  --node-bg:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  --node-fg: var(--abgi-text, #e3e9f6);
+  --node-bg:var(--abgi-surface-2);
+  --node-fg: var(--abgi-text);
 }
-html[data-theme="dark"] .bgi-flow-overlay .group-editor .node:not(:last-child)::after { background:var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .bgi-flow-overlay .group-editor .node:hover { border-color:var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .bgi-flow-overlay .group-editor .node:not(:last-child)::after { background:var(--abgi-border); }
+html[data-theme="dark"] .bgi-flow-overlay .group-editor .node:hover { border-color:var(--abgi-accent); }
 html[data-theme="dark"] .bgi-flow-overlay .group-editor .node.selected {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
-  border-color: var(--abgi-accent, #1668dc);
-  box-shadow: inset 3px 0 var(--abgi-accent, #1668dc);
+  background: var(--abgi-accent-soft);
+  border-color: var(--abgi-accent);
+  box-shadow: inset 3px 0 var(--abgi-accent);
 }
-html[data-theme="dark"] .bgi-flow-overlay .node-tools button { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .bgi-flow-overlay .node-tools button:not(:disabled):hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .bgi-flow-overlay .save-mark { color:var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .bgi-flow-overlay .save-mark:not(:empty)::before { background:var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .bgi-flow-overlay .node-tools button { background: var(--abgi-surface-2); color: var(--abgi-text); }
+html[data-theme="dark"] .bgi-flow-overlay .node-tools button:not(:disabled):hover { background: var(--abgi-surface-hover); color: var(--abgi-text); }
+html[data-theme="dark"] .bgi-flow-overlay .save-mark { color:var(--abgi-accent-text); }
+html[data-theme="dark"] .bgi-flow-overlay .save-mark:not(:empty)::before { background:var(--abgi-accent); }
 </style>

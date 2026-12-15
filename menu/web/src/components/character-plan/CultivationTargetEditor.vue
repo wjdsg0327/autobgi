@@ -82,9 +82,13 @@ small{display:block;margin-top:10px;line-height:1.6}
 </style>
 
 <style>
-/* 暗色主题使用望月靛蓝玻璃面板与星海蓝高亮，保留原有布局与交互。 */
-html[data-theme="dark"] .cultivation-target-editor{background:var(--abgi-surface, rgba(34, 48, 82, 0.52));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6);backdrop-filter:blur(12px);box-shadow:var(--abgi-shadow)}
-html[data-theme="dark"] .cultivation-target-editor .target-editor-head>strong{color:var(--abgi-text, #e3e9f6)}
-html[data-theme="dark"] .cultivation-target-editor :is(.target-editor-head>span,small,label){color:var(--abgi-text-secondary, #93a2c3)}
+/* 深色玻璃主题使用全局表面、文字和强调色。 */
+html[data-theme="dark"] .cultivation-target-editor{
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  background:var(--abgi-surface, rgba(28, 28, 30, 0.72));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));color:var(--abgi-text, #f5f5f7);backdrop-filter:blur(20px) saturate(180%);box-shadow:var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45))
+}
+html[data-theme="dark"] .cultivation-target-editor .target-editor-head>strong{color:var(--abgi-text, #f5f5f7)}
+html[data-theme="dark"] .cultivation-target-editor :is(.target-editor-head>span,small,label){color:var(--abgi-text-secondary, #a1a1a6)}
 
 </style>

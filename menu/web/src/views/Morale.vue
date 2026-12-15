@@ -1036,7 +1036,7 @@ export default {
     }
   },
   watch: {
-    // 主题切换时重建图表，避免合并配置留下暗色提示样式，不触发业务查询。
+    // 主题切换时重建图表，避免合并配置留下旧主题提示样式，不触发业务查询。
     isDark() {
       this.disposeTrendChart()
       this.queueTrendChartRender()
@@ -1561,25 +1561,25 @@ export default {
 
       this.trendChart.setOption({
         backgroundColor: 'transparent',
-        color: ['#c89634'],
+        color: this.isDark ? ['#ffb340'] : ['#c89634'],
         tooltip: {
           show: false,
-          // 保持提示默认隐藏，预设暗色外观以兼容图表内的提示调用。
-          ...(this.isDark ? { backgroundColor: '#1b2540', borderColor: 'rgba(160, 185, 235, 0.22)', textStyle: { color: '#e3e9f6' } } : {})
+          // 保持提示默认隐藏，预设深色外观以兼容图表内的提示调用。
+          ...(this.isDark ? { backgroundColor: '#1c1c1e', borderColor: 'rgba(255, 255, 255, 0.14)', textStyle: { color: '#f5f5f7' } } : {})
         },
         grid: { left: 20, right: 22, top: 52, bottom: 18, containLabel: true },
         xAxis: {
           type: 'category',
           boundaryGap: false,
           data: labels,
-          axisLine: { lineStyle: { color: this.isDark ? 'rgba(160, 185, 235, 0.22)' : 'rgba(53, 78, 103, 0.28)' } },
+          axisLine: { lineStyle: { color: this.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(53, 78, 103, 0.28)' } },
           axisTick: { show: false },
-          axisLabel: { color: this.isDark ? '#93a2c3' : '#5d6f82', fontWeight: 700 }
+          axisLabel: { color: this.isDark ? '#a1a1a6' : '#5d6f82', fontWeight: 700 }
         },
         yAxis: {
           type: 'value',
-          axisLabel: { color: this.isDark ? '#93a2c3' : '#5d6f82', formatter: value => this.formatWanAmount(value) },
-          splitLine: { lineStyle: { color: this.isDark ? 'rgba(160, 185, 235, 0.14)' : 'rgba(53, 78, 103, 0.14)', type: 'dashed' } }
+          axisLabel: { color: this.isDark ? '#a1a1a6' : '#5d6f82', formatter: value => this.formatWanAmount(value) },
+          splitLine: { lineStyle: { color: this.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(53, 78, 103, 0.14)', type: 'dashed' } }
         },
         series: [
           {
@@ -1593,16 +1593,16 @@ export default {
               show: true,
               position: 'top',
               distance: 10,
-              color: this.isDark ? '#e3e9f6' : '#8c671d',
+              color: this.isDark ? '#f5f5f7' : '#8c671d',
               fontSize: 13,
               fontWeight: 800,
               formatter: params => this.formatWanAmount(params.value)
             },
-            itemStyle: { color: '#c89634', borderColor: this.isDark ? '#1b2540' : '#f7fbfd', borderWidth: 2 },
+            itemStyle: { color: this.isDark ? '#ffb340' : '#c89634', borderColor: this.isDark ? '#1c1c1e' : '#f7fbfd', borderWidth: 2 },
             lineStyle: { width: 3, shadowColor: this.isDark ? 'transparent' : 'rgba(200, 150, 52, 0.24)', shadowBlur: 12 },
             areaStyle: {
-              // 暗夜模式使用透明蓝色填充，与玻璃面板保持一致。
-              color: this.isDark ? 'rgba(22, 104, 220, 0.22)' : new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              // 玻璃主题使用半透明蓝色填充，与玻璃面板保持一致。
+              color: this.isDark ? 'rgba(10, 132, 255, 0.2)' : new echarts.graphic.LinearGradient(0, 0, 0, 1, [
                 { offset: 0, color: 'rgba(200, 150, 52, 0.25)' },
                 { offset: 1, color: 'rgba(82, 127, 165, 0.03)' }
               ])
@@ -5954,91 +5954,115 @@ export default {
 </style>
 
 <style>
-/* 暗夜模式统一摩拉账本与专属弹窗的深海配色，玻璃卡片沿用原布局。 */
-html[data-theme="dark"] :is(.mora-report-page, .week-trend-dialog, .week-trend-content) {
-  --report-ink: var(--abgi-text, #e3e9f6);
-  --report-muted: var(--abgi-text-secondary, #93a2c3);
-  --report-line: var(--abgi-separator, rgba(160, 185, 235, 0.14));
-  --report-paper: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  --report-paper-strong: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  --report-blue: var(--abgi-accent-text, #7fb2ff);
-  --report-gold: #e5c07b;
-  color: var(--abgi-text, #e3e9f6);
+/* 液态玻璃统一摩拉账本与专属弹窗的深色配色，玻璃卡片沿用原布局。 */
+html[data-theme="dark"] .mora-report-page,
+html[data-theme="dark"] .week-trend-dialog,
+html[data-theme="dark"] .week-trend-content,
+html[data-theme="dark"] .ant-popover:has(.elite-breakdown-list) {
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-separator: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff6961;
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
   color-scheme: dark;
 }
-html[data-theme="dark"] .mora-report-page { background: var(--abgi-bg-gradient, #141c30); }
-html[data-theme="dark"] .mora-report-page :is(.report-card, .monster-panel, .tier-card, .ledger-detail, .kpi-card) {
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  box-shadow: var(--abgi-shadow);
-  backdrop-filter: blur(12px);
+html[data-theme="dark"] :is(.mora-report-page, .week-trend-dialog, .week-trend-content) {
+  --report-ink: var(--abgi-text);
+  --report-muted: var(--abgi-text-secondary);
+  --report-line: var(--abgi-separator);
+  --report-paper: var(--abgi-surface);
+  --report-paper-strong: var(--abgi-surface-2);
+  --report-blue: var(--abgi-accent-text);
+  --report-gold: var(--abgi-warning);
+  color: var(--abgi-text);
+  color-scheme: dark;
 }
-html[data-theme="dark"] .mora-report-page .report-card::before { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .mora-report-page .report-watermark { color: rgba(111, 129, 168, 0.10); }
+html[data-theme="dark"] .mora-report-page { background: var(--abgi-bg-gradient); }
+html[data-theme="dark"] .mora-report-page :is(.report-card, .monster-panel, .tier-card, .ledger-detail, .kpi-card) {
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface);
+  box-shadow: var(--abgi-shadow);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+html[data-theme="dark"] .mora-report-page .report-card::before { border-color: var(--abgi-separator); }
+html[data-theme="dark"] .mora-report-page .report-watermark { color: rgba(255, 255, 255, 0.06); }
 html[data-theme="dark"] .mora-report-page :is(.report-toolbar, .report-stamp, .report-status, .detail-total-bar, .panel-empty) {
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface-2);
   box-shadow: none;
 }
 html[data-theme="dark"] .mora-report-page .main-income {
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
   background:
-    linear-gradient(120deg, rgba(20, 28, 48, 0.88) 0%, rgba(27, 37, 64, 0.68) 55%, rgba(20, 28, 48, 0.84) 100%),
+    linear-gradient(120deg, rgba(28, 28, 30, 0.94) 0%, rgba(28, 28, 30, 0.72) 55%, rgba(11, 12, 16, 0.88) 100%),
     url('@/assets/hu-tao-morale-card.png') center 65% / cover no-repeat;
-  box-shadow: inset 0 0 0 1px var(--abgi-border, rgba(160, 185, 235, 0.22)), var(--abgi-shadow);
+  box-shadow: inset 0 0 0 1px var(--abgi-border), var(--abgi-shadow);
 }
 html[data-theme="dark"] .mora-report-page :is(.report-back, .ledger-button, .ledger-select, .ledger-input) {
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface-2);
   box-shadow: none;
 }
-html[data-theme="dark"] .mora-report-page .ledger-button.primary { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); box-shadow: none; }
-html[data-theme="dark"] .mora-report-page :is(.report-back:hover, .ledger-button:not(:disabled):hover, .ledger-button.primary:not(:disabled):hover) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
-html[data-theme="dark"] .mora-report-page :is(.report-back:focus-visible, .ledger-button:focus-visible, .ledger-select:focus-visible, .ledger-input:focus-visible) { outline-color: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] .mora-report-page :is(.report-emblem, .report-title .report-eyebrow, .source-section-heading > small, .selector-line label, .tier-numbers span, .tier-numbers em) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .mora-report-page :is(.report-stamp strong, .report-status strong, .monster-head strong, .monster-head-title svg, .income-num, .main-income strong, .main-income .income-eyebrow) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .mora-report-page :is(.main-income span, .main-income small) { color: var(--abgi-text-secondary, #93a2c3); text-shadow: none; }
+html[data-theme="dark"] .mora-report-page .ledger-button.primary { color: var(--abgi-text); border-color: var(--abgi-border); background: var(--abgi-accent-soft); box-shadow: none; }
+html[data-theme="dark"] .mora-report-page :is(.report-back:hover, .ledger-button:not(:disabled):hover, .ledger-button.primary:not(:disabled):hover) { color: var(--abgi-text); border-color: var(--abgi-border); background: var(--abgi-accent-soft); }
+html[data-theme="dark"] .mora-report-page :is(.report-back:focus-visible, .ledger-button:focus-visible, .ledger-select:focus-visible, .ledger-input:focus-visible) { outline-color: var(--abgi-accent); }
+html[data-theme="dark"] .mora-report-page :is(.report-emblem, .report-title .report-eyebrow, .source-section-heading > small, .selector-line label, .tier-numbers span, .tier-numbers em) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .mora-report-page :is(.report-stamp strong, .report-status strong, .monster-head strong, .monster-head-title svg, .income-num, .main-income strong, .main-income .income-eyebrow) { color: var(--abgi-text); }
+html[data-theme="dark"] .mora-report-page :is(.main-income span, .main-income small) { color: var(--abgi-text-secondary); text-shadow: none; }
 html[data-theme="dark"] .mora-report-page .main-income strong { text-shadow: none; }
-html[data-theme="dark"] .mora-report-page :is(.group-row > i, .tier-track) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
-html[data-theme="dark"] .mora-report-page .tier-card::before { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
-html[data-theme="dark"] .mora-report-page :is(.tier-card:hover, .tier-card-elite:focus-visible) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .mora-report-page .query-error { color: #fca5a5; }
+html[data-theme="dark"] .mora-report-page :is(.group-row > i, .tier-track) { background: var(--abgi-accent-soft); }
+html[data-theme="dark"] .mora-report-page .tier-card::before { background: var(--abgi-surface-hover); }
+html[data-theme="dark"] .mora-report-page :is(.tier-card:hover, .tier-card-elite:focus-visible) { border-color: var(--abgi-border); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .mora-report-page .query-error { color: var(--abgi-danger); }
 /* 表格与角色筛选保留原控件结构，只覆盖其背景、文字和分隔线。 */
 html[data-theme="dark"] .mora-report-page .morale-table :is(.ant-table, .ant-table-container, .ant-table-tbody > tr > td),
 html[data-theme="dark"] .mora-report-page :is(.ant-select-selector, .ant-input, .ant-input-affix-wrapper, .ant-picker) {
-  color: var(--abgi-text, #e3e9f6) !important;
-  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  color: var(--abgi-text) !important;
+  border-color: var(--abgi-separator) !important;
+  background: var(--abgi-surface) !important;
 }
 html[data-theme="dark"] .mora-report-page .morale-table :is(.ant-table-thead > tr > th, .ant-table-tbody > tr:hover > td, .ant-table-tbody > tr.ant-table-row:hover > td) {
-  color: var(--abgi-text, #e3e9f6) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  color: var(--abgi-text) !important;
+  border-color: var(--abgi-border) !important;
+  background: var(--abgi-surface-hover) !important;
 }
-html[data-theme="dark"] .mora-report-page :is(.ant-pagination-item, .ant-pagination-prev .ant-pagination-item-link, .ant-pagination-next .ant-pagination-item-link) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-html[data-theme="dark"] .mora-report-page :is(.ant-pagination-item a, .ant-pagination-item-link, .ant-select-selection-item, .ant-select-arrow, .ant-picker-input > input) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .mora-report-page :is(.ant-pagination-total-text, .ant-empty-description, .ant-picker-suffix) { color: var(--abgi-text-secondary, #93a2c3); }
+html[data-theme="dark"] .mora-report-page :is(.ant-pagination-item, .ant-pagination-prev .ant-pagination-item-link, .ant-pagination-next .ant-pagination-item-link) { border-color: var(--abgi-border); background: var(--abgi-surface-2); }
+html[data-theme="dark"] .mora-report-page :is(.ant-pagination-item a, .ant-pagination-item-link, .ant-select-selection-item, .ant-select-arrow, .ant-picker-input > input) { color: var(--abgi-text); }
+html[data-theme="dark"] .mora-report-page :is(.ant-pagination-total-text, .ant-empty-description, .ant-picker-suffix) { color: var(--abgi-text-secondary); }
 /* 七日趋势弹窗通过独立根类处理挂载到 body 的内容。 */
-html[data-theme="dark"] .week-trend-dialog :is(.ant-modal-content, .ant-modal-header) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); background: var(--abgi-surface-solid, #1b2540); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .week-trend-dialog :is(.ant-modal-title, .ant-modal-close) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .week-trend-dialog :is(.week-trend-summary, .week-trend-chart-shell, .week-trend-chart-state) { color: var(--abgi-text-secondary, #93a2c3); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); box-shadow: none; }
-html[data-theme="dark"] .week-trend-dialog .week-trend-summary > div { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .week-trend-dialog .week-trend-chart-state strong { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .week-trend-dialog .week-trend-chart-state.error strong { color: #fca5a5; }
-html[data-theme="dark"] .ant-popover:has(.elite-breakdown-list) .ant-popover-inner { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-solid, #1b2540); }
-html[data-theme="dark"] .elite-breakdown-list > div { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .elite-breakdown-list span { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .elite-breakdown-list strong { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .week-trend-dialog :is(.ant-modal-content, .ant-modal-header) { color: var(--abgi-text); border-color: var(--abgi-separator); background: var(--abgi-surface-solid); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .week-trend-dialog :is(.ant-modal-title, .ant-modal-close) { color: var(--abgi-text); }
+html[data-theme="dark"] .week-trend-dialog :is(.week-trend-summary, .week-trend-chart-shell, .week-trend-chart-state) { color: var(--abgi-text-secondary); border-color: var(--abgi-border); background: var(--abgi-surface-2); box-shadow: none; }
+html[data-theme="dark"] .week-trend-dialog .week-trend-summary > div { border-color: var(--abgi-border); }
+html[data-theme="dark"] .week-trend-dialog .week-trend-chart-state strong { color: var(--abgi-text); }
+html[data-theme="dark"] .week-trend-dialog .week-trend-chart-state.error strong { color: var(--abgi-danger); }
+html[data-theme="dark"] .ant-popover:has(.elite-breakdown-list) .ant-popover-inner { color: var(--abgi-text); border-color: var(--abgi-border); background: var(--abgi-surface-solid); }
+html[data-theme="dark"] .elite-breakdown-list > div { border-color: var(--abgi-border); }
+html[data-theme="dark"] .elite-breakdown-list span { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .elite-breakdown-list strong { color: var(--abgi-text); }
 
-/* 输入控件与主操作使用冷蓝边框和星海蓝强调，弹窗内容仍以实色面板承托。 */
-html[data-theme="dark"] .mora-report-page :is(.ledger-select, .ledger-input, .ant-select-selector, .ant-input, .ant-input-affix-wrapper, .ant-picker) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important; border-color: var(--abgi-field-border, #3a4f7e) !important; }
-html[data-theme="dark"] .mora-report-page .ledger-button.primary { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-accent, #1668dc); background: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] .mora-report-page .ledger-button.primary:not(:disabled):hover { background: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .mora-report-page :is(.ant-pagination-item-active, .tier-card:hover, .tier-card-elite:focus-visible) { border-color: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] .mora-report-page .ant-pagination-item-active a { color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .mora-report-page :is(.income-num, .main-income strong, .monster-head-title svg) { color: var(--abgi-accent-text, #7fb2ff); }
+/* 输入控件与主操作使用半透明边框和系统蓝强调，弹窗内容仍以实色面板承托。 */
+html[data-theme="dark"] .mora-report-page :is(.ledger-select, .ledger-input, .ant-select-selector, .ant-input, .ant-input-affix-wrapper, .ant-picker) { background: var(--abgi-field) !important; border-color: var(--abgi-field-border) !important; }
+html[data-theme="dark"] .mora-report-page .ledger-button.primary { color: var(--abgi-text); border-color: var(--abgi-accent); background: var(--abgi-accent); }
+html[data-theme="dark"] .mora-report-page .ledger-button.primary:not(:disabled):hover { background: var(--abgi-accent); border-color: var(--abgi-accent-text); }
+html[data-theme="dark"] .mora-report-page :is(.ant-pagination-item-active, .tier-card:hover, .tier-card-elite:focus-visible) { border-color: var(--abgi-accent); }
+html[data-theme="dark"] .mora-report-page .ant-pagination-item-active a { color: var(--abgi-accent-text); }
+html[data-theme="dark"] .mora-report-page :is(.income-num, .main-income strong, .monster-head-title svg) { color: var(--abgi-accent-text); }
 </style>

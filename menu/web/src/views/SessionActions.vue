@@ -653,20 +653,36 @@ h2 { font-size: 16px; line-height: 1.4; }
 </style>
 
 <style>
-/* 望月会话动作：页面透出深海渐变，工作区保持原有表单、页签和表格结构。 */
-html[data-theme="dark"] .session-actions-page { background: var(--abgi-bg-gradient, #141c30); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .session-actions-page .workspace-tabs .ant-tabs-content-holder { background: transparent; color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .session-actions-page :is(.page-header, .launch-band, .workspace-section, .workspace-tabs) {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow);
+/* 液态玻璃会话动作：页面透出深色渐变，工作区保持原有表单、页签和表格结构。 */
+html[data-theme="dark"] .session-actions-page {
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-danger: #ff6961;
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
 }
-html[data-theme="dark"] .session-actions-page :is(h1, h2, .control-label, .primary-cell) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .session-actions-page :is(.header-meta, .section-heading span, .action-description, .launch-result, .secondary-cell) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .session-actions-page .error-text { color: #ff7875; }
-/* 字段与选中页签采用冷蓝边框和星海蓝强调，动作逻辑保持原样。 */
-html[data-theme="dark"] .session-actions-page :is(.ant-select-selector, .ant-input, .ant-input-affix-wrapper) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .session-actions-page .ant-tabs-tab { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .session-actions-page .ant-tabs-tab-active .ant-tabs-tab-btn { color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .session-actions-page .ant-tabs-ink-bar { background: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] .session-actions-page .ant-btn-primary { background: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent, #1668dc); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .session-actions-page { background: var(--abgi-bg-gradient); color: var(--abgi-text); }
+html[data-theme="dark"] .session-actions-page .workspace-tabs .ant-tabs-content-holder { background: transparent; color: var(--abgi-text); }
+html[data-theme="dark"] .session-actions-page :is(.page-header, .launch-band, .workspace-section, .workspace-tabs) {
+  background: var(--abgi-surface); border-color: var(--abgi-border);
+  backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .session-actions-page :is(h1, h2, .control-label, .primary-cell) { color: var(--abgi-text); }
+html[data-theme="dark"] .session-actions-page :is(.header-meta, .section-heading span, .action-description, .launch-result, .secondary-cell) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .session-actions-page .error-text { color: var(--abgi-danger); }
+/* 字段与选中页签采用系统蓝边框和系统蓝强调，动作逻辑保持原样。 */
+html[data-theme="dark"] .session-actions-page :is(.ant-select-selector, .ant-input, .ant-input-affix-wrapper) { background: var(--abgi-field); border-color: var(--abgi-field-border); color: var(--abgi-text); }
+html[data-theme="dark"] .session-actions-page .ant-tabs-tab { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .session-actions-page .ant-tabs-tab-active .ant-tabs-tab-btn { color: var(--abgi-accent-text); }
+html[data-theme="dark"] .session-actions-page .ant-tabs-ink-bar { background: var(--abgi-accent); }
+html[data-theme="dark"] .session-actions-page .ant-btn-primary { background: var(--abgi-accent); border-color: var(--abgi-accent); color: var(--abgi-text); }
 </style>

@@ -49,15 +49,15 @@ strong { color: #24354c; overflow-wrap: anywhere; }
 </style>
 
 <style>
-/* 任务摘要沿用望月冷蓝边框与文字，不改变编辑入口与字段排列。 */
+/* 任务摘要沿用深色蓝色边框与文字，不改变编辑入口与字段排列。 */
 html[data-theme="dark"] .bgi-target {
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  color: var(--abgi-text);
+  border-color: var(--abgi-separator);
 }
 html[data-theme="dark"] .bgi-target .caption {
-  color: var(--abgi-text-secondary, #93a2c3);
+  color: var(--abgi-text-secondary);
 }
 html[data-theme="dark"] .bgi-target strong {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
 </style>

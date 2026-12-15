@@ -501,12 +501,12 @@ onMounted(async () => {
 </style>
 
 <style>
-/* 望月暗黑主题使用深海靛蓝玻璃面板与冷蓝高亮，仅覆盖暗色配色。 */
-html[data-theme="dark"] .maa-run-config-editor { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); box-shadow: var(--abgi-shadow); backdrop-filter: blur(12px); }
-html[data-theme="dark"] .maa-run-config-editor .maa-config-label { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .maa-run-config-editor .maa-config-help { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .maa-run-config-editor :is(.maa-config-label em, .maa-config-error) { color: #f87171; }
-html[data-theme="dark"] .maa-run-config-editor .maa-config-icon-button { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-html[data-theme="dark"] .maa-run-config-editor .maa-config-advanced { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .maa-run-config-editor .maa-config-advanced .ant-collapse-header { color: var(--abgi-text, #e3e9f6) !important; }
+/* 深色玻璃面板和蓝色高亮仅在 Apple 主题下生效。 */
+html[data-theme="dark"] .maa-run-config-editor { color: var(--abgi-text); border-color: var(--abgi-border); background: var(--abgi-surface); box-shadow: var(--abgi-shadow); backdrop-filter: blur(20px) saturate(180%); }
+html[data-theme="dark"] .maa-run-config-editor .maa-config-label { color: var(--abgi-text); }
+html[data-theme="dark"] .maa-run-config-editor .maa-config-help { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .maa-run-config-editor :is(.maa-config-label em, .maa-config-error) { color: var(--abgi-danger); }
+html[data-theme="dark"] .maa-run-config-editor .maa-config-icon-button { color: var(--abgi-text); border-color: var(--abgi-border); background: var(--abgi-surface-2); }
+html[data-theme="dark"] .maa-run-config-editor .maa-config-advanced { border-color: var(--abgi-separator); }
+html[data-theme="dark"] .maa-run-config-editor .maa-config-advanced .ant-collapse-header { color: var(--abgi-text) !important; }
 </style>

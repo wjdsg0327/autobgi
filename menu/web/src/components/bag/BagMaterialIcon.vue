@@ -97,9 +97,9 @@ function imageFailed(event) {
 </style>
 
 <style>
-/* 暗夜图标在页面和背包浮层中使用实色底，保留物品图片本身与品质标记。 */
+/* 深色玻璃图标在页面和背包浮层中使用实色底，保留物品图片本身与品质标记。 */
 html[data-theme="dark"] :is(.bag-page,.bag-journal-dialog,.bag-dialog) .bag-material-icon,
 html[data-theme="dark"] :is(.bag-page,.bag-journal-dialog,.bag-dialog) .bag-material-icon[data-rarity]:not([data-rarity="0"]) {
-  color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text, #f5f5f7); background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
 }
 </style>

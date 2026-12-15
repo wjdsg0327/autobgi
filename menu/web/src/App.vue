@@ -2,23 +2,34 @@
   <a-config-provider :theme="antdThemeConfig">
     <div id="app">
       <router-view />
+      <!-- 仅为 Apple 主题提供背景位移贴图，不占布局空间。 -->
+      <svg v-if="isDark" width="0" height="0" aria-hidden="true" focusable="false" style="position:fixed;width:0;height:0;overflow:hidden;pointer-events:none">
+        <defs>
+          <filter id="abgi-liquid-glass" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="3" result="noise" />
+            <feGaussianBlur in="noise" stdDeviation="2" result="lens" />
+            <feDisplacementMap in="SourceGraphic" in2="lens" scale="10" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      </svg>
     </div>
   </a-config-provider>
 </template>
 
 <script>
-import { onMounted } from 'vue'
+import { onMounted, onUnmounted } from 'vue'
 import './styles/dark-theme.css'
-import { useTheme } from '@/composables/useTheme'
+import { unmountPointerTracker, useTheme } from '@/composables/useTheme'
 
 export default {
   name: 'App',
   setup() {
-    const { antdThemeConfig, initTheme } = useTheme()
-    onMounted(() => {
-      initTheme()
-    })
+    const { isDark, antdThemeConfig, initTheme } = useTheme()
+    // 主题初始化时按需启用高光，根组件卸载时释放监听。
+    onMounted(initTheme)
+    onUnmounted(unmountPointerTracker)
     return {
+      isDark,
       antdThemeConfig
     }
   }
@@ -131,4 +142,4 @@ html, body {
 .ant-table-wrapper tbody tr:last-child td {
   border-bottom: none !important;
 }
-</style> 
+</style>

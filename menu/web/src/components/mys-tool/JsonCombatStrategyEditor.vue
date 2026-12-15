@@ -6063,14 +6063,14 @@ onMounted(async () => {
 
 <style>
 
-/* 望月暗黑主题：策略工作区采用玻璃面板，次级内容采用分层深蓝底色。 */
+/* 深色玻璃主题：策略工作区采用玻璃面板，次级内容采用分层深色底色。 */
 html[data-theme="dark"] .json-strategy-workbench {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important; box-shadow: var(--abgi-shadow) !important;
-  color: var(--abgi-text, #e3e9f6);
-  backdrop-filter: blur(12px) !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface) !important; box-shadow: var(--abgi-shadow) !important;
+  color: var(--abgi-text);
+  backdrop-filter: blur(20px) saturate(180%) !important;
 }
 html[data-theme="dark"] .json-strategy-header {
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-bottom-color: var(--abgi-separator) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .json-strategy-heading h2,
 html[data-theme="dark"] .json-strategy-wizard-head h3,
@@ -6164,11 +6164,11 @@ html[data-theme="dark"] .json-strategy-ai-mappings > span,
 html[data-theme="dark"] .json-strategy-ai-diff-head > span,
 html[data-theme="dark"] .json-strategy-ai-diff li strong,
 html[data-theme="dark"] .json-strategy-ai-diff li code {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .json-strategy-wizard-steps .ant-steps-item-process .ant-steps-icon,
 html[data-theme="dark"] .json-strategy-wizard-steps .ant-steps-item-finish .ant-steps-item-icon > .ant-steps-icon {
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  color: var(--abgi-accent-text) !important;
 }
 html[data-theme="dark"] .json-strategy-kicker,
 html[data-theme="dark"] .json-strategy-toolbar-label,
@@ -6198,40 +6198,40 @@ html[data-theme="dark"] .json-strategy-help p,
 html[data-theme="dark"] .json-strategy-help a,
 html[data-theme="dark"] .json-strategy-help td code,
 html[data-theme="dark"] .json-strategy-help ul {
-  color: var(--abgi-text-secondary, #93a2c3) !important;
+  color: var(--abgi-text-secondary) !important;
 }
 html[data-theme="dark"] .json-strategy-wizard,
 html[data-theme="dark"] .json-strategy-flow-card {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important; box-shadow: var(--abgi-shadow) !important; backdrop-filter: blur(12px) !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface) !important; box-shadow: var(--abgi-shadow) !important; backdrop-filter: blur(20px) saturate(180%) !important;
 }
 html[data-theme="dark"] .json-strategy-command-chips {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-accent-soft) !important;
 }
 html[data-theme="dark"] .json-strategy-wizard-steps .ant-steps-item-process .ant-steps-item-icon {
-  border-color: var(--abgi-accent, #1668dc) !important; background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent) !important; background: var(--abgi-accent-soft) !important;
 }
 html[data-theme="dark"] .json-strategy-ai-compose .ant-input {
-  border-color: var(--abgi-field-border, #3a4f7e) !important; background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important; color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-field-border) !important; background: var(--abgi-field) !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .json-strategy-wizard-steps .ant-steps-item-finish .ant-steps-item-icon {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  border-color: var(--abgi-border) !important;
 }
 html[data-theme="dark"] .json-strategy-wizard-steps .ant-steps-item-finish .ant-steps-item-tail::after,
 html[data-theme="dark"] .json-strategy-wizard-steps .ant-steps-item-process .ant-steps-item-tail::after,
 html[data-theme="dark"] .json-strategy-token-divider {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  background: var(--abgi-accent-soft) !important;
 }
 html[data-theme="dark"] .json-strategy-source-card,
 html[data-theme="dark"] .json-strategy-preset,
 html[data-theme="dark"] .json-strategy-library-action,
 html[data-theme="dark"] .json-strategy-token {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface-2) !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .json-strategy-source-card:hover {
-  border-color: var(--abgi-accent, #1668dc) !important; box-shadow: none !important;
+  border-color: var(--abgi-accent) !important; box-shadow: none !important;
 }
 html[data-theme="dark"] .json-strategy-source-card--active {
-  border-color: var(--abgi-accent, #1668dc) !important; box-shadow: none !important; background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; color: var(--abgi-accent-text, #7fb2ff) !important;
+  border-color: var(--abgi-accent) !important; box-shadow: none !important; background: var(--abgi-accent-soft) !important; color: var(--abgi-accent-text) !important;
 }
 html[data-theme="dark"] .json-strategy-wizard-context,
 html[data-theme="dark"] .json-strategy-wizard-draft-state,
@@ -6255,163 +6255,163 @@ html[data-theme="dark"] .json-strategy-switch-field,
 html[data-theme="dark"] .json-strategy-token-row,
 html[data-theme="dark"] .json-strategy-command-edit,
 html[data-theme="dark"] .json-strategy-ai-diff {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .json-strategy-flow-step,
 html[data-theme="dark"] .json-strategy-ai-rotation-order,
 html[data-theme="dark"] .json-strategy-ai-damage-values span,
 html[data-theme="dark"] .json-strategy-action-priority,
 html[data-theme="dark"] .json-strategy-ai-diff li em {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2) !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .json-strategy-guided-chip {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; color: var(--abgi-text, #e3e9f6) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border) !important; color: var(--abgi-text) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .json-strategy-guided-chip:hover,
 html[data-theme="dark"] .json-strategy-tabs .ant-tabs-nav {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  background: var(--abgi-surface-hover) !important;
 }
 html[data-theme="dark"] .json-strategy-ai-compose .ant-btn-primary:hover {
-  background: var(--abgi-accent, #1668dc) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .json-strategy-simple-order,
 html[data-theme="dark"] .json-strategy-overview-highlights span {
-  color: var(--abgi-text, #e3e9f6) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .json-strategy-simple-assessment {
-  border-left-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-left-color: var(--abgi-separator) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .json-strategy-meta,
 html[data-theme="dark"] .json-strategy-universal-preset,
 html[data-theme="dark"] .json-strategy-ai-agent {
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-bottom-color: var(--abgi-separator) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .json-strategy-file-recommendation button {
-  color: var(--abgi-text, #e3e9f6) !important; background: transparent !important;
+  color: var(--abgi-text) !important; background: transparent !important;
 }
 html[data-theme="dark"] .json-strategy-save-target code {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface-2) !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .json-strategy-universal-preset .ant-btn {
-  color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; box-shadow: none !important;
+  color: var(--abgi-text) !important; border-color: var(--abgi-border) !important; background: var(--abgi-surface-2) !important; box-shadow: none !important;
 }
 html[data-theme="dark"] .json-strategy-universal-preset .ant-btn:hover {
-  color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-accent, #1668dc) !important; background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  color: var(--abgi-text) !important; border-color: var(--abgi-accent) !important; background: var(--abgi-surface-hover) !important;
 }
 html[data-theme="dark"] .json-strategy-ai-source > .json-strategy-ai-source-error,
 html[data-theme="dark"] .json-strategy-inline-error {
-  color: #ff7875 !important;
+  color: var(--abgi-danger) !important;
 }
 html[data-theme="dark"] .json-strategy-ai-compose .ant-btn-primary {
-  background: var(--abgi-accent, #1668dc) !important; box-shadow: none !important; border-color: var(--abgi-accent, #1668dc) !important; color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent) !important; box-shadow: none !important; border-color: var(--abgi-accent) !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .json-strategy-ai-rotation-support {
-  color: var(--abgi-text, #e3e9f6) !important; border-left-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text) !important; border-left-color: var(--abgi-separator) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .json-strategy-ai-assessment-list,
 html[data-theme="dark"] .json-strategy-compatibility-warnings,
 html[data-theme="dark"] .json-strategy-inline-warning {
-  color: #ffd591 !important;
+  color: var(--abgi-warning) !important;
 }
 html[data-theme="dark"] .json-strategy-ai-assessment-ok,
 html[data-theme="dark"] .json-strategy-validation-head,
 html[data-theme="dark"] .json-strategy-validation:has(ul) .json-strategy-validation-head {
-  color: #95de64 !important;
+  color: var(--abgi-success) !important;
 }
 html[data-theme="dark"] .json-strategy-ai-assessment-lines p {
-  border-left-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-left-color: var(--abgi-separator) !important;
 }
 html[data-theme="dark"] .json-strategy-ai-preview pre,
 html[data-theme="dark"] .json-strategy-command-chip,
 html[data-theme="dark"] .json-strategy-preview pre {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2) !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .json-strategy-ai-explanation,
 html[data-theme="dark"] .json-strategy-outline-tools,
 html[data-theme="dark"] .json-strategy-condition-builder,
 html[data-theme="dark"] .json-strategy-command-builder,
 html[data-theme="dark"] .json-strategy-more-priority {
-  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-top-color: var(--abgi-separator) !important;
 }
 html[data-theme="dark"] .json-strategy-outline {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; border-right-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  background: var(--abgi-surface-2) !important; border-right-color: var(--abgi-separator) !important; border-bottom-color: var(--abgi-separator) !important;
 }
 html[data-theme="dark"] .json-strategy-preview {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; border-left-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  background: var(--abgi-surface-2) !important; border-left-color: var(--abgi-separator) !important; border-top-color: var(--abgi-separator) !important;
 }
 html[data-theme="dark"] .json-strategy-section-head,
 html[data-theme="dark"] .json-strategy-template-row,
 html[data-theme="dark"] .json-strategy-view-row {
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-bottom-color: var(--abgi-separator) !important;
 }
 html[data-theme="dark"] .json-strategy-action-item {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: transparent !important; color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border) !important; background: transparent !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .json-strategy-action-item:hover,
 html[data-theme="dark"] .json-strategy-preset:hover,
 html[data-theme="dark"] .json-strategy-library-action:hover,
 html[data-theme="dark"] .json-strategy-token:hover,
 html[data-theme="dark"] .json-strategy-token--clear:hover {
-  border-color: var(--abgi-accent, #1668dc) !important; background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  border-color: var(--abgi-accent) !important; background: var(--abgi-surface-hover) !important;
 }
 html[data-theme="dark"] .json-strategy-action-item--active {
-  border-color: var(--abgi-accent, #1668dc) !important; background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; box-shadow: none !important; color: var(--abgi-accent-text, #7fb2ff) !important;
+  border-color: var(--abgi-accent) !important; background: var(--abgi-accent-soft) !important; box-shadow: none !important; color: var(--abgi-accent-text) !important;
 }
 html[data-theme="dark"] .json-strategy-action-item--invalid:not(.json-strategy-action-item--active) {
-  border-color: #ff7875 !important;
+  border-color: var(--abgi-danger) !important;
 }
 html[data-theme="dark"] .json-strategy-editor {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .json-strategy-library-tabs .ant-tabs-nav {
   background: transparent !important;
 }
 html[data-theme="dark"] .json-strategy-validation {
-  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-top-color: var(--abgi-separator) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .json-strategy-token--clear {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border) !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .json-strategy-command-chip--invalid {
-  border-color: #ff7875 !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: #ff7875 !important;
+  border-color: var(--abgi-danger) !important; background: var(--abgi-surface-2) !important; color: var(--abgi-danger) !important;
 }
 html[data-theme="dark"] .json-strategy-help th {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; color: var(--abgi-text-secondary, #93a2c3) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border) !important; color: var(--abgi-text-secondary) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .json-strategy-help td {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; color: var(--abgi-text-secondary, #93a2c3) !important;
+  border-color: var(--abgi-border) !important; color: var(--abgi-text-secondary) !important;
 }
-/* 传送到页面根节点的预览、帮助与模板菜单沿用同一暗夜面板颜色。 */
+/* 传送到页面根节点的预览、帮助与模板菜单沿用同一深色面板颜色。 */
 html[data-theme="dark"] .json-strategy-ai-preview-modal .ant-modal-content,
 html[data-theme="dark"] .json-strategy-ai-preview-modal .ant-modal-header,
 html[data-theme="dark"] .json-strategy-help-drawer .ant-drawer-content,
 html[data-theme="dark"] .json-strategy-help-drawer .ant-drawer-header,
 html[data-theme="dark"] .ant-dropdown-menu:has(.json-strategy-template-menu-item) {
-  background: var(--abgi-surface-solid, #1b2540) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-solid) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .json-strategy-ai-preview-modal .ant-modal-title,
 html[data-theme="dark"] .json-strategy-ai-preview-modal .ant-modal-close,
 html[data-theme="dark"] .json-strategy-help-drawer .ant-drawer-title,
 html[data-theme="dark"] .json-strategy-help-drawer .ant-drawer-close,
 html[data-theme="dark"] .json-strategy-help h4 {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .ant-dropdown-menu:has(.json-strategy-template-menu-item) .ant-dropdown-menu-item:hover,
 html[data-theme="dark"] .ant-dropdown-menu:has(.json-strategy-template-menu-item) .ant-dropdown-menu-item-active {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  background: var(--abgi-surface-hover) !important;
 }
-/* 策略表单输入和代码预览使用深蓝字段底，保留面板层次。 */
+/* 策略表单输入和代码预览使用深色字段底，保留面板层次。 */
 html[data-theme="dark"] .json-strategy-workbench :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector), html[data-theme="dark"] .json-strategy-ai-preview pre, html[data-theme="dark"] .json-strategy-preview pre {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text) !important;
 }
-/* 策略链接与当前步骤使用星海蓝文字强调。 */
+/* 策略链接与当前步骤使用蓝色文字强调。 */
 html[data-theme="dark"] .json-strategy-help a, html[data-theme="dark"] .json-strategy-file-recommendation button, html[data-theme="dark"] .json-strategy-wizard-steps .ant-steps-item-process .ant-steps-item-title {
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  color: var(--abgi-accent-text) !important;
 }
 </style>

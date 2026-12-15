@@ -1039,7 +1039,7 @@ async function renderChart() {
       left: index ? '75%' : '25%',
       top: '3%',
       textAlign: 'center',
-      textStyle: { color: isDark.value ? '#e3e9f6' : '#593a4a', fontSize: 15, fontWeight: 700 }
+      textStyle: { color: isDark.value ? '#f5f5f7' : '#593a4a', fontSize: 15, fontWeight: 700 }
     },
     {
       text: String(filteredPoints.value.length),
@@ -1048,8 +1048,8 @@ async function renderChart() {
       top: '42%',
       textAlign: 'center',
       itemGap: 5,
-      textStyle: { color: '#f45b8f', fontSize: 30, fontWeight: 800 },
-      subtextStyle: { color: isDark.value ? '#93a2c3' : '#866374', fontSize: 12, fontWeight: 600 }
+      textStyle: { color: isDark.value ? '#0a84ff' : '#f45b8f', fontSize: 30, fontWeight: 800 },
+      subtextStyle: { color: isDark.value ? '#a1a1a6' : '#866374', fontSize: 12, fontWeight: 600 }
     }
   ]);
   const series = periodSeries.value.map((period, index) => ({
@@ -1061,7 +1061,7 @@ async function renderChart() {
     stillShowZeroSum: false,
     label: { show: false },
     labelLine: { show: false },
-    itemStyle: { borderColor: isDark.value ? '#1b2540' : '#fff', borderWidth: 3, borderRadius: 6 },
+    itemStyle: { borderColor: isDark.value ? '#1c1c1e' : '#fff', borderWidth: 3, borderRadius: 6 },
     emphasis: { scaleSize: 5 },
     selectedMode: false
   }));
@@ -1072,9 +1072,9 @@ async function renderChart() {
         tooltip: {
           trigger: 'item',
           confine: true,
-          backgroundColor: isDark.value ? '#1b2540' : 'rgba(255, 250, 253, 0.96)',
-          borderColor: isDark.value ? 'rgba(160, 185, 235, 0.22)' : 'rgba(244, 91, 143, 0.35)',
-          textStyle: { color: isDark.value ? '#e3e9f6' : '#36222c', fontSize: 12 },
+          backgroundColor: isDark.value ? 'rgba(28, 28, 30, 0.94)' : 'rgba(255, 250, 253, 0.96)',
+          borderColor: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.35)',
+          textStyle: { color: isDark.value ? '#f5f5f7' : '#36222c', fontSize: 12 },
           formatter: '{a}<br/>{b}：{c} 个钓点（{d}%）'
         },
         title: titles,
@@ -1086,7 +1086,7 @@ async function renderChart() {
           itemWidth: 9,
           itemHeight: 9,
           itemGap: 20,
-          textStyle: { color: isDark.value ? '#e3e9f6' : '#593a4a', fontSize: 12, fontWeight: 600 }
+          textStyle: { color: isDark.value ? '#f5f5f7' : '#593a4a', fontSize: 12, fontWeight: 600 }
         },
         series
       },
@@ -2181,29 +2181,56 @@ p {
 </style>
 
 <style>
-/* 望月暗黑主题复用深蓝玻璃配色，保留原有布局与默认粉色样式。 */
+/* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
+html[data-theme="dark"]:has(.fishing-page) {
+  color-scheme: dark;
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #12141b, #0b0c10 72%);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.8);
+  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
+  --abgi-field: rgba(18, 18, 20, 0.78);
+  --abgi-field-border: rgba(255, 255, 255, 0.2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.26);
+  --abgi-separator: rgba(255, 255, 255, 0.1);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #8e8e93;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #64b5ff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff453a;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+}
 html[data-theme="dark"] .fishing-page {
-  --pink: var(--abgi-accent-text, #7fb2ff);
-  --pink-bg: var(--abgi-bg, #141c30);
-  --ink: var(--abgi-text, #e3e9f6);
-  --ink-deep: var(--abgi-text, #e3e9f6);
-  --ink-title: var(--abgi-text, #e3e9f6);
-  --ink-body: var(--abgi-text, #e3e9f6);
-  --ink-sub: var(--abgi-text-secondary, #93a2c3);
-  --ink-soft: var(--abgi-text-secondary, #93a2c3);
-  --ink-faint: var(--abgi-text-muted, #6f81a8);
-  --glass-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  --glass-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --pink: var(--abgi-accent-text);
+  --pink-bg: var(--abgi-bg);
+  --ink: var(--abgi-text);
+  --ink-deep: var(--abgi-text);
+  --ink-title: var(--abgi-text);
+  --ink-body: var(--abgi-text);
+  --ink-sub: var(--abgi-text-secondary);
+  --ink-soft: var(--abgi-text-secondary);
+  --ink-faint: var(--abgi-text-muted);
+  --glass-bg: var(--abgi-surface);
+  --glass-border: var(--abgi-border);
   --glass-shadow: var(--abgi-shadow);
-  --card-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  --stroke: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  --stroke-pink: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --card-bg: var(--abgi-surface);
+  --stroke: var(--abgi-border);
+  --stroke-pink: var(--abgi-border);
   --shadow-card: var(--abgi-shadow);
 }
 
 html[data-theme="dark"] .fishing-page {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text);
+  background: var(--abgi-bg-gradient);
 }
 
 html[data-theme="dark"] .fishing-page .bg-pattern,
@@ -2212,25 +2239,25 @@ html[data-theme="dark"] .fishing-page .bg-glow {
 }
 
 html[data-theme="dark"] .fishing-page .glass-card {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface);
+  border-color: var(--abgi-border);
   box-shadow: var(--abgi-shadow);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
 
 html[data-theme="dark"] .fishing-page .back-btn,
 html[data-theme="dark"] .fishing-page .page-btn,
 html[data-theme="dark"] .fishing-page .m-mini-btn {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  color: var(--abgi-text, #e3e9f6);
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface-2);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .fishing-page .back-btn:hover,
 html[data-theme="dark"] .fishing-page .page-btn:hover:not(:disabled) {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-hover);
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .fishing-page .eyebrow,
@@ -2247,7 +2274,7 @@ html[data-theme="dark"] .fishing-page .settings-grid .ant-form-item-label > labe
 html[data-theme="dark"] .fishing-page .m-point-name,
 html[data-theme="dark"] .fishing-page .m-bait-line,
 html[data-theme="dark"] .fishing-page .m-period-label {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .fishing-page p,
@@ -2261,59 +2288,59 @@ html[data-theme="dark"] .fishing-page .page-info,
 html[data-theme="dark"] .fishing-page .field-hint,
 html[data-theme="dark"] .fishing-page .mobile-empty,
 html[data-theme="dark"] .fishing-page .m-point-sub {
-  color: var(--abgi-text-secondary, #93a2c3);
+  color: var(--abgi-text-secondary);
 }
 
 html[data-theme="dark"] .fishing-page .meta-pill {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .fishing-page .pill-chip,
 html[data-theme="dark"] .fishing-page .pill-chip.pill-warn,
 html[data-theme="dark"] .fishing-page .fish-badge {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2);
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .fishing-page .pill-chip.pill-ok {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  color: #86efac;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2);
+  color: #30d158;
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .fishing-page .fishing-tabs .ant-tabs-nav,
 html[data-theme="dark"] .fishing-page .diag-tile,
 html[data-theme="dark"] .fishing-page .history-list article {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .fishing-page .fishing-tabs .ant-tabs-tab {
-  color: var(--abgi-text-secondary, #93a2c3) !important;
+  color: var(--abgi-text-secondary) !important;
 }
 
 html[data-theme="dark"] .fishing-page .fishing-tabs .ant-tabs-tab:hover {
-  color: var(--abgi-text, #e3e9f6) !important;
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  color: var(--abgi-text) !important;
+  background: var(--abgi-surface-hover);
 }
 
 html[data-theme="dark"] .fishing-page .fishing-tabs .ant-tabs-tab-active {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  background: var(--abgi-accent-soft) !important;
   box-shadow: none;
 }
 
 html[data-theme="dark"] .fishing-page .fishing-tabs .ant-tabs-tab-active .ant-tabs-tab-btn {
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  color: var(--abgi-accent-text) !important;
   text-shadow: none !important;
 }
 
 html[data-theme="dark"] .fishing-page .refresh-btn,
 html[data-theme="dark"] .fishing-page .primary-pink-btn {
-  background: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent) !important;
+  color: var(--abgi-text) !important;
   box-shadow: none !important;
 }
 
@@ -2325,12 +2352,12 @@ html[data-theme="dark"] .fishing-page .primary-pink-btn:disabled {
 html[data-theme="dark"] .fishing-page .summary-card,
 html[data-theme="dark"] .fishing-page .pagination,
 html[data-theme="dark"] .fishing-page .m-period-grid {
-  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  border-top-color: var(--abgi-separator);
 }
 
 html[data-theme="dark"] .fishing-page .summary-card:hover,
 html[data-theme="dark"] .fishing-page .fish-table tbody tr:hover td {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  background: var(--abgi-surface-hover);
 }
 
 html[data-theme="dark"] .fishing-page .filter-grid .ant-select-selector,
@@ -2339,46 +2366,46 @@ html[data-theme="dark"] .fishing-page .filter-grid .ant-input,
 html[data-theme="dark"] .fishing-page .profile-control .ant-select-selector,
 html[data-theme="dark"] .fishing-page .configuration-select .ant-select-selector,
 html[data-theme="dark"] .fishing-page .plan-config-select .ant-select-selector {
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border) !important;
+  background: var(--abgi-field) !important;
 }
 
 html[data-theme="dark"] .fishing-page .plan-summary {
-  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
-  color: var(--abgi-text, #e3e9f6);
+  border-top-color: var(--abgi-separator);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .fishing-page .state-ok-text {
-  color: #86efac;
+  color: #30d158;
 }
 
 html[data-theme="dark"] .fishing-page .state-warn-text {
-  color: #fcd34d;
+  color: #ff9f0a;
 }
 
 html[data-theme="dark"] .fishing-page .table-wrap {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface-2);
 }
 
 html[data-theme="dark"] .fishing-page .fish-table thead tr,
 html[data-theme="dark"] .fishing-page .m-period-box {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  background: var(--abgi-surface-2);
 }
 
 html[data-theme="dark"] .fishing-page .fish-table th {
-  color: var(--abgi-text, #e3e9f6);
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  color: var(--abgi-text);
+  border-bottom-color: var(--abgi-separator);
 }
 
 html[data-theme="dark"] .fishing-page .fish-table td {
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  border-bottom-color: var(--abgi-separator);
 }
 
 html[data-theme="dark"] .fishing-page .page-size-select {
-  border-color: var(--abgi-field-border, #3a4f7e);
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  border-color: var(--abgi-field-border);
+  color: var(--abgi-text);
+  background: var(--abgi-field);
 }
 
 html[data-theme="dark"] .fishing-page .settings-groups {
@@ -2386,23 +2413,23 @@ html[data-theme="dark"] .fishing-page .settings-groups {
 }
 
 html[data-theme="dark"] .fishing-page .mobile-point-card {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--abgi-surface);
+  border-color: var(--abgi-border);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow);
 }
 
 html[data-theme="dark"] .fishing-page .m-mini-btn.is-danger {
-  color: #fca5a5;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: #ff6961;
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface-2);
 }
 
 
 /* 保留焦点提示与加载反馈，只替换装饰颜色。 */
 html[data-theme="dark"] .fishing-page :focus-visible {
-  outline-color: var(--abgi-accent-text, #7fb2ff);
+  outline-color: var(--abgi-accent-text);
 }
 
 html[data-theme="dark"] .fishing-page .state-emoji {

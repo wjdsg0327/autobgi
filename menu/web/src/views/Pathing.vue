@@ -498,24 +498,42 @@ button[type="button"] {
 </style>
 
 <style>
-/* 望月暗色仅覆盖地图追踪页，桌面表格和移动卡片共用玻璃表面。 */
-html[data-theme="dark"] .pathing-page { background: var(--abgi-bg-gradient, #141c30); color: var(--abgi-text, #e3e9f6); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .pathing-page :is(h2, .loading, .mobile-label) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .pathing-page :is(.pathing-table, .mobile-card) { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .pathing-page :is(.pathing-table th, .pathing-table td) { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .pathing-page .pathing-table th { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-/* 原生控件与级联输入框使用字段底色和冷蓝边框。 */
+/* 液态玻璃仅覆盖地图追踪页，桌面表格和移动卡片共用玻璃表面。 */
+html[data-theme="dark"] .pathing-page {
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-separator: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #6e6e73;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .pathing-page { background: var(--abgi-bg-gradient); color: var(--abgi-text); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .pathing-page :is(h2, .loading, .mobile-label) { color: var(--abgi-text); }
+html[data-theme="dark"] .pathing-page :is(.pathing-table, .mobile-card) { background: var(--abgi-surface); color: var(--abgi-text); border-color: var(--abgi-border); backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .pathing-page :is(.pathing-table th, .pathing-table td) { border-color: var(--abgi-separator); color: var(--abgi-text); }
+html[data-theme="dark"] .pathing-page .pathing-table th { background: var(--abgi-surface-2); }
+/* 原生控件与级联输入框使用字段底色和系统蓝边框。 */
 html[data-theme="dark"] .pathing-page :is(input, select, .path-scroll input, .ant-select-selector) {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  background: var(--abgi-field) !important;
+  color: var(--abgi-text) !important;
+  border-color: var(--abgi-field-border) !important;
   box-shadow: none;
 }
 html[data-theme="dark"] .pathing-page :is(input, select)::placeholder,
-html[data-theme="dark"] .pathing-page .ant-select-selection-placeholder { color: var(--abgi-text-muted, #6f81a8); }
-html[data-theme="dark"] .pathing-page :is(.ant-select-arrow, .ant-select-clear) { color: var(--abgi-text-secondary, #93a2c3); }
-/* 操作按钮采用星海蓝，悬停与字段聚焦时用同一强调边框。 */
-html[data-theme="dark"] .pathing-page button { background: var(--abgi-accent, #1668dc) !important; color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-accent, #1668dc) !important; box-shadow: none; }
-html[data-theme="dark"] .pathing-page button:hover:not(:disabled) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; color: var(--abgi-accent-text, #7fb2ff) !important; }
-html[data-theme="dark"] .pathing-page :is(input:focus, select:focus, .ant-select-focused .ant-select-selector) { border-color: var(--abgi-accent, #1668dc) !important; }
+html[data-theme="dark"] .pathing-page .ant-select-selection-placeholder { color: var(--abgi-text-muted); }
+html[data-theme="dark"] .pathing-page :is(.ant-select-arrow, .ant-select-clear) { color: var(--abgi-text-secondary); }
+/* 操作按钮采用系统蓝，悬停与字段聚焦时用同一强调边框。 */
+html[data-theme="dark"] .pathing-page button { background: var(--abgi-accent) !important; color: var(--abgi-text) !important; border-color: var(--abgi-accent) !important; box-shadow: none; }
+html[data-theme="dark"] .pathing-page button:hover:not(:disabled) { background: var(--abgi-accent-soft) !important; color: var(--abgi-accent-text) !important; }
+html[data-theme="dark"] .pathing-page :is(input:focus, select:focus, .ant-select-focused .ant-select-selector) { border-color: var(--abgi-accent) !important; }
 </style>

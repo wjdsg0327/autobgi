@@ -181,25 +181,25 @@ export default {
 
 <style>
 
-/* 望月暗黑主题：优化结果使用冷蓝边线与深蓝代码预览底色。 */
+/* 深色玻璃主题：优化结果使用蓝色边线与深色代码预览底色。 */
 html[data-theme="dark"] .optimization-dialog,
 html[data-theme="dark"] .optimization-dialog h3,
 html[data-theme="dark"] .optimization-dialog h4 {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
 html[data-theme="dark"] .optimization-dialog .optimization-candidate {
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-bottom-color: var(--abgi-separator) !important;
 }
 html[data-theme="dark"] .optimization-dialog .optimization-candidate small {
-  color: var(--abgi-text-secondary, #93a2c3) !important;
+  color: var(--abgi-text-secondary) !important;
 }
 html[data-theme="dark"] .optimization-dialog .optimization-previews pre {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important; border-color: var(--abgi-field-border, #3a4f7e) !important; color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-field) !important; border-color: var(--abgi-field-border) !important; color: var(--abgi-text) !important;
 }
-/* 优化预览弹窗采用实色深蓝浮层，避免背景透出干扰结果核对。 */
+/* 优化预览弹窗采用实色深色浮层，避免背景透出干扰结果核对。 */
 html[data-theme="dark"] .ant-modal:has(.optimization-dialog) :is(.ant-modal-content, .ant-modal-header) {
-  background: var(--abgi-surface-solid, #1b2540) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-solid) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text) !important;
 }
 </style>

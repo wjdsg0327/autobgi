@@ -702,24 +702,43 @@ onMounted(() => {
 </style>
 
 <style>
-/* 望月技能页：深海渐变与玻璃卡片保持原有卡片排布。 */
-html[data-theme="dark"] .skills-page { background: var(--abgi-bg-gradient, #141c30); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .skills-page .skill-card {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow);
+/* 液态玻璃技能页：深色渐变与玻璃卡片保持原有卡片排布。 */
+html[data-theme="dark"] .skills-page,
+html[data-theme="dark"] .ant-modal-content:has(.run-section, .log-pre, [placeholder="使用 {{input}} 作为用户输入的占位符"]) {
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-separator: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-accent-text: #409cff;
+  --abgi-danger: #ff6961;
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
 }
-html[data-theme="dark"] .skills-page .skill-card:hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-field-border, #3a4f7e); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .skills-page :is(.header-left h2, .skill-name) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .skills-page .skill-desc { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .skills-page .skill-card-actions { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .skills-page { background: var(--abgi-bg-gradient); color: var(--abgi-text); }
+html[data-theme="dark"] .skills-page .skill-card {
+  background: var(--abgi-surface); border-color: var(--abgi-border);
+  backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .skills-page .skill-card:hover { background: var(--abgi-surface-hover); border-color: var(--abgi-field-border); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .skills-page :is(.header-left h2, .skill-name) { color: var(--abgi-text); }
+html[data-theme="dark"] .skills-page .skill-desc { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .skills-page .skill-card-actions { border-color: var(--abgi-separator); }
 /* 技能弹窗通过现有内容特征定位，实体浮层与代码区域分层显示。 */
-html[data-theme="dark"] .ant-modal-content:has(.run-section, .log-pre, [placeholder="使用 {{input}} 作为用户输入的占位符"]) { background: var(--abgi-surface-solid, #1b2540); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: var(--abgi-text, #e3e9f6); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .ant-modal-content:has(.run-section, .log-pre, [placeholder="使用 {{input}} 作为用户输入的占位符"]) { background: var(--abgi-surface-solid); border-color: var(--abgi-border); color: var(--abgi-text); box-shadow: var(--abgi-shadow); }
 html[data-theme="dark"] .ant-modal-body:has(.run-section, .log-pre) .markdown-body,
-html[data-theme="dark"] .ant-modal-body .log-pre { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .ant-modal-body .log-pre { background: var(--abgi-surface-2); color: var(--abgi-text); }
 html[data-theme="dark"] .ant-modal-body:has(.run-section, .log-pre) .markdown-body :is(pre, code),
-html[data-theme="dark"] .ant-modal-body:has([placeholder="使用 {{input}} 作为用户输入的占位符"]) .form-tip code { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .ant-modal-body:has([placeholder="使用 {{input}} 作为用户输入的占位符"]) .form-tip code { background: var(--abgi-field); color: var(--abgi-text); }
 html[data-theme="dark"] .ant-modal-body:has(.run-section) .output-meta,
-html[data-theme="dark"] .ant-modal-body:has([placeholder="使用 {{input}} 作为用户输入的占位符"]) .form-tip { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .ant-modal-body:has(.log-pre) .log-error pre { color: #ff7875; }
-html[data-theme="dark"] .ant-modal-body:has(.run-section, .log-pre) .markdown-body a { color: var(--abgi-accent-text, #7fb2ff); }
+html[data-theme="dark"] .ant-modal-body:has([placeholder="使用 {{input}} 作为用户输入的占位符"]) .form-tip { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .ant-modal-body:has(.log-pre) .log-error pre { color: var(--abgi-danger); }
+html[data-theme="dark"] .ant-modal-body:has(.run-section, .log-pre) .markdown-body a { color: var(--abgi-accent-text); }
 </style>

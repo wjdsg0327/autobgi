@@ -2101,35 +2101,62 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
-/* 望月暗黑仅更新颜色、玻璃质感和阴影，节点矩阵与控制台布局保持原样。 */
-html[data-theme="dark"] .team-page.team-page {
-  --pink: var(--abgi-accent, #1668dc);
-  --pink-soft: var(--abgi-accent-text, #7fb2ff);
-  --pink-dark: var(--abgi-accent-text, #7fb2ff);
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-bg-gradient, #141c30);
+/* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
+html[data-theme="dark"]:has(.team-page.team-page) {
+  color-scheme: dark;
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #12141b, #0b0c10 72%);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.8);
+  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
+  --abgi-field: rgba(18, 18, 20, 0.78);
+  --abgi-field-border: rgba(255, 255, 255, 0.2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.26);
+  --abgi-separator: rgba(255, 255, 255, 0.1);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #8e8e93;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #64b5ff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff453a;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
 }
-html[data-theme="dark"] .team-page.team-page :is(.glass-panel, .cluster-stat, .hotkey-button, .result-row) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .team-page.team-page :is(.brand-copy h1, .console-heading strong, .results-heading strong, .quick-action-heading strong, .cluster-stat strong, .hotkey-heading strong, .result-row > strong, .hotkey-button > strong) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .team-page.team-page :is(.brand-kicker, .console-kicker, .cluster-stat span, .node-toolbar__selection, .batch-compatibility, .batch-compatibility__hint, .hotkey-group-title, .hotkey-state, .result-message, .drawer-toolbar) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .ant-drawer:has(.connection-list) .drawer-toolbar { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .team-page.team-page .node-hotkeys { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .team-page.team-page :is(.hotkey-button > strong, .hotkey-button.is-custom > strong) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .team-page.team-page .hotkey-button:hover:not(:disabled) { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-accent-text, #7fb2ff); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .team-page.team-page {
+  --pink: var(--abgi-accent);
+  --pink-soft: var(--abgi-accent-text);
+  --pink-dark: var(--abgi-accent-text);
+  color: var(--abgi-text);
+  background: var(--abgi-bg-gradient);
+}
+html[data-theme="dark"] .team-page.team-page :is(.glass-panel, .cluster-stat, .hotkey-button, .result-row) { border-color: var(--abgi-border); background: var(--abgi-surface); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--abgi-shadow); color: var(--abgi-text); }
+html[data-theme="dark"] .team-page.team-page :is(.brand-copy h1, .console-heading strong, .results-heading strong, .quick-action-heading strong, .cluster-stat strong, .hotkey-heading strong, .result-row > strong, .hotkey-button > strong) { color: var(--abgi-text); }
+html[data-theme="dark"] .team-page.team-page :is(.brand-kicker, .console-kicker, .cluster-stat span, .node-toolbar__selection, .batch-compatibility, .batch-compatibility__hint, .hotkey-group-title, .hotkey-state, .result-message, .drawer-toolbar) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .ant-drawer:has(.connection-list) .drawer-toolbar { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .team-page.team-page .node-hotkeys { border-color: var(--abgi-separator); }
+html[data-theme="dark"] .team-page.team-page :is(.hotkey-button > strong, .hotkey-button.is-custom > strong) { background: var(--abgi-accent-soft); color: var(--abgi-accent-text); }
+html[data-theme="dark"] .team-page.team-page .hotkey-button:hover:not(:disabled) { background: var(--abgi-surface-hover); border-color: var(--abgi-accent-text); box-shadow: var(--abgi-shadow); }
 
-/* 操作结果保留语义色，背景统一为深色，避免成功或失败状态出现浅色块。 */
-html[data-theme="dark"] .team-page.team-page .result-state { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-html[data-theme="dark"] .team-page.team-page :is(.result-state.is-success, .batch-compatibility__summary, .cluster-stat.is-online strong) { color: #86efac; }
-html[data-theme="dark"] .team-page.team-page :is(.result-state.is-failed, .cluster-stat.is-alert strong) { color: #fca5a5; }
-html[data-theme="dark"] .team-page.team-page :is(.result-state.is-unknown, .console-errors) { color: #fcd34d; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-html[data-theme="dark"] .team-page.team-page .result-state.is-busy { color: #c4b5fd; }
-html[data-theme="dark"] .team-page.team-page :is(.cluster-stat.is-running strong, .hotkey-state.is-pressing) { color: var(--abgi-accent-text, #7fb2ff); }
+/* 操作结果保留语义色，背景统一为深灰，避免成功或失败状态出现浅色块。 */
+html[data-theme="dark"] .team-page.team-page .result-state { background: var(--abgi-surface-2); }
+html[data-theme="dark"] .team-page.team-page :is(.result-state.is-success, .batch-compatibility__summary, .cluster-stat.is-online strong) { color: #30d158; }
+html[data-theme="dark"] .team-page.team-page :is(.result-state.is-failed, .cluster-stat.is-alert strong) { color: #ff6961; }
+html[data-theme="dark"] .team-page.team-page :is(.result-state.is-unknown, .console-errors) { color: #ff9f0a; background: var(--abgi-surface-2); }
+html[data-theme="dark"] .team-page.team-page .result-state.is-busy { color: #bf8cff; }
+html[data-theme="dark"] .team-page.team-page :is(.cluster-stat.is-running strong, .hotkey-state.is-pressing) { color: var(--abgi-accent-text); }
 
-/* 页面控件覆盖望月模式的浅色字段与按钮，交互状态保留边框提示。 */
-html[data-theme="dark"] .team-page.team-page :is(.ant-input-affix-wrapper, .ant-select-selector) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .team-page.team-page .ant-btn-default { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .team-page.team-page :is(.ant-input, .ant-input-affix-wrapper input, .ant-select-selection-item) { color: var(--abgi-text, #e3e9f6); }
+/* 页面控件覆盖Apple 主题的深色字段与按钮，交互状态保留边框提示。 */
+html[data-theme="dark"] .team-page.team-page :is(.ant-input-affix-wrapper, .ant-select-selector) { background: var(--abgi-field); border-color: var(--abgi-field-border); color: var(--abgi-text); }
+html[data-theme="dark"] .team-page.team-page .ant-btn-default { background: var(--abgi-surface-2); border-color: var(--abgi-border); color: var(--abgi-text); }
+html[data-theme="dark"] .team-page.team-page :is(.ant-input, .ant-input-affix-wrapper input, .ant-select-selection-item) { color: var(--abgi-text); }
 html[data-theme="dark"] .team-page.team-page .ant-input::placeholder,
-html[data-theme="dark"] .team-page.team-page :is(.ant-select-selection-placeholder, .ant-select-arrow, .ant-input-prefix) { color: var(--abgi-text-secondary, #93a2c3) !important; }
-html[data-theme="dark"] .team-page.team-page .header-actions > .ant-btn:hover { color: var(--abgi-accent-text, #7fb2ff); background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
+html[data-theme="dark"] .team-page.team-page :is(.ant-select-selection-placeholder, .ant-select-arrow, .ant-input-prefix) { color: var(--abgi-text-secondary) !important; }
+html[data-theme="dark"] .team-page.team-page .header-actions > .ant-btn:hover { color: var(--abgi-accent-text); background: var(--abgi-surface-hover); }
 </style>

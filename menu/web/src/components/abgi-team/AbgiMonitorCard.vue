@@ -1158,48 +1158,49 @@ const handleSelectedChange = (event) => {
 </style>
 
 <style>
-/* 望月暗黑节点卡片使用玻璃表面，全屏时使用完整深海蓝背景。 */
+/* 深色玻璃节点卡片使用玻璃表面，全屏时使用深色背景。 */
 html[data-theme="dark"] .monitor-card.monitor-card {
-  --brand: var(--abgi-accent, #1668dc);
-  --brand-soft: var(--abgi-accent-text, #7fb2ff);
-  --brand-dark: var(--abgi-accent-text, #7fb2ff);
-  --panel-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  --muted: var(--abgi-text-secondary, #93a2c3);
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  backdrop-filter: blur(12px);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: var(--abgi-text, #e3e9f6);
-  box-shadow: var(--abgi-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  --brand: var(--abgi-accent, #0a84ff);
+  --brand-soft: var(--abgi-accent-text, #409cff);
+  --brand-dark: var(--abgi-accent-text, #409cff);
+  --panel-border: var(--abgi-border, rgba(255, 255, 255, 0.14));
+  --muted: var(--abgi-text-secondary, #a1a1a6);
+  background: var(--abgi-surface, rgba(28, 28, 30, 0.72));
+  backdrop-filter: blur(20px) saturate(180%);
+  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
+  color: var(--abgi-text, #f5f5f7);
+  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
 }
-html[data-theme="dark"] .monitor-card.monitor-card:is(.is-fullscreen, :fullscreen) { background: var(--abgi-bg-gradient, #141c30); }
-html[data-theme="dark"] .monitor-card.monitor-card:hover { border-color: var(--abgi-accent-text, #7fb2ff); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .monitor-card.monitor-card:is(.is-selected, .is-focused) { border-color: var(--abgi-accent, #1668dc); box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)), var(--abgi-shadow); }
-html[data-theme="dark"] .monitor-card.monitor-card:focus-visible { box-shadow: 0 0 0 2px var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.card-header, .runtime-panel, .runtime-item, .runtime-log, .runtime-log__heading, .card-actions, .expanded-area) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.card-header, .runtime-log__heading) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.node-name, .runtime-heading strong, .runtime-item strong, .progress-head strong, .runtime-log__text) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.icon-button, .runtime-kicker, .sample-time, .runtime-item span, .progress-head, .runtime-log__file, .runtime-log__state, .runtime-log__empty) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .monitor-card.monitor-card .icon-button:is(:hover, :focus-visible) { color: var(--abgi-accent-text, #7fb2ff); background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
-html[data-theme="dark"] .monitor-card.monitor-card .header-actions { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .monitor-card.monitor-card:is(.is-fullscreen, :fullscreen) { background: var(--abgi-bg-gradient, #0b0c10); }
+html[data-theme="dark"] .monitor-card.monitor-card:hover { border-color: var(--abgi-accent-text, #409cff); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)); }
+html[data-theme="dark"] .monitor-card.monitor-card:is(.is-selected, .is-focused) { border-color: var(--abgi-accent, #0a84ff); box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(10, 132, 255, 0.2)), var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)); }
+html[data-theme="dark"] .monitor-card.monitor-card:focus-visible { box-shadow: 0 0 0 2px var(--abgi-accent-text, #409cff); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.card-header, .runtime-panel, .runtime-item, .runtime-log, .runtime-log__heading, .card-actions, .expanded-area) { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.card-header, .runtime-log__heading) { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.node-name, .runtime-heading strong, .runtime-item strong, .progress-head strong, .runtime-log__text) { color: var(--abgi-text, #f5f5f7); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.icon-button, .runtime-kicker, .sample-time, .runtime-item span, .progress-head, .runtime-log__file, .runtime-log__state, .runtime-log__empty) { color: var(--abgi-text-secondary, #a1a1a6); }
+html[data-theme="dark"] .monitor-card.monitor-card .icon-button:is(:hover, :focus-visible) { color: var(--abgi-accent-text, #409cff); background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16)); }
+html[data-theme="dark"] .monitor-card.monitor-card .header-actions { border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
 
-/* 状态徽标保留语义色，统一替换所有浅色背景和低对比状态文字。 */
-html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label, .result-badge, .runtime-state, .runtime-error) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label.is-online, .result-badge.is-success, .runtime-state.is-running, .runtime-log__state.is-live) { color: #86efac; }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label.is-offline, .result-badge.is-failed, .runtime-state.is-error, .runtime-error, .runtime-log__state.is-error, .runtime-log__empty.is-error) { color: #fca5a5; }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label.is-auth_failed, .result-badge.is-unknown, .runtime-log__state.is-connecting, .runtime-log__state.is-reconnecting) { color: #fcd34d; }
-html[data-theme="dark"] .monitor-card.monitor-card .result-badge.is-busy { color: #c4b5fd; }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.runtime-state.is-idle, .runtime-state.is-pending, .runtime-state.is-disabled, .status-label.is-disabled) { color: var(--abgi-text-secondary, #93a2c3); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+/* 状态徽标保留语义色，提高深色背景上的文字对比度。 */
+html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label, .result-badge, .runtime-state, .runtime-error) { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); color: var(--abgi-text-secondary, #a1a1a6); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label.is-online, .result-badge.is-success, .runtime-state.is-running, .runtime-log__state.is-live) { color: var(--abgi-success, #30d158); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label.is-offline, .result-badge.is-failed, .runtime-state.is-error, .runtime-error, .runtime-log__state.is-error, .runtime-log__empty.is-error) { color: var(--abgi-danger, #ff453a); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label.is-auth_failed, .result-badge.is-unknown, .runtime-log__state.is-connecting, .runtime-log__state.is-reconnecting) { color: var(--abgi-warning, #ff9f0a); }
+html[data-theme="dark"] .monitor-card.monitor-card .result-badge.is-busy { color: #bf5af2; }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.runtime-state.is-idle, .runtime-state.is-pending, .runtime-state.is-disabled, .status-label.is-disabled) { color: var(--abgi-text-secondary, #a1a1a6); background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); }
 
-/* 媒体底色与悬浮控制分层显示，选中控件和进度块使用星海蓝高亮。 */
-html[data-theme="dark"] .monitor-card.monitor-card .media-stage { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); }
-html[data-theme="dark"] .monitor-card.monitor-card .media-placeholder { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.media-overlay, .media-status, .media-mode-control .ant-segmented) { background: var(--abgi-surface-solid, #1b2540); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .monitor-card.monitor-card .media-overlay.is-error { color: #fca5a5; }
-html[data-theme="dark"] .monitor-card.monitor-card .media-mode-control :is(.ant-segmented-item, .ant-segmented-item-selected) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .monitor-card.monitor-card .media-mode-control :is(.ant-segmented-item-selected, .ant-segmented-thumb) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .monitor-card.monitor-card .stale-banner { background: var(--abgi-surface-solid, #1b2540); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: #fcd34d; }
-html[data-theme="dark"] .monitor-card.monitor-card .progress-chunk { background: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .monitor-card.monitor-card .progress-chunk.is-active { background: var(--abgi-accent, #1668dc); box-shadow: 0 0 5px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
-html[data-theme="dark"] .monitor-card.monitor-card .runtime-log__viewport { scrollbar-color: var(--abgi-field-border, #3a4f7e) transparent; }
-html[data-theme="dark"] .monitor-card.monitor-card .runtime-log__viewport::-webkit-scrollbar-thumb { background: var(--abgi-field-border, #3a4f7e); }
+/* 媒体底色与悬浮控制分层显示，选中控件和进度块使用蓝色高亮。 */
+html[data-theme="dark"] .monitor-card.monitor-card .media-stage { background: var(--abgi-field, rgba(44, 44, 46, 0.72)); }
+html[data-theme="dark"] .monitor-card.monitor-card .media-placeholder { color: var(--abgi-text-secondary, #a1a1a6); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.media-overlay, .media-status, .media-mode-control .ant-segmented) { background: var(--abgi-surface-solid, #1c1c1e); color: var(--abgi-text, #f5f5f7); }
+html[data-theme="dark"] .monitor-card.monitor-card .media-overlay.is-error { color: var(--abgi-danger, #ff453a); }
+html[data-theme="dark"] .monitor-card.monitor-card .media-mode-control :is(.ant-segmented-item, .ant-segmented-item-selected) { color: var(--abgi-text, #f5f5f7); }
+html[data-theme="dark"] .monitor-card.monitor-card .media-mode-control :is(.ant-segmented-item-selected, .ant-segmented-thumb) { background: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2)); color: var(--abgi-accent-text, #409cff); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)); }
+html[data-theme="dark"] .monitor-card.monitor-card .stale-banner { background: var(--abgi-surface-solid, #1c1c1e); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); color: var(--abgi-warning, #ff9f0a); }
+html[data-theme="dark"] .monitor-card.monitor-card .progress-chunk { background: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
+html[data-theme="dark"] .monitor-card.monitor-card .progress-chunk.is-active { background: var(--abgi-accent, #0a84ff); box-shadow: none; }
+html[data-theme="dark"] .monitor-card.monitor-card .runtime-log__viewport { scrollbar-color: var(--abgi-field-border, rgba(255, 255, 255, 0.16)) transparent; }
+html[data-theme="dark"] .monitor-card.monitor-card .runtime-log__viewport::-webkit-scrollbar-thumb { background: var(--abgi-field-border, rgba(255, 255, 255, 0.16)); }
 </style>

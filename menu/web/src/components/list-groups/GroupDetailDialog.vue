@@ -71,6 +71,6 @@ defineExpose({ open: (groupName, tab = 'projects') => detail.openProjectDetail(g
   .pd-dialog { max-width: 520px; }
 }
 
-/* 弹窗容器适配暗色主题，编辑器内部主题由共享组件负责。 */
-:global(html[data-theme="dark"] .pd-dialog) { background: var(--abgi-surface-solid, #1b2540); color: var(--abgi-text, #e3e9f6); box-shadow: var(--abgi-shadow); }
+/* 弹窗容器适配深色玻璃主题，编辑器内部主题由共享组件负责。 */
+:global(html[data-theme="dark"] .pd-dialog) { background: var(--abgi-surface-solid); color: var(--abgi-text); box-shadow: var(--abgi-shadow); }
 </style>

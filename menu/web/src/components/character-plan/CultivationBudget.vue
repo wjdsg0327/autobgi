@@ -110,12 +110,16 @@ summary{cursor:pointer;line-height:1.8}
 </style>
 
 <style>
-/* 暗色主题使用望月靛蓝玻璃面板与星海蓝高亮，保留原有布局与交互。 */
-html[data-theme="dark"] .cult-budget{background:var(--abgi-surface, rgba(34, 48, 82, 0.52));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6);backdrop-filter:blur(12px);box-shadow:var(--abgi-shadow)}
-html[data-theme="dark"] .cult-budget :is(.budget-summary,.budget-material,.material-name img,.budget-plans>details){background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22))}
-html[data-theme="dark"] .cult-budget :is(.budget-heading p,.budget-empty,.budget-source,.budget-material span,.material-name small){color:var(--abgi-text-secondary, #93a2c3)}
-html[data-theme="dark"] .cult-budget .budget-material>.material-missing strong{color:#ff7875}
+/* 深色玻璃主题使用全局表面、文字和强调色。 */
+html[data-theme="dark"] .cult-budget{
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  background:var(--abgi-surface, rgba(28, 28, 30, 0.72));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));color:var(--abgi-text, #f5f5f7);backdrop-filter:blur(20px) saturate(180%);box-shadow:var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45))
+}
+html[data-theme="dark"] .cult-budget :is(.budget-summary,.budget-material,.material-name img,.budget-plans>details){background:var(--abgi-surface-2, rgba(44, 44, 46, 0.78));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14))}
+html[data-theme="dark"] .cult-budget :is(.budget-heading p,.budget-empty,.budget-source,.budget-material span,.material-name small){color:var(--abgi-text-secondary, #a1a1a6)}
+html[data-theme="dark"] .cult-budget .budget-material>.material-missing strong{color:var(--abgi-danger, #ff453a)}
 
-html[data-theme="dark"] .cult-budget .character-budget{border-color:var(--abgi-separator, rgba(160, 185, 235, 0.14))}
+html[data-theme="dark"] .cult-budget .character-budget{border-color:var(--abgi-separator, rgba(255, 255, 255, 0.1))}
 
 </style>

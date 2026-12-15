@@ -176,32 +176,35 @@ body.bag-journal-page .ant-message-error .anticon { color: var(--mg-negative) }
   .bag-journal-dialog .activity-notice-section:first-child { grid-row: auto }
   .bag-journal-dialog :is(.trend-chart,.detail-echart,.overview-modal-echart) { height: 220px }
 }
-/* 全局暗夜浮层共用望月深蓝令牌，弹出内容保持不透明以确保文字可读。 */
+/* 玻璃浮层共用全局深色变量，弹出内容保持不透明以确保文字可读。 */
 html[data-theme="dark"] body.bag-journal-page :is(.bag-journal-dialog,.bag-select-popup,.bag-menu-popup,.bag-journal-tooltip,.ant-message-notice-content) {
-  --bag-overlay: var(--abgi-surface-solid, #1b2540);
-  --mg-bg: var(--abgi-bg, #141c30); --mg-panel: var(--abgi-surface, rgba(34, 48, 82, 0.52)); --mg-side: var(--abgi-surface, rgba(34, 48, 82, 0.52)); --mg-soft: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  --mg-text: var(--abgi-text, #e3e9f6); --mg-muted: var(--abgi-text-secondary, #93a2c3);
-  --mg-line: var(--abgi-border, rgba(160, 185, 235, 0.22)); --mg-separator: var(--abgi-separator, rgba(160, 185, 235, 0.14)); --mg-field-line: var(--abgi-field-border, #3a4f7e);
-  --mg-field: var(--abgi-field, rgba(15, 22, 40, 0.75)); --mg-brand: var(--abgi-accent, #1668dc); --mg-accent: var(--abgi-accent-text, #7fb2ff);
-  --mg-on-accent: var(--abgi-text, #e3e9f6); --mg-tint: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
-  --mg-positive: #86efac; --mg-negative: #fca5a5; --mg-gold: #fde68a;
-  --mg-glow-a: transparent; --mg-glow-b: transparent; --mg-thumb: var(--abgi-field-border, #3a4f7e);
-  --mg-shadow: var(--abgi-shadow); --mg-inset: inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  color: var(--abgi-text, #e3e9f6);
+  --bag-overlay: var(--abgi-surface-solid, #1c1c1e);
+  --mg-bg: var(--abgi-bg, #0b0c10); --mg-panel: var(--abgi-surface, rgba(28, 28, 30, 0.72)); --mg-side: var(--abgi-surface, rgba(28, 28, 30, 0.72)); --mg-soft: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
+  --mg-text: var(--abgi-text, #f5f5f7); --mg-muted: var(--abgi-text-secondary, #a1a1a6);
+  --mg-line: var(--abgi-border, rgba(255, 255, 255, 0.14)); --mg-separator: var(--abgi-separator, rgba(255, 255, 255, 0.1)); --mg-field-line: var(--abgi-field-border, rgba(255, 255, 255, 0.16));
+  --mg-field: var(--abgi-field, rgba(44, 44, 46, 0.72)); --mg-brand: var(--abgi-accent, #0a84ff); --mg-accent: var(--abgi-accent-text, #409cff);
+  --mg-on-accent: var(--abgi-surface-solid, #1c1c1e); --mg-tint: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2));
+  --mg-positive: var(--abgi-success, #30d158); --mg-negative: var(--abgi-danger, #ff453a); --mg-gold: var(--abgi-warning, #ff9f0a);
+  --mg-glow-a: transparent; --mg-glow-b: transparent; --mg-thumb: var(--abgi-field-border, rgba(255, 255, 255, 0.16));
+  --mg-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)); --mg-inset: var(--abgi-glass-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.18));
+  color: var(--abgi-text, #f5f5f7);
 }
-/* 弹窗与浮层使用实体深蓝底，内部卡片保留玻璃层次。 */
-html[data-theme="dark"] .bag-journal-dialog :is(.ant-modal-content,.ant-modal-header) { background: var(--abgi-surface-solid, #1b2540); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .bag-journal-dialog :is(.detail-kpi,.trend-summary-strip > div,.auto-monday-summary-item,.activity-notice-section,.overflow-role,.auto-monday-task) { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .bag-journal-dialog :is(.mat-detail-chart-box,.mat-detail-history,.dialog-scope-switch,.empty-block,.ant-alert,.ant-tag) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .bag-journal-dialog :is(.ant-modal-title,.ant-modal-body,.ant-result-title,.ant-alert-message,.ant-alert-description,.ant-modal-confirm-title,.ant-modal-confirm-content) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .bag-journal-dialog :is(.ant-input,.ant-input-affix-wrapper,.ant-select:not(.ant-select-customize-input) .ant-select-selector) { color: var(--abgi-text, #e3e9f6); background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); box-shadow: none; }
+/* 弹窗与浮层使用实体深色底，内部卡片保留玻璃层次。 */
+html[data-theme="dark"] .bag-journal-dialog :is(.ant-modal-content,.ant-modal-header) { background: var(--abgi-surface-solid, #1c1c1e); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)); }
+html[data-theme="dark"] .bag-journal-dialog :is(.detail-kpi,.trend-summary-strip > div,.auto-monday-summary-item,.activity-notice-section,.overflow-role,.auto-monday-task) {
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: var(--abgi-surface, rgba(28, 28, 30, 0.72)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
+}
+html[data-theme="dark"] .bag-journal-dialog :is(.mat-detail-chart-box,.mat-detail-history,.dialog-scope-switch,.empty-block,.ant-alert,.ant-tag) { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); }
+html[data-theme="dark"] .bag-journal-dialog :is(.ant-modal-title,.ant-modal-body,.ant-result-title,.ant-alert-message,.ant-alert-description,.ant-modal-confirm-title,.ant-modal-confirm-content) { color: var(--abgi-text, #f5f5f7); }
+html[data-theme="dark"] .bag-journal-dialog :is(.ant-input,.ant-input-affix-wrapper,.ant-select:not(.ant-select-customize-input) .ant-select-selector) { color: var(--abgi-text, #f5f5f7); background: var(--abgi-field, rgba(44, 44, 46, 0.72)); border-color: var(--abgi-field-border, rgba(255, 255, 255, 0.16)); box-shadow: none; }
 html[data-theme="dark"] .bag-journal-dialog .ant-input-affix-wrapper .ant-input { background: transparent; }
-/* 按钮和视图切换以星海蓝突出激活状态，普通悬停使用浅蓝覆盖层。 */
-html[data-theme="dark"] .bag-journal-dialog .ant-btn { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: none; }
-html[data-theme="dark"] .bag-journal-dialog :is(.ant-btn:hover:enabled,.dialog-scope-btn:hover:not(.active)) { color: var(--abgi-accent-text, #7fb2ff); background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] .bag-journal-dialog :is(.ant-btn-primary,.ant-btn-primary:hover:enabled) { color: var(--abgi-text, #e3e9f6); background: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] .bag-journal-dialog .dialog-scope-btn.active { color: var(--abgi-accent-text, #7fb2ff); background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); border-color: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] .bag-journal-dialog .ant-btn-dangerous { color: #fca5a5; }
-html[data-theme="dark"] .bag-journal-dialog table :is(th,td) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .bag-journal-dialog table th { color: var(--abgi-text-secondary, #93a2c3); background: var(--abgi-surface-solid, #1b2540); }
-html[data-theme="dark"] .bag-journal-dialog table .dialog-ledger-row:hover td { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
+/* 按钮和视图切换以蓝色突出激活状态，普通悬停使用浅蓝覆盖层。 */
+html[data-theme="dark"] .bag-journal-dialog .ant-btn { color: var(--abgi-text, #f5f5f7); background: var(--abgi-surface, rgba(28, 28, 30, 0.72)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); box-shadow: none; }
+html[data-theme="dark"] .bag-journal-dialog :is(.ant-btn:hover:enabled,.dialog-scope-btn:hover:not(.active)) { color: var(--abgi-accent-text, #409cff); background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16)); border-color: var(--abgi-accent, #0a84ff); }
+html[data-theme="dark"] .bag-journal-dialog :is(.ant-btn-primary,.ant-btn-primary:hover:enabled) { color: #ffffff; background: var(--abgi-accent, #0a84ff); border-color: var(--abgi-accent, #0a84ff); }
+html[data-theme="dark"] .bag-journal-dialog .dialog-scope-btn.active { color: var(--abgi-accent-text, #409cff); background: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2)); border-color: var(--abgi-accent, #0a84ff); }
+html[data-theme="dark"] .bag-journal-dialog .ant-btn-dangerous { color: var(--abgi-danger, #ff453a); }
+html[data-theme="dark"] .bag-journal-dialog table :is(th,td) { color: var(--abgi-text, #f5f5f7); border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
+html[data-theme="dark"] .bag-journal-dialog table th { color: var(--abgi-text-secondary, #a1a1a6); background: var(--abgi-surface-solid, #1c1c1e); }
+html[data-theme="dark"] .bag-journal-dialog table .dialog-ledger-row:hover td { background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16)); }

@@ -675,62 +675,82 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--home-primar
 </style>
 
 <style>
-/* 暗夜主题只覆盖本页配色，保留默认主题的布局与交互。 */
+/* 液态玻璃只覆盖本页配色，保留默认主题的布局与交互。 */
+html[data-theme="dark"] body.my-bag-theme,
+html[data-theme="dark"] #app.my-bag-root-theme,
+html[data-theme="dark"] .my-bag-page {
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-separator: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
 html[data-theme="dark"].my-bag-theme,
 html[data-theme="dark"] body.my-bag-theme,
 html[data-theme="dark"] #app.my-bag-root-theme,
 html[data-theme="dark"] .my-bag-page {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text);
+  background: var(--abgi-bg-gradient);
 }
 html[data-theme="dark"] .my-bag-page {
-  --home-bg: var(--abgi-bg, #141c30);
-  --home-dot: var(--abgi-separator, rgba(160, 185, 235, 0.14));
-  --home-primary: var(--abgi-accent-text, #7fb2ff);
-  --home-accent: var(--abgi-accent, #1668dc);
-  --home-accent-soft: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
-  --home-ink: var(--abgi-text, #e3e9f6);
-  --home-muted: var(--abgi-text-secondary, #93a2c3);
-  --home-soft: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  --home-soft-2: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
-  --home-panel: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  --home-glass: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  --home-line: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --home-bg: var(--abgi-bg);
+  --home-dot: var(--abgi-separator);
+  --home-primary: var(--abgi-accent-text);
+  --home-accent: var(--abgi-accent);
+  --home-accent-soft: var(--abgi-accent-soft);
+  --home-ink: var(--abgi-text);
+  --home-muted: var(--abgi-text-secondary);
+  --home-soft: var(--abgi-surface-2);
+  --home-soft-2: var(--abgi-surface-hover);
+  --home-panel: var(--abgi-surface);
+  --home-glass: var(--abgi-surface);
+  --home-line: var(--abgi-border);
   color-scheme: dark;
 }
-/* 主面板使用半透明冷蓝玻璃，不改变背包网格布局。 */
+/* 主面板使用半透明系统蓝玻璃，不改变背包网格布局。 */
 html[data-theme="dark"] .my-bag-page :is(.account-selector, .page-header, .region-switcher, .inventory-content) {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  backdrop-filter: blur(12px);
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface);
+  backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow);
 }
 html[data-theme="dark"] .my-bag-page :is(.back-button, .icon-button, .region-tab, .common-category-tab, .search-box, .item-tile) {
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-field-border, #3a4f7e);
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text);
+  border-color: var(--abgi-field-border);
+  background: var(--abgi-surface-2);
   box-shadow: none;
 }
 html[data-theme="dark"] .my-bag-page :is(.back-button:hover, .back-button:focus-visible, .icon-button:hover, .icon-button:focus-visible, .region-tab:hover, .region-tab:focus-visible, .common-category-tab:hover, .common-category-tab:focus-visible, .item-tile:hover) {
-  color: var(--abgi-accent-text, #7fb2ff);
-  border-color: var(--abgi-accent, #1668dc);
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  color: var(--abgi-accent-text);
+  border-color: var(--abgi-accent);
+  background: var(--abgi-surface-hover);
   box-shadow: none;
 }
 html[data-theme="dark"] .my-bag-page :is(.region-tab.active, .common-category-tab.active) {
-  color: var(--abgi-accent-text, #7fb2ff);
-  border-color: var(--abgi-accent, #1668dc);
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  color: var(--abgi-accent-text);
+  border-color: var(--abgi-accent);
+  background: var(--abgi-accent-soft);
   box-shadow: none;
 }
-html[data-theme="dark"] .my-bag-page .solid-action { color: var(--abgi-text, #e3e9f6); background: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent, #1668dc); box-shadow: none; }
-html[data-theme="dark"] .my-bag-page :is(.solid-action:hover, .solid-action:focus-visible) { background: var(--abgi-accent, #1668dc); box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
-html[data-theme="dark"] .my-bag-page .common-category-tabs { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .my-bag-page .search-box { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); }
-html[data-theme="dark"] .my-bag-page .search-box:focus-within { border-color: var(--abgi-accent, #1668dc); box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
-html[data-theme="dark"] .my-bag-page :is(.region-tab.active strong, .common-category-tab.active strong) { color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .my-bag-page .item-quantity { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .my-bag-page :is(.region-tab.is-empty, .selector-line label) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .my-bag-page :is(.ant-select-selector, .ant-input) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-field-border, #3a4f7e); background: var(--abgi-field, rgba(15, 22, 40, 0.75)); }
-html[data-theme="dark"] .my-bag-page :is(.ant-select-selection-item, .ant-select-arrow) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .my-bag-page .solid-action { color: var(--abgi-text); background: var(--abgi-accent); border-color: var(--abgi-accent); box-shadow: none; }
+html[data-theme="dark"] .my-bag-page :is(.solid-action:hover, .solid-action:focus-visible) { background: var(--abgi-accent); box-shadow: 0 0 0 2px var(--abgi-accent-soft); }
+html[data-theme="dark"] .my-bag-page .common-category-tabs { border-color: var(--abgi-separator); }
+html[data-theme="dark"] .my-bag-page .search-box { background: var(--abgi-field); }
+html[data-theme="dark"] .my-bag-page .search-box:focus-within { border-color: var(--abgi-accent); box-shadow: 0 0 0 2px var(--abgi-accent-soft); }
+html[data-theme="dark"] .my-bag-page :is(.region-tab.active strong, .common-category-tab.active strong) { color: var(--abgi-accent-text); }
+html[data-theme="dark"] .my-bag-page .item-quantity { color: var(--abgi-text); }
+html[data-theme="dark"] .my-bag-page :is(.region-tab.is-empty, .selector-line label) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .my-bag-page :is(.ant-select-selector, .ant-input) { color: var(--abgi-text); border-color: var(--abgi-field-border); background: var(--abgi-field); }
+html[data-theme="dark"] .my-bag-page :is(.ant-select-selection-item, .ant-select-arrow) { color: var(--abgi-text); }
 </style>

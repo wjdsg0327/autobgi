@@ -50,8 +50,8 @@ async function load(list, fetchNames) {
 </style>
 
 <style>
-/* 任务目标字段的说明文字在暗夜背景下保持可读。 */
+/* 任务目标字段的说明文字在深色背景下保持可读。 */
 html[data-theme="dark"] .target-notice {
-  color: var(--abgi-text-secondary, #93a2c3);
+  color: var(--abgi-text-secondary);
 }
 </style>

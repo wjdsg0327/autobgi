@@ -360,19 +360,19 @@ const saveApplication = () => {
 </style>
 
 <style>
-/* 望月暗黑主题使用深海靛蓝玻璃面板与冷蓝高亮，仅覆盖暗色配色。 */
-html[data-theme="dark"] .maa-simple-editor { color: var(--abgi-text, #e3e9f6); background: var(--abgi-bg-gradient, #141c30); }
-html[data-theme="dark"] .maa-simple-editor :is(.simple-header, .application-panel, .step-panel, .simple-inspector) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); box-shadow: var(--abgi-shadow); backdrop-filter: blur(12px); }
-html[data-theme="dark"] .maa-simple-editor .simple-header::after { background: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] .maa-simple-editor :is(.simple-header h2, .panel-title, .app-copy strong, .step-title strong, .simple-inspector .field > span, .setting-section h3) { color: var(--abgi-text, #e3e9f6); }
+/* 深色玻璃面板和蓝色高亮仅在 Apple 主题下生效。 */
+html[data-theme="dark"] .maa-simple-editor { color: var(--abgi-text); background: var(--abgi-bg-gradient); }
+html[data-theme="dark"] .maa-simple-editor :is(.simple-header, .application-panel, .step-panel, .simple-inspector) { border-color: var(--abgi-border); background: var(--abgi-surface); box-shadow: var(--abgi-shadow); backdrop-filter: blur(20px) saturate(180%); }
+html[data-theme="dark"] .maa-simple-editor .simple-header::after { background: var(--abgi-accent); }
+html[data-theme="dark"] .maa-simple-editor :is(.simple-header h2, .panel-title, .app-copy strong, .step-title strong, .simple-inspector .field > span, .setting-section h3) { color: var(--abgi-text); }
 html[data-theme="dark"] .maa-simple-editor :is(.simple-header p, .panel-title span, .app-copy small, .step-main small, .value-hint),
-html[data-theme="dark"] .ant-modal-content:has(.scan-row) :is(.modal-hint, .scan-row) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .maa-simple-editor :is(.panel-title span, .app-icon, .step-number, .setting-section) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); box-shadow: none; }
-html[data-theme="dark"] .maa-simple-editor :is(.application-card, .step-card) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); box-shadow: var(--abgi-shadow); backdrop-filter: blur(12px); }
-html[data-theme="dark"] .maa-simple-editor :is(.application-card:hover, .application-card.active, .step-card:hover, .step-card.selected, .step-card.failed) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .maa-simple-editor :is(.application-card.active, .step-card.selected) { border-color: var(--abgi-accent, #1668dc); background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
-html[data-theme="dark"] .maa-simple-editor .step-card.running { border-color: #fbbf24; }
-html[data-theme="dark"] .maa-simple-editor .step-card.failed { border-color: #f87171; }
-html[data-theme="dark"] .maa-simple-editor .app-copy em { color: #fbbf24; }
-html[data-theme="dark"] .maa-simple-editor :is(.application-add, .step-add) { color: var(--abgi-accent-text, #7fb2ff); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .ant-modal-content:has(.scan-row) :is(.modal-hint, .scan-row) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .maa-simple-editor :is(.panel-title span, .app-icon, .step-number, .setting-section) { color: var(--abgi-text); border-color: var(--abgi-border); background: var(--abgi-surface-2); box-shadow: none; }
+html[data-theme="dark"] .maa-simple-editor :is(.application-card, .step-card) { color: var(--abgi-text); border-color: var(--abgi-border); background: var(--abgi-surface); box-shadow: var(--abgi-shadow); backdrop-filter: blur(20px) saturate(180%); }
+html[data-theme="dark"] .maa-simple-editor :is(.application-card:hover, .application-card.active, .step-card:hover, .step-card.selected, .step-card.failed) { border-color: var(--abgi-border); background: var(--abgi-surface-hover); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .maa-simple-editor :is(.application-card.active, .step-card.selected) { border-color: var(--abgi-accent); background: var(--abgi-accent-soft); }
+html[data-theme="dark"] .maa-simple-editor .step-card.running { border-color: var(--abgi-warning); }
+html[data-theme="dark"] .maa-simple-editor .step-card.failed { border-color: var(--abgi-danger); }
+html[data-theme="dark"] .maa-simple-editor .app-copy em { color: var(--abgi-warning); }
+html[data-theme="dark"] .maa-simple-editor :is(.application-add, .step-add) { color: var(--abgi-accent-text); border-color: var(--abgi-border); background: var(--abgi-surface-2); }
 </style>

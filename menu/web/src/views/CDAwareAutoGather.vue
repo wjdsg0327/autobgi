@@ -631,45 +631,72 @@ onUnmounted(() => {
 </style>
 
 <style>
-/* 望月暗黑模式使用深海渐变和玻璃面板，仅替换装饰配色。 */
-html[data-theme="dark"] .cd-aware-container { color: var(--abgi-text, #e3e9f6); background: var(--abgi-bg-gradient, #141c30); color-scheme: dark; }
+/* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
+html[data-theme="dark"]:has(.cd-aware-container) {
+  color-scheme: dark;
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #12141b, #0b0c10 72%);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.8);
+  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
+  --abgi-field: rgba(18, 18, 20, 0.78);
+  --abgi-field-border: rgba(255, 255, 255, 0.2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.26);
+  --abgi-separator: rgba(255, 255, 255, 0.1);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #8e8e93;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #64b5ff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff453a;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+}
+html[data-theme="dark"] .cd-aware-container { color: var(--abgi-text); background: var(--abgi-bg-gradient); color-scheme: dark; }
 html[data-theme="dark"] .cd-aware-container .anime-canvas { opacity: 0; }
 html[data-theme="dark"] .cd-aware-container :is(.page-header, .loading-container, .error-container, .empty-container, .account-section, .gather-item) {
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface);
   box-shadow: var(--abgi-shadow);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
-html[data-theme="dark"] .cd-aware-container :is(.page-header h1, .account-header h2) { color: var(--abgi-text, #e3e9f6); text-shadow: none; }
+html[data-theme="dark"] .cd-aware-container :is(.page-header h1, .account-header h2) { color: var(--abgi-text); text-shadow: none; }
 html[data-theme="dark"] .cd-aware-container .filter-select .ant-select-selector {
-  color: var(--abgi-text, #e3e9f6) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  color: var(--abgi-text) !important;
+  border-color: var(--abgi-field-border) !important;
+  background: var(--abgi-field) !important;
   box-shadow: none !important;
 }
-html[data-theme="dark"] .cd-aware-container :is(.filter-select .ant-select-selection-item, .filter-select .ant-select-arrow) { color: var(--abgi-text, #e3e9f6) !important; }
+html[data-theme="dark"] .cd-aware-container :is(.filter-select .ant-select-selection-item, .filter-select .ant-select-arrow) { color: var(--abgi-text) !important; }
 html[data-theme="dark"] .cd-aware-container :is(.refresh-btn, .account-header, .gather-header, .detail-item, .status-badge) {
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface-2);
   box-shadow: none;
 }
 html[data-theme="dark"] .cd-aware-container :is(.refresh-btn:hover, .gather-item:hover) { box-shadow: none; }
 html[data-theme="dark"] .cd-aware-container :is(.gather-header:hover, .detail-item:hover, .detail-item.expired, .status-badge.expired, .file-count) {
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface-hover);
 }
-html[data-theme="dark"] .cd-aware-container :is(.gather-title h3, .expand-icon, .file-name, .time-value) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .cd-aware-container :is(.time-label, .ant-empty-description) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .cd-aware-container :is(.detail-collapse, .detail-collapse .ant-collapse-content) { color: var(--abgi-text, #e3e9f6); background: transparent; }
+html[data-theme="dark"] .cd-aware-container :is(.gather-title h3, .expand-icon, .file-name, .time-value) { color: var(--abgi-text); }
+html[data-theme="dark"] .cd-aware-container :is(.time-label, .ant-empty-description) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .cd-aware-container :is(.detail-collapse, .detail-collapse .ant-collapse-content) { color: var(--abgi-text); background: transparent; }
 
 /* 仅刷新动作使用实色强调，内容标题和详情保持次级玻璃底色。 */
 html[data-theme="dark"] .cd-aware-container .refresh-btn {
-  background: var(--abgi-accent, #1668dc);
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-accent);
+  color: var(--abgi-text);
 }
 html[data-theme="dark"] .cd-aware-container :is(.refresh-btn:hover, .gather-item:hover) {
   box-shadow: var(--abgi-shadow);

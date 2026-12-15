@@ -1369,26 +1369,26 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
-/* 望月暗色主题变量与抽屉/弹窗覆写（非 scoped，确保精准匹配 html[data-theme='dark']）。 */
+/* 深色主题变量与弹窗覆写使用全局选择器。 */
 html[data-theme='dark'] .group-workspace,
 html[data-theme='dark'] .workspace-form,
 html[data-theme='dark'] .selected-list-dialog {
-  --workspace-pink: var(--abgi-accent, #1668dc);
-  --workspace-pink-dark: var(--abgi-accent-text, #7fb2ff);
-  --workspace-pink-soft: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
-  --workspace-ink: var(--abgi-text, #e3e9f6);
-  --workspace-muted: var(--abgi-text-secondary, #93a2c3);
-  --workspace-line: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  --workspace-green: var(--abgi-accent-text, #7fb2ff);
-  --workspace-surface: var(--abgi-surface-solid, #1b2540);
-  --workspace-surface-soft: var(--abgi-surface-2, #18233e);
-  --workspace-hover: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
-  --workspace-field: var(--abgi-field, #0f1628);
-  --workspace-danger: #ff7875;
-  --workspace-warning: #e9bb79;
-  --workspace-shadow: var(--abgi-shadow, 0 8px 28px rgba(0, 0, 0, 0.15));
+  --workspace-pink: var(--abgi-accent);
+  --workspace-pink-dark: var(--abgi-accent-text);
+  --workspace-pink-soft: var(--abgi-accent-soft);
+  --workspace-ink: var(--abgi-text);
+  --workspace-muted: var(--abgi-text-secondary);
+  --workspace-line: var(--abgi-border);
+  --workspace-green: var(--abgi-accent-text);
+  --workspace-surface: var(--abgi-surface-solid);
+  --workspace-surface-soft: var(--abgi-surface-2);
+  --workspace-hover: var(--abgi-surface-hover);
+  --workspace-field: var(--abgi-field);
+  --workspace-danger: var(--abgi-danger);
+  --workspace-warning: var(--abgi-warning);
+  --workspace-shadow: var(--abgi-shadow);
 }
-html[data-theme='dark'] .group-workspace { background: var(--abgi-bg-gradient, linear-gradient(135deg, #141c30, #1c2746)); }
+html[data-theme='dark'] .group-workspace { background: var(--abgi-bg-gradient); }
 html[data-theme='dark'] .group-workspace .category-tag { background: var(--workspace-pink-soft) !important; border-color: var(--workspace-line) !important; color: var(--workspace-ink) !important; }
 html[data-theme='dark'] .group-workspace .favorite-button.active { color: var(--workspace-pink-dark); }
 html[data-theme='dark'] .group-workspace .workspace-toolbar .ant-input-affix-wrapper,
@@ -1405,9 +1405,9 @@ html[data-theme='dark'] .group-workspace .workspace-toolbar .ant-input-prefix {
   background: transparent !important;
 }
 html[data-theme='dark'] .workspace-mobile-drawer :is(.ant-drawer-content, .ant-drawer-header, .ant-drawer-body) {
-  background: var(--abgi-surface-solid, #1b2540);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-solid);
+  border-color: var(--abgi-border);
+  color: var(--abgi-text);
 }
-html[data-theme='dark'] .workspace-mobile-drawer :is(.ant-drawer-title, .ant-drawer-close) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme='dark'] .workspace-mobile-drawer :is(.ant-drawer-title, .ant-drawer-close) { color: var(--abgi-text); }
 </style>

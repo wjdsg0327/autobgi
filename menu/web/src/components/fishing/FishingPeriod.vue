@@ -29,15 +29,15 @@ const readyAt = computed(() => fishingTimestamp(props.slot.readyAt, props.timezo
 </style> <!-- 时段样式结束。 -->
 
 <style>
-/* 望月暗黑主题采用深海靛蓝配色，仅覆盖暗色模式。 */
-html[data-theme="dark"] .period-cell { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .period-cell small { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .period-cell .chip { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .period-cell .chip-ready { color: #86efac; }
-html[data-theme="dark"] .period-cell :is(.chip-cooling, .countdown) { color: #facc15; }
-html[data-theme="dark"] .period-cell .chip-unrecorded { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .period-cell .chip-invalid { color: #fda4af; }
+/* 深色玻璃主题使用全局表面、文字和强调色。 */
+html[data-theme="dark"] .period-cell { color: var(--abgi-text, #f5f5f7); }
+html[data-theme="dark"] .period-cell small { color: var(--abgi-text-secondary, #a1a1a6); }
+html[data-theme="dark"] .period-cell .chip { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); color: var(--abgi-text, #f5f5f7); }
+html[data-theme="dark"] .period-cell .chip-ready { color: var(--abgi-success, #30d158); }
+html[data-theme="dark"] .period-cell :is(.chip-cooling, .countdown) { color: var(--abgi-warning, #ff9f0a); }
+html[data-theme="dark"] .period-cell .chip-unrecorded { color: var(--abgi-text-secondary, #a1a1a6); }
+html[data-theme="dark"] .period-cell .chip-invalid { color: #ff375f; }
 
-/* 状态标签保留语义文字色，边框统一使用冷蓝细线。 */
-html[data-theme="dark"] .period-cell .chip { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
+/* 状态标签保留语义文字色，边框统一使用蓝色细线。 */
+html[data-theme="dark"] .period-cell .chip { border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); }
 </style>

@@ -95,19 +95,47 @@ onMounted(() => {
 </style>
 
 <style>
-/* 望月错误页：玻璃卡片与深海背景仅在暗黑模式生效。 */
-html[data-theme="dark"] .error-container { background: var(--abgi-bg-gradient, #141c30); color: var(--abgi-text, #e3e9f6); }
+/* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
+html[data-theme="dark"]:has(.error-container) {
+  color-scheme: dark;
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #12141b, #0b0c10 72%);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.8);
+  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
+  --abgi-field: rgba(18, 18, 20, 0.78);
+  --abgi-field-border: rgba(255, 255, 255, 0.2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.26);
+  --abgi-separator: rgba(255, 255, 255, 0.1);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #8e8e93;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #64b5ff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff453a;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+}
+html[data-theme="dark"] .error-container { background: var(--abgi-bg-gradient); color: var(--abgi-text); }
 html[data-theme="dark"] .error-container .error-card {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  backdrop-filter: blur(12px);
+  background: var(--abgi-surface) !important;
+  border-color: var(--abgi-border) !important;
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow) !important;
 }
-html[data-theme="dark"] .error-container .error-details { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .error-container :is(.ant-result-title, .ant-collapse-header, .ant-collapse-content) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .error-container .ant-result-subtitle { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .error-container :is(.ant-collapse, .ant-collapse-content, .ant-collapse-item) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-/* 返回按钮使用星海蓝强调，悬停保持可辨识的冷蓝边缘。 */
-html[data-theme="dark"] .error-container .ant-btn-primary { color: var(--abgi-text, #e3e9f6); background: var(--abgi-accent, #1668dc) !important; border-color: var(--abgi-accent, #1668dc) !important; }
-html[data-theme="dark"] .error-container .ant-btn-primary:hover { background: var(--abgi-accent, #1668dc) !important; border-color: var(--abgi-accent-text, #7fb2ff) !important; box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
+html[data-theme="dark"] .error-container .error-details { background: var(--abgi-surface-2); color: var(--abgi-text); }
+html[data-theme="dark"] .error-container :is(.ant-result-title, .ant-collapse-header, .ant-collapse-content) { color: var(--abgi-text); }
+html[data-theme="dark"] .error-container .ant-result-subtitle { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .error-container :is(.ant-collapse, .ant-collapse-content, .ant-collapse-item) { background: var(--abgi-surface-2); border-color: var(--abgi-separator); }
+/* 返回按钮使用系统蓝强调，悬停保持可辨识的冷蓝边缘。 */
+html[data-theme="dark"] .error-container .ant-btn-primary { color: var(--abgi-text); background: var(--abgi-accent) !important; border-color: var(--abgi-accent) !important; }
+html[data-theme="dark"] .error-container .ant-btn-primary:hover { background: var(--abgi-accent) !important; border-color: var(--abgi-accent-text) !important; box-shadow: 0 0 0 2px var(--abgi-accent-soft); }
 </style>

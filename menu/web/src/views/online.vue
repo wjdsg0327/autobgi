@@ -2413,122 +2413,151 @@ onUnmounted(() => {
 </style>
 
 <style>
-/* 联机页望月暗色使用深海渐变，所有覆盖仅在暗色主题生效。 */
+/* 联机页液态玻璃使用深色渐变，所有覆盖仅在深色主题生效。 */
+html[data-theme="dark"] .anime-container,
+html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) {
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-separator: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #6e6e73;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff6961;
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
 html[data-theme="dark"] .anime-container {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text);
+  background: var(--abgi-bg-gradient);
 }
 html[data-theme="dark"] .anime-container :is(.control-panel, .room-card, .empty-state, .fallback-panel, .one-dragon-panel, .launch-count-panel) {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px);
+  color: var(--abgi-text);
+  background: var(--abgi-surface);
+  border-color: var(--abgi-border);
+  backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow);
 }
 html[data-theme="dark"] .anime-container :is(.switch-group, .status-group, .one-dragon-toggle, .member-pill, .room-count, .room-count.has-people, .room-ribbon, .status-tag, .badge-online, .badge-offline, .badge-unknown) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
   box-shadow: none;
 }
 html[data-theme="dark"] .anime-container :is(.panel-header h1, .switch-label, .fallback-heading, .fallback-fields, .one-dragon-toggle-label, .room-title, .name, .room-count.has-people, .status-text.active) {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
 html[data-theme="dark"] .anime-container :is(.subtitle, .status-text-small, .status-text, .fallback-help, .fallback-room-help, .one-dragon-field-help, .one-dragon-group-name, .room-desc, .room-count, .no-member) {
-  color: var(--abgi-text-secondary, #93a2c3);
+  color: var(--abgi-text-secondary);
 }
-/* 开关激活时使用蓝色底，关闭时保留冷蓝轨道与次文字色滑块。 */
+/* 开关激活时使用蓝色底，关闭时保留系统蓝轨道与次文字色滑块。 */
 html[data-theme="dark"] .anime-container .sakura-switch {
-  background: var(--abgi-field-border, #3a4f7e);
+  background: var(--abgi-field-border);
   box-shadow: none;
 }
 html[data-theme="dark"] .anime-container .sakura-switch.active {
-  background: var(--abgi-accent, #1668dc);
+  background: var(--abgi-accent);
   box-shadow: var(--abgi-shadow);
 }
 html[data-theme="dark"] .anime-container .switch-handle {
-  background: var(--abgi-text-secondary, #93a2c3);
+  background: var(--abgi-text-secondary);
 }
 html[data-theme="dark"] .anime-container .sakura-switch.active .switch-handle {
-  background: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-solid);
 }
-/* 普通操作和悬停使用次级块，主要联机操作使用星海蓝。 */
+/* 普通操作和悬停使用次级块，主要联机操作使用系统蓝。 */
 html[data-theme="dark"] .anime-container :is(.anime-btn, .clear-btn, .room-edit-btn, .room-log-btn, .fallback-refresh) {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text);
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
   box-shadow: none;
 }
-html[data-theme="dark"] .anime-container :is(.btn-online, .btn-create) { background: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .anime-container :is(.btn-online, .btn-create) { background: var(--abgi-accent); border-color: var(--abgi-accent); color: var(--abgi-text); }
 html[data-theme="dark"] .anime-container :is(.anime-btn:hover, .clear-btn:hover, .room-edit-btn:hover, .room-log-btn:hover, .member-pill:hover, .fallback-refresh:hover:not(:disabled)) {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
-  border-color: var(--abgi-accent, #1668dc);
+  background: var(--abgi-surface-hover);
+  border-color: var(--abgi-accent);
   box-shadow: none;
+}
+/* 主操作悬停时保持实色背景，避免白字叠在透明底上。 */
+html[data-theme="dark"] .anime-container :is(.btn-online, .btn-create):hover:not(:disabled),
+html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) .ant-btn-primary:hover:not(:disabled) {
+  background: var(--abgi-accent-text) !important;
+  color: var(--abgi-text);
 }
 html[data-theme="dark"] .anime-container .room-card:hover {
-  border-color: var(--abgi-accent, #1668dc);
+  border-color: var(--abgi-accent);
   box-shadow: var(--abgi-shadow);
 }
 html[data-theme="dark"] .anime-container .divider {
-  background: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  background: var(--abgi-separator);
 }
 html[data-theme="dark"] .anime-container .fallback-refresh {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
-/* 运行与调试徽章保留状态含义，背景统一为暗夜面板色。 */
+/* 运行与调试徽章保留状态含义，背景统一为深色面板色。 */
 html[data-theme="dark"] .anime-container :is(.badge-online, .tag-run) {
-  color: #86efac;
+  color: var(--abgi-success);
 }
 html[data-theme="dark"] .anime-container .badge-offline {
-  color: #fca5a5;
+  color: var(--abgi-danger);
 }
 html[data-theme="dark"] .anime-container :is(.badge-unknown, .tag-debug) {
-  color: #fcd34d;
+  color: var(--abgi-warning);
 }
 html[data-theme="dark"] .anime-container :is(.ant-checkbox-wrapper, .ant-select-selection-item, .ant-select-arrow, .ant-input-number-input) {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
 html[data-theme="dark"] .anime-container :is(.ant-select-selector, .ant-input-number) {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-field-border) !important;
 }
-html[data-theme="dark"] .anime-container :is(.ant-select-focused .ant-select-selector, .ant-input-number-focused) { border-color: var(--abgi-accent, #1668dc) !important; }
-html[data-theme="dark"] .anime-container .ant-select-selection-placeholder { color: var(--abgi-text-muted, #6f81a8); }
-/* 页面外的联机弹窗使用深蓝实色，保留已有专属选择器边界。 */
+html[data-theme="dark"] .anime-container :is(.ant-select-focused .ant-select-selector, .ant-input-number-focused) { border-color: var(--abgi-accent) !important; }
+html[data-theme="dark"] .anime-container .ant-select-selection-placeholder { color: var(--abgi-text-muted); }
+/* 页面外的联机弹窗使用深色实体背景，保留已有专属选择器边界。 */
 html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) .ant-modal-content {
-  color: var(--abgi-text, #e3e9f6) !important;
-  background: var(--abgi-surface-solid, #1b2540) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text) !important;
+  background: var(--abgi-surface-solid) !important;
+  border-color: var(--abgi-border);
   box-shadow: var(--abgi-shadow);
 }
 html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) :is(.ant-modal-header, .ant-modal-footer) {
-  background: var(--abgi-surface-solid, #1b2540) !important;
-  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  background: var(--abgi-surface-solid) !important;
+  border-color: var(--abgi-separator);
 }
 html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) :is(.ant-modal-title, .ant-modal-close, .ant-checkbox-wrapper, .ant-radio-wrapper, .ant-form-item-label > label, .room-log-room, .room-log-item) {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 /* 日志条目和普通按钮采用次级底，输入字段和主按钮分别覆盖。 */
 html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) :is(.ant-btn, .room-log-refresh, .room-log-item, .room-log-empty, .room-log-error, .room-log-event, .log-level-info, .log-level-warn, .log-level-error) {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text);
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
   box-shadow: none;
 }
-html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important; color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-field-border, #3a4f7e) !important; }
-html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) .ant-btn-primary { background: var(--abgi-accent, #1668dc) !important; color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-accent, #1668dc) !important; }
-html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) :is(.ant-btn:hover:not(:disabled), .room-log-refresh:hover:not(:disabled)) { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; border-color: var(--abgi-accent, #1668dc) !important; }
-html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) :is(input, textarea)::placeholder { color: var(--abgi-text-muted, #6f81a8); }
+html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector) { background: var(--abgi-field) !important; color: var(--abgi-text); border-color: var(--abgi-field-border) !important; }
+html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) .ant-btn-primary { background: var(--abgi-accent) !important; color: var(--abgi-text); border-color: var(--abgi-accent) !important; }
+html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) :is(.ant-btn:hover:not(:disabled), .room-log-refresh:hover:not(:disabled)) { background: var(--abgi-surface-hover) !important; border-color: var(--abgi-accent) !important; }
+html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) :is(input, textarea)::placeholder { color: var(--abgi-text-muted); }
 html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) :is(.room-log-time, .room-log-empty, .ant-select-selection-placeholder) {
-  color: var(--abgi-text-secondary, #93a2c3);
+  color: var(--abgi-text-secondary);
 }
 html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) :is(.room-log-error, .log-level-error) {
-  color: #fca5a5;
+  color: var(--abgi-danger);
 }
 html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) .log-level-warn {
-  color: #fcd34d;
+  color: var(--abgi-warning);
 }
 html[data-theme="dark"] .anime-modal:has(input[placeholder="炸弹人"], input[placeholder="房间名"], textarea[placeholder="房间描述"], .room-log-heading) .log-level-info {
-  color: #93c5fd;
+  color: var(--abgi-accent-text);
 }
 </style>
 

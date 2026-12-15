@@ -680,32 +680,32 @@ defineExpose({ validate })
 </style>
 
 <style>
-/* 弹窗挂载在 body 下，使用独立类限定暗色主题。 */
-html[data-theme="dark"] .group-transfer-modal :is(.ant-modal-content, .ant-modal-header) { background: var(--abgi-bg, #18233e); }
-html[data-theme="dark"] .group-transfer-modal :is(.ant-modal-title, .ant-modal-close, .transfer-summary, .transfer-hint) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .group-transfer-modal .transfer-warning { color: #ffd591; }
-/* 暗色主题下保持字段预览和分享操作清晰可见。 */
-html[data-theme="dark"] .group-transfer-modal .transfer-fields { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .group-settings-editor :is(.setting-copy-button, .section-header-actions .ant-btn-link):enabled { color: #93c5fd; }
-html[data-theme="dark"] .group-settings-editor :is(.setting-copy-button, .section-header-actions .ant-btn-link):enabled:hover { color: #bfdbfe; }
+/* 弹窗挂载在 body 下，使用独立类限定深色玻璃主题。 */
+html[data-theme="dark"] .group-transfer-modal :is(.ant-modal-content, .ant-modal-header) { background: var(--abgi-bg); }
+html[data-theme="dark"] .group-transfer-modal :is(.ant-modal-title, .ant-modal-close, .transfer-summary, .transfer-hint) { color: var(--abgi-text); }
+html[data-theme="dark"] .group-transfer-modal .transfer-warning { color: var(--abgi-warning); }
+/* 深色玻璃主题下保持字段预览和分享操作清晰可见。 */
+html[data-theme="dark"] .group-transfer-modal .transfer-fields { color: var(--abgi-text); }
+html[data-theme="dark"] .group-settings-editor :is(.setting-copy-button, .section-header-actions .ant-btn-link):enabled { color: var(--abgi-accent-text); }
+html[data-theme="dark"] .group-settings-editor :is(.setting-copy-button, .section-header-actions .ant-btn-link):enabled:hover { color: var(--abgi-accent-text); }
 html[data-theme="dark"] .group-transfer-modal :is(.transfer-json, .ant-btn-default),
-html[data-theme="dark"] .group-settings-editor .settings-toolbar-actions .ant-btn-default { background: var(--abgi-surface-2, #223052); border-color: var(--abgi-border, #47597c); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .group-transfer-modal .transfer-json::placeholder { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] :is(.group-transfer-modal, .group-settings-editor .settings-toolbar-actions) .ant-btn-default:enabled:hover { color: #93c5fd; border-color: #60a5fa; }
+html[data-theme="dark"] .group-settings-editor .settings-toolbar-actions .ant-btn-default { background: var(--abgi-surface-2); border-color: var(--abgi-border); color: var(--abgi-text); }
+html[data-theme="dark"] .group-transfer-modal .transfer-json::placeholder { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] :is(.group-transfer-modal, .group-settings-editor .settings-toolbar-actions) .ant-btn-default:enabled:hover { color: var(--abgi-accent-text); border-color: var(--abgi-accent); }
 html[data-theme="dark"] .group-settings-editor .settings-toolbar-actions .ant-btn-default:disabled { opacity: 0.5; }
-html[data-theme="dark"] .group-settings-editor { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .group-settings-editor .settings-modified-badge { background: rgba(96, 165, 250, 0.16); border-color: rgba(147, 197, 253, 0.35); color: #93c5fd; }
-html[data-theme="dark"] .group-settings-editor .settings-empty-search { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .group-settings-editor .settings-sections .ant-collapse-item { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .group-settings-editor .settings-sections .ant-collapse-header { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6) !important; }
-html[data-theme="dark"] .group-settings-editor .settings-sections .ant-collapse-content { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .group-settings-editor .setting-row { border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .group-settings-editor .setting-row.is-modified { border-left-color: #60a5fa; background: rgba(59, 130, 246, 0.1); }
+html[data-theme="dark"] .group-settings-editor { color: var(--abgi-text); }
+html[data-theme="dark"] .group-settings-editor .settings-modified-badge { background: var(--abgi-accent-soft); border-color: var(--abgi-accent); color: var(--abgi-accent-text); }
+html[data-theme="dark"] .group-settings-editor .settings-empty-search { background: var(--abgi-surface); border-color: var(--abgi-border); color: var(--abgi-text-secondary); backdrop-filter: blur(20px) saturate(180%); }
+html[data-theme="dark"] .group-settings-editor .settings-sections .ant-collapse-item { background: var(--abgi-surface); border-color: var(--abgi-border); backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .group-settings-editor .settings-sections .ant-collapse-header { background: var(--abgi-surface-2); color: var(--abgi-text) !important; }
+html[data-theme="dark"] .group-settings-editor .settings-sections .ant-collapse-content { background: var(--abgi-surface); border-color: var(--abgi-border); color: var(--abgi-text); backdrop-filter: blur(20px) saturate(180%); }
+html[data-theme="dark"] .group-settings-editor .setting-row { border-bottom-color: var(--abgi-separator); }
+html[data-theme="dark"] .group-settings-editor .setting-row.is-modified { border-left-color: var(--abgi-accent); background: var(--abgi-accent-soft); }
 html[data-theme="dark"] .group-settings-editor .section-modified-dot,
-html[data-theme="dark"] .group-settings-editor .setting-modified-tag { background: rgba(96, 165, 250, 0.2); color: #93c5fd; }
-html[data-theme="dark"] .group-settings-editor .setting-label { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .group-settings-editor :is(.settings-intro,.section-description,.setting-unit,.setting-help) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .group-settings-editor :is(.has-error .setting-label,.setting-error) { color: #ff7875; }
-html[data-theme="dark"] .group-settings-editor .strategy-error { color: #ffd666; }
-html[data-theme="dark"] .group-settings-editor .strategy-error button { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .group-settings-editor .setting-modified-tag { background: var(--abgi-accent-soft); color: var(--abgi-accent-text); }
+html[data-theme="dark"] .group-settings-editor .setting-label { color: var(--abgi-text); }
+html[data-theme="dark"] .group-settings-editor :is(.settings-intro,.section-description,.setting-unit,.setting-help) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .group-settings-editor :is(.has-error .setting-label,.setting-error) { color: var(--abgi-danger); }
+html[data-theme="dark"] .group-settings-editor .strategy-error { color: var(--abgi-warning); }
+html[data-theme="dark"] .group-settings-editor .strategy-error button { color: var(--abgi-text); }
 </style>

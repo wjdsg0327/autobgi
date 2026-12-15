@@ -2575,24 +2575,51 @@ h2 { font-size: 23px; }
 </style>
 
 <style>
-/* 暗夜主题：望月深海靛蓝玻璃配色，仅覆盖当前页面及弹窗的暗色样式。 */
+/* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
+html[data-theme="dark"]:has(.bgi-config-page) {
+  color-scheme: dark;
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #12141b, #0b0c10 72%);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.8);
+  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
+  --abgi-field: rgba(18, 18, 20, 0.78);
+  --abgi-field-border: rgba(255, 255, 255, 0.2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.26);
+  --abgi-separator: rgba(255, 255, 255, 0.1);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #8e8e93;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #64b5ff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff453a;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+}
 html[data-theme="dark"] .bgi-config-page {
-  --ink: var(--abgi-text, #e3e9f6) !important;
-  --muted: var(--abgi-text-secondary, #93a2c3) !important;
-  --line: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  --surface: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  --canvas: var(--abgi-bg, #141c30) !important;
-  --pink: var(--abgi-accent-text, #7fb2ff) !important;
-  --pink-dark: var(--abgi-accent-text, #7fb2ff) !important;
-  --pink-soft: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  --pink-border: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-bg-gradient, #141c30) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  --ink: var(--abgi-text) !important;
+  --muted: var(--abgi-text-secondary) !important;
+  --line: var(--abgi-border) !important;
+  --surface: var(--abgi-surface) !important;
+  --canvas: var(--abgi-bg) !important;
+  --pink: var(--abgi-accent-text) !important;
+  --pink-dark: var(--abgi-accent-text) !important;
+  --pink-soft: var(--abgi-accent-soft) !important;
+  --pink-border: var(--abgi-border) !important;
+  background: var(--abgi-bg-gradient) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] .bgi-config-page::before {
-  border-right-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  border-left-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  border-right-color: var(--abgi-border) !important;
+  border-left-color: var(--abgi-border) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .back-button,
@@ -2628,30 +2655,31 @@ html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .flow-project-node.is-disabled .flow-project-status,
 html[data-theme="dark"] .bgi-config-page .ant-btn-dangerous,
 html[data-theme="dark"] .bgi-config-page .ant-form-item-label > label {
-  color: var(--abgi-text-muted, #6f81a8) !important;
+  color: var(--abgi-text-muted) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .section-kicker,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) h1 {
-  color: var(--abgi-text, #e3e9f6) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text) !important;
+  background: var(--abgi-surface-2) !important;
   box-shadow: none !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .runtime-alert,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .format-alert,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .auto-pick-runtime-alert {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .auto-pick-launcher,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .task-panel,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .settings-panel {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface) !important;
+  border-color: var(--abgi-border) !important;
   box-shadow: var(--abgi-shadow) !important;
-  backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .auto-pick-modal-toolbar,
@@ -2660,7 +2688,7 @@ html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .task-toolbar,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .domain-calculation-row,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .flow-modal-summary {
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-bottom-color: var(--abgi-separator) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .auto-pick-modal-footer,
@@ -2669,7 +2697,7 @@ html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .flow-project-list,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .flow-project-node::before,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .flow-project-node.is-disabled::before {
-  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-top-color: var(--abgi-separator) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .panel-caption,
@@ -2701,76 +2729,77 @@ html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .flow-empty > .anticon,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .flow-empty strong,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .designer-subtitle {
-  color: var(--abgi-text-muted, #6f81a8) !important;
+  color: var(--abgi-text-muted) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .auto-pick-import-preview,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .auto-pick-import-item,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .auto-pick-list-card,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .auto-pick-entry {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border) !important;
+  background: var(--abgi-surface-2) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .auto-pick-list-card.is-active,
 html[data-theme="dark"] .bgi-config-page .ant-input:focus,
 html[data-theme="dark"] .bgi-config-page .ant-input-number-focused,
 html[data-theme="dark"] .bgi-config-page .ant-select-focused .ant-select-selector {
-  border-color: var(--abgi-accent, #1668dc) !important;
-  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent) !important;
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .list-card-heading .ant-tag {
-  color: var(--abgi-text, #e3e9f6) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .auto-pick-entry:hover {
-  border-color: var(--abgi-border-strong, rgba(160, 185, 235, 0.34)) !important;
+  border-color: var(--abgi-border-strong) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .task-row,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .empty-config,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .flow-node,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .flow-node.is-disabled {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
+  border-color: var(--abgi-border) !important;
+  background: var(--abgi-surface) !important;
   box-shadow: var(--abgi-shadow) !important;
-  backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .task-row:hover,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .task-row.is-next {
-  border-color: var(--abgi-accent, #1668dc) !important;
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent) !important;
+  background: var(--abgi-accent-soft) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .route-marker::before,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .dirty-state span {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  background: var(--abgi-surface-2) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .route-dot {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border) !important;
+  background: var(--abgi-surface-2) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .is-next .route-dot {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  background: var(--abgi-accent-soft) !important;
   box-shadow: none !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .group-name-button {
   background: transparent !important;
-  color: var(--abgi-text, #e3e9f6) !important;
-  text-decoration-color: var(--abgi-accent-text, #7fb2ff) !important;
+  color: var(--abgi-text) !important;
+  text-decoration-color: var(--abgi-accent-text) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .group-name-button:hover,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .group-name-button:focus-visible {
-  color: var(--abgi-text, #e3e9f6) !important;
-  text-decoration-color: var(--abgi-accent-text, #7fb2ff) !important;
+  color: var(--abgi-text) !important;
+  text-decoration-color: var(--abgi-accent-text) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .domain-card,
@@ -2779,224 +2808,228 @@ html[data-theme="dark"] .bgi-config-page .ant-input-number,
 html[data-theme="dark"] .bgi-config-page .ant-select-selector,
 html[data-theme="dark"] .bgi-config-page .ant-tag:where(:not([class*="ant-tag-"]):not([style*="background"]):not([style*="color"])),
 html[data-theme="dark"] .bgi-config-page.designer-page .ant-input-affix-wrapper {
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  border-color: var(--abgi-field-border) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .domain-card-trigger {
   background: transparent !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .flow-node.is-start {
-  border-color: var(--abgi-accent, #1668dc) !important;
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent) !important;
+  background: var(--abgi-accent-soft) !important;
   box-shadow: var(--abgi-shadow) !important;
-  backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .flow-node-index,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .flow-node.is-disabled .flow-node-index {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  backdrop-filter: blur(12px) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text) !important;
+  background: var(--abgi-surface) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
   box-shadow: var(--abgi-shadow) !important;
 }
 
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .flow-project-node,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .flow-project-node.is-disabled {
-  border-left-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  backdrop-filter: blur(12px) !important;
+  border-left-color: var(--abgi-border) !important;
+  background: var(--abgi-surface) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
   box-shadow: var(--abgi-shadow) !important;
 }
 
 html[data-theme="dark"] .bgi-config-page .ant-btn {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] .bgi-config-page .ant-btn:hover {
-  border-color: var(--abgi-border-strong, rgba(160, 185, 235, 0.34)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border-strong) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] .bgi-config-page .ant-btn-primary,
 html[data-theme="dark"] .bgi-config-page .ant-btn-primary:hover {
-  border-color: var(--abgi-border-strong, rgba(160, 185, 235, 0.34)) !important;
-  background: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border-strong) !important;
+  background: var(--abgi-accent) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] .bgi-config-page .ant-switch-checked {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  background: var(--abgi-accent-soft) !important;
 }
 
 @media (max-width: 720px) {
   html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .mobile-tabs {
-    background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-    border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+    background: var(--abgi-surface-2) !important;
+    border-color: var(--abgi-border) !important;
     box-shadow: none !important;
   }
 }
 
 html[data-theme="dark"] .bgi-config-page.designer-page,
 html[data-theme="dark"] .drawer-settings {
-  --ink: var(--abgi-text, #e3e9f6) !important;
-  --muted: var(--abgi-text-secondary, #93a2c3) !important;
-  --line: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  --surface: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  --pink: var(--abgi-accent-text, #7fb2ff) !important;
-  --pink-dark: var(--abgi-accent-text, #7fb2ff) !important;
-  --pink-soft: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  --pink-border: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  --ink: var(--abgi-text) !important;
+  --muted: var(--abgi-text-secondary) !important;
+  --line: var(--abgi-border) !important;
+  --surface: var(--abgi-surface) !important;
+  --pink: var(--abgi-accent-text) !important;
+  --pink-dark: var(--abgi-accent-text) !important;
+  --pink-soft: var(--abgi-accent-soft) !important;
+  --pink-border: var(--abgi-border) !important;
 }
 
 html[data-theme="dark"] .bgi-config-page.designer-page {
-  background: var(--abgi-bg-gradient, #141c30) !important;
+  background: var(--abgi-bg-gradient) !important;
 }
 
 html[data-theme="dark"] .bgi-config-page.designer-page h1 {
   background: transparent !important;
   box-shadow: none !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] .bgi-config-page.designer-page .toolbar-actions .ant-btn-primary:disabled {
-  color: var(--abgi-text-muted, #6f81a8) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text-muted) !important;
+  border-color: var(--abgi-border) !important;
+  background: var(--abgi-surface-2) !important;
 }
 
 html[data-theme="dark"] .bgi-config-page.designer-page .back-button {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border) !important;
+  background: var(--abgi-surface-2) !important;
+  color: var(--abgi-text) !important;
   box-shadow: none !important;
 }
 
 html[data-theme="dark"] .bgi-config-page.designer-page .back-button:hover {
-  color: var(--abgi-text, #e3e9f6) !important;
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  color: var(--abgi-text) !important;
+  background: var(--abgi-surface-hover) !important;
 }
 
 html[data-theme="dark"] .drawer-settings {
   box-shadow: none !important;
 }
 
-/* 暗夜主题：补齐组件内部文字、输入控件和禁用状态，覆盖原有内联颜色。 */
+/* Apple 主题：补齐组件内部文字、输入控件和禁用状态，覆盖原有内联颜色。 */
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
   color-scheme: dark;
 }
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) :is(h1, h2, h3, h4, .ant-card-head-title, .ant-typography, .ant-form-item-label > label, .ant-statistic-content, .ant-statistic-content-value) {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
   text-shadow: none !important;
 }
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-input-number-input, .ant-select-selector, .ant-picker, .ant-picker-input > input) {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text) !important;
   box-shadow: none !important;
 }
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) :is(input, textarea)::placeholder {
-  color: var(--abgi-text-muted, #6f81a8) !important;
+  color: var(--abgi-text-muted) !important;
 }
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) :is(.ant-card, .ant-alert, .ant-collapse, .ant-collapse-content, .ant-upload-drag, .ant-tabs-tab, .ant-radio-button-wrapper, .ant-tag:where(:not([class*="ant-tag-"]):not([style*="background"]):not([style*="color"]))) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) :is(.ant-card-head, .ant-divider, .ant-list-item) {
-  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-color: var(--abgi-separator) !important;
 }
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) :is(.ant-alert-message, .ant-alert-description, .ant-checkbox-wrapper, .ant-radio-wrapper, .ant-select-selection-item, .ant-select-arrow, .ant-collapse-header, .ant-empty-description, .ant-tabs-tab-btn) {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) :is(.ant-btn, .ant-radio-button-wrapper-checked, .ant-tabs-tab-active) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border-strong, rgba(160, 185, 235, 0.34)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border-strong) !important;
+  color: var(--abgi-text) !important;
   box-shadow: none !important;
 }
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) :is(.ant-btn, button):disabled,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) :is(.ant-input-disabled, .ant-select-disabled .ant-select-selector) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text-muted, #6f81a8) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text-muted) !important;
 }
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) :is(button, input, textarea, select):focus-visible {
-  outline-color: var(--abgi-accent-text, #7fb2ff);
+  outline-color: var(--abgi-accent-text);
 }
 
-/* 暗夜主题：传送弹窗独立继承页面配色变量，避免读取浅色默认值。 */
+/* Apple 主题：传送弹窗独立继承页面配色变量，避免读取浅色默认值。 */
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) {
-  --ink: var(--abgi-text, #e3e9f6) !important;
-  --muted: var(--abgi-text-secondary, #93a2c3) !important;
-  --line: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  --surface: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  --canvas: var(--abgi-bg, #141c30) !important;
-  --pink: var(--abgi-accent-text, #7fb2ff) !important;
-  --pink-dark: var(--abgi-accent-text, #7fb2ff) !important;
-  --pink-soft: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  --pink-border: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  --ink: var(--abgi-text) !important;
+  --muted: var(--abgi-text-secondary) !important;
+  --line: var(--abgi-border) !important;
+  --surface: var(--abgi-surface) !important;
+  --canvas: var(--abgi-bg) !important;
+  --pink: var(--abgi-accent-text) !important;
+  --pink-dark: var(--abgi-accent-text) !important;
+  --pink-soft: var(--abgi-accent-soft) !important;
+  --pink-border: var(--abgi-border) !important;
 }
 
-/* 暗夜主题：以冷蓝高亮保留开关启用状态，并使用高对比度滑块。 */
+/* Apple 主题：以冷蓝高亮保留开关启用状态，并使用高对比度滑块。 */
 html[data-theme="dark"] .bgi-config-page .ant-switch {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .bgi-config-page .ant-switch-checked {
-  background: var(--abgi-accent, #1668dc) !important;
+  background: var(--abgi-accent) !important;
 }
 html[data-theme="dark"] .bgi-config-page .ant-switch .ant-switch-handle::before {
-  background: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-solid) !important;
 }
 
-/* 暗夜主题：伪元素独立匹配，确保标签页分隔线使用深色边框。 */
+/* Apple 主题：伪元素独立匹配，确保标签页分隔线使用深灰边框。 */
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .ant-tabs-nav::before {
-  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-color: var(--abgi-separator) !important;
 }
 
-/* 望月暗色：玻璃卡片保持通透层次，主按钮与已选状态使用星海蓝高亮。 */
+/* Apple 主题：玻璃卡片保持通透层次，主按钮与已选状态使用系统蓝高亮。 */
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .ant-card {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  backdrop-filter: blur(12px) !important;
+  background: var(--abgi-surface) !important;
+  border-color: var(--abgi-border) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
   box-shadow: var(--abgi-shadow) !important;
 }
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .ant-btn-primary:not(:disabled) {
-  background: var(--abgi-accent, #1668dc) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) :is(.ant-radio-button-wrapper-checked, .ant-tabs-tab-active) {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  background: var(--abgi-accent-soft) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-accent-text) !important;
 }
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .ant-btn:not(.ant-btn-primary):not(:disabled):hover {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  background: var(--abgi-surface-hover) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-accent-text) !important;
 }
 
-/* 望月暗色：配置弹窗使用实色浮层，流程起点与开关保留清晰的冷蓝状态。 */
+/* Apple 主题：配置弹窗使用实色浮层，流程起点与开关保留清晰的冷蓝状态。 */
 html[data-theme="dark"] :is(.one-dragon-flow-modal, .auto-pick-modal) :is(.ant-modal-content, .ant-modal-header),
 html[data-theme="dark"] .drawer-settings {
-  background: var(--abgi-surface-solid, #1b2540) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-solid) !important;
+  border-color: var(--abgi-border) !important;
   box-shadow: var(--abgi-shadow) !important;
 }
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) :is(.flow-node.is-start, .task-row.is-next, .auto-pick-list-card.is-active) {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
+  background: var(--abgi-accent-soft) !important;
+  border-color: var(--abgi-accent) !important;
 }
 html[data-theme="dark"] .bgi-config-page .ant-switch-checked,
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) .is-next .route-dot {
-  background: var(--abgi-accent, #1668dc) !important;
+  background: var(--abgi-accent) !important;
 }
 html[data-theme="dark"] :is(.bgi-config-page, .one-dragon-flow-modal, .auto-pick-modal, .drawer-settings, .auto-pick-import-content, .task-choice-list) :is(.section-kicker, .flow-node-index) {
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  color: var(--abgi-accent-text) !important;
 }
 </style>

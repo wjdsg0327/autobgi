@@ -1011,30 +1011,58 @@ button:disabled {
 </style>
 
 <style>
-/* 望月归档：深海渐变与半透明玻璃面板保留原有网格、展开和响应式布局。 */
-html[data-theme="dark"] .archive-page { color: var(--abgi-text, #e3e9f6); background: var(--abgi-bg-gradient, #141c30); }
+/* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
+html[data-theme="dark"]:has(.archive-page) {
+  color-scheme: dark;
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #12141b, #0b0c10 72%);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.8);
+  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
+  --abgi-field: rgba(18, 18, 20, 0.78);
+  --abgi-field-border: rgba(255, 255, 255, 0.2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.26);
+  --abgi-separator: rgba(255, 255, 255, 0.1);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #8e8e93;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #64b5ff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff453a;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+}
+html[data-theme="dark"] .archive-page { color: var(--abgi-text); background: var(--abgi-bg-gradient); }
 html[data-theme="dark"] .archive-page :is(.ambient-orb, .header-glow) { background: none; box-shadow: none; }
 html[data-theme="dark"] .archive-page :is(.page-header, .header-carousel, .glass-panel) {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px);
+  background: var(--abgi-surface);
+  border-color: var(--abgi-border);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow);
 }
 html[data-theme="dark"] .archive-page .header-content { text-shadow: none; }
 /* 统计和历史记录使用次级底色，悬停与展开状态通过冷蓝边框区分。 */
 html[data-theme="dark"] .archive-page :is(.header-subtitle, .summary-item, .archive-card, .history-row, .count-pill, .expand-mark, .history-duration, .state-symbol, .nav-btn, .danger-btn, .refresh-btn, .sort-toggle, .icon-delete) {
-  color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: none;
+  color: var(--abgi-text); background: var(--abgi-surface-2); border-color: var(--abgi-border); box-shadow: none;
 }
 html[data-theme="dark"] .archive-page :is(.archive-card:hover, .history-row:hover, .nav-btn:hover, .danger-btn:hover, .refresh-btn:hover, .sort-toggle:hover, .icon-delete:hover) {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-field-border, #3a4f7e); box-shadow: var(--abgi-shadow);
+  background: var(--abgi-surface-hover); border-color: var(--abgi-field-border); box-shadow: var(--abgi-shadow);
 }
-html[data-theme="dark"] .archive-page :is(.archive-card.is-expanded, .archive-card.is-expanded .expand-mark, .count-pill, .refresh-btn) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); border-color: var(--abgi-field-border, #3a4f7e); color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .archive-page :is(.header-title, .panel-head h2, .summary-item strong, .group-title, .average-block strong) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .archive-page :is(.header-kicker, .panel-kicker, .summary-label, .group-subtitle, .average-label, .history-date, .state-panel, .select-arrow) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .archive-page :is(.state-panel.is-error, .danger-btn, .icon-delete) { color: #ff7875; }
-html[data-theme="dark"] .archive-page :is(.panel-head, .history-list, .card-stats) { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .archive-page .card-accent { background: var(--abgi-accent, #1668dc); box-shadow: none; }
+html[data-theme="dark"] .archive-page :is(.archive-card.is-expanded, .archive-card.is-expanded .expand-mark, .count-pill, .refresh-btn) { background: var(--abgi-accent-soft); border-color: var(--abgi-field-border); color: var(--abgi-accent-text); }
+html[data-theme="dark"] .archive-page :is(.header-title, .panel-head h2, .summary-item strong, .group-title, .average-block strong) { color: var(--abgi-text); }
+html[data-theme="dark"] .archive-page :is(.header-kicker, .panel-kicker, .summary-label, .group-subtitle, .average-label, .history-date, .state-panel, .select-arrow) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .archive-page :is(.state-panel.is-error, .danger-btn, .icon-delete) { color: #ff6961; }
+html[data-theme="dark"] .archive-page :is(.panel-head, .history-list, .card-stats) { border-color: var(--abgi-separator); }
+html[data-theme="dark"] .archive-page .card-accent { background: var(--abgi-accent); box-shadow: none; }
 /* 排序字段与焦点环采用全局字段、强调变量。 */
-html[data-theme="dark"] .archive-page .sort-select { background: var(--abgi-field, rgba(15, 22, 40, 0.75)); border-color: var(--abgi-field-border, #3a4f7e); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .archive-page .sort-select:focus { border-color: var(--abgi-accent, #1668dc); box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
+html[data-theme="dark"] .archive-page .sort-select { background: var(--abgi-field); border-color: var(--abgi-field-border); color: var(--abgi-text); }
+html[data-theme="dark"] .archive-page .sort-select:focus { border-color: var(--abgi-accent); box-shadow: 0 0 0 2px var(--abgi-accent-soft); }
 </style>

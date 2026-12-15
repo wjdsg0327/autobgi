@@ -48,95 +48,140 @@ import { useTheme } from '@/composables/useTheme'
 
 const embeddedPageWidth = 980
 
-// 嵌入日志拥有独立文档，暗夜样式在本组件维护，不修改共享的日志模板资源。
+// 嵌入日志拥有独立文档，深色实体材质在本组件维护。
 const iframeDarkThemeCss = `
-/* iframe 为独立文档，在暗夜根节点补齐深海蓝渐变和玻璃阴影令牌。 */
+/* 独立日志文档不继承父页面令牌，在此提供可读的深色材质。 */
 html[data-theme="dark"] {
-    --abgi-bg-gradient: radial-gradient(900px 520px at 14% 0%, rgba(22, 104, 220, 0.24), transparent 60%), radial-gradient(760px 520px at 88% 100%, rgba(120, 80, 220, 0.16), transparent 62%), #141c30;
-    --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 30px rgba(5, 10, 25, 0.28);
-    background: var(--abgi-bg-gradient, #141c30) !important;
-    color: var(--abgi-text, #e3e9f6) !important;
     color-scheme: dark;
+    --abgi-bg: #0b0c10;
+    --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
+      linear-gradient(160deg, #12141b, #0b0c10 72%);
+    --abgi-surface: #1c1c1e;
+    --abgi-surface-solid: #1c1c1e;
+    --abgi-surface-2: #2c2c2e;
+    --abgi-surface-hover: rgba(255, 255, 255, 0.09);
+    --abgi-field: #2c2c2e;
+    --abgi-field-border: rgba(255, 255, 255, 0.2);
+    --abgi-border: rgba(255, 255, 255, 0.14);
+    --abgi-border-strong: rgba(255, 255, 255, 0.26);
+    --abgi-separator: rgba(255, 255, 255, 0.1);
+    --abgi-text: #f5f5f7;
+    --abgi-text-secondary: #a1a1a6;
+    --abgi-text-muted: #8e8e93;
+    --abgi-accent: #0a84ff;
+    --abgi-accent-text: #64b5ff;
+    --abgi-accent-soft: rgba(10, 132, 255, 0.18);
+    --abgi-success: #30d158;
+    --abgi-warning: #ff9f0a;
+    --abgi-danger: #ff453a;
+    --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
+    --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+    background: var(--abgi-bg-gradient) !important;
+    color: var(--abgi-text) !important;
 }
-/* 正文透出根节点渐变，表格与内容面板保留半透明玻璃层次。 */
+/* 表格与内容面板使用实体深灰，滚动内容不参与背景模糊。 */
 html[data-theme="dark"] body {
     background: transparent !important;
-    color: var(--abgi-text, #e3e9f6) !important;
+    color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] :is(#dropZone, .group-container, table, #fileUploadContainer) {
-    background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-    color: var(--abgi-text, #e3e9f6) !important;
-    border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-    backdrop-filter: blur(12px);
+    background: var(--abgi-surface) !important;
+    color: var(--abgi-text) !important;
+    border-color: var(--abgi-border) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     box-shadow: var(--abgi-shadow) !important;
 }
 html[data-theme="dark"] td {
     background: transparent !important;
-    color: var(--abgi-text, #e3e9f6) !important;
-    border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+    color: var(--abgi-text) !important;
+    border-color: var(--abgi-separator) !important;
 }
 /* 弹窗、导航及提示使用实色浮层，避免内容透过后影响可读性。 */
 html[data-theme="dark"] :is(.coord-popup, .battle-popup, .quick-nav, .custom-alert) {
-    background: var(--abgi-surface-solid, #1b2540) !important;
-    color: var(--abgi-text, #e3e9f6) !important;
-    border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+    background: var(--abgi-surface-solid) !important;
+    color: var(--abgi-text) !important;
+    border-color: var(--abgi-border) !important;
     box-shadow: var(--abgi-shadow) !important;
 }
 /* 表头、分组与按钮采用次级底色和冷蓝边界。 */
 html[data-theme="dark"] :is(th, tr:nth-child(odd), tr:nth-child(even), .group-header, .group-header:hover, .team-roles-row, .team-roles-content, .coord-popup-header, .battle-popup-header, .quick-nav-header, .quick-nav-toggle, .control-btn, .custom-alert-btn, .mode-indicator, .filter-indicator, .time-toggle-indicator, .stats-toggle-indicator, .help-indicator, #quickNavTotalTime) {
-    background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-    color: var(--abgi-text, #e3e9f6) !important;
-    border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+    background: var(--abgi-surface-2) !important;
+    color: var(--abgi-text) !important;
+    border-color: var(--abgi-border) !important;
     box-shadow: none !important;
 }
 html[data-theme="dark"] .quick-nav-search {
-    background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-    color: var(--abgi-text, #e3e9f6) !important;
-    border-color: var(--abgi-field-border, #3a4f7e) !important;
+    background: var(--abgi-field) !important;
+    color: var(--abgi-text) !important;
+    border-color: var(--abgi-field-border) !important;
 }
 /* 原始日志行内文字在独立文档内按主文字与次文字分层覆盖。 */
 html[data-theme="dark"] :is(h2, h3, .main-row-name, .sub-row, .ignore-sort, .close-btn, .coord-item, .battle-item, #quickNavTotalTimeValue, .filter-keywords, [style*="color:#666"], [style*="color: #666"]) {
-    color: var(--abgi-text, #e3e9f6) !important;
-    border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+    color: var(--abgi-text) !important;
+    border-color: var(--abgi-border) !important;
 }
 html[data-theme="dark"] :is(#dropZone.empty, small, .quick-nav-item, [style*="color: #999"]) {
-    color: var(--abgi-text-secondary, #93a2c3) !important;
+    color: var(--abgi-text-secondary) !important;
 }
-/* 悬停使用轻柔蓝底，选中与上传操作使用星海蓝强调。 */
+/* 悬停使用轻柔蓝底，选中与上传操作使用系统蓝强调。 */
 html[data-theme="dark"] :is(.quick-nav-item:hover, .close-btn:hover, #fileUploadBtn:hover) {
-    background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
-    color: var(--abgi-accent-text, #7fb2ff) !important;
-    border-color: var(--abgi-accent, #1668dc) !important;
+    background: var(--abgi-surface-hover) !important;
+    color: var(--abgi-accent-text) !important;
+    border-color: var(--abgi-accent) !important;
 }
 html[data-theme="dark"] :is(tr.highlighted, tr.highlighted > td, .quick-nav-item.active, .control-btn.active) {
-    background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-    color: var(--abgi-accent-text, #7fb2ff) !important;
-    border-color: var(--abgi-accent, #1668dc) !important;
+    background: var(--abgi-accent-soft) !important;
+    color: var(--abgi-accent-text) !important;
+    border-color: var(--abgi-accent) !important;
 }
-html[data-theme="dark"] #fileUploadBtn {
-    background: var(--abgi-accent, #1668dc) !important;
-    color: var(--abgi-text, #e3e9f6) !important;
-    border-color: var(--abgi-accent, #1668dc) !important;
+/* 主按钮及悬停态保持蓝底白字的可读对比度。 */
+html[data-theme="dark"] :is(#fileUploadBtn, #fileUploadBtn:hover, .custom-alert-btn, .custom-alert-btn:hover) {
+    background: #0066cc !important;
+    color: #ffffff !important;
+    border-color: #0066cc !important;
 }
 /* 错误、警告、暂停与药剂提示保留原有状态色。 */
 html[data-theme="dark"] :is(.red, .abnormal-alert, .strategy-error, .element-missing, .nahida-missing, .file-missing, .combat-script-error, .task-name-red, .duration-red) {
-    color: #fca5a5 !important;
+    color: #ff6961 !important;
 }
 html[data-theme="dark"] .dispatch-alert {
-    color: #fcd34d !important;
+    color: #ff9f0a !important;
 }
 html[data-theme="dark"] :is(.pause-alert, .purple-alert) {
-    color: #d8b4fe !important;
+    color: #bf8cff !important;
 }
 html[data-theme="dark"] .auto-potion {
-    color: #86efac !important;
+    color: #30d158 !important;
 }
 /* 面板内部使用细分隔线，遮罩保留深海蓝氛围。 */
 html[data-theme="dark"] :is(.coord-item, .battle-item, .quick-nav-header) {
-    border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+    border-color: var(--abgi-separator) !important;
 }
 html[data-theme="dark"] .overlay {
-    background: rgba(15, 22, 40, 0.75) !important;
+    background: rgba(0, 0, 0, 0.58) !important;
+}
+/* 无障碍偏好下禁用透明与模糊，包含独立文档的弹窗和导航浮层。 */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    html[data-theme="dark"],
+    html[data-theme="dark"] :is(body, #dropZone, .group-container, table, #fileUploadContainer, .coord-popup, .battle-popup, .quick-nav, .custom-alert, .overlay) {
+        background: #1c1c1e !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        box-shadow: none !important;
+    }
+}
+/* 高对比度下强化文字与边界，保留按钮与状态色的语义。 */
+@media (prefers-contrast: more) {
+    html[data-theme="dark"] {
+        --abgi-text: #ffffff;
+        --abgi-text-secondary: #e5e5ea;
+        --abgi-text-muted: #c7c7cc;
+        --abgi-border: #8e8e93;
+        --abgi-field-border: #8e8e93;
+        --abgi-separator: #8e8e93;
+    }
 }
 `
 
@@ -180,7 +225,7 @@ export default {
         this.iframeResizeObserver = null
     },
     methods: {
-        // 只在暗夜时注入样式，不重载 iframe，避免丢失折叠、筛选和滚动状态。
+        // 只在 Apple 主题下注入样式，不重载 iframe，避免丢失折叠、筛选和滚动状态。
         syncIframeTheme() {
             const iframeDocument = this.$refs.logIframe?.contentDocument
             if (!iframeDocument?.head) return
@@ -656,49 +701,77 @@ export default {
 </style>
 
 <style>
-/* 望月日志详情外壳采用深海蓝渐变，iframe 内样式在组件字符串中单独同步。 */
+/* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
+html[data-theme="dark"]:has(.log-detail-page) {
+  color-scheme: dark;
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #12141b, #0b0c10 72%);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.8);
+  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
+  --abgi-field: rgba(18, 18, 20, 0.78);
+  --abgi-field-border: rgba(255, 255, 255, 0.2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.26);
+  --abgi-separator: rgba(255, 255, 255, 0.1);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #8e8e93;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #64b5ff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff453a;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+}
 html[data-theme="dark"] .log-detail-page {
-    --primary-color: var(--abgi-accent-text, #7fb2ff);
-    --background-light: var(--abgi-bg, #141c30);
-    --text-color: var(--abgi-text, #e3e9f6);
-    --border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-    --hover-color: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
-    background: var(--abgi-bg-gradient, #141c30);
-    color: var(--abgi-text, #e3e9f6);
+    --primary-color: var(--abgi-accent-text);
+    --background-light: var(--abgi-bg);
+    --text-color: var(--abgi-text);
+    --border-color: var(--abgi-border);
+    --hover-color: var(--abgi-surface-hover);
+    background: var(--abgi-bg-gradient);
+    color: var(--abgi-text);
 }
 
 /* 加载、空状态和日志 iframe 使用玻璃面板，保留当前尺寸和滚动行为。 */
 html[data-theme="dark"] .log-detail-page :is(.page-header, .page-header.enhanced-header, .panel, .loading-text, .no-data-text, .log-iframe) {
-    background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-    color: var(--abgi-text, #e3e9f6);
-    border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-    backdrop-filter: blur(12px);
+    background: var(--abgi-surface);
+    color: var(--abgi-text);
+    border-color: var(--abgi-border);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
     box-shadow: var(--abgi-shadow);
 }
 
 /* 头部装饰和按钮使用冷蓝边界，不影响返回操作。 */
 html[data-theme="dark"] .log-detail-page :is(.header-bg, .header-divider) {
-    background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+    background: var(--abgi-surface-2);
     box-shadow: none;
 }
 html[data-theme="dark"] .log-detail-page :is(.logo-icon, .header-btn, .header-btn:hover) {
-    background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-    color: var(--abgi-text, #e3e9f6);
-    border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+    background: var(--abgi-surface-2);
+    color: var(--abgi-text);
+    border-color: var(--abgi-border);
     box-shadow: none;
 }
 html[data-theme="dark"] .log-detail-page .header-btn:hover {
-    background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
-    border-color: var(--abgi-accent, #1668dc);
-    color: var(--abgi-accent-text, #7fb2ff);
+    background: var(--abgi-surface-hover);
+    border-color: var(--abgi-accent);
+    color: var(--abgi-accent-text);
 }
 
 /* 主标题使用主文字，当前文件名使用次文字。 */
 html[data-theme="dark"] .log-detail-page .page-header.enhanced-header h1 {
-    color: var(--abgi-text, #e3e9f6);
+    color: var(--abgi-text);
     text-shadow: none;
 }
 html[data-theme="dark"] .log-detail-page .current-file {
-    color: var(--abgi-text-secondary, #93a2c3);
+    color: var(--abgi-text-secondary);
 }
 </style>

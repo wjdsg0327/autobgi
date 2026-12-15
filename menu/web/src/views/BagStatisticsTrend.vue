@@ -253,6 +253,10 @@ const updateChart = (replaceOption = false) => {
     target[i] = curr
   }
 
+  // 深色主题保留红涨绿跌，持平段使用系统蓝。
+  const riseColor = isDark.value ? '#ff6961' : '#ff4d4f'
+  const fallColor = isDark.value ? '#30d158' : '#52c41a'
+  const flatColor = isDark.value ? '#0a84ff' : '#ff4d4f'
   const pointColors = valueSeries.map((value, index, arr) => {
     if (index === 0) {
       const next = arr[1]
@@ -291,18 +295,18 @@ const updateChart = (replaceOption = false) => {
   chartInstance.setOption({
     backgroundColor: 'transparent',
     textStyle: {
-      color: isDark.value ? '#e3e9f6' : 'rgba(255,255,255,0.88)',
+      color: isDark.value ? '#f5f5f7' : 'rgba(255,255,255,0.88)',
       fontFamily: 'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial'
     },
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'line' },
-      backgroundColor: isDark.value ? '#1b2540' : 'rgba(10,12,20,0.92)',
-      borderColor: isDark.value ? 'rgba(160, 185, 235, 0.22)' : 'rgba(255, 77, 79, 0.35)',
-      ...(isDark.value ? { textStyle: { color: '#e3e9f6' } } : {}),
+      backgroundColor: isDark.value ? 'rgba(28, 28, 30, 0.94)' : 'rgba(10,12,20,0.92)',
+      borderColor: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 77, 79, 0.35)',
+      ...(isDark.value ? { textStyle: { color: '#f5f5f7' } } : {}),
       borderWidth: 1,
-      // 暗夜提示框使用实体面板，默认主题仍保留原有玻璃光效。
-      extraCssText: isDark.value ? 'border-radius: 12px; box-shadow: none;' : 'backdrop-filter: blur(10px); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.45);',
+      // Apple 主题提示框使用深色玻璃面板，默认主题仍保留原有玻璃光效。
+      extraCssText: isDark.value ? 'backdrop-filter: blur(20px) saturate(180%); border-radius: 12px; box-shadow: var(--abgi-shadow);' : 'backdrop-filter: blur(10px); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.45);',
       formatter(params) {
         const scatterParam = params.find(item => item.seriesType === 'scatter')
         const fallback = params[0]
@@ -310,13 +314,13 @@ const updateChart = (replaceOption = false) => {
         const point = filteredSeries.value[dataIndex]
         if (!point) return '暂无数据'
         return `
-          <div style="font-weight:700; margin-bottom:6px; color: ${isDark.value ? '#e3e9f6' : 'rgba(255,255,255,.92)'};">
+          <div style="font-weight:700; margin-bottom:6px; color: ${isDark.value ? '#f5f5f7' : 'rgba(255,255,255,.92)'};">
             ${point.dateLabel}
           </div>
           <div style="display:flex; gap:10px; align-items:center;">
             <span style="width:8px;height:8px;border-radius:999px;background:${pointColors[dataIndex] || flatColor};display:inline-block;box-shadow:${isDark.value ? 'none' : `0 0 12px ${pointColors[dataIndex] || flatColor}`};"></span>
-            <span style="color: ${isDark.value ? '#93a2c3' : 'rgba(255,255,255,.86)'};">数量：</span>
-            <span style="font-weight:800; color: ${isDark.value ? '#e3e9f6' : 'rgba(255,255,255,.96)'};">${numberFormatter.format(point.value)}</span>
+            <span style="color: ${isDark.value ? '#a1a1a6' : 'rgba(255,255,255,.86)'};">数量：</span>
+            <span style="font-weight:800; color: ${isDark.value ? '#f5f5f7' : 'rgba(255,255,255,.96)'};">${numberFormatter.format(point.value)}</span>
           </div>
         `
       }
@@ -325,7 +329,7 @@ const updateChart = (replaceOption = false) => {
       top: 6,
       right: 10,
       ...(selectedLegend ? { selected: selectedLegend } : {}),
-      textStyle: { color: isDark.value ? '#e3e9f6' : 'rgba(255,255,255,0.78)' },
+      textStyle: { color: isDark.value ? '#f5f5f7' : 'rgba(255,255,255,0.78)' },
       itemWidth: 12,
       itemHeight: 6
     },
@@ -335,20 +339,20 @@ const updateChart = (replaceOption = false) => {
       boundaryGap: false,
       data: axisLabels,
       axisLabel: {
-        color: isDark.value ? '#93a2c3' : 'rgba(255,255,255,0.75)',
+        color: isDark.value ? '#a1a1a6' : 'rgba(255,255,255,0.75)',
         fontSize: 12,
         formatter(value) {
           return value.replace(' ', '\n')
         }
       },
-      axisLine: { lineStyle: { color: isDark.value ? 'rgba(160, 185, 235, 0.22)' : 'rgba(255,255,255,0.18)' } },
+      axisLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255,255,255,0.18)' } },
       axisTick: { show: false },
       splitLine: { show: false }
     },
     yAxis: {
       type: 'value',
       axisLabel: {
-        color: isDark.value ? '#93a2c3' : 'rgba(255,255,255,0.72)',
+        color: isDark.value ? '#a1a1a6' : 'rgba(255,255,255,0.72)',
         formatter(value) {
           return numberFormatter.format(value)
         }
@@ -358,7 +362,7 @@ const updateChart = (replaceOption = false) => {
       splitLine: {
         lineStyle: {
           type: 'dashed',
-          color: isDark.value ? 'rgba(160, 185, 235, 0.14)' : 'rgba(255,255,255,0.14)'
+          color: isDark.value ? 'rgba(255, 255, 255, 0.10)' : 'rgba(255,255,255,0.14)'
         }
       }
     },
@@ -376,7 +380,7 @@ const updateChart = (replaceOption = false) => {
           color(params) {
             return pointColors[params.dataIndex] || flatColor
           },
-          borderColor: isDark.value ? '#1b2540' : 'rgba(255,255,255,0.92)',
+          borderColor: isDark.value ? '#1c1c1e' : 'rgba(255,255,255,0.92)',
           borderWidth: 2,
           shadowBlur: 18,
           shadowColor: 'rgba(0,0,0,0.35)'
@@ -822,23 +826,50 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
-/* 全局暗夜使用深海渐变与冷蓝玻璃面板，保留原有区域与操作反馈。 */
-html[data-theme="dark"] .material-trend-page { color: var(--abgi-text, #e3e9f6); background: var(--abgi-bg-gradient, #141c30); --card: var(--abgi-surface, rgba(34, 48, 82, 0.52)); --shadow: var(--abgi-shadow); }
+/* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
+html[data-theme="dark"]:has(.material-trend-page) {
+  color-scheme: dark;
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #12141b, #0b0c10 72%);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.8);
+  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
+  --abgi-field: rgba(18, 18, 20, 0.78);
+  --abgi-field-border: rgba(255, 255, 255, 0.2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.26);
+  --abgi-separator: rgba(255, 255, 255, 0.1);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #8e8e93;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #64b5ff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff453a;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+}
+html[data-theme="dark"] .material-trend-page { color: var(--abgi-text); background: var(--abgi-bg-gradient); --card: var(--abgi-surface); --shadow: var(--abgi-shadow); }
 html[data-theme="dark"] .material-trend-page :is(.bg-layer,.orb,.star,.grid-glow),
 html[data-theme="dark"] .material-trend-page .controls-card::before,
 html[data-theme="dark"] .material-trend-page .stat-neon::after { background: none; box-shadow: none; filter: none; }
-html[data-theme="dark"] .material-trend-page :is(.trend-header,.glass) { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .material-trend-page :is(.hint-line,.badge,.chart-title__icon) { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); border-color: var(--abgi-field-border, #3a4f7e); box-shadow: none; }
-html[data-theme="dark"] .material-trend-page :is(.control-label,.stat-value,.ant-page-header-heading-title,.ant-page-header-back-button,.ant-card-head-title) { color: var(--abgi-text, #e3e9f6); text-shadow: none; }
-html[data-theme="dark"] .material-trend-page :is(.hint-text,.stat-label,.stat-hint,.chart-title__sub,.ant-page-header-heading-sub-title,.ant-empty-description) { color: var(--abgi-text-secondary, #93a2c3); text-shadow: none; }
-html[data-theme="dark"] .material-trend-page .stat-value.up { color: #fca5a5; text-shadow: none; }
-html[data-theme="dark"] .material-trend-page .stat-value.down { color: #86efac; text-shadow: none; }
-html[data-theme="dark"] .material-trend-page .ant-card-head { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .material-trend-page :is(.btn-primary,.btn-ghost,.neon-select .ant-select-selector) { color: var(--abgi-text, #e3e9f6) !important; background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important; border-color: var(--abgi-field-border, #3a4f7e) !important; box-shadow: none; }
-html[data-theme="dark"] .material-trend-page .btn-neon:not(:disabled):hover { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; border-color: var(--abgi-accent, #1668dc) !important; box-shadow: none; }
-html[data-theme="dark"] .material-trend-page .neon-select :is(.ant-select-selection-placeholder,.ant-select-arrow) { color: var(--abgi-text-secondary, #93a2c3) !important; }
-html[data-theme="dark"] .material-trend-page .neon-select.ant-select-focused .ant-select-selector { border-color: var(--abgi-accent, #1668dc) !important; box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; }
+html[data-theme="dark"] .material-trend-page :is(.trend-header,.glass) { color: var(--abgi-text); background: var(--abgi-surface) !important; border-color: var(--abgi-border) !important; backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .material-trend-page :is(.hint-line,.badge,.chart-title__icon) { color: var(--abgi-text); background: var(--abgi-surface-2); border-color: var(--abgi-field-border); box-shadow: none; }
+html[data-theme="dark"] .material-trend-page :is(.control-label,.stat-value,.ant-page-header-heading-title,.ant-page-header-back-button,.ant-card-head-title) { color: var(--abgi-text); text-shadow: none; }
+html[data-theme="dark"] .material-trend-page :is(.hint-text,.stat-label,.stat-hint,.chart-title__sub,.ant-page-header-heading-sub-title,.ant-empty-description) { color: var(--abgi-text-secondary); text-shadow: none; }
+html[data-theme="dark"] .material-trend-page .stat-value.up { color: #ff6961; text-shadow: none; }
+html[data-theme="dark"] .material-trend-page .stat-value.down { color: #30d158; text-shadow: none; }
+html[data-theme="dark"] .material-trend-page .ant-card-head { border-color: var(--abgi-border); }
+html[data-theme="dark"] .material-trend-page :is(.btn-primary,.btn-ghost,.neon-select .ant-select-selector) { color: var(--abgi-text) !important; background: var(--abgi-surface) !important; border-color: var(--abgi-field-border) !important; box-shadow: none; }
+html[data-theme="dark"] .material-trend-page .btn-neon:not(:disabled):hover { color: var(--abgi-text); background: var(--abgi-surface-hover) !important; border-color: var(--abgi-accent) !important; box-shadow: none; }
+html[data-theme="dark"] .material-trend-page .neon-select :is(.ant-select-selection-placeholder,.ant-select-arrow) { color: var(--abgi-text-secondary) !important; }
+html[data-theme="dark"] .material-trend-page .neon-select.ant-select-focused .ant-select-selector { border-color: var(--abgi-accent) !important; box-shadow: 0 0 0 2px var(--abgi-accent-soft) !important; }
 /* 主要操作与选择器分层，输入底色不与玻璃卡片混用。 */
-html[data-theme="dark"] .material-trend-page .btn-primary { color: var(--abgi-text, #e3e9f6) !important; background: var(--abgi-accent, #1668dc) !important; border-color: var(--abgi-accent, #1668dc) !important; }
-html[data-theme="dark"] .material-trend-page .neon-select .ant-select-selector { background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important; border-color: var(--abgi-field-border, #3a4f7e) !important; }
+html[data-theme="dark"] .material-trend-page .btn-primary { color: var(--abgi-text) !important; background: var(--abgi-accent) !important; border-color: var(--abgi-accent) !important; }
+html[data-theme="dark"] .material-trend-page .neon-select .ant-select-selector { background: var(--abgi-field) !important; border-color: var(--abgi-field-border) !important; }
 </style>

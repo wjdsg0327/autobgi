@@ -7810,10 +7810,35 @@ onUnmounted(() => {
 
 <style>
 
-/* 望月暗黑主题：使用深蓝玻璃表面与冷蓝边线，仅在暗色模式覆盖外观。 */
+/* 液态玻璃：面板使用深色玻璃与半透明白色边线。 */
+html[data-theme="dark"] .mys-tool,
+html[data-theme="dark"] .ready-upgrade-modal-wrap,
+html[data-theme="dark"] .character-cultivation-modal-wrap,
+html[data-theme="dark"] .character-detail-modal-wrap,
+html[data-theme="dark"] .character-detail-modal {
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-separator: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff6961;
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
 html[data-theme="dark"] .mys-tool {
-  background: var(--abgi-bg-gradient, #141c30) !important;
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-bg-gradient) !important;
+  color: var(--abgi-text);
 }
 html[data-theme="dark"] .mys-workspace-brand > span,
 html[data-theme="dark"] .mys-workspace-brand h1,
@@ -7917,7 +7942,7 @@ html[data-theme="dark"] .character-detail-modal-wrap--mobile .desktop-profile-pi
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .desktop-profile-equip-card:not(.desktop-profile-weapon) .desktop-profile-set-name,
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .desktop-profile-damage-row > span:first-child,
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .desktop-profile-damage-row > span:nth-child(2) {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .mys-workspace-tabs,
 html[data-theme="dark"] .character-cultivation-material-icon-wrap,
@@ -7926,18 +7951,18 @@ html[data-theme="dark"] .desktop-profile-equip-icon,
 html[data-theme="dark"] .desktop-profile-equip-icon.rarity-5,
 html[data-theme="dark"] .desktop-profile-equip-icon.rarity-4,
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .desktop-profile-damage-row:not(.desktop-profile-damage-head) {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .mys-workspace-tabs button {
-  background: transparent !important; color: var(--abgi-text, #e3e9f6) !important;
+  background: transparent !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .mys-workspace-tabs button:focus-visible,
 html[data-theme="dark"] .desktop-profile-roster-item:focus-visible,
 html[data-theme="dark"] .character-detail-modal-wrap .desktop-profile-nav-button:focus-visible {
-  outline-color: var(--abgi-accent-text, #7fb2ff) !important;
+  outline-color: var(--abgi-accent-text) !important;
 }
 html[data-theme="dark"] .mys-workspace-tabs .mys-workspace-tab--active {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; color: var(--abgi-accent-text, #7fb2ff) !important; box-shadow: none !important; border-color: var(--abgi-accent, #1668dc) !important;
+  background: var(--abgi-accent-soft) !important; color: var(--abgi-accent-text) !important; box-shadow: none !important; border-color: var(--abgi-accent) !important;
 }
 html[data-theme="dark"] .character-detail-modal .ant-modal-content,
 html[data-theme="dark"] .ready-upgrade-modal-wrap .ant-modal-content,
@@ -7945,7 +7970,7 @@ html[data-theme="dark"] .character-cultivation-modal-wrap .ant-modal-content,
 html[data-theme="dark"] .character-detail-modal-wrap .ant-modal-content,
 html[data-theme="dark"] .character-detail-modal-wrap.character-detail-modal-wrap--desktop .ant-modal-content,
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .ant-modal-content {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-solid, #1b2540) !important; box-shadow: var(--abgi-shadow) !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface-solid) !important; box-shadow: var(--abgi-shadow) !important;
 }
 html[data-theme="dark"] .strategy-preview-intro,
 html[data-theme="dark"] .tier-stat-card,
@@ -7956,7 +7981,7 @@ html[data-theme="dark"] .character-artifact-card,
 html[data-theme="dark"] .character-filter-bar,
 html[data-theme="dark"] .desktop-profile-roster,
 html[data-theme="dark"] .desktop-profile-hero {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important; box-shadow: var(--abgi-shadow) !important; backdrop-filter: blur(12px) !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface) !important; box-shadow: var(--abgi-shadow) !important; backdrop-filter: blur(20px) saturate(180%) !important;
 }
 html[data-theme="dark"] .strategy-preview-intro-kicker,
 html[data-theme="dark"] .mys-tool .stat-label,
@@ -7996,7 +8021,7 @@ html[data-theme="dark"] .desktop-profile-empty-card,
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .mobile-profile-score-main span,
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .desktop-profile-mobile-notes strong,
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .desktop-profile-damage-row strong small {
-  color: var(--abgi-text-secondary, #93a2c3) !important;
+  color: var(--abgi-text-secondary) !important;
 }
 html[data-theme="dark"] .strategy-preview-intro-badge,
 html[data-theme="dark"] .mys-tool .fill-config-button,
@@ -8005,23 +8030,23 @@ html[data-theme="dark"] .avatar-roster-pill,
 html[data-theme="dark"] .ready-upgrade-avatar,
 html[data-theme="dark"] .desktop-profile-roster-head em,
 html[data-theme="dark"] .desktop-profile-roster-face {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface-2) !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .strategy-legacy-action .ant-btn {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: var(--abgi-text, #e3e9f6) !important; box-shadow: none !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface-2) !important; color: var(--abgi-text) !important; box-shadow: none !important;
 }
 html[data-theme="dark"] .strategy-legacy-action .ant-btn:hover {
-  border-color: var(--abgi-accent, #1668dc) !important; background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-accent) !important; background: var(--abgi-surface-hover) !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .mys-tool .glass-panel,
 html[data-theme="dark"] .mys-tool .summary-tile {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; box-shadow: var(--abgi-shadow) !important; backdrop-filter: blur(12px) !important;
+  background: var(--abgi-surface) !important; border-color: var(--abgi-border) !important; box-shadow: var(--abgi-shadow) !important; backdrop-filter: blur(20px) saturate(180%) !important;
 }
 html[data-theme="dark"] .mys-tool .fill-config-button:hover,
 html[data-theme="dark"] .mys-tool .fill-config-button:focus,
 html[data-theme="dark"] .avatar-roster-actions .ant-btn:hover,
 html[data-theme="dark"] .avatar-roster-actions .ant-btn:focus {
-  border-color: var(--abgi-accent, #1668dc) !important; color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-accent) !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .mys-card,
 html[data-theme="dark"] .character-detail-modal-wrap .desktop-profile-nav-button:disabled {
@@ -8030,14 +8055,14 @@ html[data-theme="dark"] .character-detail-modal-wrap .desktop-profile-nav-button
 html[data-theme="dark"] .mys-tool .qr-preview,
 html[data-theme="dark"] .character-loading,
 html[data-theme="dark"] .character-empty {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-2) !important; border-color: var(--abgi-border) !important;
 }
 html[data-theme="dark"] .mys-tool .qr-placeholder,
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .desktop-profile-mobile-notes {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: var(--abgi-text-secondary, #93a2c3) !important;
+  background: var(--abgi-surface-2) !important; color: var(--abgi-text-secondary) !important;
 }
 html[data-theme="dark"] .mys-tool .qr-info .warning {
-  color: #ffd591 !important;
+  color: var(--abgi-warning) !important;
 }
 html[data-theme="dark"] .mys-tool .checkin-config-panel,
 html[data-theme="dark"] .ready-upgrade-account,
@@ -8055,31 +8080,31 @@ html[data-theme="dark"] .desktop-profile-equip-card.rarity-5,
 html[data-theme="dark"] .desktop-profile-equip-card.rarity-4,
 html[data-theme="dark"] .desktop-profile-damage,
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .mobile-profile-score-panel {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .mys-tool .checkin-options .ant-checkbox-wrapper,
 html[data-theme="dark"] .character-detail-talent,
 html[data-theme="dark"] .desktop-profile-equip-level,
 html[data-theme="dark"] .desktop-profile-main-prop,
 html[data-theme="dark"] .desktop-profile-weapon-stats span {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2) !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .mys-tool .qr-log,
 html[data-theme="dark"] .avatar-roster-score span {
-  color: var(--abgi-text, #e3e9f6) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .tier-stat-card:hover,
 html[data-theme="dark"] .character-detail-export:hover,
 html[data-theme="dark"] .character-detail-export:focus-visible,
 html[data-theme="dark"] .character-search-input .ant-input:focus,
 html[data-theme="dark"] .desktop-profile-roster-search:focus {
-  border-color: var(--abgi-accent, #1668dc) !important; box-shadow: none !important;
+  border-color: var(--abgi-accent) !important; box-shadow: none !important;
 }
 html[data-theme="dark"] .avatar-roster-row:hover {
-  border-color: var(--abgi-accent, #1668dc) !important; background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; box-shadow: none !important;
+  border-color: var(--abgi-accent) !important; background: var(--abgi-surface-hover) !important; box-shadow: none !important;
 }
 html[data-theme="dark"] .tier-stat-card--active {
-  border-color: var(--abgi-accent, #1668dc) !important; background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; box-shadow: none !important; color: var(--abgi-accent-text, #7fb2ff) !important;
+  border-color: var(--abgi-accent) !important; background: var(--abgi-accent-soft) !important; box-shadow: none !important; color: var(--abgi-accent-text) !important;
 }
 html[data-theme="dark"] .avatar-face,
 html[data-theme="dark"] .ready-upgrade-material-icon,
@@ -8088,42 +8113,42 @@ html[data-theme="dark"] .character-cultivation-amounts > div,
 html[data-theme="dark"] .character-cultivation-amounts .character-cultivation-missing,
 html[data-theme="dark"] .character-cultivation-amounts .character-cultivation-missing--zero,
 html[data-theme="dark"] .character-detail-modal .ant-modal-close:hover {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  background: var(--abgi-surface-hover) !important;
 }
 html[data-theme="dark"] .mys-tool .json-strategy-action-list::-webkit-scrollbar-track,
 html[data-theme="dark"] .mys-tool .json-strategy-preview pre::-webkit-scrollbar-track {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  background: var(--abgi-field) !important;
 }
 html[data-theme="dark"] .avatar-table-shell,
 html[data-theme="dark"] .avatar-roster-row,
 html[data-theme="dark"] .character-detail-avatar,
 html[data-theme="dark"] .desktop-profile-avatar {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; box-shadow: none !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface-2) !important; box-shadow: none !important;
 }
 html[data-theme="dark"] .mys-tool .json-strategy-action-list::-webkit-scrollbar-thumb:hover,
 html[data-theme="dark"] .mys-tool .json-strategy-preview pre::-webkit-scrollbar-thumb:hover {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  background: var(--abgi-surface-hover) !important;
 }
 html[data-theme="dark"] .mys-tool .json-strategy-action-list::-webkit-scrollbar-thumb,
 html[data-theme="dark"] .mys-tool .json-strategy-preview pre::-webkit-scrollbar-thumb,
 html[data-theme="dark"] .desktop-profile-roster-list::-webkit-scrollbar-thumb,
 html[data-theme="dark"] .desktop-profile-body::-webkit-scrollbar-thumb {
-  background: var(--abgi-field-border, #3a4f7e) !important;
+  background: var(--abgi-field-border) !important;
 }
 html[data-theme="dark"] .avatar-roster-row::before,
 html[data-theme="dark"] .character-panel-hero-card::before,
 html[data-theme="dark"] .character-artifact-card::before {
-  background: var(--abgi-accent, #1668dc) !important;
+  background: var(--abgi-accent) !important;
 }
 html[data-theme="dark"] .avatar-roster-row:focus-visible {
-  border-color: var(--abgi-accent, #1668dc) !important; background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; box-shadow: none !important; outline-color: var(--abgi-accent-text, #7fb2ff) !important;
+  border-color: var(--abgi-accent) !important; background: var(--abgi-surface-hover) !important; box-shadow: none !important; outline-color: var(--abgi-accent-text) !important;
 }
 html[data-theme="dark"] .avatar-roster-face {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; box-shadow: none !important;
+  border-color: var(--abgi-border) !important; box-shadow: none !important;
 }
 html[data-theme="dark"] .avatar-roster-actions .ant-btn,
 html[data-theme="dark"] .character-search-input .ant-btn {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border) !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .ready-upgrade-material-icon span,
 html[data-theme="dark"] .character-cultivation-material-icon-placeholder,
@@ -8131,15 +8156,15 @@ html[data-theme="dark"] .character-search-input .ant-input,
 html[data-theme="dark"] .character-search-input .ant-input-group-addon,
 html[data-theme="dark"] .desktop-profile-damage-table,
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .desktop-profile-damage-table {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  border-color: var(--abgi-border) !important;
 }
 html[data-theme="dark"] .character-cultivation-summary-alert,
 html[data-theme="dark"] .character-cultivation-amounts .character-cultivation-missing strong {
-  color: #ff7875 !important;
+  color: var(--abgi-danger) !important;
 }
 html[data-theme="dark"] .character-cultivation-progress-value,
 html[data-theme="dark"] .character-cultivation-material-card--complete .character-cultivation-progress-value {
-  background: var(--abgi-accent, #1668dc) !important;
+  background: var(--abgi-accent) !important;
 }
 html[data-theme="dark"] .character-detail-modal .ant-modal-header,
 html[data-theme="dark"] .ready-upgrade-modal-wrap .ant-modal-header,
@@ -8160,10 +8185,10 @@ html[data-theme="dark"] .desktop-profile-meta span,
 html[data-theme="dark"] .desktop-profile-talents span,
 html[data-theme="dark"] .desktop-profile-attr-summary span,
 html[data-theme="dark"] .desktop-profile-substats span {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface-2) !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .desktop-profile-roster-search {
-  border-color: var(--abgi-field-border, #3a4f7e) !important; background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important; color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-field-border) !important; background: var(--abgi-field) !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .character-artifact-logo-card,
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .desktop-profile-avatar {
@@ -8177,28 +8202,28 @@ html[data-theme="dark"] .character-detail-modal-wrap--mobile .desktop-profile-he
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .mobile-profile-score-main,
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .mobile-profile-score-summary span,
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .desktop-profile-stat:nth-child(even) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .character-cultivation-modal-wrap .ant-modal-close:hover,
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .ant-modal-close:hover {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-hover) !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .desktop-profile-roster-item:hover {
-  border-color: var(--abgi-accent, #1668dc) !important; background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  border-color: var(--abgi-accent) !important; background: var(--abgi-surface-hover) !important;
 }
 html[data-theme="dark"] .character-detail-modal-wrap .desktop-profile-navigation {
-  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-top-color: var(--abgi-separator) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .character-detail-modal-wrap .desktop-profile-nav-button {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; box-shadow: none !important; color: var(--abgi-text, #e3e9f6) !important;
+  border-color: var(--abgi-border) !important; background: var(--abgi-surface-2) !important; box-shadow: none !important; color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .character-detail-modal-wrap .desktop-profile-nav-button:not(:disabled):hover {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; box-shadow: none !important;
+  background: var(--abgi-surface-hover) !important; box-shadow: none !important;
 }
 html[data-theme="dark"] .desktop-profile-piece-score.rank-none,
 html[data-theme="dark"] .desktop-profile-piece-score.rank-d,
 html[data-theme="dark"] .desktop-profile-piece-score.rank-c {
-  color: var(--abgi-text-secondary, #93a2c3) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text-secondary) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .desktop-profile-piece-score.rank-b,
 html[data-theme="dark"] .desktop-profile-piece-score.rank-a,
@@ -8207,46 +8232,46 @@ html[data-theme="dark"] .desktop-profile-piece-score.rank-ss,
 html[data-theme="dark"] .desktop-profile-piece-score.rank-sss,
 html[data-theme="dark"] .desktop-profile-piece-score.rank-ace,
 html[data-theme="dark"] .desktop-profile-piece-score.rank-max {
-  color: var(--abgi-text, #e3e9f6) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .ant-modal-header {
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  border-bottom-color: var(--abgi-separator) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .ant-modal-close {
-  color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text) !important; border-color: var(--abgi-border) !important; background: var(--abgi-surface-2) !important;
 }
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .desktop-profile-stat {
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; background: transparent !important;
+  border-bottom-color: var(--abgi-separator) !important; background: transparent !important;
 }
 html[data-theme="dark"] .character-detail-modal-wrap--mobile .desktop-profile-stat small {
-  border-left-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; color: var(--abgi-text-secondary, #93a2c3) !important;
+  border-left-color: var(--abgi-separator) !important; color: var(--abgi-text-secondary) !important;
 }
-/* 米游社工具输入与选择器使用独立的深蓝字段表面。 */
+/* 米游社工具输入与选择器使用独立的深色字段表面。 */
 html[data-theme="dark"] .mys-tool :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector), html[data-theme="dark"] .character-detail-modal-wrap :is(.ant-input, .ant-input-affix-wrapper, .ant-select-selector) {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text) !important;
 }
-/* 工具主操作与详情导出按钮使用统一星海蓝强调。 */
+/* 工具主操作与详情导出按钮使用统一系统蓝强调。 */
 html[data-theme="dark"] .mys-tool .ant-btn-primary:not(:disabled), html[data-theme="dark"] .strategy-legacy-action .ant-btn-primary:not(:disabled), html[data-theme="dark"] .character-detail-export {
-  background: var(--abgi-accent, #1668dc) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-text) !important;
 }
-/* 输入聚焦时用冷蓝边线和柔和光圈保持辨识度。 */
+/* 输入聚焦时用系统蓝边线和柔和光圈保持辨识度。 */
 html[data-theme="dark"] .mys-tool .ant-input:focus, html[data-theme="dark"] .character-search-input .ant-input:focus, html[data-theme="dark"] .desktop-profile-roster-search:focus {
-  border-color: var(--abgi-accent, #1668dc) !important;
-  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
+  border-color: var(--abgi-accent) !important;
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft) !important;
 }
 /* 高级评分与详情导航保持蓝色选中提示。 */
 html[data-theme="dark"] .desktop-profile-piece-score:is(.rank-b, .rank-a, .rank-s, .rank-ss, .rank-sss, .rank-ace, .rank-max), html[data-theme="dark"] .character-detail-modal-wrap .desktop-profile-nav-button:not(:disabled):hover {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  background: var(--abgi-accent-soft) !important;
+  color: var(--abgi-accent-text) !important;
 }
 /* 角色选中样式放在普通项与悬停之后，避免同等优先级覆盖蓝色反馈。 */
 html[data-theme="dark"] .desktop-profile-roster-item.desktop-profile-roster-item--active {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  background: var(--abgi-accent-soft) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-accent-text) !important;
 }
 </style>

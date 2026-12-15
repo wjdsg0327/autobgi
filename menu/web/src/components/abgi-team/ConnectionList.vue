@@ -270,12 +270,15 @@ const clearSelection = () => props.selectedIds.forEach(id => emit('toggle', id, 
 </style>
 
 <style>
-/* 抽屉中的连接列表可独立继承暗夜配色，避免默认粉色回退透出。 */
-html[data-theme="dark"] .connection-list { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .connection-list :is(.connection-list__head, .connection-row__title strong) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .connection-list .connection-list__selection-tools { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .connection-list .connection-row { background: var(--abgi-surface, rgba(34, 48, 82, 0.52)); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); backdrop-filter: blur(12px); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .connection-list .connection-row:hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-accent-text, #7fb2ff); box-shadow: var(--abgi-shadow); }
+/* 抽屉中的连接列表可独立继承深色玻璃配色，避免默认粉色回退透出。 */
+html[data-theme="dark"] .connection-list { color: var(--abgi-text, #f5f5f7); }
+html[data-theme="dark"] .connection-list :is(.connection-list__head, .connection-row__title strong) { color: var(--abgi-text, #f5f5f7); }
+html[data-theme="dark"] .connection-list .connection-list__selection-tools { color: var(--abgi-text-secondary, #a1a1a6); }
+html[data-theme="dark"] .connection-list .connection-row {
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: var(--abgi-surface, rgba(28, 28, 30, 0.72)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
+}
+html[data-theme="dark"] .connection-list .connection-row:hover { background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16)); border-color: var(--abgi-accent-text, #409cff); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)); }
 /* 当前连接使用蓝色激活底，抽屉内同样保持清晰的选择状态。 */
-html[data-theme="dark"] .connection-list .connection-row.is-active { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); border-color: var(--abgi-accent, #1668dc); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .connection-list .connection-row.is-active { background: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2)); border-color: var(--abgi-accent, #0a84ff); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)); }
 </style>

@@ -930,60 +930,88 @@ tr:hover td {
 </style>
 
 <style>
-/* 望月暗色变量仅限定提交记录页，页面与玻璃面板共用全局蓝色调。 */
-html[data-theme="dark"] .gitlog-page {
-  --primary-pink: var(--abgi-accent-text, #7fb2ff);
-  --dark-pink: var(--abgi-accent, #1668dc);
-  --light-pink: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
-  --text-main: var(--abgi-text, #e3e9f6);
-  --glass-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  --shadow-soft: var(--abgi-shadow);
-  background: var(--abgi-bg-gradient, #141c30);
-  color: var(--abgi-text, #e3e9f6);
+/* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
+html[data-theme="dark"]:has(.gitlog-page) {
+  color-scheme: dark;
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #12141b, #0b0c10 72%);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.8);
+  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
+  --abgi-field: rgba(18, 18, 20, 0.78);
+  --abgi-field-border: rgba(255, 255, 255, 0.2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.26);
+  --abgi-separator: rgba(255, 255, 255, 0.1);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #8e8e93;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #64b5ff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff453a;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
 }
-/* 页头保留轮播结构，以半透明深蓝遮罩统一图片与标题氛围。 */
-html[data-theme="dark"] .gitlog-page .page-header { background: var(--abgi-bg-gradient, #141c30); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .gitlog-page .carousel-overlay { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-html[data-theme="dark"] .gitlog-page .main-title { color: var(--abgi-text, #e3e9f6); text-shadow: none; }
+html[data-theme="dark"] .gitlog-page {
+  --primary-pink: var(--abgi-accent-text);
+  --dark-pink: var(--abgi-accent);
+  --light-pink: var(--abgi-accent-soft);
+  --text-main: var(--abgi-text);
+  --glass-bg: var(--abgi-surface);
+  --shadow-soft: var(--abgi-shadow);
+  background: var(--abgi-bg-gradient);
+  color: var(--abgi-text);
+}
+/* 页头保留轮播结构，以半透明深灰遮罩统一图片与标题氛围。 */
+html[data-theme="dark"] .gitlog-page .page-header { background: var(--abgi-bg-gradient); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .gitlog-page .carousel-overlay { background: var(--abgi-surface-2); }
+html[data-theme="dark"] .gitlog-page .main-title { color: var(--abgi-text); text-shadow: none; }
 /* 桌面表格、移动卡片和筛选面板采用同一套玻璃表面。 */
 html[data-theme="dark"] .gitlog-page :is(.summary-card, .range-panel, .filter-panel, .table-wrapper, .mobile-card) {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px);
+  background: var(--abgi-surface);
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow);
 }
 /* 次级标签与普通按钮保留层次，输入控件单独使用字段色。 */
 html[data-theme="dark"] .gitlog-page :is(.home-btn, .sub-title, .summary-icon, .hash-badge, .source-pill, .author-tag, .btn-action, .btn-refresh, .btn-card-action, .commit-markdown code) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2);
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
   box-shadow: none;
 }
 html[data-theme="dark"] .gitlog-page :is(.custom-select, .custom-input) {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-field-border, #3a4f7e);
+  background: var(--abgi-field);
+  color: var(--abgi-text);
+  border-color: var(--abgi-field-border);
   box-shadow: none;
 }
-html[data-theme="dark"] .gitlog-page :is(.home-btn:hover, .btn-action:hover:not(:disabled), .btn-refresh:hover:not(:disabled), .btn-card-action:hover:not(:disabled)) { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] .gitlog-page :is(.custom-select:hover, .custom-select:focus, .custom-input:hover, .custom-input:focus) { border-color: var(--abgi-accent, #1668dc); }
-/* 刷新作为主操作使用星海蓝，禁用透明度继续继承原有规则。 */
-html[data-theme="dark"] .gitlog-page .btn-refresh { background: var(--abgi-accent, #1668dc); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .gitlog-page .btn-refresh:hover:not(:disabled) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); }
-/* 表格分隔、链接和加载状态分别使用分隔线、星海蓝和次文字变量。 */
-html[data-theme="dark"] .gitlog-page thead { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-html[data-theme="dark"] .gitlog-page tr:hover td { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
-html[data-theme="dark"] .gitlog-page :is(th, td) { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .gitlog-page :is(.summary-value, .commit-message, .card-desc, .commit-markdown strong) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .gitlog-page :is(.summary-value.linkish, .commit-markdown a, .summary-icon, .hash-badge) { color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .gitlog-page .commit-markdown a { border-bottom-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .gitlog-page :is(.home-btn:hover, .btn-action:hover:not(:disabled), .btn-refresh:hover:not(:disabled), .btn-card-action:hover:not(:disabled)) { background: var(--abgi-surface-hover); border-color: var(--abgi-accent); }
+html[data-theme="dark"] .gitlog-page :is(.custom-select:hover, .custom-select:focus, .custom-input:hover, .custom-input:focus) { border-color: var(--abgi-accent); }
+/* 刷新作为主操作使用系统蓝，禁用透明度继续继承原有规则。 */
+html[data-theme="dark"] .gitlog-page .btn-refresh { background: var(--abgi-accent); color: var(--abgi-text); }
+html[data-theme="dark"] .gitlog-page .btn-refresh:hover:not(:disabled) { background: var(--abgi-accent-soft); color: var(--abgi-accent-text); }
+/* 表格分隔、链接和加载状态分别使用分隔线、系统蓝和次文字变量。 */
+html[data-theme="dark"] .gitlog-page thead { background: var(--abgi-surface-2); }
+html[data-theme="dark"] .gitlog-page tr:hover td { background: var(--abgi-surface-hover); }
+html[data-theme="dark"] .gitlog-page :is(th, td) { border-color: var(--abgi-separator); }
+html[data-theme="dark"] .gitlog-page :is(.summary-value, .commit-message, .card-desc, .commit-markdown strong) { color: var(--abgi-text); }
+html[data-theme="dark"] .gitlog-page :is(.summary-value.linkish, .commit-markdown a, .summary-icon, .hash-badge) { color: var(--abgi-accent-text); }
+html[data-theme="dark"] .gitlog-page .commit-markdown a { border-bottom-color: var(--abgi-accent); }
 html[data-theme="dark"] .gitlog-page :is(.sub-title, .summary-label, .range-panel, .filter-label, .loading-state, .empty-state, .error-state, .col-date, .card-row),
-html[data-theme="dark"] .gitlog-page .sort-icon::after { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .gitlog-page .custom-input::placeholder { color: var(--abgi-text-muted, #6f81a8); }
-html[data-theme="dark"] .gitlog-page .spinner { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); border-top-color: var(--abgi-accent, #1668dc); }
-/* 提交列表滚动条采用冷蓝色，轨道保持次级深蓝。 */
-html[data-theme="dark"] .gitlog-page ::-webkit-scrollbar-track { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-html[data-theme="dark"] .gitlog-page ::-webkit-scrollbar-thumb { background: var(--abgi-field-border, #3a4f7e); }
-html[data-theme="dark"] .gitlog-page ::-webkit-scrollbar-thumb:hover { background: var(--abgi-text-muted, #6f81a8); }
+html[data-theme="dark"] .gitlog-page .sort-icon::after { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .gitlog-page .custom-input::placeholder { color: var(--abgi-text-muted); }
+html[data-theme="dark"] .gitlog-page .spinner { border-color: var(--abgi-border); border-top-color: var(--abgi-accent); }
+/* 提交列表滚动条采用冷蓝色，轨道保持次级深灰。 */
+html[data-theme="dark"] .gitlog-page ::-webkit-scrollbar-track { background: var(--abgi-surface-2); }
+html[data-theme="dark"] .gitlog-page ::-webkit-scrollbar-thumb { background: var(--abgi-field-border); }
+html[data-theme="dark"] .gitlog-page ::-webkit-scrollbar-thumb:hover { background: var(--abgi-text-muted); }
 </style>

@@ -554,60 +554,87 @@ const onFinishFailed = (errorInfo) => {
 </style>
 
 <style>
-/* 望月暗黑：登录页透出深海渐变，装饰保留原有尺寸与占位。 */
+/* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
+html[data-theme="dark"]:has(.login-container) {
+  color-scheme: dark;
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #12141b, #0b0c10 72%);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.8);
+  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
+  --abgi-field: rgba(18, 18, 20, 0.78);
+  --abgi-field-border: rgba(255, 255, 255, 0.2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.26);
+  --abgi-separator: rgba(255, 255, 255, 0.1);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #8e8e93;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #64b5ff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff453a;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+}
 html[data-theme="dark"] .login-container {
-  background: var(--abgi-bg-gradient, #141c30);
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-bg-gradient);
+  color: var(--abgi-text);
 }
 html[data-theme="dark"] .login-container :is(.bg-layer, .grid-pattern) { background: transparent; }
 html[data-theme="dark"] .login-container :is(.bg-decoration, .card-ribbon) { visibility: hidden; }
 html[data-theme="dark"] .login-container .login-card-wrapper {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--abgi-surface);
+  border-color: var(--abgi-border);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow);
 }
 html[data-theme="dark"] .login-container .system-title {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
   text-shadow: none;
 }
-/* 望月暗黑：标签、输入底色和焦点轮廓分别使用浅蓝强调与深色字段变量。 */
+/* Apple 主题：标签、输入底色和焦点轮廓分别使用系统蓝强调与深灰字段变量。 */
 html[data-theme="dark"] .login-container :is(.subtitle-badge, .contact-pill) {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: var(--abgi-accent-text, #7fb2ff);
+  background: var(--abgi-accent-soft);
+  border-color: var(--abgi-border);
+  color: var(--abgi-accent-text);
 }
 html[data-theme="dark"] .login-container .input-group {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
-  border-color: var(--abgi-field-border, #3a4f7e);
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-field);
+  border-color: var(--abgi-field-border);
+  color: var(--abgi-text);
 }
 html[data-theme="dark"] .login-container .input-group:focus-within {
-  border-color: var(--abgi-accent, #1668dc);
-  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  border-color: var(--abgi-accent);
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft);
 }
-html[data-theme="dark"] .login-container .subtitle-badge span { color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .login-container :is(.kawaii-input, .ant-input) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .login-container .ant-input::placeholder { color: var(--abgi-text-muted, #6f81a8) !important; }
+html[data-theme="dark"] .login-container .subtitle-badge span { color: var(--abgi-accent-text); }
+html[data-theme="dark"] .login-container :is(.kawaii-input, .ant-input) { color: var(--abgi-text); }
+html[data-theme="dark"] .login-container .ant-input::placeholder { color: var(--abgi-text-muted) !important; }
 html[data-theme="dark"] .login-container .footer-text,
-html[data-theme="dark"] .login-container .ant-input-password-icon { color: var(--abgi-text-secondary, #93a2c3) !important; }
-html[data-theme="dark"] .login-container .ant-input-password-icon:hover { color: var(--abgi-accent-text, #7fb2ff) !important; }
-/* 望月暗黑：登录按钮使用星海蓝，错误提示继续保留红色语义。 */
+html[data-theme="dark"] .login-container .ant-input-password-icon { color: var(--abgi-text-secondary) !important; }
+html[data-theme="dark"] .login-container .ant-input-password-icon:hover { color: var(--abgi-accent-text) !important; }
+/* Apple 主题：登录按钮使用系统蓝，错误提示继续保留红色语义。 */
 html[data-theme="dark"] .login-container .kawaii-button {
-  background: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-accent) !important;
+  color: var(--abgi-text);
   box-shadow: var(--abgi-shadow);
   text-shadow: none;
 }
 html[data-theme="dark"] .login-container .kawaii-button:is(:hover, :focus) {
-  background: var(--abgi-accent, #1668dc) !important;
-  box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)), var(--abgi-shadow);
+  background: var(--abgi-accent) !important;
+  box-shadow: 0 0 0 2px var(--abgi-accent-soft), var(--abgi-shadow);
 }
 html[data-theme="dark"] .login-container .error-bubble {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: #fca5a5;
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
+  color: #ff6961;
 }
-html[data-theme="dark"] .login-container .footer-divider { background: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .login-container .footer-divider { background: var(--abgi-separator); }
 </style>

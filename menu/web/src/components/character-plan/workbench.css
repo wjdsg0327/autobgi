@@ -136,27 +136,27 @@
   }
 }
 
-/* 暗色主题使用望月靛蓝玻璃面板与星海蓝高亮，保留原有布局与交互。 */
-html[data-theme="dark"] .cultivation-surface{--cult-bg:var(--abgi-surface-solid, #1b2540);--cult-text:var(--abgi-text, #e3e9f6);--cult-muted:var(--abgi-text-secondary, #93a2c3);--cult-line:var(--abgi-border, rgba(160, 185, 235, 0.22));--cult-danger:#ff7875;--cult-primary:var(--abgi-accent, #1668dc);color:var(--abgi-text, #e3e9f6);color-scheme:dark}
-html[data-theme="dark"] .cultivation-surface :is(.ant-drawer-content,.ant-drawer-header,.ant-drawer-footer,.ant-modal-content,.ant-modal-header){background:var(--abgi-surface-solid, #1b2540)!important;border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6);box-shadow:var(--abgi-shadow)}
-html[data-theme="dark"] .cultivation-surface :is(.ant-drawer-title,.ant-modal-title,.ant-drawer-close,.ant-modal-close,.ant-checkbox-wrapper,.ant-modal-confirm-title,.ant-modal-confirm-content){color:var(--abgi-text, #e3e9f6)}
-html[data-theme="dark"] .cultivation-surface :is(.ant-btn-default,.ant-btn-primary){background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6)}
-html[data-theme="dark"] .cultivation-surface :is(.ant-input,.ant-input-affix-wrapper,.ant-select-selector,.ant-input-number){background:var(--abgi-field, rgba(15, 22, 40, 0.75))!important;border-color:var(--abgi-field-border, #3a4f7e)!important;color:var(--abgi-text, #e3e9f6)}
+/* 深色玻璃主题使用全局表面、文字和强调色。 */
+html[data-theme="dark"] .cultivation-surface{--cult-bg:var(--abgi-surface-solid, #1c1c1e);--cult-text:var(--abgi-text, #f5f5f7);--cult-muted:var(--abgi-text-secondary, #a1a1a6);--cult-line:var(--abgi-border, rgba(255, 255, 255, 0.14));--cult-danger:var(--abgi-danger, #ff453a);--cult-primary:var(--abgi-accent, #0a84ff);color:var(--abgi-text, #f5f5f7);color-scheme: dark}
+html[data-theme="dark"] .cultivation-surface :is(.ant-drawer-content,.ant-drawer-header,.ant-drawer-footer,.ant-modal-content,.ant-modal-header){background:var(--abgi-surface-solid, #1c1c1e)!important;border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));color:var(--abgi-text, #f5f5f7);box-shadow:var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45))}
+html[data-theme="dark"] .cultivation-surface :is(.ant-drawer-title,.ant-modal-title,.ant-drawer-close,.ant-modal-close,.ant-checkbox-wrapper,.ant-modal-confirm-title,.ant-modal-confirm-content){color:var(--abgi-text, #f5f5f7)}
+html[data-theme="dark"] .cultivation-surface :is(.ant-btn-default,.ant-btn-primary){background:var(--abgi-surface-2, rgba(44, 44, 46, 0.78));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));color:var(--abgi-text, #f5f5f7)}
+html[data-theme="dark"] .cultivation-surface :is(.ant-input,.ant-input-affix-wrapper,.ant-select-selector,.ant-input-number){background:var(--abgi-field, rgba(44, 44, 46, 0.72))!important;border-color:var(--abgi-field-border, rgba(255, 255, 255, 0.16))!important;color:var(--abgi-text, #f5f5f7)}
 html[data-theme="dark"] .cultivation-surface .ant-input::placeholder,
-html[data-theme="dark"] .cultivation-surface :is(.ant-select-selection-placeholder,.ant-empty-description,.ant-select-arrow,.ant-select-clear){color:var(--abgi-text-muted, #6f81a8)}
-html[data-theme="dark"] .cultivation-surface .ant-select-multiple .ant-select-selection-item{background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .cultivation-surface :is(.ant-select-selection-placeholder,.ant-empty-description,.ant-select-arrow,.ant-select-clear){color:var(--abgi-text-muted, #6e6e73)}
+html[data-theme="dark"] .cultivation-surface .ant-select-multiple .ant-select-selection-item{background:var(--abgi-surface-2, rgba(44, 44, 46, 0.78));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));color:var(--abgi-text, #f5f5f7)}
 
-html[data-theme="dark"] .cultivation-surface :is(.ant-btn-default,.ant-btn-primary):not(:disabled):hover{background:var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6)}
-html[data-theme="dark"] .cultivation-surface .ant-btn:disabled{background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text-muted, #6f81a8)}
-html[data-theme="dark"] .cultivation-surface .ant-btn-dangerous{background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:#ff7875}
-html[data-theme="dark"] .cultivation-surface :is(.ant-select-focused .ant-select-selector,.ant-input:focus,.ant-input-affix-wrapper-focused,.ant-input-number-focused){border-color:var(--abgi-accent, #1668dc)!important;box-shadow:0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22))!important}
-html[data-theme="dark"] .cultivation-surface .ant-checkbox-inner{background:var(--abgi-field, rgba(15, 22, 40, 0.75));border-color:var(--abgi-field-border, #3a4f7e)}
-html[data-theme="dark"] .cultivation-surface .ant-checkbox-checked .ant-checkbox-inner{background:var(--abgi-accent, #1668dc);border-color:var(--abgi-accent, #1668dc)}
-html[data-theme="dark"] .cultivation-surface .ant-checkbox-indeterminate .ant-checkbox-inner::after{background:var(--abgi-accent, #1668dc)}
-html[data-theme="dark"] .cultivation-surface .ant-alert{background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6)}
-html[data-theme="dark"] .cultivation-surface :is(.ant-alert-message,.ant-alert-description){color:var(--abgi-text, #e3e9f6)}
-html[data-theme="dark"] .cultivation-surface :is(.ant-input-number-handler-wrap,.ant-input-number-handler){background:var(--abgi-field, rgba(15, 22, 40, 0.75));border-color:var(--abgi-field-border, #3a4f7e);color:var(--abgi-text-secondary, #93a2c3)}
+html[data-theme="dark"] .cultivation-surface :is(.ant-btn-default,.ant-btn-primary):not(:disabled):hover{background:var(--abgi-surface-hover, rgba(10, 132, 255, 0.16));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));color:var(--abgi-text, #f5f5f7)}
+html[data-theme="dark"] .cultivation-surface .ant-btn:disabled{background:var(--abgi-surface-2, rgba(44, 44, 46, 0.78));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));color:var(--abgi-text-muted, #6e6e73)}
+html[data-theme="dark"] .cultivation-surface .ant-btn-dangerous{background:var(--abgi-surface-2, rgba(44, 44, 46, 0.78));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));color:var(--abgi-danger, #ff453a)}
+html[data-theme="dark"] .cultivation-surface :is(.ant-select-focused .ant-select-selector,.ant-input:focus,.ant-input-affix-wrapper-focused,.ant-input-number-focused){border-color:var(--abgi-accent, #0a84ff)!important;box-shadow:0 0 0 2px var(--abgi-accent-soft, rgba(10, 132, 255, 0.2))!important}
+html[data-theme="dark"] .cultivation-surface .ant-checkbox-inner{background:var(--abgi-field, rgba(44, 44, 46, 0.72));border-color:var(--abgi-field-border, rgba(255, 255, 255, 0.16))}
+html[data-theme="dark"] .cultivation-surface .ant-checkbox-checked .ant-checkbox-inner{background:var(--abgi-accent, #0a84ff);border-color:var(--abgi-accent, #0a84ff)}
+html[data-theme="dark"] .cultivation-surface .ant-checkbox-indeterminate .ant-checkbox-inner::after{background:var(--abgi-accent, #0a84ff)}
+html[data-theme="dark"] .cultivation-surface .ant-alert{background:var(--abgi-surface-2, rgba(44, 44, 46, 0.78));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));color:var(--abgi-text, #f5f5f7)}
+html[data-theme="dark"] .cultivation-surface :is(.ant-alert-message,.ant-alert-description){color:var(--abgi-text, #f5f5f7)}
+html[data-theme="dark"] .cultivation-surface :is(.ant-input-number-handler-wrap,.ant-input-number-handler){background:var(--abgi-field, rgba(44, 44, 46, 0.72));border-color:var(--abgi-field-border, rgba(255, 255, 255, 0.16));color:var(--abgi-text-secondary, #a1a1a6)}
 
-/* 主按钮和焦点使用星海蓝，危险操作保留红色语义。 */
-html[data-theme="dark"] .cultivation-surface .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous){background:var(--abgi-accent, #1668dc);border-color:var(--abgi-accent, #1668dc);color:var(--abgi-text, #e3e9f6)}
-html[data-theme="dark"] .cultivation-surface .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):hover{box-shadow:0 0 0 2px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22))}
+/* 主按钮和焦点使用蓝色，危险操作保留红色语义。 */
+html[data-theme="dark"] .cultivation-surface .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous){background:var(--abgi-accent, #0a84ff);border-color:var(--abgi-accent, #0a84ff);color:#ffffff}
+html[data-theme="dark"] .cultivation-surface .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):hover{box-shadow:0 0 0 2px var(--abgi-accent-soft, rgba(10, 132, 255, 0.2))}

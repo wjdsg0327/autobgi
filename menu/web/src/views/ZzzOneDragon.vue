@@ -280,48 +280,63 @@ h3 { font-size: 14px; margin: 24px 0 18px; font-weight: 650; } /* 区分默认�
 </style> <!-- 结束控制台局部样式。 -->
 
 <style>
-/* 望月暗色：控制台与日志使用靛蓝分层，玻璃面板保留运行中的绿色状态灯。 */
+/* 液态玻璃：控制台与日志使用深色分层，玻璃面板保留运行中的绿色状态灯。 */
 html[data-theme="dark"] .zzz-page {
-  background: var(--abgi-bg-gradient, #141c30);
-  color: var(--abgi-text, #e3e9f6);
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #6e6e73;
+  --abgi-accent-text: #409cff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .zzz-page {
+  background: var(--abgi-bg-gradient);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .zzz-page .zzz-panel {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px);
+  background: var(--abgi-surface);
+  border-color: var(--abgi-border);
+  backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow);
 }
 
 html[data-theme="dark"] .zzz-page :is(h1,h2,h3,.zzz-option-field label,.zzz-option-switch) {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .zzz-page :is(.zzz-poll-hint,.zzz-kicker,.zzz-eyebrow,.zzz-header p,.zzz-help,.zzz-empty-state p,.zzz-run-meta dt,.zzz-log-time,.zzz-log-empty) {
-  color: var(--abgi-text-secondary, #93a2c3);
+  color: var(--abgi-text-secondary);
 }
 
 html[data-theme="dark"] .zzz-page .zzz-status-dot:not(.active) {
-  background: var(--abgi-text-muted, #6f81a8);
+  background: var(--abgi-text-muted);
 }
 
 html[data-theme="dark"] .zzz-page :is(.zzz-run-message,.zzz-empty-state,.zzz-empty-icon,.zzz-log-count) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .zzz-page .zzz-empty-icon {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
-  color: var(--abgi-accent-text, #7fb2ff);
+  background: var(--abgi-accent-soft);
+  color: var(--abgi-accent-text);
 }
 
 html[data-theme="dark"] .zzz-page .zzz-log-output {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-field);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .zzz-page .zzz-log-source {
-  color: var(--abgi-accent-text, #7fb2ff);
+  color: var(--abgi-accent-text);
 }
 </style>

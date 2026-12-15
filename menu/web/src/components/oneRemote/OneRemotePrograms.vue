@@ -182,19 +182,19 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
-/* 预定程序弹窗沿用望月文字与次级提示底，外壳使用全局实色浮层。 */
+/* 预定程序弹窗使用深灰文字和浅灰提示底，外壳使用全局实色浮层。 */
 html[data-theme="dark"] .program-panel,
 html[data-theme="dark"] .program-panel .program-account {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
 html[data-theme="dark"] .program-panel .program-detail {
-  color: var(--abgi-text-secondary, #93a2c3);
+  color: var(--abgi-text-secondary);
 }
 html[data-theme="dark"] .program-panel .ant-alert {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
 }
 html[data-theme="dark"] .program-panel :is(.ant-alert-message, .ant-select-selection-item) {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
 </style>

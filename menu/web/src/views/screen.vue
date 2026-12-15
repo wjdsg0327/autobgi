@@ -1368,80 +1368,99 @@ onBeforeUnmount(() => { // Vue 路由切换时在图片节点移除之前取消�
 </style>
 
 <style>
-/* 实时屏幕页采用深海渐变，玻璃效果仅作用于工具和状态面板。 */
+/* 实时屏幕页采用深色渐变，玻璃效果仅作用于工具和状态面板。 */
 html[data-theme="dark"] .screen-page {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-bg-gradient, #141c30);
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #6e6e73;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-danger: #ff6961;
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .screen-page {
+  color: var(--abgi-text);
+  background: var(--abgi-bg-gradient);
 }
 html[data-theme="dark"] .screen-page .viewer {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
+  color: var(--abgi-text);
+  background: var(--abgi-field);
 }
 html[data-theme="dark"] .screen-page :is(.screen-header, .status-strip div) {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px);
+  color: var(--abgi-text);
+  background: var(--abgi-surface);
+  border-color: var(--abgi-border);
+  backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow);
 }
 html[data-theme="dark"] .screen-page :is(.back-button, .toolbar button, .viewer-actions button, .keyboard-fab, .keyboard-remote button, .keyboard-custom-item) {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-field-border, #3a4f7e);
+  color: var(--abgi-text);
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-field-border);
 }
 html[data-theme="dark"] .screen-page :is(.back-button:hover, .toolbar button:hover, .keyboard-remote button:hover:not(:disabled), .keyboard-fab:hover) {
-  color: var(--abgi-accent-text, #7fb2ff);
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
-  border-color: var(--abgi-accent, #1668dc);
+  color: var(--abgi-accent-text);
+  background: var(--abgi-surface-hover);
+  border-color: var(--abgi-accent);
 }
 html[data-theme="dark"] .screen-page .keyboard-remote input::placeholder,
 html[data-theme="dark"] .screen-page :is(.title-block p, .status-strip span, .keyboard-remote-head span, .keyboard-empty) {
-  color: var(--abgi-text-secondary, #93a2c3);
+  color: var(--abgi-text-secondary);
 }
 html[data-theme="dark"] .screen-page :is(.title-block h1, .keyboard-remote-head strong, .keyboard-custom-list strong, .status-strip strong) {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
 html[data-theme="dark"] .screen-page :is(.viewer, .keyboard-empty, .keyboard-custom-item) {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  border-color: var(--abgi-border);
 }
 html[data-theme="dark"] .screen-page .overlay {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-solid, #1b2540);
+  color: var(--abgi-text);
+  background: var(--abgi-surface-solid);
 }
 html[data-theme="dark"] .screen-page .spinner {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  border-top-color: var(--abgi-accent-text, #7fb2ff);
+  border-color: var(--abgi-border);
+  border-top-color: var(--abgi-accent-text);
 }
 /* 覆盖原有重要声明的快捷键删除按钮，仍以浅红文字提示删除操作。 */
 html[data-theme="dark"] .screen-page .keyboard-custom-delete {
-  color: #fca5a5 !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-left-color: var(--abgi-field-border, #3a4f7e) !important;
+  color: var(--abgi-danger) !important;
+  background: var(--abgi-surface-2) !important;
+  border-left-color: var(--abgi-field-border) !important;
 }
 html[data-theme="dark"] .screen-page .keyboard-custom-delete:hover:not(:disabled) {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  background: var(--abgi-surface-hover) !important;
 }
 /* 浮动键盘使用实色底，输入控件与下拉选项使用独立字段底色。 */
 html[data-theme="dark"] .screen-page :is(.keyboard-remote, .fullscreen-exit, .viewer-notice) {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-solid, #1b2540);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text);
+  background: var(--abgi-surface-solid);
+  border-color: var(--abgi-border);
   box-shadow: var(--abgi-shadow);
 }
 html[data-theme="dark"] .screen-page :is(.toolbar select, .keyboard-remote input, .keyboard-remote select) {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
-  border-color: var(--abgi-field-border, #3a4f7e);
+  color: var(--abgi-text);
+  background: var(--abgi-field);
+  border-color: var(--abgi-field-border);
 }
 html[data-theme="dark"] .screen-page select option {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-solid, #1b2540);
+  color: var(--abgi-text);
+  background: var(--abgi-surface-solid);
 }
 html[data-theme="dark"] .screen-page :is(input, select, button):focus-visible {
-  outline-color: var(--abgi-accent, #1668dc);
-  border-color: var(--abgi-accent, #1668dc);
+  outline-color: var(--abgi-accent);
+  border-color: var(--abgi-accent);
 }
 html[data-theme="dark"] .screen-page .keyboard-remote input::placeholder {
-  color: var(--abgi-text-muted, #6f81a8);
+  color: var(--abgi-text-muted);
 }
 </style>

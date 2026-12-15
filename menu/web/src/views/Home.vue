@@ -103,14 +103,15 @@
       <div class="action-zone">
 
         <div class="section-toggle-bar">
-          <span class="section-toggle-label">菜单默认展开</span>
+          <!-- 为自定义开关关联唯一名称，便于读屏识别。 -->
+          <span id="home-menu-expand-label" class="section-toggle-label">菜单默认展开</span>
           <label class="section-switch">
-            <input type="checkbox" v-model="sectionDefaultExpanded" @change="onSectionToggleChange">
+            <input type="checkbox" aria-labelledby="home-menu-expand-label" v-model="sectionDefaultExpanded" @change="onSectionToggleChange">
             <span class="section-switch-slider"></span>
           </label>
-          <span class="section-toggle-label">背景透明</span>
+          <span id="home-bg-transparent-label" class="section-toggle-label">背景透明</span>
           <label class="section-switch">
-            <input type="checkbox" v-model="bgTransparent" @change="onBgTransparentChange">
+            <input type="checkbox" aria-labelledby="home-bg-transparent-label" v-model="bgTransparent" @change="onBgTransparentChange">
             <span class="section-switch-slider"></span>
           </label>
         </div>
@@ -3014,122 +3015,195 @@ button:hover::after { left: 100%; }
   background: #ff66a3;
 }
 
+/* 键盘焦点绘制在可见滑块上，不改变开关原有配色。 */
+.section-switch input:focus-visible + .section-switch-slider {
+  outline: 3px solid var(--abgi-accent-text, #409cff);
+  outline-offset: 3px;
+}
+
 .section-switch input:checked + .section-switch-slider::before {
   transform: translateX(20px);
 }
 </style>
 
 <style>
-/* 望月暗黑：首页以深海靛蓝渐变承托内容，保留轮播和装饰的原有占位。 */
+/* Apple 深色材质直接继承全局令牌，避免首页覆盖无障碍主题设置。 */
 html[data-theme="dark"] .home-container {
-  background: var(--abgi-bg-gradient, #141c30) !important;
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-bg-gradient) !important;
+  color: var(--abgi-text);
+  overflow-x: clip !important;
+  position: relative;
+}
+/* 固定冷灰微网格弱化至 0.018，并在径向边缘渐隐。 */
+html[data-theme="dark"] .home-container::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+  pointer-events: none;
+  z-index: 0;
+}
+/* 自定义壁纸模式隐藏网格。 */
+html[data-theme="dark"] .home-container.bg-transparent::before {
+  opacity: 0;
 }
 html[data-theme="dark"] .home-container .anime-canvas {
-  opacity: 0.35;
+  /* 只保留深色主题的冷灰渐变背景。 */
+  display: none !important;
+  opacity: 0 !important;
 }
 html[data-theme="dark"] .home-container .side-carousel .carousel-wrapper {
-  border: 1px solid var(--abgi-border, rgba(160, 185, 235, 0.22));
+  border: 1px solid var(--abgi-border);
   box-shadow: var(--abgi-shadow);
 }
 html[data-theme="dark"] .home-container .page-header::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, rgba(20, 28, 48, 0.1) 0%, rgba(20, 28, 48, 0.55) 75%, #141c30 100%);
-  pointer-events: none;
-  z-index: 1;
+  /* 深色页头无需深色遮罩。 */
+  display: none;
 }
-html[data-theme="dark"] .home-container :is(.page-header, .header-content) {
+/* 吸顶页头使用半透明磨砂背景，允许浮层超出边界。 */
+html[data-theme="dark"] .home-container .page-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  overflow: visible !important;
+  background: rgba(28, 28, 30, 0.74) !important;
+  backdrop-filter: blur(30px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(200%) !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: var(--abgi-glass-highlight), 0 8px 24px rgba(0, 0, 0, 0.32) !important;
+  border-radius: 0 !important;
+  text-shadow: none;
+}
+/* 透明壁纸下页头降低底色不透明度，同时保留吸顶磨砂以确保文字可读。 */
+html[data-theme="dark"] .home-container.bg-transparent .page-header {
+  background: rgba(28, 28, 30, 0.28) !important;
+}
+/* 页头内容保留透明底色。 */
+html[data-theme="dark"] .home-container .header-content {
   position: relative;
   background: transparent;
-  border: 1px solid var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  border: 1px solid var(--abgi-border) !important;
   box-shadow: none !important;
   text-shadow: none;
 }
-/* 望月暗黑：玻璃卡片统一表面与阴影，兼容首页透明开关和加载后的样式。 */
-html[data-theme="dark"] .home-container :is(.glass-panel, .status-card, .common-menu-panel),
-html[data-theme="dark"] .home-container.bg-transparent :is(.glass-panel, .status-card, .common-menu-panel),
-html[data-theme="dark"] .home-container.effects-ready :is(.glass-panel, .status-card) {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  border: 1px solid var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6);
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
+/* 内容卡片使用稳定实体材质，避免背景折射干扰正文。 */
+html[data-theme="dark"] .home-container:not(.bg-transparent) :is(.glass-panel, .status-card, .common-menu-panel) {
+  background: var(--abgi-surface-solid) !important;
+  border: 1px solid var(--abgi-border) !important;
+  color: var(--abgi-text);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   box-shadow: var(--abgi-shadow) !important;
+}
+/* 透明壁纸下内容卡片完全透出背景，仅保留细边框。 */
+html[data-theme="dark"] .home-container.bg-transparent :is(.glass-panel, .status-card, .common-menu-panel) {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
 }
 html[data-theme="dark"] .home-container :is(.glass-panel, .status-card):hover {
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
+  border-color: var(--abgi-field-border) !important;
 }
-/* 望月暗黑：元信息使用次级表面，悬浮菜单与预计结束提示使用不透明浮层。 */
-html[data-theme="dark"] .home-container :is(.meta-item, .empty-favorite-tip),
-html[data-theme="dark"] .home-container.bg-transparent :is(.meta-item, .empty-favorite-tip) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border: 1px solid var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6);
+/* SVG 光学折射仅用于吸顶导航层。 */
+@supports (backdrop-filter: url(#abgi-liquid-glass)) {
+  html[data-theme="dark"] .home-container .page-header {
+    backdrop-filter: url(#abgi-liquid-glass) blur(26px) saturate(190%) !important;
+  }
+}
+/* Apple 主题：元信息使用次级表面。 */
+html[data-theme="dark"] .home-container:not(.bg-transparent) :is(.meta-item, .empty-favorite-tip) {
+  background: var(--abgi-surface-2) !important;
+  border: 1px solid var(--abgi-border) !important;
+  color: var(--abgi-text);
   box-shadow: none !important;
 }
+/* 透明壁纸下元信息使用轻透底色，保持柔和区分。 */
+html[data-theme="dark"] .home-container.bg-transparent :is(.meta-item, .empty-favorite-tip) {
+  background: rgba(44, 44, 46, 0.22) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+/* 预计结束提示和菜单以磨砂底色、内高光和双层投影突出层次。 */
 html[data-theme="dark"] .home-container :is(.ExpectedToEnd, .menu-context-popup),
 html[data-theme="dark"] .home-container.bg-transparent :is(.ExpectedToEnd, .menu-context-popup) {
-  background: var(--abgi-surface-solid, #1b2540) !important;
-  border: 1px solid var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6);
-  box-shadow: var(--abgi-shadow) !important;
+  background: rgba(28, 28, 30, 0.72) !important;
+  backdrop-filter: blur(32px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(200%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: var(--abgi-text);
+  box-shadow: var(--abgi-glass-highlight),
+    0 4px 12px rgba(0, 0, 0, 0.28), 0 18px 48px rgba(0, 0, 0, 0.48) !important;
 }
 html[data-theme="dark"] .home-container .meta-item:hover {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  background: var(--abgi-surface-hover) !important;
 }
-/* 望月暗黑：标题、辅助文字与运行状态保持层次和语义辨识。 */
+/* Apple 主题：标题、辅助文字与运行状态保持层次和语义辨识。 */
 html[data-theme="dark"] .home-container :is(.header-title, .header-subtitle, .status-monitor, .status-monitor h2, .progress-count, .progress-percent, .meta-value, .group-title, .tool-label, .context-menu-title) {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
   text-shadow: none;
 }
 html[data-theme="dark"] .home-container :is(.monitor-brand, .meta-label, .group-tip, .collapse-indicator, .context-menu-desc, .section-toggle-label, .loading-placeholder) {
-  color: var(--abgi-text-secondary, #93a2c3);
+  color: var(--abgi-text-secondary);
 }
 html[data-theme="dark"] .home-container :is(.header-subtitle, .status-pill, .favorite-badge),
 html[data-theme="dark"] .home-container.bg-transparent .favorite-badge {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
-  color: var(--abgi-accent-text, #7fb2ff);
+  background: var(--abgi-accent-soft);
+  color: var(--abgi-accent-text);
 }
-html[data-theme="dark"] .home-container .status-pill.is-running { color: #86efac; }
-html[data-theme="dark"] .home-container .status-pill.is-complete { color: #fcd34d; }
-html[data-theme="dark"] .home-container .status-pill.is-error { color: #fca5a5; }
-html[data-theme="dark"] .home-container .status-pill.is-idle { color: var(--abgi-text-muted, #6f81a8); }
-/* 望月暗黑：菜单以冷蓝细边框呈现，进度和开关的激活态使用星海蓝。 */
+html[data-theme="dark"] .home-container .status-pill.is-running { color: #30d158; }
+html[data-theme="dark"] .home-container .status-pill.is-complete { color: #ff9f0a; }
+html[data-theme="dark"] .home-container .status-pill.is-error { color: #ff6961; }
+html[data-theme="dark"] .home-container .status-pill.is-idle { color: var(--abgi-text-muted); }
+/* Apple 主题：菜单以冷蓝细边框呈现，进度和开关的激活态使用系统蓝。 */
 html[data-theme="dark"] .home-container button,
 html[data-theme="dark"] .home-container.bg-transparent button,
 html[data-theme="dark"] .home-container :is(.refresh-btn, .menu-button, .context-action-btn, .is-favorite) {
   background: transparent !important;
-  color: var(--abgi-text, #e3e9f6) !important;
-  border: 1px solid var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  color: var(--abgi-text) !important;
+  border: 1px solid var(--abgi-border) !important;
   box-shadow: none !important;
   text-shadow: none;
 }
 html[data-theme="dark"] .home-container button:hover:not(:disabled),
 html[data-theme="dark"] .home-container.bg-transparent button:hover:not(:disabled) {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
-  border-color: var(--abgi-accent-text, #7fb2ff) !important;
-  color: var(--abgi-accent-text, #7fb2ff) !important;
-  box-shadow: 0 4px 14px rgba(22, 104, 220, 0.24) !important;
+  background: var(--abgi-surface-hover) !important;
+  border-color: var(--abgi-accent-text) !important;
+  color: var(--abgi-accent-text) !important;
+  box-shadow: 0 4px 14px rgba(10, 132, 255, 0.24) !important;
   transform: translateY(-1px);
-  color: var(--abgi-accent-text, #7fb2ff) !important;
 }
 html[data-theme="dark"] .home-container button::after { background: none; }
-html[data-theme="dark"] .home-container .favorite-draggable.drag-over-target { outline-color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .home-container .monitor-divider { background: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
+html[data-theme="dark"] .home-container .favorite-draggable.drag-over-target { outline-color: var(--abgi-accent-text); }
+html[data-theme="dark"] .home-container .monitor-divider { background: var(--abgi-separator); }
 html[data-theme="dark"] .home-container :is(.chunk, .section-switch-slider) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
   box-shadow: none;
 }
 html[data-theme="dark"] .home-container .chunk.active,
 html[data-theme="dark"] .home-container .section-switch input:checked + .section-switch-slider {
-  background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);
-  border-color: var(--abgi-accent-text, #7fb2ff);
-  box-shadow: 0 0 8px rgba(59, 130, 246, 0.45);
-  border-color: var(--abgi-accent, #1668dc);
-  box-shadow: 0 0 0 1px var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  background: linear-gradient(135deg, #0a84ff 0%, #64b5ff 100%);
+  border-color: var(--abgi-accent);
+  box-shadow: 0 0 0 1px var(--abgi-accent-soft);
 }
-html[data-theme="dark"] .home-container .section-switch-slider::before { background: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .home-container .section-switch-slider::before { background: var(--abgi-text); }
+
+/* 减少透明或提高对比度时隐藏网格，所有导航、内容和浮层使用实体材质。 */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html[data-theme="dark"] .home-container::before {
+    display: none !important;
+  }
+  html[data-theme="dark"] .home-container :is(.page-header, .glass-panel, .status-card, .common-menu-panel, .ExpectedToEnd, .menu-context-popup),
+  html[data-theme="dark"] .home-container:is(.bg-transparent, .effects-ready) :is(.page-header, .glass-panel, .status-card, .common-menu-panel, .ExpectedToEnd, .menu-context-popup) {
+    background: #1c1c1e !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
 </style>

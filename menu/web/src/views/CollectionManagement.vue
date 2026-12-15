@@ -2396,20 +2396,20 @@ const buildFolderChartOption = (isMobile) => {
     tooltip: {
       trigger: 'axis',
       confine: true,
-      axisPointer: { type: 'shadow', shadowStyle: { color: isDark.value ? 'rgba(170, 195, 245, 0.12)' : 'rgba(244, 91, 143, 0.06)' } },
-      backgroundColor: isDark.value ? '#1b2540' : 'rgba(255, 250, 253, 0.97)',
-      borderColor: isDark.value ? 'rgba(160, 185, 235, 0.22)' : 'rgba(244, 91, 143, 0.35)',
-      textStyle: { color: isDark.value ? '#e3e9f6' : '#36222c', fontSize: 12 },
+      axisPointer: { type: 'shadow', shadowStyle: { color: isDark.value ? 'rgba(10, 132, 255, 0.16)' : 'rgba(244, 91, 143, 0.06)' } },
+      backgroundColor: isDark.value ? 'rgba(28, 28, 30, 0.94)' : 'rgba(255, 250, 253, 0.97)',
+      borderColor: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.35)',
+      textStyle: { color: isDark.value ? '#f5f5f7' : '#36222c', fontSize: 12 },
       formatter(params) {
         const idx = params[0]?.dataIndex ?? 0
         const f = folders[idx]
         if (!f) return ''
         return [
-          `<b style="color:${isDark.value ? '#e3e9f6' : '#f45b8f'}">📂 ${f.name}</b>`,
-          `🛣️ 路线数量：<b>${f.routeCount}</b> 条 <span style="color:${isDark.value ? '#86efac' : '#1f8a52'}">（可采集 ${f.availableCount} 条）</span>`,
+          `<b style="color:${isDark.value ? '#f5f5f7' : '#f45b8f'}">📂 ${f.name}</b>`,
+          `🛣️ 路线数量：<b>${f.routeCount}</b> 条 <span style="color:${isDark.value ? '#30d158' : '#1f8a52'}">（可采集 ${f.availableCount} 条）</span>`,
           `⏱️ 单轮总耗时：<b>${formatDurationSec(f.totalDurationSec)}</b>（约 ${f.totalDurationMin} 分钟）`,
           `🎒 场均总拾取：<b>${f.totalPickup}</b> 个`,
-          `⚡ 平均效率：<b style="color:${isDark.value ? '#e3e9f6' : '#f45b8f'}">${f.avgEfficiency}</b> 个/分钟`
+          `⚡ 平均效率：<b style="color:${isDark.value ? '#f5f5f7' : '#f45b8f'}">${f.avgEfficiency}</b> 个/分钟`
         ].join('<br/>')
       }
     },
@@ -2419,7 +2419,7 @@ const buildFolderChartOption = (isMobile) => {
       itemWidth: 12,
       itemHeight: 8,
       itemGap: isMobile ? 10 : 18,
-      textStyle: { color: isDark.value ? '#e3e9f6' : '#593a4a', fontSize: isMobile ? 11 : 12, fontWeight: 600 }
+      textStyle: { color: isDark.value ? '#f5f5f7' : '#593a4a', fontSize: isMobile ? 11 : 12, fontWeight: 600 }
     },
     grid: {
       top: isMobile ? 54 : 40,
@@ -2430,10 +2430,10 @@ const buildFolderChartOption = (isMobile) => {
     xAxis: {
       type: 'category',
       data: folders.map(f => f.name),
-      axisLine: { lineStyle: { color: isDark.value ? 'rgba(160, 185, 235, 0.22)' : 'rgba(244, 91, 143, 0.25)' } },
+      axisLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.25)' } },
       axisTick: { show: false },
       axisLabel: {
-        color: isDark.value ? '#93a2c3' : '#593a4a',
+        color: isDark.value ? '#a1a1a6' : '#593a4a',
         fontSize: 11,
         interval: 0,
         rotate: folders.length > 6 ? 25 : 0,
@@ -2445,16 +2445,16 @@ const buildFolderChartOption = (isMobile) => {
       {
         type: 'value',
         name: '数量 / 分钟',
-        nameTextStyle: { color: isDark.value ? '#93a2c3' : '#866374', fontSize: 11 },
-        splitLine: { lineStyle: { color: isDark.value ? 'rgba(160, 185, 235, 0.14)' : 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
-        axisLabel: { color: isDark.value ? '#93a2c3' : '#866374', fontSize: 11 }
+        nameTextStyle: { color: isDark.value ? '#a1a1a6' : '#866374', fontSize: 11 },
+        splitLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.10)' : 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
+        axisLabel: { color: isDark.value ? '#a1a1a6' : '#866374', fontSize: 11 }
       },
       {
         type: 'value',
         name: '效率(个/分)',
-        nameTextStyle: { color: '#f45b8f', fontSize: 11 },
+        nameTextStyle: { color: isDark.value ? '#0a84ff' : '#f45b8f', fontSize: 11 },
         splitLine: { show: false },
-        axisLabel: { color: isDark.value ? '#93a2c3' : '#f45b8f', fontSize: 11 }
+        axisLabel: { color: isDark.value ? '#a1a1a6' : '#f45b8f', fontSize: 11 }
       }
     ],
     series: [
@@ -2463,7 +2463,7 @@ const buildFolderChartOption = (isMobile) => {
         type: 'bar',
         yAxisIndex: 0,
         barMaxWidth: 20,
-        itemStyle: { color: '#8b5cf6', borderRadius: [5, 5, 0, 0] },
+        itemStyle: { color: isDark.value ? '#bf5af2' : '#8b5cf6', borderRadius: [5, 5, 0, 0] },
         data: folders.map(f => f.routeCount)
       },
       {
@@ -2471,7 +2471,7 @@ const buildFolderChartOption = (isMobile) => {
         type: 'bar',
         yAxisIndex: 0,
         barMaxWidth: 20,
-        itemStyle: { color: '#f59e0b', borderRadius: [5, 5, 0, 0] },
+        itemStyle: { color: isDark.value ? '#ff9f0a' : '#f59e0b', borderRadius: [5, 5, 0, 0] },
         data: folders.map(f => f.totalDurationMin)
       },
       {
@@ -2479,7 +2479,7 @@ const buildFolderChartOption = (isMobile) => {
         type: 'bar',
         yAxisIndex: 0,
         barMaxWidth: 20,
-        itemStyle: { color: '#14b8a6', borderRadius: [5, 5, 0, 0] },
+        itemStyle: { color: isDark.value ? '#40c8e0' : '#14b8a6', borderRadius: [5, 5, 0, 0] },
         data: folders.map(f => f.totalPickup)
       },
       {
@@ -2490,8 +2490,8 @@ const buildFolderChartOption = (isMobile) => {
         symbol: 'circle',
         symbolSize: 7,
         z: 4,
-        itemStyle: { color: '#f45b8f', borderColor: isDark.value ? '#1b2540' : '#fff', borderWidth: 1.5 },
-        lineStyle: { width: 3, color: '#f45b8f' },
+        itemStyle: { color: isDark.value ? '#0a84ff' : '#f45b8f', borderColor: isDark.value ? '#1c1c1e' : '#fff', borderWidth: 1.5 },
+        lineStyle: { width: 3, color: isDark.value ? '#0a84ff' : '#f45b8f' },
         data: folders.map(f => f.avgEfficiency)
       }
     ]
@@ -2505,17 +2505,17 @@ const buildRouteChartOption = (isMobile) => {
     tooltip: {
       trigger: 'axis',
       confine: true,
-      axisPointer: { type: 'shadow', shadowStyle: { color: isDark.value ? 'rgba(170, 195, 245, 0.12)' : 'rgba(244, 91, 143, 0.06)' } },
-      backgroundColor: isDark.value ? '#1b2540' : 'rgba(255, 250, 253, 0.97)',
-      borderColor: isDark.value ? 'rgba(160, 185, 235, 0.22)' : 'rgba(244, 91, 143, 0.35)',
-      textStyle: { color: isDark.value ? '#e3e9f6' : '#36222c', fontSize: 12 },
+      axisPointer: { type: 'shadow', shadowStyle: { color: isDark.value ? 'rgba(10, 132, 255, 0.16)' : 'rgba(244, 91, 143, 0.06)' } },
+      backgroundColor: isDark.value ? 'rgba(28, 28, 30, 0.94)' : 'rgba(255, 250, 253, 0.97)',
+      borderColor: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.35)',
+      textStyle: { color: isDark.value ? '#f5f5f7' : '#36222c', fontSize: 12 },
       formatter(params) {
         const idx = params[0]?.dataIndex ?? 0
         const r = routes[idx]
         if (!r) return ''
         return [
-          `<b style="color:${isDark.value ? '#e3e9f6' : '#f45b8f'}">${r.name}</b> <span style="color:${isDark.value ? '#93a2c3' : '#866374'}">(${r.folderName})</span>`,
-          `⚡ 采集效率：<b style="color:${isDark.value ? '#e3e9f6' : '#f45b8f'}">${r.efficiency.toFixed(2)}</b> 个/分钟`,
+          `<b style="color:${isDark.value ? '#f5f5f7' : '#f45b8f'}">${r.name}</b> <span style="color:${isDark.value ? '#a1a1a6' : '#866374'}">(${r.folderName})</span>`,
+          `⚡ 采集效率：<b style="color:${isDark.value ? '#f5f5f7' : '#f45b8f'}">${r.efficiency.toFixed(2)}</b> 个/分钟`,
           `🎒 场均拾取：<b>${r.avgPickup.toFixed(1)}</b> 个`,
           `⏱️ 平均耗时：<b>${formatDurationSec(r.avgDurationSec)}</b>`,
           `📊 历史记录：<b>${r.runs}</b> 次`
@@ -2528,7 +2528,7 @@ const buildRouteChartOption = (isMobile) => {
       itemWidth: 12,
       itemHeight: 8,
       itemGap: isMobile ? 10 : 18,
-      textStyle: { color: isDark.value ? '#e3e9f6' : '#593a4a', fontSize: isMobile ? 11 : 12, fontWeight: 600 }
+      textStyle: { color: isDark.value ? '#f5f5f7' : '#593a4a', fontSize: isMobile ? 11 : 12, fontWeight: 600 }
     },
     grid: {
       top: isMobile ? 54 : 40,
@@ -2539,10 +2539,10 @@ const buildRouteChartOption = (isMobile) => {
     xAxis: {
       type: 'category',
       data: routes.map(r => r.name),
-      axisLine: { lineStyle: { color: isDark.value ? 'rgba(160, 185, 235, 0.22)' : 'rgba(244, 91, 143, 0.25)' } },
+      axisLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.25)' } },
       axisTick: { show: false },
       axisLabel: {
-        color: isDark.value ? '#93a2c3' : '#593a4a',
+        color: isDark.value ? '#a1a1a6' : '#593a4a',
         fontSize: 11,
         interval: 0,
         rotate: 28,
@@ -2554,16 +2554,16 @@ const buildRouteChartOption = (isMobile) => {
       {
         type: 'value',
         name: '效率 / 拾取',
-        nameTextStyle: { color: isDark.value ? '#93a2c3' : '#866374', fontSize: 11 },
-        splitLine: { lineStyle: { color: isDark.value ? 'rgba(160, 185, 235, 0.14)' : 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
-        axisLabel: { color: isDark.value ? '#93a2c3' : '#866374', fontSize: 11 }
+        nameTextStyle: { color: isDark.value ? '#a1a1a6' : '#866374', fontSize: 11 },
+        splitLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.10)' : 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
+        axisLabel: { color: isDark.value ? '#a1a1a6' : '#866374', fontSize: 11 }
       },
       {
         type: 'value',
         name: '耗时(秒)',
-        nameTextStyle: { color: '#f59e0b', fontSize: 11 },
+        nameTextStyle: { color: isDark.value ? '#ff9f0a' : '#f59e0b', fontSize: 11 },
         splitLine: { show: false },
-        axisLabel: { color: isDark.value ? '#93a2c3' : '#f59e0b', fontSize: 11 }
+        axisLabel: { color: isDark.value ? '#a1a1a6' : '#f59e0b', fontSize: 11 }
       }
     ],
     series: [
@@ -2572,7 +2572,7 @@ const buildRouteChartOption = (isMobile) => {
         type: 'bar',
         yAxisIndex: 0,
         barMaxWidth: 22,
-        itemStyle: { color: '#f45b8f', borderRadius: [5, 5, 0, 0] },
+        itemStyle: { color: isDark.value ? '#0a84ff' : '#f45b8f', borderRadius: [5, 5, 0, 0] },
         data: routes.map(r => Number(r.efficiency.toFixed(2)))
       },
       {
@@ -2580,7 +2580,7 @@ const buildRouteChartOption = (isMobile) => {
         type: 'bar',
         yAxisIndex: 0,
         barMaxWidth: 22,
-        itemStyle: { color: '#14b8a6', borderRadius: [5, 5, 0, 0] },
+        itemStyle: { color: isDark.value ? '#40c8e0' : '#14b8a6', borderRadius: [5, 5, 0, 0] },
         data: routes.map(r => Number(r.avgPickup.toFixed(1)))
       },
       {
@@ -2591,8 +2591,8 @@ const buildRouteChartOption = (isMobile) => {
         symbol: 'circle',
         symbolSize: 7,
         z: 4,
-        itemStyle: { color: '#f59e0b', borderColor: isDark.value ? '#1b2540' : '#fff', borderWidth: 1.5 },
-        lineStyle: { width: 2.5, type: 'dashed', color: '#f59e0b' },
+        itemStyle: { color: isDark.value ? '#ff9f0a' : '#f59e0b', borderColor: isDark.value ? '#1c1c1e' : '#fff', borderWidth: 1.5 },
+        lineStyle: { width: 2.5, type: 'dashed', color: isDark.value ? '#ff9f0a' : '#f59e0b' },
         data: routes.map(r => Math.round(r.avgDurationSec))
       }
     ]
@@ -5482,93 +5482,121 @@ onUnmounted(() => {
 </style>
 
 <style>
-/* 暗夜主题统一采集管理及专属弹窗令牌，保留原布局和默认粉色主题。 */
+/* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
+html[data-theme="dark"]:has(:is(.collection-management, .collection-glass-modal)) {
+  color-scheme: dark;
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #12141b, #0b0c10 72%);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.8);
+  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
+  --abgi-field: rgba(18, 18, 20, 0.78);
+  --abgi-field-border: rgba(255, 255, 255, 0.2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.26);
+  --abgi-separator: rgba(255, 255, 255, 0.1);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #8e8e93;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #64b5ff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff453a;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+}
 html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) {
-  --pink: var(--abgi-accent, #1668dc);
-  --pink-soft: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
-  --pink-bg: var(--abgi-bg, #141c30);
-  --ink-title: var(--abgi-text, #e3e9f6);
-  --ink-body: var(--abgi-text, #e3e9f6);
-  --ink-sub: var(--abgi-text-secondary, #93a2c3);
-  --glass-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  --glass-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --pink: var(--abgi-accent);
+  --pink-soft: var(--abgi-accent-soft);
+  --pink-bg: var(--abgi-bg);
+  --ink-title: var(--abgi-text);
+  --ink-body: var(--abgi-text);
+  --ink-sub: var(--abgi-text-secondary);
+  --glass-bg: var(--abgi-surface);
+  --glass-border: var(--abgi-border);
   --glass-shadow: var(--abgi-shadow);
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
   color-scheme: dark;
 }
-html[data-theme="dark"] .collection-management { background: var(--abgi-bg-gradient, #141c30); }
+html[data-theme="dark"] .collection-management { background: var(--abgi-bg-gradient); }
 html[data-theme="dark"] .collection-management :is(.bg-pattern, .bg-glow) { background: none; }
 html[data-theme="dark"] .collection-management :is(.glass-card, .stat-card, .stat-card:hover, .cd-chart-panel, .cooking-route-panel, .material-filter-panel, .efficiency-package-panel, .node-main, .node-type-folder .node-main, .node-material-hit .node-main, .node-route-disabled .node-main, .pickup-record, .pickup-record:hover) {
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface);
   box-shadow: var(--abgi-shadow);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
 html[data-theme="dark"] .collection-management :is(.stat-card-total, .stat-card-available, .stat-card-cooling, .stat-card-material) {
-  --card-accent: var(--abgi-accent-text, #7fb2ff);
-  --icon-bg: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  --icon-color: var(--abgi-accent-text, #7fb2ff);
+  --card-accent: var(--abgi-accent-text);
+  --icon-bg: var(--abgi-surface-2);
+  --icon-color: var(--abgi-accent-text);
 }
-html[data-theme="dark"] .collection-management :is(.stat-card-active, .tree-node-wrapper:hover .node-main) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); box-shadow: none; }
+html[data-theme="dark"] .collection-management :is(.stat-card-active, .tree-node-wrapper:hover .node-main) { border-color: var(--abgi-border); background: var(--abgi-surface-hover); box-shadow: none; }
 html[data-theme="dark"] .collection-management :is(.title-icon, .stat-icon, .stat-card-indicator, .account-control, .cd-chart-mode-tabs, .panel-content, .route-selection-bar, .pickup-stats, .timeline-dot) {
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface-2);
   box-shadow: none;
 }
-html[data-theme="dark"] .collection-management :is(.stat-value, .stat-item .stat-value, .route-selection-count, .blacklist-name-icon) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .collection-management .stat-card-indicator { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
-html[data-theme="dark"] .collection-management :is(.panel-toggle:hover, .mode-tab-btn:hover:not(.active), .mode-tab-btn.active) { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); box-shadow: none; }
-html[data-theme="dark"] .collection-management :is(.back-home-btn, .back-home-btn:hover, .back-home-btn:focus-visible) { color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; box-shadow: none; }
-html[data-theme="dark"] .collection-management :is(.tab-toolbar, .cooking-route-result, .route-list-header, .file-info-row, .blacklist-toolbar, .ant-timeline-item-tail) { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .collection-management .ant-timeline-item-tail { border-inline-start-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .collection-management .tabs-container .ant-tabs-nav { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-html[data-theme="dark"] .collection-management .tabs-container .ant-tabs-ink-bar { background: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .collection-management :is(.no-history-hint, .ant-tabs-tab, .ant-empty-description) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .collection-management :is(.collection-tree, .ant-tree-node-content-wrapper) { color: var(--abgi-text, #e3e9f6); background: transparent; }
+html[data-theme="dark"] .collection-management :is(.stat-value, .stat-item .stat-value, .route-selection-count, .blacklist-name-icon) { color: var(--abgi-text); }
+html[data-theme="dark"] .collection-management .stat-card-indicator { background: var(--abgi-surface-hover); }
+html[data-theme="dark"] .collection-management :is(.panel-toggle:hover, .mode-tab-btn:hover:not(.active), .mode-tab-btn.active) { color: var(--abgi-text); background: var(--abgi-surface-hover); box-shadow: none; }
+html[data-theme="dark"] .collection-management :is(.back-home-btn, .back-home-btn:hover, .back-home-btn:focus-visible) { color: var(--abgi-text) !important; border-color: var(--abgi-border) !important; background: var(--abgi-surface-hover) !important; box-shadow: none; }
+html[data-theme="dark"] .collection-management :is(.tab-toolbar, .cooking-route-result, .route-list-header, .file-info-row, .blacklist-toolbar, .ant-timeline-item-tail) { border-color: var(--abgi-separator); }
+html[data-theme="dark"] .collection-management .ant-timeline-item-tail { border-inline-start-color: var(--abgi-border); }
+html[data-theme="dark"] .collection-management .tabs-container .ant-tabs-nav { border-color: var(--abgi-separator); background: var(--abgi-surface-2); }
+html[data-theme="dark"] .collection-management .tabs-container .ant-tabs-ink-bar { background: var(--abgi-text); }
+html[data-theme="dark"] .collection-management :is(.no-history-hint, .ant-tabs-tab, .ant-empty-description) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .collection-management :is(.collection-tree, .ant-tree-node-content-wrapper) { color: var(--abgi-text); background: transparent; }
 html[data-theme="dark"] .collection-management :is(.kpi-pill, .children-count-badge, .avg-duration-badge, .folder-duration-badge, .folder-remaining-duration-badge, .folder-run-duration-badge, .countdown-badge, .material-hit-badge, .cd-time-value) {
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface-2);
 }
 /* 控件、状态标签和表格覆盖组件内的浅色背景，不影响其他页面。 */
 html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-btn, .ant-select-selector, .ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-input-number-handler-wrap, .ant-picker, .ant-alert) {
-  color: var(--abgi-text, #e3e9f6) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  color: var(--abgi-text) !important;
+  border-color: var(--abgi-border) !important;
+  background: var(--abgi-surface-2) !important;
   box-shadow: none !important;
 }
-html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-btn-primary:not(:disabled), .ant-btn-primary:not(:disabled):hover, .ant-btn-primary:not(:disabled):focus-visible) { color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; box-shadow: none !important; }
-html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-input:focus, .ant-input-focused, .ant-input-number-focused, .ant-select-focused .ant-select-selector, .ant-tree-select-focused .ant-select-selector) { border-color: var(--abgi-accent, #1668dc) !important; box-shadow: none !important; }
-html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-select-selection-item, .ant-select-arrow, .ant-input-number-input, .ant-alert-message, .ant-alert-description, .ant-checkbox-wrapper, .ant-radio-wrapper) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-input::placeholder, .ant-select-selection-placeholder, .ant-input-number-input::placeholder) { color: var(--abgi-text-muted, #6f81a8); }
-html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-tag, .item-mini-tag, .efficiency-tag, .status-tag, .pickup-item-tag, .item-tag) { color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; }
-html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-checkbox-inner, .ant-radio-inner, .ant-switch) { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
-html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-checkbox-checked .ant-checkbox-inner, .ant-radio-checked .ant-radio-inner, .ant-switch-checked) { border-color: var(--abgi-text-secondary, #93a2c3); background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
-html[data-theme="dark"] .collection-management :is(.ant-table, .ant-table-container, .blacklist-table table, .blacklist-table td) { color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important; }
-html[data-theme="dark"] .collection-management :is(.blacklist-table th, .blacklist-table .ant-table-tbody > tr:hover > td) { color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; }
-html[data-theme="dark"] .collection-management :is(.ant-pagination-item, .ant-pagination-prev .ant-pagination-item-link, .ant-pagination-next .ant-pagination-item-link) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
-html[data-theme="dark"] .collection-management :is(.ant-pagination-item a, .ant-pagination-item-link) { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-btn-primary:not(:disabled), .ant-btn-primary:not(:disabled):hover, .ant-btn-primary:not(:disabled):focus-visible) { color: var(--abgi-text) !important; border-color: var(--abgi-border) !important; background: var(--abgi-accent-soft) !important; box-shadow: none !important; }
+html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-input:focus, .ant-input-focused, .ant-input-number-focused, .ant-select-focused .ant-select-selector, .ant-tree-select-focused .ant-select-selector) { border-color: var(--abgi-accent) !important; box-shadow: none !important; }
+html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-select-selection-item, .ant-select-arrow, .ant-input-number-input, .ant-alert-message, .ant-alert-description, .ant-checkbox-wrapper, .ant-radio-wrapper) { color: var(--abgi-text); }
+html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-input::placeholder, .ant-select-selection-placeholder, .ant-input-number-input::placeholder) { color: var(--abgi-text-muted); }
+html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-tag, .item-mini-tag, .efficiency-tag, .status-tag, .pickup-item-tag, .item-tag) { color: var(--abgi-text) !important; border-color: var(--abgi-border) !important; background: var(--abgi-surface-2) !important; }
+html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-checkbox-inner, .ant-radio-inner, .ant-switch) { border-color: var(--abgi-border); background: var(--abgi-accent-soft); }
+html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-checkbox-checked .ant-checkbox-inner, .ant-radio-checked .ant-radio-inner, .ant-switch-checked) { border-color: var(--abgi-text-secondary); background: var(--abgi-surface-hover); }
+html[data-theme="dark"] .collection-management :is(.ant-table, .ant-table-container, .blacklist-table table, .blacklist-table td) { color: var(--abgi-text) !important; border-color: var(--abgi-separator) !important; background: var(--abgi-surface) !important; }
+html[data-theme="dark"] .collection-management :is(.blacklist-table th, .blacklist-table .ant-table-tbody > tr:hover > td) { color: var(--abgi-text) !important; border-color: var(--abgi-border) !important; background: var(--abgi-surface-hover) !important; }
+html[data-theme="dark"] .collection-management :is(.ant-pagination-item, .ant-pagination-prev .ant-pagination-item-link, .ant-pagination-next .ant-pagination-item-link) { color: var(--abgi-text); border-color: var(--abgi-border); background: var(--abgi-surface-2); }
+html[data-theme="dark"] .collection-management :is(.ant-pagination-item a, .ant-pagination-item-link) { color: var(--abgi-text); }
 /* 专属弹窗与级联菜单在 body 下挂载，使用各自根类保持覆盖范围。 */
-html[data-theme="dark"] .collection-glass-modal .ant-modal-content { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; background: var(--abgi-surface-solid, #1b2540) !important; box-shadow: var(--abgi-shadow) !important; }
-html[data-theme="dark"] .collection-glass-modal .ant-modal-header { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important; background: var(--abgi-surface-solid, #1b2540) !important; }
-html[data-theme="dark"] .collection-glass-modal :is(.ant-modal-title, .ant-modal-close) { color: var(--abgi-text, #e3e9f6) !important; }
-html[data-theme="dark"] .collection-glass-modal :is(.file-info-header, .stats-summary .stat-card, .history-item, .material-ai-answer, .create-folder-target, .create-script-search-results, .selected-package-file) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); box-shadow: none; }
-html[data-theme="dark"] .collection-glass-modal :is(.history-index, .history-duration, .create-script-search-item:hover, .create-script-search-item.is-selected) { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
-html[data-theme="dark"] .collection-glass-modal .history-item-header { border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .collection-glass-modal :is(.modal-title, .info-value, .stat-value, .material-ai-answer pre, .create-folder-value, .create-script-search-item, .route-package-import-label, .selected-package-name) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .collection-glass-modal :is(.info-label, .stat-label, .stat-desc, .items-label, .create-folder-label, .create-script-search-more, .create-script-search-empty, .create-script-search-tip) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .create-script-cascader-popup :is(.ant-cascader-menus, .ant-cascader-menu) { color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); background: var(--abgi-surface-solid, #1b2540); }
-html[data-theme="dark"] .create-script-cascader-popup :is(.ant-cascader-menu-item-active, .ant-cascader-menu-item:hover, .ant-cascader-menu-item-expand) { color: var(--abgi-text, #e3e9f6); background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
+html[data-theme="dark"] .collection-glass-modal .ant-modal-content { color: var(--abgi-text); border-color: var(--abgi-border) !important; background: var(--abgi-surface-solid) !important; box-shadow: var(--abgi-shadow) !important; }
+html[data-theme="dark"] .collection-glass-modal .ant-modal-header { border-color: var(--abgi-separator) !important; background: var(--abgi-surface-solid) !important; }
+html[data-theme="dark"] .collection-glass-modal :is(.ant-modal-title, .ant-modal-close) { color: var(--abgi-text) !important; }
+html[data-theme="dark"] .collection-glass-modal :is(.file-info-header, .stats-summary .stat-card, .history-item, .material-ai-answer, .create-folder-target, .create-script-search-results, .selected-package-file) { color: var(--abgi-text); border-color: var(--abgi-border); background: var(--abgi-surface-2); box-shadow: none; }
+html[data-theme="dark"] .collection-glass-modal :is(.history-index, .history-duration, .create-script-search-item:hover, .create-script-search-item.is-selected) { color: var(--abgi-text); background: var(--abgi-surface-hover); }
+html[data-theme="dark"] .collection-glass-modal .history-item-header { border-color: var(--abgi-border); }
+html[data-theme="dark"] .collection-glass-modal :is(.modal-title, .info-value, .stat-value, .material-ai-answer pre, .create-folder-value, .create-script-search-item, .route-package-import-label, .selected-package-name) { color: var(--abgi-text); }
+html[data-theme="dark"] .collection-glass-modal :is(.info-label, .stat-label, .stat-desc, .items-label, .create-folder-label, .create-script-search-more, .create-script-search-empty, .create-script-search-tip) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .create-script-cascader-popup :is(.ant-cascader-menus, .ant-cascader-menu) { color: var(--abgi-text); border-color: var(--abgi-border); background: var(--abgi-surface-solid); }
+html[data-theme="dark"] .create-script-cascader-popup :is(.ant-cascader-menu-item-active, .ant-cascader-menu-item:hover, .ant-cascader-menu-item-expand) { color: var(--abgi-text); background: var(--abgi-surface-hover); }
 
 /* 输入、主按钮和激活态独立着色，避免共用控件规则覆盖蓝色反馈。 */
-html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-select-selector, .ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-input-number-handler-wrap, .ant-picker) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important; border-color: var(--abgi-field-border, #3a4f7e) !important; }
-html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-btn-primary:not(:disabled), .ant-btn-primary:not(:disabled):hover, .ant-btn-primary:not(:disabled):focus-visible) { color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-accent, #1668dc) !important; background: var(--abgi-accent, #1668dc) !important; }
-html[data-theme="dark"] .collection-management :is(.stat-card-active, .mode-tab-btn.active) { color: var(--abgi-accent-text, #7fb2ff); background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); border-color: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] .collection-management :is(.stat-card-indicator, .tabs-container .ant-tabs-ink-bar) { background: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-checkbox-checked .ant-checkbox-inner, .ant-radio-checked .ant-radio-inner, .ant-switch-checked) { background: var(--abgi-accent, #1668dc); border-color: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] .collection-management .ant-pagination-item-active { border-color: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] .collection-management .ant-pagination-item-active a { color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .create-script-cascader-popup .ant-cascader-menu-item-active { color: var(--abgi-accent-text, #7fb2ff); background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
+html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-select-selector, .ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-input-number-handler-wrap, .ant-picker) { background: var(--abgi-field) !important; border-color: var(--abgi-field-border) !important; }
+html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-btn-primary:not(:disabled), .ant-btn-primary:not(:disabled):hover, .ant-btn-primary:not(:disabled):focus-visible) { color: var(--abgi-text) !important; border-color: var(--abgi-accent) !important; background: var(--abgi-accent) !important; }
+html[data-theme="dark"] .collection-management :is(.stat-card-active, .mode-tab-btn.active) { color: var(--abgi-accent-text); background: var(--abgi-accent-soft); border-color: var(--abgi-accent); }
+html[data-theme="dark"] .collection-management :is(.stat-card-indicator, .tabs-container .ant-tabs-ink-bar) { background: var(--abgi-accent); }
+html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-checkbox-checked .ant-checkbox-inner, .ant-radio-checked .ant-radio-inner, .ant-switch-checked) { background: var(--abgi-accent); border-color: var(--abgi-accent); }
+html[data-theme="dark"] .collection-management .ant-pagination-item-active { border-color: var(--abgi-accent); }
+html[data-theme="dark"] .collection-management .ant-pagination-item-active a { color: var(--abgi-accent-text); }
+html[data-theme="dark"] .create-script-cascader-popup .ant-cascader-menu-item-active { color: var(--abgi-accent-text); background: var(--abgi-accent-soft); }
 </style>

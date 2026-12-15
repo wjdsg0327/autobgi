@@ -1681,22 +1681,45 @@ onUnmounted(() => {
 </style>
 
 <style>
-/* 暗夜主题：望月深海靛蓝玻璃配色，仅覆盖当前页面及弹窗的暗色样式。 */
+/* 液态玻璃主题仅覆盖当前页面及弹窗。 */
+html[data-theme="dark"] .script-management-page,
+html[data-theme="dark"] .script-modal {
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-field: var(--abgi-surface-2);
+  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.28);
+  --abgi-field-border: var(--abgi-border);
+  --abgi-separator: var(--abgi-border);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #6e6e73;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
+  --abgi-danger: #ff6961;
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
 html[data-theme="dark"] .script-management-page {
-  background: var(--abgi-bg-gradient, #141c30) !important;
+  background: var(--abgi-bg-gradient) !important;
 }
 
 html[data-theme="dark"] :is(.script-management-page, .script-modal) .circle-1,
 html[data-theme="dark"] :is(.script-management-page, .script-modal) .circle-2 {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
+  background: var(--abgi-surface-2) !important;
 }
 
 html[data-theme="dark"] :is(.script-management-page, .script-modal) .pink-card,
 html[data-theme="dark"] .script-management-page .mobile-script-item {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface) !important;
+  border-color: var(--abgi-border) !important;
   box-shadow: var(--abgi-shadow) !important;
-  backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
 }
 
 html[data-theme="dark"] :is(.script-management-page, .script-modal) .eyebrow,
@@ -1704,7 +1727,7 @@ html[data-theme="dark"] :is(.script-management-page, .script-modal) .topbar-titl
 html[data-theme="dark"] :is(.script-management-page, .script-modal) .stat-value,
 html[data-theme="dark"] .script-management-page .script-name-text,
 html[data-theme="dark"] .script-management-page .mobile-item-name {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] :is(.script-management-page, .script-modal) .topbar-copy p,
@@ -1714,7 +1737,7 @@ html[data-theme="dark"] :is(.script-management-page, .script-modal) .field-help,
 html[data-theme="dark"] :is(.script-management-page, .script-modal) .queue-record-count,
 html[data-theme="dark"] :is(.script-management-page, .script-modal) .help-section p,
 html[data-theme="dark"] .script-management-page .mobile-item-time {
-  color: var(--abgi-text-secondary, #93a2c3) !important;
+  color: var(--abgi-text-secondary) !important;
 }
 
 html[data-theme="dark"] :is(.script-management-page, .script-modal) .stat-icon-total,
@@ -1726,22 +1749,22 @@ html[data-theme="dark"] .script-management-page .primary-actions .submit-btn.ant
 html[data-theme="dark"] .script-management-page .topbar-create-btn.ant-btn:hover,
 html[data-theme="dark"] .script-management-page .script-name-run-btn.ant-btn:hover,
 html[data-theme="dark"] .script-management-page .mobile-run-btn.ant-btn:hover {
-  background: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent) !important;
+  color: var(--abgi-text) !important;
 }
 
 @media (max-width: 768px) {
   html[data-theme="dark"] :is(.script-management-page, .script-modal) .script-topbar,
   html[data-theme="dark"] :is(.script-management-page, .script-modal) .stat-card {
-    background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  backdrop-filter: blur(12px) !important;
+    background: var(--abgi-surface) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
   box-shadow: var(--abgi-shadow) !important;
   }
 }
 
 @media (max-width: 768px) {
   html[data-theme="dark"] :is(.script-management-page, .script-modal) .stat-value {
-    color: var(--abgi-text, #e3e9f6) !important;
+    color: var(--abgi-text) !important;
   }
 }
 
@@ -1755,168 +1778,168 @@ html[data-theme="dark"] .script-management-page .script-card .ant-table-measure-
 }
 
 html[data-theme="dark"] .script-management-page .script-card .ant-table-thead > tr > th {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  background: var(--abgi-surface-2) !important;
+  color: var(--abgi-text) !important;
+  border-bottom-color: var(--abgi-separator) !important;
 }
 
 html[data-theme="dark"] .script-management-page .script-card .ant-table-tbody > tr > td {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  background: var(--abgi-surface-2) !important;
+  border-bottom-color: var(--abgi-separator) !important;
 }
 
 html[data-theme="dark"] .script-management-page .script-card .ant-table-tbody > tr:hover > td {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+  background: var(--abgi-surface-hover) !important;
 }
 
-/* 暗色卡片上提高删除文字和图标的对比度。 */
+/* 深色卡片上提高删除文字和图标的对比度。 */
 html[data-theme="dark"] .script-management-page .mobile-item-actions .mobile-edge-delete-btn {
-  color: #ff9292;
+  color: var(--abgi-danger);
 }
 
 html[data-theme="dark"] .script-management-page .mobile-item-actions .mobile-edge-delete-btn:is(:hover, :focus-visible) {
-  background: rgba(255, 120, 120, 0.16);
+  background: rgba(255, 105, 97, 0.16);
 }
 
 html[data-theme="dark"] .script-management-page .primary-actions .submit-btn.ant-btn,
 html[data-theme="dark"] .script-management-page .topbar-create-btn.ant-btn,
 html[data-theme="dark"] .script-management-page .script-name-run-btn.ant-btn,
 html[data-theme="dark"] .script-management-page .mobile-run-btn.ant-btn {
-  background: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent) !important;
+  color: var(--abgi-text) !important;
   box-shadow: none !important;
 }
 
 html[data-theme="dark"] .script-management-page .primary-actions .ghost-btn.ant-btn,
 html[data-theme="dark"] .script-management-page .mobile-edit-btn.ant-btn {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] .script-management-page .primary-actions .ghost-btn.ant-btn:hover,
 html[data-theme="dark"] .script-management-page .mobile-edit-btn.ant-btn:is(:hover, :focus-visible) {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
-  border-color: var(--abgi-border-strong, rgba(160, 185, 235, 0.34)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-hover) !important;
+  border-color: var(--abgi-border-strong) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] .script-management-page .mobile-item-path {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text-secondary, #93a2c3) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text-secondary) !important;
 }
 
 html[data-theme="dark"] .script-management-page .mobile-item-bottom {
-  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-top-color: var(--abgi-separator) !important;
 }
 
 html[data-theme="dark"] .script-management-page .mobile-pagination .ant-pagination-simple-pager input {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-border) !important;
+  background: var(--abgi-field) !important;
 }
 
-/* 暗夜主题：补齐组件内部文字、输入控件和禁用状态，覆盖原有内联颜色。 */
+/* 液态玻璃：补齐组件内部文字、输入控件和禁用状态，覆盖原有内联颜色。 */
 html[data-theme="dark"] :is(.script-management-page, .script-modal) {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
   color-scheme: dark;
 }
 html[data-theme="dark"] :is(.script-management-page, .script-modal) :is(h1, h2, h3, h4, .ant-card-head-title, .ant-typography, .ant-form-item-label > label, .ant-statistic-content, .ant-statistic-content-value) {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
   text-shadow: none !important;
 }
 html[data-theme="dark"] :is(.script-management-page, .script-modal) :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-input-number-input, .ant-select-selector, .ant-picker, .ant-picker-input > input) {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text) !important;
   box-shadow: none !important;
 }
 html[data-theme="dark"] :is(.script-management-page, .script-modal) :is(input, textarea)::placeholder {
-  color: var(--abgi-text-muted, #6f81a8) !important;
+  color: var(--abgi-text-muted) !important;
 }
 html[data-theme="dark"] :is(.script-management-page, .script-modal) :is(.ant-card, .ant-alert, .ant-collapse, .ant-collapse-content, .ant-upload-drag, .ant-tabs-tab, .ant-radio-button-wrapper, .ant-tag:where(:not([class*="ant-tag-"]):not([style*="background"]):not([style*="color"]))) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] :is(.script-management-page, .script-modal) :is(.ant-card-head, .ant-divider, .ant-list-item) {
-  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-color: var(--abgi-separator) !important;
 }
 html[data-theme="dark"] :is(.script-management-page, .script-modal) :is(.ant-alert-message, .ant-alert-description, .ant-checkbox-wrapper, .ant-radio-wrapper, .ant-select-selection-item, .ant-select-arrow, .ant-collapse-header, .ant-empty-description, .ant-tabs-tab-btn) {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] :is(.script-management-page, .script-modal) :is(.ant-btn, .ant-radio-button-wrapper-checked, .ant-tabs-tab-active) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border-strong, rgba(160, 185, 235, 0.34)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border-strong) !important;
+  color: var(--abgi-text) !important;
   box-shadow: none !important;
 }
 html[data-theme="dark"] :is(.script-management-page, .script-modal) :is(.ant-btn, button):disabled,
 html[data-theme="dark"] :is(.script-management-page, .script-modal) :is(.ant-input-disabled, .ant-select-disabled .ant-select-selector) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  color: var(--abgi-text-muted, #6f81a8) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-field-border) !important;
+  color: var(--abgi-text-muted) !important;
 }
 html[data-theme="dark"] :is(.script-management-page, .script-modal) :is(button, input, textarea, select):focus-visible {
-  outline-color: var(--abgi-accent-text, #7fb2ff);
+  outline-color: var(--abgi-accent-text);
 }
 
-/* 暗夜主题：取消装饰光晕，让深海渐变自然透出。 */
+/* 液态玻璃：取消装饰光晕，让深色渐变自然透出。 */
 html[data-theme="dark"] .script-management-page .bg-circle {
   background: transparent !important;
   box-shadow: none !important;
 }
 
-/* 暗夜主题：伪元素独立匹配，确保标签页分隔线使用深色边框。 */
+/* 液态玻璃：伪元素独立匹配，确保标签页分隔线使用深色边框。 */
 html[data-theme="dark"] :is(.script-management-page, .script-modal) .ant-tabs-nav::before {
-  border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
+  border-color: var(--abgi-separator) !important;
 }
 
-/* 望月暗色：玻璃卡片保持通透层次，主按钮与已选状态使用星海蓝高亮。 */
+/* 液态玻璃：玻璃卡片保持通透层次，主按钮与已选状态使用系统蓝高亮。 */
 html[data-theme="dark"] :is(.script-management-page, .script-modal) .ant-card {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  backdrop-filter: blur(12px) !important;
+  background: var(--abgi-surface) !important;
+  border-color: var(--abgi-border) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
   box-shadow: var(--abgi-shadow) !important;
 }
 html[data-theme="dark"] :is(.script-management-page, .script-modal) .ant-btn-primary:not(:disabled) {
-  background: var(--abgi-accent, #1668dc) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] :is(.script-management-page, .script-modal) :is(.ant-radio-button-wrapper-checked, .ant-tabs-tab-active) {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  background: var(--abgi-accent-soft) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-accent-text) !important;
 }
 html[data-theme="dark"] :is(.script-management-page, .script-modal) .ant-btn:not(.ant-btn-primary):not(:disabled):hover {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  background: var(--abgi-surface-hover) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-accent-text) !important;
 }
 
-/* 望月暗色：运行与创建操作使用星海蓝，脚本弹窗保持不透明深海底色。 */
+/* 液态玻璃：运行与创建操作使用系统蓝，脚本弹窗保持不透明深色底色。 */
 html[data-theme="dark"] .script-management-page :is(.submit-btn, .topbar-create-btn, .script-name-run-btn, .mobile-run-btn):not(:disabled) {
-  background: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent) !important;
+  color: var(--abgi-text) !important;
 }
 html[data-theme="dark"] .script-modal :is(.ant-modal-content, .ant-modal-header) {
-  background: var(--abgi-surface-solid, #1b2540) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-solid) !important;
+  border-color: var(--abgi-border) !important;
   box-shadow: var(--abgi-shadow) !important;
 }
 html[data-theme="dark"] :is(.script-management-page, .script-modal) :is(.stat-icon-total, .stat-icon-bat, .stat-icon-vbs, .stat-icon-py, .stat-icon-exe) {
-  background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important;
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  background: var(--abgi-accent-soft) !important;
+  color: var(--abgi-accent-text) !important;
 }
 
-/* 望月暗色：高优先级运行按钮在禁用时回到弱化表面，避免与可用操作混淆。 */
+/* 液态玻璃：高优先级运行按钮在禁用时回到弱化表面，避免与可用操作混淆。 */
 html[data-theme="dark"] .script-management-page .primary-actions .submit-btn.ant-btn:disabled,
 html[data-theme="dark"] .script-management-page .topbar-create-btn.ant-btn:disabled,
 html[data-theme="dark"] .script-management-page .script-name-run-btn.ant-btn:disabled,
 html[data-theme="dark"] .script-management-page .mobile-run-btn.ant-btn:disabled {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text-muted, #6f81a8) !important;
+  background: var(--abgi-surface-2) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text-muted) !important;
 }
 </style>

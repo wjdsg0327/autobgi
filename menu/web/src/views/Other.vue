@@ -3345,79 +3345,113 @@ input {
 </style>
 
 <style>
-/* 望月暗色变量仅作用于日志分析页，正文与星海蓝强调分别继承全局色板。 */
+/* 暗色主题只保留页面语义映射，基础令牌直接继承全局暗色主题。 */
 html[data-theme="dark"] .other-page {
-  --pink: var(--abgi-accent-text, #7fb2ff);
-  --pink-soft: var(--abgi-accent-text, #7fb2ff);
-  --pink-bg: var(--abgi-bg, #141c30);
-  --ink-title: var(--abgi-text, #e3e9f6);
-  --ink-body: var(--abgi-text, #e3e9f6);
-  --ink-sub: var(--abgi-text-secondary, #93a2c3);
-  --glass-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  --glass-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --pink: var(--abgi-accent-text);
+  --pink-soft: var(--abgi-accent-text);
+  --pink-bg: var(--abgi-bg);
+  --ink-title: var(--abgi-text);
+  --ink-body: var(--abgi-text);
+  --ink-sub: var(--abgi-text-secondary);
+  --glass-bg: var(--abgi-surface);
+  --glass-border: var(--abgi-border);
   --glass-shadow: var(--abgi-shadow);
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text);
+  background: var(--abgi-bg-gradient);
 }
 html[data-theme="dark"] .other-page :is(.bg-pattern, .bg-glow) { background: none; }
-/* 卡片与快速导航共用半透明背景，仅外层卡片与快速导航使用背景模糊。 */
-html[data-theme="dark"] .other-page :is(.glass-card, .bookmark-list, .group-card, .task-card) {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  box-shadow: var(--abgi-shadow);
+/* 仅指定的外层玻璃容器保留背景模糊，避免嵌套玻璃发生合成异常。 */
+html[data-theme="dark"] .other-page :is(.page-header, .file-selector-panel, .bookmark-nav, .bookmark-list) {
+   background: var(--abgi-surface);
+   color: var(--abgi-text);
+   border-color: var(--abgi-border);
+   box-shadow: var(--abgi-shadow);
 }
-html[data-theme="dark"] .other-page :is(.glass-card, .bookmark-list) {
-  backdrop-filter: blur(12px);
+html[data-theme="dark"] .other-page .glass-card {
+   backdrop-filter: none !important;
+   -webkit-backdrop-filter: none !important;
 }
-html[data-theme="dark"] .other-page :is(.error-table-container, .log-lines-container) { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); }
-html[data-theme="dark"] .other-page :is(.group-card:hover, .task-card:hover) { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); border-color: var(--abgi-accent, #1668dc); }
+html[data-theme="dark"] .other-page :is(.page-header, .file-selector-panel, .bookmark-nav, .bookmark-list) {
+   backdrop-filter: blur(20px) saturate(180%);
+   -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+/* 主分析面板使用实体深灰，内部配置组和任务卡片使用稳定的次级表面。 */
+html[data-theme="dark"] .other-page .analysis-panel {
+   background: var(--abgi-surface-solid);
+   backdrop-filter: none !important;
+   -webkit-backdrop-filter: none !important;
+}
+html[data-theme="dark"] .other-page :is(.group-card, .task-card) {
+   background: var(--abgi-surface-2);
+   border-color: var(--abgi-border);
+   box-shadow: none;
+   backdrop-filter: none !important;
+   -webkit-backdrop-filter: none !important;
+}
+html[data-theme="dark"] .other-page :is(.error-table-container, .log-lines-container) { background: var(--abgi-surface-2); color: var(--abgi-text); border-color: var(--abgi-border); }
+html[data-theme="dark"] .other-page :is(.group-card:hover, .task-card:hover) { background: var(--abgi-surface-hover); border-color: var(--abgi-accent); }
 html[data-theme="dark"] .other-page :is(.group-content, .error-section, .income-section, .tasks-section, .threshold-setting, .income-content, .error-content, .error-summary-info, .group-log-info, .error-table-header, .error-table th, .tab-list, .log-search-box, .keyword-row) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2);
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
 }
-html[data-theme="dark"] .other-page :is(.panel-title, .task-header, .bookmark-item, .error-table th, .error-table td, .keyword-actions) { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .other-page :is(.bookmark-item:hover, .tab-btn:hover) { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .other-page :is(.bookmark-item.active, .combat-strategy-team-selected) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); border-color: var(--abgi-accent, #1668dc); }
-/* 普通操作采用次级块底色，字段独立使用深蓝输入表面。 */
+html[data-theme="dark"] .other-page :is(.panel-title, .task-header, .bookmark-item, .error-table th, .error-table td, .keyword-actions) { border-color: var(--abgi-separator); }
+html[data-theme="dark"] .other-page :is(.bookmark-item:hover, .tab-btn:hover) { background: var(--abgi-surface-hover); color: var(--abgi-accent-text); }
+html[data-theme="dark"] .other-page :is(.bookmark-item.active, .combat-strategy-team-selected) { background: var(--abgi-accent-soft); color: var(--abgi-accent-text); border-color: var(--abgi-accent); }
+/* 普通操作采用次级块底色，字段独立使用深色输入表面。 */
 html[data-theme="dark"] .other-page :is(button, .back-btn, .btn, .copy-all-btn, .copy-single-btn, .error-filter-item, .route-order-btn) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
+  background: var(--abgi-surface-2) !important;
+  color: var(--abgi-text) !important;
+  border-color: var(--abgi-border) !important;
   box-shadow: none;
 }
-html[data-theme="dark"] .other-page :is(input, select, .file-select, .threshold-input, .keyword-input, .log-search-input) { background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important; color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-field-border, #3a4f7e) !important; box-shadow: none; }
-html[data-theme="dark"] .other-page button:hover:not(:disabled) { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important; border-color: var(--abgi-accent, #1668dc) !important; }
-html[data-theme="dark"] .other-page :is(input:focus, select:focus) { border-color: var(--abgi-accent, #1668dc) !important; }
-html[data-theme="dark"] .other-page :is(input, select)::placeholder { color: var(--abgi-text-muted, #6f81a8); }
+html[data-theme="dark"] .other-page :is(input, select, .file-select, .threshold-input, .keyword-input, .log-search-input) { background: var(--abgi-field) !important; color: var(--abgi-text) !important; border-color: var(--abgi-field-border) !important; box-shadow: none; }
+html[data-theme="dark"] .other-page button:hover:not(:disabled) { background: var(--abgi-surface-hover) !important; border-color: var(--abgi-accent) !important; }
+html[data-theme="dark"] .other-page :is(input:focus, select:focus) { border-color: var(--abgi-accent) !important; }
+html[data-theme="dark"] .other-page :is(input, select)::placeholder { color: var(--abgi-text-muted); }
 /* 当前标签、选中筛选与保存操作保留清晰的蓝色激活反馈。 */
-html[data-theme="dark"] .other-page :is(.tab-btn.tab-active, .error-filter-item-active, .route-order-btn[aria-pressed="true"]) { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; color: var(--abgi-accent-text, #7fb2ff) !important; border-color: var(--abgi-accent, #1668dc) !important; }
-html[data-theme="dark"] .other-page :is(.keyword-save-btn, .combat-strategy-generate) { background: var(--abgi-accent, #1668dc) !important; color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-accent, #1668dc) !important; }
+html[data-theme="dark"] .other-page :is(.tab-btn.tab-active, .error-filter-item-active, .route-order-btn[aria-pressed="true"]) { background: var(--abgi-accent-soft) !important; color: var(--abgi-accent-text) !important; border-color: var(--abgi-accent) !important; }
+html[data-theme="dark"] .other-page :is(.keyword-save-btn, .combat-strategy-generate) { background: var(--abgi-accent) !important; color: var(--abgi-text) !important; border-color: var(--abgi-accent) !important; }
 /* 各种收益、时间及数量标签移除浅底，保留原文及原来的状态信息。 */
 html[data-theme="dark"] .other-page :is(.logo-icon, .bookmark-header, .header-pill, .bookmark-number, .bookmark-time, .stats-badge, .total-mola-badge, .total-mola-negative, .group-icon, .stat-js, .stat-route, .stat-short, .time-badge.start, .time-badge.end, .duration-badge, .mola-pill, .income-click-tip, .error-filter-count, .route-filter-status, .task-start, .task-end, .task-duration, .task-mola, .combat-strategy-characters span) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2);
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
   box-shadow: none;
 }
-/* 快速路线原有样式包含强制浅底，暗夜下同样需要强制覆盖。 */
-html[data-theme="dark"] .other-page .task-card-short { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; border-color: var(--abgi-accent, #1668dc) !important; }
-html[data-theme="dark"] .other-page .task-card-short .task-name { color: var(--abgi-text, #e3e9f6) !important; }
+/* 快速路线原有样式包含强制浅底，深色下同样需要强制覆盖。 */
+html[data-theme="dark"] .other-page .task-card-short { background: var(--abgi-accent-soft) !important; border-color: var(--abgi-accent) !important; }
+html[data-theme="dark"] .other-page .task-card-short .task-name { color: var(--abgi-text) !important; }
 /* 收益内容由脚本生成内联颜色，仅覆盖其颜色而不改变生成逻辑。 */
-html[data-theme="dark"] .other-page :is(.income-content, .error-summary.income) span[style] { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important; color: var(--abgi-text, #e3e9f6) !important; border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important; }
-/* 自定义弹窗使用实色深蓝，遮罩不再压成纯黑。 */
-html[data-theme="dark"] .other-page .error-modal-overlay { background: rgba(7, 14, 30, .68); }
-html[data-theme="dark"] .other-page .glass-modal { background: var(--abgi-surface-solid, #1b2540); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)); box-shadow: var(--abgi-shadow); }
-html[data-theme="dark"] .other-page .error-modal-header { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .other-page .error-modal-header h3 { color: var(--abgi-text, #e3e9f6); }
+html[data-theme="dark"] .other-page :is(.income-content, .error-summary.income) span[style] { background: var(--abgi-surface-2) !important; color: var(--abgi-text) !important; border-color: var(--abgi-border) !important; }
+/* 自定义弹窗使用深色实体表面，遮罩不再压成纯黑。 */
+html[data-theme="dark"] .other-page .error-modal-overlay { background: rgba(0, 0, 0, 0.55); }
+html[data-theme="dark"] .other-page .glass-modal { background: var(--abgi-surface-solid); color: var(--abgi-text); border-color: var(--abgi-border); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .other-page .error-modal-header { background: var(--abgi-surface-2); color: var(--abgi-text); }
+html[data-theme="dark"] .other-page .error-modal-header h3 { color: var(--abgi-text); }
 /* 日志搜索以蓝色标记命中结果，正文保持清晰的文字层次。 */
-html[data-theme="dark"] .other-page :is(.log-search-count, .line-number, .log-no-match) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .other-page .log-line:hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
-html[data-theme="dark"] .other-page .log-search-hl { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .other-page .log-line-highlight { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)) !important; border-left-color: var(--abgi-accent, #1668dc); }
-html[data-theme="dark"] .other-page .combat-strategy-team { border-color: var(--abgi-field-border, #3a4f7e); }
-html[data-theme="dark"] .other-page .combat-strategy-error { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); color: var(--abgi-text, #e3e9f6); border-color: var(--abgi-field-border, #3a4f7e); }
-html[data-theme="dark"] .other-page .combat-strategy-error :is(.ant-alert-message, .ant-alert-description) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .other-page .bookmark-list::-webkit-scrollbar-thumb { background: var(--abgi-field-border, #3a4f7e); }
+html[data-theme="dark"] .other-page :is(.log-search-count, .line-number, .log-no-match) { color: var(--abgi-text-secondary); }
+html[data-theme="dark"] .other-page .log-line:hover { background: var(--abgi-surface-hover); }
+html[data-theme="dark"] .other-page .log-search-hl { background: var(--abgi-accent-soft); color: var(--abgi-accent-text); }
+html[data-theme="dark"] .other-page .log-line-highlight { background: var(--abgi-accent-soft) !important; border-left-color: var(--abgi-accent); }
+html[data-theme="dark"] .other-page .combat-strategy-team { border-color: var(--abgi-field-border); }
+html[data-theme="dark"] .other-page .combat-strategy-error { background: var(--abgi-surface-2); color: var(--abgi-text); border-color: var(--abgi-field-border); }
+html[data-theme="dark"] .other-page .combat-strategy-error :is(.ant-alert-message, .ant-alert-description) { color: var(--abgi-text); }
+html[data-theme="dark"] .other-page .bookmark-list::-webkit-scrollbar-thumb { background: var(--abgi-field-border); }
+/* 用户关闭动画时保持桌面端书签导航的垂直居中定位。 */
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="dark"] .other-page .bookmark-nav { transform: translateY(-50%) !important; }
+}
+/* 用户关闭透明效果时，玻璃容器改用实体深灰背景。 */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-theme="dark"] .other-page :is(.page-header, .file-selector-panel, .bookmark-nav, .bookmark-list) {
+    background: #1c1c1e;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+/* 移动端书签导航保持正常文档流，即使同时关闭动画也不恢复桌面定位。 */
+@media (max-width: 768px) {
+  html[data-theme="dark"] .other-page .bookmark-nav { transform: none !important; }
+}
 </style>

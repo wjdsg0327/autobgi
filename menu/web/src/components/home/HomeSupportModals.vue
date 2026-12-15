@@ -619,61 +619,61 @@ const oneRemoteRowSelection = computed(() => ({
 </style>
 
 <style>
-/* 望月暗黑：首页辅助弹窗使用不透明靛蓝浮层，保持挂载与原有交互。 */
+/* 深色玻璃：首页辅助弹窗使用不透明深色浮层，保持挂载与原有交互。 */
 html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .ant-modal-content {
-  background: var(--abgi-surface-solid, #1b2540);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: var(--abgi-text, #e3e9f6);
-  box-shadow: var(--abgi-shadow);
+  background: var(--abgi-surface-solid, #1c1c1e);
+  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
+  color: var(--abgi-text, #f5f5f7);
+  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
 }
 html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .ant-modal-header {
-  background: var(--abgi-surface-solid, #1b2540);
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  background: var(--abgi-surface-solid, #1c1c1e);
+  border-bottom-color: var(--abgi-separator, rgba(255, 255, 255, 0.1));
 }
-html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .ant-modal-title { color: var(--abgi-text, #e3e9f6); }
-/* 望月暗黑：运行面板采用玻璃表面，配置选项和更新条目使用次级底色。 */
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .ant-modal-title { color: var(--abgi-text, #f5f5f7); }
+/* 深色玻璃：运行面板采用玻璃表面，配置选项和更新条目使用次级底色。 */
 html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .one-dragon-progress-shell {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: var(--abgi-text, #e3e9f6);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: var(--abgi-shadow);
+  background: var(--abgi-surface, rgba(28, 28, 30, 0.72));
+  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
+  color: var(--abgi-text, #f5f5f7);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
 }
 html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-group-option, .note-item) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
+  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
+  color: var(--abgi-text, #f5f5f7);
 }
-html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .one-dragon-group-option.is-completed { background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .one-dragon-group-option.is-completed { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); }
 html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .one-dragon-group-option:hover,
-html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .one-dragon-group-option.is-completed:hover { background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)); }
-html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-progress-toolbar, .one-dragon-run-source, .modal-footer-custom) { border-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)); }
-html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-count, .one-dragon-run-source, .one-dragon-progress-state, .note-date) { color: var(--abgi-text-secondary, #93a2c3); }
-html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-group-name, .note-version, .note-list li) { color: var(--abgi-text, #e3e9f6); }
-html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.selection-shortcut, .selection-shortcut:hover, .selection-shortcut:focus-visible) { color: var(--abgi-accent-text, #7fb2ff); }
-html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-count.is-completed, .one-dragon-group-status.is-completed) { color: #86efac; }
-html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-count.is-pending, .one-dragon-group-status.is-pending) { color: #fcd34d; }
-html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .one-dragon-progress-state.is-error { color: #fca5a5; }
-html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .update-notes-content > div[style*="color"] { color: var(--abgi-text-secondary, #93a2c3) !important; }
-html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .note-version { background: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); color: var(--abgi-accent-text, #7fb2ff); }
-/* 望月暗黑：次级操作使用冷蓝悬停，开始按钮使用星海蓝强调。 */
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .one-dragon-group-option.is-completed:hover { background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16)); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-progress-toolbar, .one-dragon-run-source, .modal-footer-custom) { border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-count, .one-dragon-run-source, .one-dragon-progress-state, .note-date) { color: var(--abgi-text-secondary, #a1a1a6); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-group-name, .note-version, .note-list li) { color: var(--abgi-text, #f5f5f7); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.selection-shortcut, .selection-shortcut:hover, .selection-shortcut:focus-visible) { color: var(--abgi-accent-text, #409cff); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-count.is-completed, .one-dragon-group-status.is-completed) { color: var(--abgi-success, #30d158); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.one-dragon-count.is-pending, .one-dragon-group-status.is-pending) { color: var(--abgi-warning, #ff9f0a); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .one-dragon-progress-state.is-error { color: var(--abgi-danger, #ff453a); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .update-notes-content > div[style*="color"] { color: var(--abgi-text-secondary, #a1a1a6) !important; }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .note-version { background: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2)); color: var(--abgi-accent-text, #409cff); }
+/* 深色玻璃：次级操作使用蓝色悬停，开始按钮使用蓝色强调。 */
 html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.retry-progress-btn, .modal-footer-custom .cancel-btn) {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72)) !important;
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)) !important;
+  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)) !important;
+  color: var(--abgi-text, #f5f5f7) !important;
   box-shadow: none !important;
 }
 html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) :is(.retry-progress-btn, .modal-footer-custom .cancel-btn):hover {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-accent-text, #7fb2ff) !important;
+  background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16)) !important;
+  border-color: var(--abgi-accent, #0a84ff) !important;
+  color: var(--abgi-accent-text, #409cff) !important;
 }
-html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .retry-progress-btn:focus-visible { border-color: var(--abgi-accent, #1668dc) !important; outline-color: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22)); }
+html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .retry-progress-btn:focus-visible { border-color: var(--abgi-accent, #0a84ff) !important; outline-color: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2)); }
 html[data-theme="dark"] .anime-modal:has(:is(.one-dragon-launch-panel, .update-notes-content, input[placeholder="launcher / username"])) .modal-footer-custom .start-btn {
-  background: var(--abgi-accent, #1668dc) !important;
-  border-color: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
-  box-shadow: var(--abgi-shadow) !important;
+  background: var(--abgi-accent, #0a84ff) !important;
+  border-color: var(--abgi-accent, #0a84ff) !important;
+  color: #ffffff !important;
+  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)) !important;
 }
 </style>

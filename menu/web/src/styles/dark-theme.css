@@ -1,38 +1,57 @@
 /* ==========================================================================
-   ABGI 望月同款深海靛蓝玻璃暗黑主题（仅在 html[data-theme="dark"] 时生效）
-   默认粉色主题下本文件不会产生任何样式影响。
+   ABGI Apple 深色 Liquid Glass 主题（挂载于 html[data-theme="dark"] 兼容槽位）
+   默认粉色主题（default）下本文件不会产生任何样式影响。
    ========================================================================== */
 
 html[data-theme="dark"] {
-  --abgi-bg: #141c30;
+  --abgi-bg: #0b0c10;
   --abgi-bg-gradient:
-    radial-gradient(900px 520px at 14% 0%, rgba(22, 104, 220, 0.24), transparent 60%),
-    radial-gradient(760px 520px at 88% 100%, rgba(120, 80, 220, 0.16), transparent 62%),
-    #141c30;
-  --abgi-surface: rgba(34, 48, 82, 0.52);
-  --abgi-surface-solid: #1b2540;
-  --abgi-surface-2: rgba(24, 35, 62, 0.72);
-  --abgi-surface-hover: rgba(170, 195, 245, 0.12);
-  --abgi-field: rgba(15, 22, 40, 0.75);
-  --abgi-field-border: #3a4f7e;
-  --abgi-border: rgba(160, 185, 235, 0.22);
-  --abgi-border-strong: rgba(160, 185, 235, 0.34);
-  --abgi-separator: rgba(160, 185, 235, 0.14);
-  --abgi-text: #e3e9f6;
-  --abgi-text-secondary: #93a2c3;
-  --abgi-text-muted: #6f81a8;
-  --abgi-accent: #1668dc;
-  --abgi-accent-text: #7fb2ff;
-  --abgi-accent-soft: rgba(22, 104, 220, 0.22);
-  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 30px rgba(5, 10, 25, 0.28);
+    radial-gradient(960px 560px at 12% 0%, rgba(10, 132, 255, 0.14), transparent 62%),
+    radial-gradient(820px 540px at 88% 100%, rgba(94, 92, 230, 0.12), transparent 62%),
+    linear-gradient(180deg, #0b0c10 0%, #050507 100%);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-surface-hover: rgba(10, 132, 255, 0.16);
+  --abgi-field: rgba(44, 44, 46, 0.72);
+  --abgi-field-border: rgba(255, 255, 255, 0.16);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.24);
+  --abgi-separator: rgba(255, 255, 255, 0.1);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #98989d;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #409cff;
+  --abgi-primary-fill: #0066cc;
+  --abgi-primary-fill-hover: #005bb8;
+  --abgi-primary-foreground: #ffffff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff453a;
+  /* 统一组件圆角层级 */
+  --abgi-radius-xs: 8px;
+  --abgi-radius-sm: 12px;
+  --abgi-radius-md: 16px;
+  --abgi-radius-lg: 22px;
+  --abgi-radius-xl: 28px;
+  --abgi-radius-2xl: 34px;
+  --abgi-radius-pill: 9999px;
+  /* 内沿高光与底部暗边模拟玻璃厚度 */
+  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --abgi-shadow-elevated: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 20px 50px rgba(0, 0, 0, 0.58);
   color-scheme: dark;
 }
 
 html[data-theme="dark"],
 html[data-theme="dark"] body {
-  font-family: "Segoe UI Variable", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   background: var(--abgi-bg-gradient) !important;
-  background-color: #141c30 !important;
+  background-color: var(--abgi-bg) !important;
   background-attachment: fixed !important;
   color: var(--abgi-text) !important;
 }
@@ -46,33 +65,36 @@ html[data-theme="dark"] #app {
 html[data-theme="dark"] .ant-table-wrapper table {
   border: 1px solid var(--abgi-border) !important;
   background: var(--abgi-surface-solid) !important;
+  border-radius: 14px;
+  overflow: hidden;
 }
 
 html[data-theme="dark"] .ant-table-wrapper th {
   border-bottom: 1px solid var(--abgi-border) !important;
-  background: rgba(28, 40, 70, 0.92) !important;
-  color: var(--abgi-text) !important;
+  background: var(--abgi-surface-2) !important;
+  color: var(--abgi-text-secondary) !important;
+  font-weight: 600 !important;
 }
 
 html[data-theme="dark"] .ant-table-wrapper td {
   border-bottom: 1px solid var(--abgi-separator) !important;
-  background: rgba(20, 28, 48, 0.85) !important;
+  background: var(--abgi-surface-solid) !important;
   color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] .ant-table-wrapper tbody tr:nth-child(2n) td {
-  background: rgba(27, 37, 64, 0.85) !important;
+  background: #232326 !important;
 }
 
 html[data-theme="dark"] .ant-table-wrapper tbody tr:hover td {
-  background: rgba(44, 62, 104, 0.72) !important;
+  background: var(--abgi-surface-hover) !important;
 }
 
-/* Ant Design Vue 望月玻璃暗黑补强 */
+/* Ant Design Vue Apple Liquid Glass 卡片与浮层 */
 html[data-theme="dark"] .ant-card {
-  background: var(--abgi-surface) !important;
-  backdrop-filter: blur(14px);
-  border-color: var(--abgi-border) !important;
+  background: var(--abgi-surface-solid) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: var(--abgi-radius-lg) !important;
   box-shadow: var(--abgi-shadow) !important;
   color: var(--abgi-text) !important;
 }
@@ -80,27 +102,51 @@ html[data-theme="dark"] .ant-card {
 html[data-theme="dark"] .ant-card-head {
   border-bottom-color: var(--abgi-separator) !important;
   color: var(--abgi-text) !important;
+  font-weight: 600 !important;
 }
 
 html[data-theme="dark"] .ant-modal-content,
+html[data-theme="dark"] .ant-drawer-content {
+  background: rgba(28, 28, 30, 0.92) !important;
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: var(--abgi-shadow-elevated) !important;
+  color: var(--abgi-text) !important;
+}
+
+html[data-theme="dark"] .ant-modal-content {
+  border-radius: var(--abgi-radius-xl) !important;
+}
+
 html[data-theme="dark"] .ant-modal-header,
-html[data-theme="dark"] .ant-drawer-content,
-html[data-theme="dark"] .ant-drawer-header,
+html[data-theme="dark"] .ant-drawer-header {
+  background: transparent !important;
+  border-bottom-color: var(--abgi-separator) !important;
+  color: var(--abgi-text) !important;
+}
+
 html[data-theme="dark"] .ant-popover-inner,
 html[data-theme="dark"] .ant-dropdown-menu,
 html[data-theme="dark"] .ant-select-dropdown {
-  background: #1b2540 !important;
-  border-color: var(--abgi-border) !important;
+  background: rgba(44, 44, 46, 0.94) !important;
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--abgi-border) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--abgi-shadow-elevated) !important;
   color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] .ant-modal-title,
 html[data-theme="dark"] .ant-drawer-title {
   color: var(--abgi-text) !important;
+  font-weight: 600 !important;
 }
 
 html[data-theme="dark"] .ant-form-item-label > label {
   color: var(--abgi-text) !important;
+  font-weight: 500;
 }
 
 html[data-theme="dark"] .ant-input,
@@ -110,7 +156,19 @@ html[data-theme="dark"] .ant-select-selector,
 html[data-theme="dark"] .ant-picker {
   background: var(--abgi-field) !important;
   border-color: var(--abgi-field-border) !important;
+  border-radius: 10px !important;
   color: var(--abgi-text) !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+html[data-theme="dark"] .ant-input:focus,
+html[data-theme="dark"] .ant-input-affix-wrapper-focused,
+html[data-theme="dark"] .ant-input-number-focused,
+html[data-theme="dark"] .ant-select-focused .ant-select-selector,
+html[data-theme="dark"] .ant-picker-focused {
+  border-color: var(--abgi-accent) !important;
+  box-shadow: 0 0 0 3px var(--abgi-accent-soft) !important;
+  background: #2c2c2e !important;
 }
 
 html[data-theme="dark"] .ant-input::placeholder,
@@ -127,26 +185,94 @@ html[data-theme="dark"] textarea {
   border-color: var(--abgi-field-border);
 }
 
-/* 滚动条暗色适配 */
+/* 按钮与分段选择器共用胶囊圆角和弹性过渡 */
+html[data-theme="dark"] .ant-btn,
+html[data-theme="dark"] .ant-radio-group-solid,
+html[data-theme="dark"] .ant-radio-button-wrapper {
+  border-radius: var(--abgi-radius-pill) !important;
+  transition: all 0.2s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+/* Apple 按钮风格 */
+html[data-theme="dark"] .ant-btn {
+  font-weight: 500;
+}
+
+html[data-theme="dark"] .ant-btn-default:not(:disabled):not(.ant-btn-disabled):not([aria-disabled="true"]):not(.ant-btn-dangerous) {
+  background: rgba(44, 44, 46, 0.78) !important;
+  border-color: var(--abgi-border) !important;
+  color: var(--abgi-text) !important;
+  box-shadow: var(--abgi-glass-highlight);
+}
+
+html[data-theme="dark"] .ant-btn-default:not(:disabled):not(.ant-btn-disabled):not([aria-disabled="true"]):not(.ant-btn-dangerous):hover {
+  background: var(--abgi-surface-hover) !important;
+  border-color: var(--abgi-accent) !important;
+  color: var(--abgi-accent-text) !important;
+}
+
+html[data-theme="dark"] .ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):not(.ant-btn-disabled):not([aria-disabled="true"]) {
+  background: var(--abgi-primary-fill) !important;
+  border-color: var(--abgi-primary-fill) !important;
+  color: var(--abgi-primary-foreground) !important;
+  box-shadow: 0 4px 12px rgba(10, 132, 255, 0.26);
+}
+
+html[data-theme="dark"] .ant-btn-primary:not(.ant-btn-dangerous):not(:disabled):not(.ant-btn-disabled):not([aria-disabled="true"]):hover {
+  background: var(--abgi-primary-fill-hover) !important;
+  border-color: var(--abgi-primary-fill-hover) !important;
+  box-shadow: 0 6px 16px rgba(10, 132, 255, 0.32);
+}
+
+/* 禁用按钮、表单错误和警告状态使用独立的视觉语义。 */
+html[data-theme="dark"] .ant-btn:is(:disabled, .ant-btn-disabled, [aria-disabled="true"]) {
+  background: #2c2c2e !important;
+  border-color: #48484a !important;
+  color: #6e6e73 !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+}
+
+html[data-theme="dark"] .ant-form-item-has-error .ant-input,
+html[data-theme="dark"] .ant-form-item-has-error .ant-input-affix-wrapper,
+html[data-theme="dark"] .ant-form-item-has-error .ant-input-number,
+html[data-theme="dark"] .ant-form-item-has-error .ant-select-selector,
+html[data-theme="dark"] .ant-form-item-has-error .ant-picker {
+  border-color: #ff6961 !important;
+}
+
+html[data-theme="dark"] .ant-form-item-has-warning .ant-input,
+html[data-theme="dark"] .ant-form-item-has-warning .ant-input-affix-wrapper,
+html[data-theme="dark"] .ant-form-item-has-warning .ant-input-number,
+html[data-theme="dark"] .ant-form-item-has-warning .ant-select-selector,
+html[data-theme="dark"] .ant-form-item-has-warning .ant-picker {
+  border-color: #ff9f0a !important;
+}
+
+/* 滚动条 Apple 极简适配 */
 html[data-theme="dark"] ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 html[data-theme="dark"] ::-webkit-scrollbar-track {
-  background: rgba(15, 22, 40, 0.5);
+  background: transparent;
 }
 
 html[data-theme="dark"] ::-webkit-scrollbar-thumb {
-  background: rgba(147, 162, 195, 0.26);
-  border-radius: 4px;
+  background: var(--abgi-border-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
-  background: rgba(147, 162, 195, 0.42);
+  background: rgba(255, 255, 255, 0.38);
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
-/* Ant Design Vue 高频控件望月玻璃细节补强 */
+/* Ant Design Vue 高频控件 Apple HIG 细节 */
 html[data-theme="dark"] .ant-tabs-tab {
   color: var(--abgi-text-secondary) !important;
 }
@@ -157,51 +283,82 @@ html[data-theme="dark"] .ant-tabs-tab:hover {
 
 html[data-theme="dark"] .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
   color: var(--abgi-accent-text) !important;
-  text-shadow: 0 0 10px rgba(127, 178, 255, 0.25);
+  font-weight: 600;
 }
 
 html[data-theme="dark"] .ant-tabs-ink-bar {
-  background: var(--abgi-accent-text) !important;
+  background: var(--abgi-accent) !important;
+  height: 2.5px !important;
+  border-radius: 999px;
 }
 
 html[data-theme="dark"] .ant-tabs-nav::before {
   border-bottom-color: var(--abgi-separator) !important;
 }
 
+/* Segmented Control 风格分段选择器 */
+html[data-theme="dark"] .ant-segmented,
+html[data-theme="dark"] .ant-segmented-item,
+html[data-theme="dark"] .ant-segmented-thumb {
+  border-radius: var(--abgi-radius-pill);
+}
+
+html[data-theme="dark"] .ant-segmented,
+html[data-theme="dark"] .ant-radio-group-solid {
+  background: var(--abgi-field);
+  color: var(--abgi-text-secondary);
+}
+
+html[data-theme="dark"] .ant-radio-group-solid {
+  padding: 3px;
+  display: inline-flex;
+  gap: 2px;
+}
+
 html[data-theme="dark"] .ant-radio-group-solid .ant-radio-button-wrapper {
-  background: var(--abgi-field) !important;
-  border-color: var(--abgi-field-border) !important;
+  background: transparent !important;
+  border: none !important;
   color: var(--abgi-text-secondary) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .ant-radio-group-solid .ant-radio-button-wrapper::before {
+  display: none !important;
 }
 
 html[data-theme="dark"] .ant-radio-group-solid .ant-radio-button-wrapper:hover {
   color: var(--abgi-text) !important;
 }
 
+html[data-theme="dark"] .ant-segmented-thumb,
+html[data-theme="dark"] .ant-segmented-item-selected,
 html[data-theme="dark"] .ant-radio-group-solid .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
-  background: var(--abgi-accent-soft) !important;
-  border-color: var(--abgi-accent-text) !important;
+  background: #48484a !important;
   color: var(--abgi-text) !important;
-  box-shadow: inset 0 0 0 1px rgba(127, 178, 255, 0.25) !important;
+  font-weight: 600;
+  box-shadow: var(--abgi-glass-highlight), 0 2px 6px rgba(0, 0, 0, 0.36) !important;
 }
 
+/* Apple Switch */
 html[data-theme="dark"] .ant-switch {
-  background: rgba(147, 162, 195, 0.26) !important;
+  background: rgba(142, 142, 147, 0.42) !important;
 }
 
 html[data-theme="dark"] .ant-switch.ant-switch-checked {
   background: var(--abgi-accent) !important;
-  box-shadow: 0 0 10px rgba(22, 104, 220, 0.45);
+  box-shadow: 0 2px 8px rgba(10, 132, 255, 0.28);
 }
 
 html[data-theme="dark"] .ant-alert {
-  background: var(--abgi-surface-2) !important;
+  background: var(--abgi-surface) !important;
   border-color: var(--abgi-border) !important;
-  backdrop-filter: blur(10px);
+  border-radius: 14px !important;
+  backdrop-filter: blur(16px) saturate(160%);
 }
 
 html[data-theme="dark"] .ant-alert-message {
   color: var(--abgi-text) !important;
+  font-weight: 600;
 }
 
 html[data-theme="dark"] .ant-alert-description {
@@ -215,25 +372,106 @@ html[data-theme="dark"] .ant-select-item-option-active:not(.ant-select-item-opti
 html[data-theme="dark"] .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
   background: var(--abgi-accent-soft) !important;
   color: var(--abgi-accent-text) !important;
+  font-weight: 600;
 }
 
 html[data-theme="dark"] .ant-pagination .ant-pagination-item,
 html[data-theme="dark"] .ant-pagination .ant-pagination-prev .ant-pagination-item-link,
 html[data-theme="dark"] .ant-pagination .ant-pagination-next .ant-pagination-item-link {
-  background: var(--abgi-field) !important;
+  background: rgba(44, 44, 46, 0.78) !important;
   border-color: var(--abgi-border) !important;
+  border-radius: 9px !important;
   color: var(--abgi-text-secondary) !important;
 }
 
 html[data-theme="dark"] .ant-pagination .ant-pagination-item-active {
-  background: var(--abgi-accent-soft) !important;
-  border-color: var(--abgi-accent-text) !important;
+  background: var(--abgi-primary-fill) !important;
+  border-color: var(--abgi-primary-fill) !important;
 }
 
 html[data-theme="dark"] .ant-pagination .ant-pagination-item-active a {
-  color: var(--abgi-accent-text) !important;
+  color: #ffffff !important;
 }
 
 html[data-theme="dark"] .ant-empty-description {
   color: var(--abgi-text-secondary) !important;
+}
+
+/* 静态确认弹窗、消息和通知使用实体深色底，保证复杂背景下文字稳定可读。 */
+html[data-theme="dark"] .ant-modal-confirm-title,
+html[data-theme="dark"] .ant-modal-confirm-body {
+  background: #1c1c1e !important;
+  color: #f5f5f7 !important;
+}
+
+html[data-theme="dark"] .ant-modal-confirm-content {
+  background: #2c2c2e !important;
+  color: #a1a1a6 !important;
+}
+
+html[data-theme="dark"] .ant-message-notice-content,
+html[data-theme="dark"] .ant-notification-notice {
+  background: #1c1c1e !important;
+  color: #a1a1a6 !important;
+  border: 1px solid var(--abgi-border) !important;
+  box-shadow: var(--abgi-shadow-elevated) !important;
+}
+
+html[data-theme="dark"] .ant-btn-sm,
+html[data-theme="dark"] .ant-table .ant-btn {
+  border-radius: var(--abgi-radius-xs) !important;
+}
+
+/* 透明度降低时，所有浮层和弹窗退化为实体材质。 */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-theme="dark"] .ant-modal-content,
+  html[data-theme="dark"] .ant-drawer-content,
+  html[data-theme="dark"] .ant-popover-inner,
+  html[data-theme="dark"] .ant-dropdown-menu,
+  html[data-theme="dark"] .ant-select-dropdown,
+  html[data-theme="dark"] .ant-message-notice-content,
+  html[data-theme="dark"] .ant-notification-notice {
+    background: #1c1c1e !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* 高对比度偏好提高正文、边框和交互强调色的辨识度。 */
+@media (prefers-contrast: more) {
+  html[data-theme="dark"],
+  html[data-theme="dark"] body,
+  html[data-theme="dark"] .ant-btn,
+  html[data-theme="dark"] .ant-input,
+  html[data-theme="dark"] .ant-select-selector,
+  html[data-theme="dark"] .ant-picker {
+    color: #ffffff !important;
+  }
+
+  html[data-theme="dark"] .ant-btn,
+  html[data-theme="dark"] .ant-input,
+  html[data-theme="dark"] .ant-input-affix-wrapper,
+  html[data-theme="dark"] .ant-input-number,
+  html[data-theme="dark"] .ant-select-selector,
+  html[data-theme="dark"] .ant-picker,
+  html[data-theme="dark"] .ant-pagination .ant-pagination-item {
+    border-color: #737378 !important;
+  }
+
+  html[data-theme="dark"] a,
+  html[data-theme="dark"] .ant-tabs-tab:hover,
+  html[data-theme="dark"] .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+    color: #80c7ff !important;
+  }
+}
+
+/* 减少动效时取消弹性位移和过渡，避免造成不适。 */
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="dark"] *,
+  html[data-theme="dark"] *::before,
+  html[data-theme="dark"] *::after {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
 }

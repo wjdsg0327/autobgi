@@ -1050,38 +1050,38 @@ async function renderCharts() {
     animation: false,
     tooltip: {
       trigger: 'axis',
-      backgroundColor: isDark.value ? '#1b2540' : 'rgba(255, 250, 253, 0.96)',
-      borderColor: isDark.value ? 'rgba(160, 185, 235, 0.22)' : 'rgba(244, 91, 143, 0.35)',
-      textStyle: { color: isDark.value ? '#e3e9f6' : '#36222c', fontSize: 12 }
+      backgroundColor: isDark.value ? 'rgba(28, 28, 30, 0.94)' : 'rgba(255, 250, 253, 0.96)',
+      borderColor: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.35)',
+      textStyle: { color: isDark.value ? '#f5f5f7' : '#36222c', fontSize: 12 }
     },
-    legend: { bottom: 0, textStyle: { color: isDark.value ? '#e3e9f6' : '#593a4a', fontWeight: 600 } },
+    legend: { bottom: 0, textStyle: { color: isDark.value ? '#f5f5f7' : '#593a4a', fontWeight: 600 } },
     grid: { top: 24, left: 42, right: 16, bottom: 48 },
     xAxis: {
       type: 'category',
       data: regionData.map((item) => item.name),
-      axisLine: { lineStyle: { color: isDark.value ? 'rgba(160, 185, 235, 0.22)' : 'rgba(244, 91, 143, 0.25)' } },
-      axisLabel: { interval: 0, rotate: 28, color: isDark.value ? '#93a2c3' : '#593a4a' }
+      axisLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.25)' } },
+      axisLabel: { interval: 0, rotate: 28, color: isDark.value ? '#a1a1a6' : '#593a4a' }
     },
     yAxis: {
       type: 'value',
       minInterval: 1,
-      splitLine: { lineStyle: { color: isDark.value ? 'rgba(160, 185, 235, 0.14)' : 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
-      axisLabel: { color: isDark.value ? '#93a2c3' : '#866374' }
+      splitLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.10)' : 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
+      axisLabel: { color: isDark.value ? '#a1a1a6' : '#866374' }
     },
     series: [
       {
         name: '总路线',
         type: 'bar',
         data: regionData.map((item) => item.total),
-        itemStyle: { color: '#ff85ad', borderRadius: [6, 6, 0, 0] },
-        label: { show: true, position: 'top', color: isDark.value ? '#e3e9f6' : '#593a4a', fontWeight: 700 }
+        itemStyle: { color: isDark.value ? '#0a84ff' : '#ff85ad', borderRadius: [6, 6, 0, 0] },
+        label: { show: true, position: 'top', color: isDark.value ? '#f5f5f7' : '#593a4a', fontWeight: 700 }
       },
       {
         name: '可执行',
         type: 'bar',
         data: regionData.map((item) => item.available),
-        itemStyle: { color: '#22c55e', borderRadius: [6, 6, 0, 0] },
-        label: { show: true, position: 'top', color: isDark.value ? '#86efac' : '#1f8a52', fontWeight: 700 }
+        itemStyle: { color: isDark.value ? '#30d158' : '#22c55e', borderRadius: [6, 6, 0, 0] },
+        label: { show: true, position: 'top', color: isDark.value ? '#30d158' : '#1f8a52', fontWeight: 700 }
       }
     ]
   });
@@ -1090,29 +1090,29 @@ async function renderCharts() {
     animation: false,
     tooltip: {
       trigger: 'axis',
-      backgroundColor: isDark.value ? '#1b2540' : 'rgba(255, 250, 253, 0.96)',
-      borderColor: isDark.value ? 'rgba(160, 185, 235, 0.22)' : 'rgba(244, 91, 143, 0.35)',
-      textStyle: { color: isDark.value ? '#e3e9f6' : '#36222c', fontSize: 12 }
+      backgroundColor: isDark.value ? 'rgba(28, 28, 30, 0.94)' : 'rgba(255, 250, 253, 0.96)',
+      borderColor: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.35)',
+      textStyle: { color: isDark.value ? '#f5f5f7' : '#36222c', fontSize: 12 }
     },
     grid: { top: 12, left: 82, right: 28, bottom: 20 },
     xAxis: {
       type: 'value',
       minInterval: 1,
-      splitLine: { lineStyle: { color: isDark.value ? 'rgba(160, 185, 235, 0.14)' : 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
-      axisLabel: { color: isDark.value ? '#93a2c3' : '#866374' }
+      splitLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.10)' : 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
+      axisLabel: { color: isDark.value ? '#a1a1a6' : '#866374' }
     },
     yAxis: {
       type: 'category',
       data: lootData.slice().reverse().map((item) => item.name),
-      axisLine: { lineStyle: { color: isDark.value ? 'rgba(160, 185, 235, 0.22)' : 'rgba(244, 91, 143, 0.25)' } },
-      axisLabel: { width: 72, overflow: 'truncate', color: isDark.value ? '#93a2c3' : '#593a4a', fontWeight: 600 }
+      axisLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.25)' } },
+      axisLabel: { width: 72, overflow: 'truncate', color: isDark.value ? '#a1a1a6' : '#593a4a', fontWeight: 600 }
     },
     series: [
       {
         type: 'bar',
         data: lootData.slice().reverse().map((item) => item.value),
-        itemStyle: { color: '#f45b8f', borderRadius: [0, 6, 6, 0] },
-        label: { show: true, position: 'right', color: isDark.value ? '#e3e9f6' : '#593a4a', fontWeight: 700 }
+        itemStyle: { color: isDark.value ? '#0a84ff' : '#f45b8f', borderRadius: [0, 6, 6, 0] },
+        label: { show: true, position: 'right', color: isDark.value ? '#f5f5f7' : '#593a4a', fontWeight: 700 }
       }
     ]
   });
@@ -2433,30 +2433,57 @@ h1 {
 </style>
 
 <style>
-/* 望月暗黑主题复用深蓝玻璃配色，保留原有布局与默认粉色样式。 */
+/* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
+html[data-theme="dark"]:has(.hoe-page, .hoe-modal) {
+  color-scheme: dark;
+  --abgi-bg: #0b0c10;
+  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
+    linear-gradient(160deg, #12141b, #0b0c10 72%);
+  --abgi-surface: rgba(28, 28, 30, 0.72);
+  --abgi-surface-solid: #1c1c1e;
+  --abgi-surface-2: rgba(44, 44, 46, 0.8);
+  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
+  --abgi-field: rgba(18, 18, 20, 0.78);
+  --abgi-field-border: rgba(255, 255, 255, 0.2);
+  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-border-strong: rgba(255, 255, 255, 0.26);
+  --abgi-separator: rgba(255, 255, 255, 0.1);
+  --abgi-text: #f5f5f7;
+  --abgi-text-secondary: #a1a1a6;
+  --abgi-text-muted: #8e8e93;
+  --abgi-accent: #0a84ff;
+  --abgi-accent-text: #64b5ff;
+  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
+  --abgi-success: #30d158;
+  --abgi-warning: #ff9f0a;
+  --abgi-danger: #ff453a;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+}
 html[data-theme="dark"] .hoe-page,
 html[data-theme="dark"] .hoe-modal {
-  --pink: var(--abgi-accent-text, #7fb2ff);
-  --pink-bg: var(--abgi-bg, #141c30);
-  --ink: var(--abgi-text, #e3e9f6);
-  --ink-deep: var(--abgi-text, #e3e9f6);
-  --ink-title: var(--abgi-text, #e3e9f6);
-  --ink-body: var(--abgi-text, #e3e9f6);
-  --ink-sub: var(--abgi-text-secondary, #93a2c3);
-  --ink-soft: var(--abgi-text-secondary, #93a2c3);
-  --ink-faint: var(--abgi-text-muted, #6f81a8);
-  --glass-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  --glass-border: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --pink: var(--abgi-accent-text);
+  --pink-bg: var(--abgi-bg);
+  --ink: var(--abgi-text);
+  --ink-deep: var(--abgi-text);
+  --ink-title: var(--abgi-text);
+  --ink-body: var(--abgi-text);
+  --ink-sub: var(--abgi-text-secondary);
+  --ink-soft: var(--abgi-text-secondary);
+  --ink-faint: var(--abgi-text-muted);
+  --glass-bg: var(--abgi-surface);
+  --glass-border: var(--abgi-border);
   --glass-shadow: var(--abgi-shadow);
-  --card-bg: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  --stroke: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  --stroke-pink: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --card-bg: var(--abgi-surface);
+  --stroke: var(--abgi-border);
+  --stroke-pink: var(--abgi-border);
   --shadow-card: var(--abgi-shadow);
 }
 
 html[data-theme="dark"] .hoe-page {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-bg-gradient, #141c30);
+  color: var(--abgi-text);
+  background: var(--abgi-bg-gradient);
 }
 
 html[data-theme="dark"] .hoe-page .bg-pattern,
@@ -2465,11 +2492,11 @@ html[data-theme="dark"] .hoe-page .bg-glow {
 }
 
 html[data-theme="dark"] .hoe-page .glass-card {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface);
+  border-color: var(--abgi-border);
   box-shadow: var(--abgi-shadow);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
 
 html[data-theme="dark"] .hoe-page .back-btn,
@@ -2479,17 +2506,17 @@ html[data-theme="dark"] .hoe-modal .settings-json,
 html[data-theme="dark"] .hoe-modal .option-add-btn,
 html[data-theme="dark"] .hoe-modal .generator-settings-preview,
 html[data-theme="dark"] .hoe-modal .debug-report-json {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  color: var(--abgi-text, #e3e9f6);
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface-2);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .hoe-page .back-btn:hover,
 html[data-theme="dark"] .hoe-page .page-btn:hover:not(:disabled),
 html[data-theme="dark"] .hoe-page .manage-card:hover,
 html[data-theme="dark"] .hoe-modal .option-add-btn:hover:not(:disabled) {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-hover);
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .hoe-page .eyebrow,
@@ -2507,7 +2534,7 @@ html[data-theme="dark"] .hoe-modal .pickup-column-head strong,
 html[data-theme="dark"] .hoe-modal .pickup-option-name,
 html[data-theme="dark"] .hoe-page .m-route-title,
 html[data-theme="dark"] .hoe-page .m-detail-item {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
 }
 
 html[data-theme="dark"] .hoe-page .heading-row p,
@@ -2524,194 +2551,194 @@ html[data-theme="dark"] .hoe-modal .pickup-empty,
 html[data-theme="dark"] .hoe-page .mobile-empty,
 html[data-theme="dark"] .hoe-page .m-route-key,
 html[data-theme="dark"] .hoe-page .m-detail-label {
-  color: var(--abgi-text-secondary, #93a2c3);
+  color: var(--abgi-text-secondary);
 }
 
 html[data-theme="dark"] .hoe-page .account-control .ant-select-selector,
 html[data-theme="dark"] .hoe-page .filter-grid .ant-select-selector,
 html[data-theme="dark"] .hoe-page .filter-grid .ant-input-affix-wrapper,
 html[data-theme="dark"] .hoe-page .filter-grid .ant-input {
-  border-color: var(--abgi-field-border, #3a4f7e) !important;
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75)) !important;
+  border-color: var(--abgi-field-border) !important;
+  background: var(--abgi-field) !important;
 }
 
 html[data-theme="dark"] .hoe-page .pill-chip {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  color: var(--abgi-text, #e3e9f6);
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  background: var(--abgi-surface-2);
+  color: var(--abgi-text);
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .hoe-page .refresh-btn {
-  background: var(--abgi-accent, #1668dc) !important;
-  color: var(--abgi-text, #e3e9f6) !important;
+  background: var(--abgi-accent) !important;
+  color: var(--abgi-text) !important;
   box-shadow: none !important;
 }
 
 html[data-theme="dark"] .hoe-page .manage-icon,
 html[data-theme="dark"] .hoe-page .status-unrecorded,
 html[data-theme="dark"] .hoe-page .tag-chip {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: var(--abgi-text);
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .hoe-page .manage-badge,
 html[data-theme="dark"] .hoe-page .summary-loot-chip,
 html[data-theme="dark"] .hoe-modal .blacklist-chip,
 html[data-theme="dark"] .hoe-modal .pickup-chip {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border);
+  color: var(--abgi-text);
+  background: var(--abgi-surface-2);
 }
 
 html[data-theme="dark"] .hoe-page .filter-summary-card {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border);
+  border-top-color: var(--abgi-separator);
+  background: var(--abgi-surface-2);
 }
 
 html[data-theme="dark"] .hoe-page .filter-summary-card:hover,
 html[data-theme="dark"] .hoe-page .route-table tbody tr:hover td,
 html[data-theme="dark"] .hoe-modal .pickup-option:hover:not(.added) {
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  background: var(--abgi-surface-hover);
 }
 
 html[data-theme="dark"] .hoe-page .summary-loot-list,
 html[data-theme="dark"] .hoe-modal .generator-footer,
 html[data-theme="dark"] .hoe-modal .debug-report-actions,
 html[data-theme="dark"] .hoe-page .m-detail-grid {
-  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  border-top-color: var(--abgi-separator);
 }
 
 html[data-theme="dark"] .hoe-page .table-wrap,
 html[data-theme="dark"] .hoe-modal .pickup-kept-list,
 html[data-theme="dark"] .hoe-modal .pickup-available-list {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  border-color: var(--abgi-border);
+  background: var(--abgi-surface-2);
 }
 
 html[data-theme="dark"] .hoe-page .route-table th {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  color: var(--abgi-text);
+  background: var(--abgi-surface-2);
+  border-bottom-color: var(--abgi-separator);
 }
 
 html[data-theme="dark"] .hoe-page .route-table td {
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  border-bottom-color: var(--abgi-separator);
 }
 
 html[data-theme="dark"] .hoe-page .status-available {
-  color: #86efac;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: #30d158;
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .hoe-page .status-cooling {
-  color: #fcd34d;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: #ff9f0a;
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .hoe-page .status-invalid {
-  color: #fca5a5;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  color: #ff6961;
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .hoe-page .cooldown,
 html[data-theme="dark"] .hoe-page .mora {
-  color: #fcd34d !important;
+  color: #ff9f0a !important;
 }
 
 html[data-theme="dark"] .hoe-page .pagination {
-  border-top-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
-  color: var(--abgi-text-secondary, #93a2c3);
+  border-top-color: var(--abgi-separator);
+  color: var(--abgi-text-secondary);
 }
 
 html[data-theme="dark"] .hoe-modal .ant-modal-content {
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22)) !important;
-  background: var(--abgi-surface-solid, #1b2540) !important;
+  border-color: var(--abgi-border) !important;
+  background: var(--abgi-surface-solid) !important;
   box-shadow: var(--abgi-shadow) !important;
 }
 
 html[data-theme="dark"] .hoe-modal .ant-modal-header {
   background: transparent !important;
-  border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14));
+  border-bottom-color: var(--abgi-separator);
 }
 
 html[data-theme="dark"] .hoe-modal .ant-modal-title {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] .hoe-modal .ant-btn-primary {
-  background: var(--abgi-accent, #1668dc) !important;
+  background: var(--abgi-accent) !important;
 }
 
 html[data-theme="dark"] .hoe-modal .management-form .ant-input {
-  border-color: var(--abgi-field-border, #3a4f7e);
+  border-color: var(--abgi-field-border);
 }
 
 html[data-theme="dark"] .hoe-modal .chip-delete {
-  color: var(--abgi-text, #e3e9f6);
+  color: var(--abgi-text);
   background: transparent;
 }
 
 html[data-theme="dark"] .hoe-modal .chip-delete:hover:not(:disabled) {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  color: var(--abgi-text);
+  background: var(--abgi-surface-hover);
 }
 
 html[data-theme="dark"] .hoe-modal .pickup-option.added,
 html[data-theme="dark"] .hoe-modal .pickup-kept-list::-webkit-scrollbar-thumb,
 html[data-theme="dark"] .hoe-modal .pickup-available-list::-webkit-scrollbar-thumb,
 html[data-theme="dark"] .hoe-modal .settings-json::-webkit-scrollbar-thumb {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  background: var(--abgi-surface-2);
 }
 
 html[data-theme="dark"] .hoe-page .mobile-route-card {
-  background: var(--abgi-surface, rgba(34, 48, 82, 0.52));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--abgi-surface);
+  border-color: var(--abgi-border);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow);
 }
 
 html[data-theme="dark"] .hoe-page .mobile-route-card.m-status-available,
 html[data-theme="dark"] .hoe-page .mobile-route-card.m-status-cooling {
-  border-left-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  border-left-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .hoe-page .m-pill,
 html[data-theme="dark"] .hoe-page .m-pill-runs {
-  color: var(--abgi-text, #e3e9f6);
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: var(--abgi-text);
+  background: var(--abgi-surface-2);
 }
 
 html[data-theme="dark"] .hoe-page .m-pill-mora,
 html[data-theme="dark"] .hoe-page .m-cooldown-bar {
-  color: #fcd34d;
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
+  color: #ff9f0a;
+  background: var(--abgi-surface-2);
 }
 
-/* 望月暗黑主题复用深蓝玻璃配色，保留原有布局与默认粉色样式。 */
+/* 弹窗沿用页面玻璃配色。 */
 html[data-theme="dark"] .hoe-modal .ant-modal-title,
 html[data-theme="dark"] .hoe-modal .ant-form-item-label > label,
 html[data-theme="dark"] .hoe-modal .ant-input {
-  color: var(--abgi-text, #e3e9f6) !important;
+  color: var(--abgi-text) !important;
 }
 
 html[data-theme="dark"] .hoe-modal .ant-input,
 html[data-theme="dark"] .hoe-modal .ant-select-selector,
 html[data-theme="dark"] .hoe-modal .ant-btn {
-  background: var(--abgi-surface-2, rgba(24, 35, 62, 0.72));
-  border-color: var(--abgi-border, rgba(160, 185, 235, 0.22));
-  color: var(--abgi-text, #e3e9f6);
+  background: var(--abgi-surface-2);
+  border-color: var(--abgi-border);
+  color: var(--abgi-text);
 }
 
 
 /* 保留焦点提示与加载反馈，只替换装饰颜色。 */
 html[data-theme="dark"] .hoe-page :focus-visible {
-  outline-color: var(--abgi-accent-text, #7fb2ff);
+  outline-color: var(--abgi-accent-text);
 }
 
 html[data-theme="dark"] .hoe-page .state-emoji {
@@ -2724,7 +2751,7 @@ html[data-theme="dark"] .hoe-page .page-size,
 html[data-theme="dark"] .hoe-modal .settings-json,
 html[data-theme="dark"] .hoe-modal .ant-input,
 html[data-theme="dark"] .hoe-modal .ant-select-selector {
-  background: var(--abgi-field, rgba(15, 22, 40, 0.75));
-  border-color: var(--abgi-field-border, #3a4f7e);
+  background: var(--abgi-field);
+  border-color: var(--abgi-field-border);
 }
 </style>

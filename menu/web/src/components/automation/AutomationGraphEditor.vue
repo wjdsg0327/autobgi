@@ -776,29 +776,33 @@ defineExpose({ autoLayout, addNode, deleteSelected, copySelected, focusPreviewRo
 </style>
 
 <style>
-/* 望月暗黑主题使用深海靛蓝玻璃面板与冷蓝高亮，仅覆盖暗色配色。 */
-html[data-theme="dark"] .automation-editor{background:var(--abgi-bg-gradient, #141c30);color:var(--abgi-text, #e3e9f6);--vf-background-color:transparent;--vf-controls-button-background-color:var(--abgi-surface-solid, #1b2540);--vf-controls-button-color:var(--abgi-text, #e3e9f6);--vf-controls-button-border-color:var(--abgi-border, rgba(160, 185, 235, 0.22))}
-html[data-theme="dark"] .automation-editor :is(.canvas-toolbar,.automation-inspector,.flow-node,.flow-node.trace-hit,.flow-node.trace-miss){background:var(--abgi-surface, rgba(34, 48, 82, 0.52));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6);box-shadow:var(--abgi-shadow);backdrop-filter:blur(12px)}
+/* 深色玻璃主题使用全局表面、文字和强调色。 */
+html[data-theme="dark"] .automation-editor{background:var(--abgi-bg-gradient, #0b0c10);color:var(--abgi-text, #f5f5f7);--vf-background-color:transparent;--vf-controls-button-background-color:var(--abgi-surface-solid, #1c1c1e);--vf-controls-button-color:var(--abgi-text, #f5f5f7);--vf-controls-button-border-color:var(--abgi-border, rgba(255, 255, 255, 0.14))}
+html[data-theme="dark"] .automation-editor :is(.canvas-toolbar,.automation-inspector,.flow-node,.flow-node.trace-hit,.flow-node.trace-miss){
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  background:var(--abgi-surface, rgba(28, 28, 30, 0.72));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));color:var(--abgi-text, #f5f5f7);box-shadow:var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));backdrop-filter:blur(20px) saturate(180%)
+}
 html[data-theme="dark"] .automation-editor .automation-canvas-wrap{background:transparent}
-html[data-theme="dark"] .automation-editor .flow-node.selected{border-color:var(--abgi-accent, #1668dc);box-shadow:var(--abgi-shadow), 0 0 0 1px var(--abgi-accent, #1668dc)}
-html[data-theme="dark"] .automation-editor :is(.flow-node-title strong,.inspector-heading strong){color:var(--abgi-text, #e3e9f6)}
-html[data-theme="dark"] .automation-editor :is(.flow-node-title small,.field>span,.script-field-heading,.canvas-hint){color:var(--abgi-text-secondary, #93a2c3)}
-html[data-theme="dark"] .automation-editor :is(.node-icon,.condition-static,.group-condition){background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6)}
-html[data-theme="dark"] .automation-editor .flow-node .vue-flow__handle{border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));box-shadow:none}
-html[data-theme="dark"] .automation-editor .handle-caption{background:var(--abgi-surface-solid, #1b2540);color:var(--abgi-accent-text, #7fb2ff);box-shadow:none}
-html[data-theme="dark"] .automation-editor .vue-flow__edge-text{fill:var(--abgi-text, #e3e9f6)!important}
-html[data-theme="dark"] .automation-editor .vue-flow__edge-textbg{fill:var(--abgi-surface-solid, #1b2540)!important;stroke:var(--abgi-border, rgba(160, 185, 235, 0.22))!important}
-html[data-theme="dark"] .automation-editor :is(.vue-flow__minimap,.vue-flow__minimap svg,.vue-flow__controls-button){background:var(--abgi-surface-solid, #1b2540);border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:var(--abgi-text, #e3e9f6);fill:var(--abgi-text, #e3e9f6)}
-html[data-theme="dark"] .automation-editor .vue-flow__minimap-mask{fill:var(--abgi-bg, #141c30);fill-opacity:.6}
-html[data-theme="dark"] .automation-editor .vue-flow__minimap-node{stroke:var(--abgi-border, rgba(160, 185, 235, 0.22))}
-html[data-theme="dark"] .automation-editor .vue-flow__minimap-node:is([fill="#cbd5e1"],[fill="#fff"],[fill="#ffffff"]){fill:var(--abgi-text-secondary, #93a2c3)}
+html[data-theme="dark"] .automation-editor .flow-node.selected{border-color:var(--abgi-accent, #0a84ff);box-shadow:var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)), 0 0 0 1px var(--abgi-accent, #0a84ff)}
+html[data-theme="dark"] .automation-editor :is(.flow-node-title strong,.inspector-heading strong){color:var(--abgi-text, #f5f5f7)}
+html[data-theme="dark"] .automation-editor :is(.flow-node-title small,.field>span,.script-field-heading,.canvas-hint){color:var(--abgi-text-secondary, #a1a1a6)}
+html[data-theme="dark"] .automation-editor :is(.node-icon,.condition-static,.group-condition){background:var(--abgi-surface-2, rgba(44, 44, 46, 0.78));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));color:var(--abgi-text, #f5f5f7)}
+html[data-theme="dark"] .automation-editor .flow-node .vue-flow__handle{border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));box-shadow:none}
+html[data-theme="dark"] .automation-editor .handle-caption{background:var(--abgi-surface-solid, #1c1c1e);color:var(--abgi-accent-text, #409cff);box-shadow:none}
+html[data-theme="dark"] .automation-editor .vue-flow__edge-text{fill:var(--abgi-text, #f5f5f7)!important}
+html[data-theme="dark"] .automation-editor .vue-flow__edge-textbg{fill:var(--abgi-surface-solid, #1c1c1e)!important;stroke:var(--abgi-border, rgba(255, 255, 255, 0.14))!important}
+html[data-theme="dark"] .automation-editor :is(.vue-flow__minimap,.vue-flow__minimap svg,.vue-flow__controls-button){background:var(--abgi-surface-solid, #1c1c1e);border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));color:var(--abgi-text, #f5f5f7);fill:var(--abgi-text, #f5f5f7)}
+html[data-theme="dark"] .automation-editor .vue-flow__minimap-mask{fill:var(--abgi-bg, #0b0c10);fill-opacity:.6}
+html[data-theme="dark"] .automation-editor .vue-flow__minimap-node{stroke:var(--abgi-border, rgba(255, 255, 255, 0.14))}
+html[data-theme="dark"] .automation-editor .vue-flow__minimap-node:is([fill="#cbd5e1"],[fill="#fff"],[fill="#ffffff"]){fill:var(--abgi-text-secondary, #a1a1a6)}
 
 html[data-theme="dark"] .automation-editor :is(.automation-canvas,.automation-canvas-wrap,.vue-flow__background){background:transparent}
-html[data-theme="dark"] .automation-editor .vue-flow__background circle{fill:var(--abgi-separator, rgba(160, 185, 235, 0.14))}
-html[data-theme="dark"] .automation-editor .trace-check{background:var(--abgi-surface-2, rgba(24, 35, 62, 0.72));border-color:var(--abgi-border, rgba(160, 185, 235, 0.22));color:#95de64}
-html[data-theme="dark"] .automation-editor .flow-node .node-icon{background:var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));color:var(--abgi-accent-text, #7fb2ff)}
-html[data-theme="dark"] .automation-editor .field>.script-field-error{color:#ff7875}
-html[data-theme="dark"] .automation-editor .vue-flow__controls-button:hover{background:var(--abgi-surface-hover, rgba(170, 195, 245, 0.12))}
-html[data-theme="dark"] .automation-editor .vue-flow__controls-button svg{fill:var(--abgi-text, #e3e9f6)}
+html[data-theme="dark"] .automation-editor .vue-flow__background circle{fill:var(--abgi-separator, rgba(255, 255, 255, 0.1))}
+html[data-theme="dark"] .automation-editor .trace-check{background:var(--abgi-surface-2, rgba(44, 44, 46, 0.78));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));color:var(--abgi-success, #30d158)}
+html[data-theme="dark"] .automation-editor .flow-node .node-icon{background:var(--abgi-accent-soft, rgba(10, 132, 255, 0.2));color:var(--abgi-accent-text, #409cff)}
+html[data-theme="dark"] .automation-editor .field>.script-field-error{color:var(--abgi-danger, #ff453a)}
+html[data-theme="dark"] .automation-editor .vue-flow__controls-button:hover{background:var(--abgi-surface-hover, rgba(10, 132, 255, 0.16))}
+html[data-theme="dark"] .automation-editor .vue-flow__controls-button svg{fill:var(--abgi-text, #f5f5f7)}
 
 </style>
