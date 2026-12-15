@@ -14,8 +14,12 @@ import (
 	"auto-bgi/config"
 	"auto-bgi/control"
 	"auto-bgi/genshin/maintenance"
+	"auto-bgi/genshin/moongazer"
+	"auto-bgi/models"
 	"auto-bgi/task"
 	"auto-bgi/warehouse"
+	"context"
+	"database/sql"
 	"fmt"
 	"log"
 	"net/http"
@@ -23,6 +27,7 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+	"unicode"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
@@ -333,6 +338,7 @@ func fixedBotCommandHandlers() map[string]func() string { // 构造普通固定�
 			cmd += "情况"
 			cmd += "\n"
 			cmd += "背包关注"
+			cmd += "\n望月\n望月 UID/昵称" // 默认查询或指定账号。
 			cmd += "\n"
 			cmd += "截图"
 			cmd += "\n"
@@ -387,8 +393,38 @@ func fixedBotCommandHandlers() map[string]func() string { // 构造普通固定�
 	}
 } // 结束固定命令注册表。
 
+// 望月只接受独立命令或空白分隔的参数，保留昵称内部的空格和连字符。
+func moongazerTarget(command string) (string, bool) {
+	rest, ok := strings.CutPrefix(command, "望月")
+	if !ok || (rest != "" && strings.IndexFunc(rest, unicode.IsSpace) != 0) {
+		return "", false
+	}
+	return strings.TrimSpace(rest), true
+}
+
+// 复用网页端配置库，查询失败时同时提供聊天回复和延时任务所需的错误。
+func queryMoongazer(target string, build func(context.Context, *sql.DB, string) (string, error)) (string, error) {
+	if models.DB == nil {
+		err := fmt.Errorf("配置数据库尚未初始化")
+		return "望月查询失败：" + err.Error(), err
+	}
+	db, err := models.DB.DB()
+	if err != nil {
+		return "望月查询失败：无法连接配置数据库", err
+	}
+	// 由望月模块选择账号并生成指定渠道的报告。
+	report, err := build(context.Background(), db, target)
+	if err != nil {
+		return "望月查询失败：" + err.Error(), err
+	}
+	return report, nil
+}
+
 func parameterizedBotCommandHandlers() map[string]func(string) (string, error) { // 共用带参数命令的识别和执行规则，参数只去掉首个命令前缀。
 	return map[string]func(string) (string, error){ // 注册现有带参数的普通命令。
+		"望月": func(parameter string) (string, error) { // 普通渠道和延时任务使用纯文本报告。
+			return queryMoongazer(parameter, moongazer.BuildBotReportText)
+		},
 		"启动zzz一条龙": func(parameter string) (string, error) { // 使用可返回错误的处理器，供即时和延时命令共用。
 			if strings.TrimSpace(parameter) != "" { // 该命令只读取模块已保存的默认运行选项。
 				err := fmt.Errorf("该命令不接受参数，请在绝区零一条龙页面保存默认运行选项") // 明确说明账号与关闭游戏选项的配置位置。
@@ -487,7 +523,14 @@ func resolveImmediateBotCommand(command string) (func() (string, error), bool) {
 	} // 结束固定命令匹配。
 	for prefix, handler := range parameterizedBotCommandHandlers() { // 从同一注册表匹配全部带参数命令。
 		if len(command) >= len(prefix) && strings.EqualFold(command[:len(prefix)], prefix) { // 仅接受开头匹配，阻止错误延时格式中的命令片段被执行。
-			parameter := command[len(prefix):]                                // 只去掉首个前缀，保留其余参数文本。
+			parameter := command[len(prefix):] // 只去掉首个前缀，保留其余参数文本。
+			if prefix == "望月" {                // 与官方 QQ 共用命令边界，避免误响应“望月楼”等聊天内容。
+				var ok bool
+				parameter, ok = moongazerTarget(command)
+				if !ok {
+					continue
+				}
+			}
 			return func() (string, error) { return handler(parameter) }, true // 将执行推迟到即时分发或计时到期。
 		} // 结束当前前缀匹配。
 	} // 结束带参数命令查找。

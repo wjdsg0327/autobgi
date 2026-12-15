@@ -123,7 +123,15 @@ func (s *Store) fallbackWishUID(ctx context.Context, snapshots []Snapshot) (*int
 			return nil, nil
 		}
 	}
-	// 普通祈愿和千星奇域可能只导入其中一种；按实际存在的表合并账号，兼容旧库。
+	uids, err := s.wishUIDs(ctx, true)
+	if err != nil || len(uids) == 0 {
+		return nil, err
+	}
+	return &uids[0], nil
+}
+
+// wishUIDs 合并普通祈愿与千星奇域账号，页面回退只需要首个，机器人允许切换全部账号。
+func (s *Store) wishUIDs(ctx context.Context, firstOnly bool) ([]int64, error) {
 	var queries []string
 	for _, table := range []string{"wishes", "ugc_wishes"} {
 		columns := s.tables[table]
@@ -133,20 +141,25 @@ func (s *Store) fallbackWishUID(ctx context.Context, snapshots []Snapshot) (*int
 		if err := columns.require(table, "uid"); err != nil {
 			return nil, err
 		}
-		queries = append(queries, "SELECT uid FROM "+table+" WHERE uid > 0")
+		queries = append(queries, "SELECT DISTINCT uid FROM "+table+" WHERE uid > 0")
 	}
 	if len(queries) == 0 {
 		return nil, nil
 	}
-	var uid int64
-	err := s.db.QueryRowContext(ctx, strings.Join(queries, " UNION ")+" ORDER BY uid LIMIT 1").Scan(&uid)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
+	query := strings.Join(queries, " UNION ")+" ORDER BY uid"
+	if firstOnly { query += " LIMIT 1" }
+	rows, err := s.db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("查询望月祈愿账号失败：%w", err)
 	}
-	return &uid, nil
+	defer rows.Close()
+	var uids []int64
+	for rows.Next() {
+		var uid int64
+		if err := rows.Scan(&uid); err != nil { return nil, err }
+		uids = append(uids, uid)
+	}
+	return uids, rows.Err()
 }
 
 // completeLegacyCounts 复现望月 v2 迁移。有材料但未记录精华即为零，缺少材料或无法解析时保留未知。

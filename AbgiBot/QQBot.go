@@ -5,6 +5,7 @@ import (
 	"auto-bgi/autoLog"
 	"auto-bgi/bgiStatus"
 	"auto-bgi/config"
+	"auto-bgi/genshin/moongazer"
 	"errors"
 	"fmt"
 	"strings"
@@ -86,7 +87,8 @@ func qqBotMenuItems() []Notice.QQBotMenuItem {
 		folder("我的", customQQBotMenuItems(cmd)...),
 		// 状态菜单保留运行情况、背包关注、截图、每日汇报和今日收益札记。
 		folder("状态", cmd("情况", "情况"), cmd("背包关注", "背包关注"), cmd("截图", "截图"), cmd("每日汇报", "每日汇报"), cmd(todayMoraleReportCommand, todayMoraleReportCommand)),
-		folder("任务", cmd("一条龙列表", "一条龙列表"), cmd("米游社签到", "米游社签到"), cmd("批量更新脚本", "批量更新脚本")),
+		// 任务菜单提供默认账号的望月查询入口。
+		folder("任务", cmd("一条龙列表", "一条龙列表"), cmd("米游社签到", "米游社签到"), cmd("批量更新脚本", "批量更新脚本"), cmd("望月", "望月")),
 		folder("电脑", cmd("电脑性能", "电脑性能"), cmd("关闭原神", "关闭原神"), cmd("关闭bgi", "关闭bgi")),
 		// 录屏和电源固定放在最后，电源操作独立分组以满足每个二级菜单五项的限制。
 		folder("录屏", cmd("开始录屏", "开始录屏"), cmd("停止录屏", "停止录屏")),
@@ -162,6 +164,14 @@ func handleQQBotCommand(event *Notice.QQBotEvent) {
 		if command == "每日汇报" {
 			// 手动汇报始终回复指令来源，不依赖默认通知渠道和配置中的接收目标。
 			sendErr = sendQQBotDailyReport(targetType, targetID)
+		} else if target, matched := moongazerTarget(command); matched {
+			// 仅即时查询使用 Markdown，失败提示以纯文本回复原会话。
+			md, err := queryMoongazer(target, moongazer.BuildBotReportMarkdown)
+			if err != nil {
+				sendErr = Notice.SendQQTextTo(targetType, targetID, md)
+			} else {
+				sendErr = Notice.SendQQMarkdownTextTo(targetType, targetID, md)
+			}
 		} else if command == "汇总" && config.Cfg.Notice.Type == "QQBot" {
 			// QQBot 汇总命令使用专用 Markdown，直接发送到指令来源并绕过普通通知模板。
 			sendErr = Notice.SendQQMarkdownTextTo(targetType, targetID, bgiStatus.BuildQQBotGroupSummary(time.Now()))
