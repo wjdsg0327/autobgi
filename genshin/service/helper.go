@@ -58,6 +58,12 @@ func runHelper(ctx context.Context, helper string, prefix []string, req Request,
 	cancelFile := filepath.Join(directory, "cancel")
 	// 按实际启动来源显式传入开关，手动网页更新不会额外创建桌面窗口。
 	args := append(append([]string{}, prefix...), "genshin-update", "--game-dir", req.GameDir, "--game-exe", req.GameExe, "--region", req.Region, "--cancel-file", cancelFile, fmt.Sprintf("--progress-window=%t", req.nativeProgress))
+	// 正式更新继续使用原参数，预下载显式选择缓存模式。
+	message := "原神更新完成"
+	if req.Action == ActionPreload {
+		args = append(args, "--action=preload")
+		message = "原神预下载完成"
+	}
 	cmd := exec.Command(helper, args...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -168,6 +174,10 @@ func runHelper(ctx context.Context, helper string, prefix []string, req Request,
 		return context.Canceled
 	}
 	if result != nil && result.Status == "failed" {
+		// 预下载助手已在终态中给出操作和失败原因。
+		if req.Action == ActionPreload {
+			return errors.New(result.Error)
+		}
 		return fmt.Errorf("更新助手执行失败: %s", result.Error)
 	}
 	if ctx.Err() != nil && result == nil {
@@ -182,6 +192,6 @@ func runHelper(ctx context.Context, helper string, prefix []string, req Request,
 	if result == nil {
 		return errors.New("更新助手未返回完成结果")
 	}
-	report(Progress{Stage: "completed", Message: "原神更新完成", Progress: 100, TargetVersion: result.LatestVersion, DownloadedBytes: result.DownloadedBytes, DownloadBytes: result.DownloadBytes, CompletedFiles: result.UpdatedFiles})
+	report(Progress{Stage: "completed", Message: message, Progress: 100, TargetVersion: result.LatestVersion, DownloadedBytes: result.DownloadedBytes, DownloadBytes: result.DownloadBytes, CompletedFiles: result.UpdatedFiles})
 	return nil
 }

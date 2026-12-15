@@ -13,12 +13,13 @@ import (
 	"auto-bgi/genshin/update"
 )
 
-// Execute emits newline-delimited JSON. It never stops or launches
-// game/BGI processes: the orchestrator must enter maintenance before invoking it.
+// Execute 通过 NDJSON 输出进度和结果，正式更新的维护保护由编排器负责。
 func Execute(args []string) int {
 	flags := flag.NewFlagSet("genshin-update", flag.ContinueOnError)
 	var opts genshinupdate.Options
 	var region string
+	// 未传操作的旧调用方继续执行正式更新。
+	action := flags.String("action", "update", "执行 update 正式更新或 preload 预下载")
 	flags.StringVar(&opts.GameDir, "game-dir", "", "原神安装目录")
 	flags.StringVar(&opts.GameExe, "game-exe", "", "原神可执行文件")
 	flags.StringVar(&region, "region", "", "cn、global 或 bilibili，默认自动识别")
@@ -52,6 +53,11 @@ func Execute(args []string) int {
 			Data any    `json:"data"`
 		}{kind, value})
 	}
+	// 未知操作不能回退到正式更新。
+	if *action != "update" && *action != "preload" {
+		emit("error", fmt.Sprintf("不支持的更新操作: %q", *action))
+		return 2
+	}
 	if *checkOnly {
 		result, err := genshinupdate.Check(ctx, opts)
 		if err != nil {
@@ -62,7 +68,11 @@ func Execute(args []string) int {
 		return 0
 	}
 	var window *progresswindow.Window
-	if *showProgress {
+	// 预下载始终在后台执行，即使显式指定窗口参数也不弹窗。
+	execute := genshinupdate.Run
+	if *action == "preload" {
+		execute = genshinupdate.Preload
+	} else if *showProgress {
 		var windowErr error
 		window, windowErr = progresswindow.Start()
 		if windowErr != nil {
@@ -70,7 +80,7 @@ func Execute(args []string) int {
 			fmt.Fprintln(os.Stderr, "原生进度窗口不可用:", windowErr)
 		}
 	}
-	result, err := genshinupdate.Run(ctx, opts, func(p genshinupdate.Progress) {
+	result, err := execute(ctx, opts, func(p genshinupdate.Progress) {
 		if window != nil {
 			window.Report(p)
 		}
@@ -80,8 +90,15 @@ func Execute(args []string) int {
 		window.Finish(result, err)
 	}
 	if err != nil {
+		// 两个终态事件共用同一条预下载提示，保留引擎失败原因。
+		if *action == "preload" {
+			result.Error = "原神预下载失败: " + err.Error()
+			if result.Status == "cancelled" {
+				result.Error = "原神预下载已取消"
+			}
+		}
 		emit("result", result)
-		emit("error", err.Error())
+		emit("error", result.Error)
 		return 1
 	}
 	emit("result", result)

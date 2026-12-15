@@ -76,7 +76,15 @@ type api struct {
 func newAPI(opts Options, region Region) api {
 	client := opts.HTTPClient
 	if client == nil {
-		client = &http.Client{Timeout: 2 * time.Minute}
+		// 为并发分块下载保留足够的同源连接，沿用默认代理和拨号策略。
+		transport := http.DefaultTransport.(*http.Transport).Clone()
+		transport.MaxIdleConns = 64
+		transport.MaxIdleConnsPerHost = 32
+		transport.MaxConnsPerHost = 32
+		transport.IdleConnTimeout = 90 * time.Second
+		transport.TLSHandshakeTimeout = 10 * time.Second
+		transport.ForceAttemptHTTP2 = true
+		client = &http.Client{Transport: transport, Timeout: 2 * time.Minute}
 	}
 	a := api{client: client, hyp: "https://hyp-api.mihoyo.com", downloader: "https://downloader-api.mihoyo.com", launcher: "jGHBHlcOq1", game: "1Z8W5NHUQb"}
 	switch region {
@@ -125,26 +133,46 @@ func (a api) get(ctx context.Context, address string, out any) error {
 	}
 	return json.Unmarshal(wrap.Data, out)
 }
+
+// gameBranches 保存同一次官方查询返回的正式分支和可选预下载分支。
+type gameBranches struct {
+	Main        branch
+	PreDownload *branch
+}
+
+// branches 保留只取正式分支的调用方式。
 func (a api) branches(ctx context.Context) (branch, error) {
+	bs, err := a.fetchBranches(ctx)
+	return bs.Main, err
+}
+
+// fetchBranches 单独解析可选字段，避免预下载数据异常影响正式更新。
+func (a api) fetchBranches(ctx context.Context) (gameBranches, error) {
 	var data struct {
 		Branches []struct {
 			Game struct {
 				ID string `json:"id"`
 			} `json:"game"`
-			Main branch `json:"main"`
+			Main        branch          `json:"main"`
+			PreDownload json.RawMessage `json:"pre_download"`
 		} `json:"game_branches"`
 	}
 	q := url.Values{"launcher_id": {a.launcher}, "language": {"zh-cn"}, "game_ids[]": {a.game}}
 	e := a.get(ctx, a.hyp+"/hyp/hyp-connect/api/getGameBranches?"+q.Encode(), &data)
 	if e != nil {
-		return branch{}, e
+		return gameBranches{}, e
 	}
 	for _, b := range data.Branches {
 		if b.Game.ID == a.game && b.Main.PackageID != "" && validVersion(b.Main.Tag) && b.Main.Branch == "main" {
-			return b.Main, nil
+			bs := gameBranches{Main: b.Main}
+			// 格式异常时保留无效分支，让预下载校验单独报告错误。
+			if len(b.PreDownload) != 0 && json.Unmarshal(b.PreDownload, &bs.PreDownload) != nil {
+				bs.PreDownload = &branch{}
+			}
+			return bs, nil
 		}
 	}
-	return branch{}, fmt.Errorf("官方 API 未返回原神正式分支")
+	return gameBranches{}, fmt.Errorf("官方 API 未返回原神正式分支")
 }
 func (a api) build(ctx context.Context, b branch, tag string) (build, error) {
 	q := url.Values{"branch": {b.Branch}, "package_id": {b.PackageID}, "password": {b.Password}}
@@ -209,34 +237,36 @@ func selectManifests(b build, voices []string) ([]manifestMeta, error) {
 	}
 	return out, nil
 }
-func prepare(ctx context.Context, opts Options) (CheckResult, api, branch, build, error) {
+
+// prepare 只加载正式构建，保留分支快照供 Check 后续查询。
+func prepare(ctx context.Context, opts Options) (CheckResult, api, gameBranches, build, error) {
 	var result CheckResult
 	inst, err := detect(opts)
 	if err != nil {
-		return result, api{}, branch{}, build{}, err
+		return result, api{}, gameBranches{}, build{}, err
 	}
 	result.Installation = inst
 	txn, err := readTransaction(inst.GameDir)
 	if err != nil {
-		return result, api{}, branch{}, build{}, err
+		return result, api{}, gameBranches{}, build{}, err
 	}
 	if txn != nil {
 		if txn.Region != inst.Region {
-			return result, api{}, branch{}, build{}, fmt.Errorf("恢复事务的区服与当前安装不一致")
+			return result, api{}, gameBranches{}, build{}, fmt.Errorf("恢复事务的区服与当前安装不一致")
 		}
 		inst.VoiceLanguages = txn.VoiceLanguages
 		result.VoiceLanguages = txn.VoiceLanguages
 	}
 	a := newAPI(opts, inst.Region)
-	b, err := a.branches(ctx)
+	b, err := a.fetchBranches(ctx)
 	if err != nil {
 		return result, a, b, build{}, err
 	}
-	targetTag := b.Tag
+	targetTag := b.Main.Tag
 	if txn != nil {
 		targetTag = txn.TargetVersion
 	}
-	target, err := a.build(ctx, b, targetTag)
+	target, err := a.build(ctx, b.Main, targetTag)
 	if err != nil {
 		return result, a, b, target, err
 	}
@@ -264,7 +294,16 @@ func versionLess(a, b string) bool {
 	return false
 }
 func check(ctx context.Context, opts Options) (CheckResult, error) {
-	r, _, _, _, e := prepare(ctx, opts)
+	r, a, bs, _, e := prepare(ctx, opts)
 	r.RecoveryRequired = RecoveryRequired(opts)
-	return r, e
+	if e != nil || r.RecoveryRequired {
+		return r, e
+	}
+	// 正式检查已完成，预下载失败或超时仅记录在独立字段。
+	preCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if _, err := a.preloadBuild(preCtx, bs, &r); err != nil {
+		r.PreDownloadError = err.Error()
+	}
+	return r, nil
 }

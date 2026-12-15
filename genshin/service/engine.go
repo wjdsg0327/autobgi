@@ -45,5 +45,10 @@ func (e GoEngine) Check(ctx context.Context, req Request) (CheckResponse, error)
 	return CheckResponse{InstallPath: result.GameDir, CurrentVersion: result.CurrentVersion,
 		TargetVersion: result.LatestVersion, Region: string(result.Region), AudioLanguages: result.VoiceLanguages,
 		EngineReady: true, CanUpdate: result.UpdateAvailable, DownloadBytes: result.DownloadBytes,
-		RequiredBytes: result.RequiredBytes, RecoveryRequired: result.RecoveryRequired, Message: message}, nil
+		// 预下载分支查询失败时仍返回正式更新信息。
+		PreDownloadAvailable: result.PreDownloadAvailable, PreDownloadCompleted: result.PreDownloadCompleted,
+		PreDownloadVersion: result.PreDownloadVersion,
+		PreDownloadBytes:   result.PreDownloadBytes, PreDownloadRequiredBytes: result.PreDownloadRequiredBytes,
+		PreDownloadError: result.PreDownloadError,
+		RequiredBytes:    result.RequiredBytes, RecoveryRequired: result.RecoveryRequired, Message: message}, nil
 }

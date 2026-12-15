@@ -44,6 +44,15 @@ type CheckResult struct {
 	// DownloadBytes is the upper bound before local chunk reuse is calculated.
 	DownloadBytes int64 `json:"downloadBytes"`
 	RequiredBytes int64 `json:"requiredBytes"`
+	// 预下载统计仅包含本次选择的游戏和语音清单。
+	PreDownloadAvailable     bool   `json:"preDownloadAvailable"`
+	PreDownloadCompleted     bool   `json:"preDownloadCompleted"`
+	PreDownloadVersion       string `json:"preDownloadVersion"`
+	PreDownloadBytes         int64  `json:"preDownloadBytes"`
+	PreDownloadRequiredBytes int64  `json:"preDownloadRequiredBytes"`
+	PreDownloadError         string `json:"preDownloadError,omitempty"`
+	// 仅供本地匹配同版本的不同构建，不对外序列化。
+	preDownloadBuildID string
 }
 
 type Progress struct {
@@ -68,13 +77,24 @@ type Result struct {
 // Detect validates an existing installation without network access.
 func Detect(opts Options) (Installation, error) { return detect(opts) }
 
-// Check reads only official API metadata; it does not fetch game resources.
-func Check(ctx context.Context, opts Options) (CheckResult, error) { return check(ctx, opts) }
+// Check 查询官方元数据，预下载可用时再核对本地完成标记。
+func Check(ctx context.Context, opts Options) (CheckResult, error) {
+	r, err := check(ctx, opts)
+	if err == nil && r.PreDownloadAvailable {
+		r.PreDownloadCompleted = r.preloadReady(opts.CacheDir)
+	}
+	return r, err
+}
 
 // Run verifies local chunks, downloads missing chunks, stages and verifies complete
 // files, then commits files and finally config.ini. Cancellation is honored before
 // commit; once commit begins it finishes without cancellation. Errors during commit
 // retain a persistent transaction and return RecoveryRequired. Progress is synchronous.
 func Run(ctx context.Context, opts Options, progress func(Progress)) (Result, error) {
-	return run(ctx, opts, progress)
+	return run(ctx, opts, progress, false)
+}
+
+// Preload 下载并校验预下载资源，保留缓存供正式更新复用。
+func Preload(ctx context.Context, opts Options, progress func(Progress)) (Result, error) {
+	return run(ctx, opts, progress, true)
 }

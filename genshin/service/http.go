@@ -35,7 +35,17 @@ func RegisterRoutes(api *gin.RouterGroup, service *Service, defaults func() Requ
 			respondError(c, http.StatusBadRequest, err)
 			return
 		}
-		task, err := service.Start(req)
+		// 只有显式预下载请求可以走低优先级入口。
+		var task Task
+		switch req.Action {
+		case "", ActionUpdate:
+			task, err = service.Start(req)
+		case ActionPreload:
+			task, err = service.StartPreload(req)
+		default:
+			respondError(c, http.StatusBadRequest, errors.New("不支持的更新操作: "+req.Action))
+			return
+		}
 		if err != nil {
 			code := http.StatusBadRequest
 			if errors.Is(err, ErrBusy) || errors.Is(err, maintenance.ErrBusy) {
@@ -47,7 +57,15 @@ func RegisterRoutes(api *gin.RouterGroup, service *Service, defaults func() Requ
 		respondTask(c, http.StatusAccepted, task)
 	})
 	stop := func(c *gin.Context) {
-		task, err := service.Cancel()
+		// 兼容无请求体的旧客户端，指定任务时仅取消对应运行。
+		var body struct {
+			TaskID *string `json:"taskId"`
+		}
+		if err := decodeBody(c, &body); err != nil {
+			respondError(c, http.StatusBadRequest, err)
+			return
+		}
+		task, err := service.cancelTask(body.TaskID)
 		if err != nil {
 			respondError(c, http.StatusConflict, err)
 			return
@@ -79,19 +97,28 @@ func RegisterRoutes(api *gin.RouterGroup, service *Service, defaults func() Requ
 	group.POST("/check", checkHandler)
 }
 
-func readRequest(c *gin.Context, defaults func() Request) (Request, error) {
-	var req Request
+// 所有可选请求体共用大小限制、字段检查与单个 JSON 对象约束。
+func decodeBody(c *gin.Context, target any) error {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 32*1024)
 	decoder := json.NewDecoder(c.Request.Body)
 	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&req); err != nil && err != io.EOF {
-		return req, err
+	if err := decoder.Decode(target); err != nil && err != io.EOF {
+		return err
 	}
 	var trailing any
 	if err := decoder.Decode(&trailing); err != io.EOF {
 		if err == nil {
 			err = errors.New("请求只能包含一个 JSON 对象")
 		}
+		return err
+	}
+	return nil
+}
+
+// 解析安装路径并补齐默认配置。
+func readRequest(c *gin.Context, defaults func() Request) (Request, error) {
+	var req Request
+	if err := decodeBody(c, &req); err != nil {
 		return req, err
 	}
 	if c.Request.Method == http.MethodGet {

@@ -220,11 +220,10 @@
           <a-spin :spinning="loading">
             <div v-for="record in scripts" :key="record.id" class="mobile-script-item">
               <div class="mobile-item-top">
-                <div class="mobile-item-title-wrap">
-                  <span class="mobile-item-name">{{ record.nickname }}</span>
-                  <a-tag :color="scriptTypeColor(record.path)" class="mobile-type-tag">
-                    {{ scriptType(record.path) }}
-                  </a-tag>
+                <span class="mobile-item-name">{{ record.nickname }}</span>
+                <a-tag :color="scriptTypeColor(record.path)" class="mobile-type-tag">
+                  {{ scriptType(record.path) }}
+                </a-tag>
                 <!-- 移动端同样将启动入口贴近脚本名称，避免与其他卡片操作混淆。 -->
                 <a-button
                     class="pink-btn submit-btn mobile-run-btn"
@@ -235,18 +234,6 @@
                   <template #icon><PlayCircleOutlined /></template>
                   启动
                 </a-button>
-                </div>
-                <a-popconfirm title="确定删除这个脚本吗？" ok-text="删除" cancel-text="取消" @confirm="deleteScript(record)">
-                  <a-button
-                      type="text"
-                      danger
-                      size="small"
-                      class="mobile-edge-delete-btn"
-                      aria-label="删除脚本"
-                  >
-                    <template #icon><DeleteOutlined /></template>
-                  </a-button>
-                </a-popconfirm>
               </div>
 
               <div class="mobile-item-path">{{ record.path }}</div>
@@ -260,6 +247,13 @@
                     <template #icon><EditOutlined /></template>
                     编辑
                   </a-button>
+                  <!-- 删除与编辑并排，确认后再删除当前脚本。 -->
+                  <a-popconfirm title="确定删除这个脚本吗？" ok-text="删除" cancel-text="取消" @confirm="deleteScript(record)">
+                    <a-button type="text" danger size="small" class="mobile-edge-delete-btn" aria-label="删除脚本">
+                      <template #icon><DeleteOutlined /></template>
+                      删除
+                    </a-button>
+                  </a-popconfirm>
                 </div>
               </div>
             </div>
@@ -1585,19 +1579,11 @@ onUnmounted(() => {
       inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
+/* 顶部剩余宽度留给脚本名称，长名称显示省略号。 */
 .script-management-page .mobile-item-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.script-management-page .mobile-item-title-wrap {
-  display: flex;
-  align-items: center;
   gap: 7px;
-  min-width: 0;
-  flex: 1;
 }
 
 .script-management-page .mobile-item-name {
@@ -1620,24 +1606,11 @@ onUnmounted(() => {
 }
 
 /* 移动端启动按钮紧邻昵称显示，编辑按钮继续放在卡片底部。 */
-.script-management-page .mobile-item-title-wrap .mobile-run-btn {
+.script-management-page .mobile-item-top .mobile-run-btn {
   flex-shrink: 0;
   padding-inline: 8px;
   border-radius: 9px;
   font-size: 12px;
-}
-
-.script-management-page .mobile-edge-delete-btn {
-  flex-shrink: 0;
-  opacity: 0.52;
-  padding-inline: 4px;
-  border-radius: 8px;
-}
-
-.script-management-page .mobile-edge-delete-btn:hover,
-.script-management-page .mobile-edge-delete-btn:focus-visible {
-  opacity: 1;
-  background: rgba(239, 68, 68, 0.08);
 }
 
 .script-management-page .mobile-item-path {
@@ -1663,7 +1636,10 @@ onUnmounted(() => {
   gap: 8px;
 }
 
+/* 窄屏优先让时间换行，编辑和删除保持同排。 */
 .script-management-page .mobile-item-time {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 11.5px;
   color: #9ca3af;
 }
@@ -1671,15 +1647,23 @@ onUnmounted(() => {
 .script-management-page .mobile-item-actions {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .script-management-page .mobile-item-actions .ant-btn-sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 28px;
-  padding-inline: 10px;
+  padding-inline: 8px;
   border-radius: 9px;
   font-size: 12px;
+}
+
+/* 删除按钮在悬停和键盘聚焦时使用相同的提示色。 */
+.script-management-page .mobile-item-actions .mobile-edge-delete-btn:is(:hover, :focus-visible) {
+  background: rgba(239, 68, 68, 0.08);
 }
 
 .script-management-page .mobile-pagination-wrap {
@@ -1781,10 +1765,17 @@ html[data-theme="dark"] .script-management-page .script-card .ant-table-tbody > 
   border-bottom-color: var(--abgi-separator, rgba(160, 185, 235, 0.14)) !important;
 }
 
-html[data-theme="dark"] .script-management-page .script-card .ant-table-tbody > tr:hover > td,
-html[data-theme="dark"] .script-management-page .mobile-edge-delete-btn:hover,
-html[data-theme="dark"] .script-management-page .mobile-edge-delete-btn:focus-visible {
+html[data-theme="dark"] .script-management-page .script-card .ant-table-tbody > tr:hover > td {
   background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
+}
+
+/* 暗色卡片上提高删除文字和图标的对比度。 */
+html[data-theme="dark"] .script-management-page .mobile-item-actions .mobile-edge-delete-btn {
+  color: #ff9292;
+}
+
+html[data-theme="dark"] .script-management-page .mobile-item-actions .mobile-edge-delete-btn:is(:hover, :focus-visible) {
+  background: rgba(255, 120, 120, 0.16);
 }
 
 html[data-theme="dark"] .script-management-page .primary-actions .submit-btn.ant-btn,
@@ -1804,7 +1795,7 @@ html[data-theme="dark"] .script-management-page .mobile-edit-btn.ant-btn {
 }
 
 html[data-theme="dark"] .script-management-page .primary-actions .ghost-btn.ant-btn:hover,
-html[data-theme="dark"] .script-management-page .mobile-edit-btn.ant-btn:hover {
+html[data-theme="dark"] .script-management-page .mobile-edit-btn.ant-btn:is(:hover, :focus-visible) {
   background: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12)) !important;
   border-color: var(--abgi-border-strong, rgba(160, 185, 235, 0.34)) !important;
   color: var(--abgi-text, #e3e9f6) !important;

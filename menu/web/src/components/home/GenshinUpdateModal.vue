@@ -17,17 +17,34 @@
       message="游戏文件提交尚未完成，已阻止自动启动"
       description="请等待当前提交结束。若任务失败或被中断，请重新运行更新恢复，恢复完成前不要手动启动游戏。" />
     <a-alert v-if="checkError" class="update-alert" type="error" show-icon :message="checkError" />
-    <a-descriptions v-if="check || task?.installPath" :column="1" size="small" class="update-details">
+    <!-- 预下载任务的目标版本只用于预下载详情。 -->
+    <a-descriptions v-if="check || task?.installPath || preloadVersion" :column="1" size="small" class="update-details">
       <a-descriptions-item label="安装目录"><span class="update-path">{{ task?.running ? task.installPath : check?.installPath || task?.installPath }}</span></a-descriptions-item>
       <a-descriptions-item label="当前版本">{{ check?.currentVersion || task?.currentVersion || '—' }}</a-descriptions-item>
-      <a-descriptions-item label="目标版本">{{ check?.targetVersion || task?.targetVersion || '—' }}</a-descriptions-item>
+      <a-descriptions-item v-if="!isPreload || check?.targetVersion" label="目标版本">{{ check?.targetVersion || task?.targetVersion || '—' }}</a-descriptions-item>
+      <a-descriptions-item v-if="preloadVersion" label="预下载版本">{{ preloadVersion }}</a-descriptions-item>
+      <!-- 资源准备完成后隐藏下载量和空间估算。 -->
+      <a-descriptions-item v-if="!showPreloadCompleted && check?.preDownloadBytes > 0" label="预下载资源总量上限">
+        <span>{{ formatUpdateBytes(check.preDownloadBytes) }}，实际下载量将优先复用本地文件与缓存。</span>
+      </a-descriptions-item>
+      <a-descriptions-item v-if="!showPreloadCompleted && check?.preDownloadRequiredBytes > 0" label="预下载所需空间">
+        {{ formatUpdateBytes(check.preDownloadRequiredBytes) }}
+      </a-descriptions-item>
       <a-descriptions-item v-if="check?.audioLanguages?.length" label="语音包">{{ check.audioLanguages.join('、') }}</a-descriptions-item>
     </a-descriptions>
-    <a-alert v-if="check && !active" class="update-alert" show-icon
+    <!-- 完成提示优先于检查接口的通用下载引导。 -->
+    <a-alert v-if="showPreloadCompleted" class="update-alert" type="success" show-icon
+      :message="`预下载已完成（${check.preDownloadVersion}），待正式版上线后可直接更新`" />
+    <a-alert v-else-if="check && !active" class="update-alert" show-icon
       :type="check.engineReady === false ? 'warning' : 'info'"
       :message="check.message || (check.engineReady !== true ? '更新服务暂不可用，请稍后重新检查。' : check.canUpdate ? '有可用更新' : '当前无需更新')" />
 
-    <section v-if="task && task.state !== 'idle'" class="update-task" aria-live="polite">
+    <!-- 预下载检查异常只作提示，正式更新仍按检查结果开放。 -->
+    <a-alert v-if="!showPreloadCompleted && check?.preDownloadError" class="update-alert" type="info" show-icon
+      message="暂时无法确认预下载资源" :description="check.preDownloadError" />
+
+    <!-- 检查已确认完成时，隐藏上次预下载任务的重试提示。 -->
+    <section v-if="task && task.state !== 'idle' && !(showPreloadCompleted && isPreload && retryable)" class="update-task" aria-live="polite">
       <div class="update-status"><strong>{{ stateLabel }}</strong><span v-if="task.phase">{{ task.phase }}</span></div>
       <a-progress class="update-progress" :percent="progress" :status="progressStatus" />
       <p v-if="task.message">{{ task.message }}</p>
@@ -36,18 +53,28 @@
         <span v-if="active && task.speedBytesPerSecond > 0">{{ formatUpdateBytes(task.speedBytesPerSecond) }}/s</span>
       </div>
       <a-alert v-if="['failed', 'interrupted'].includes(task.state)" class="update-alert" type="error" show-icon
-        :message="task.error || task.message || '更新未完成，请检查原因后重试。'" />
-      <a-alert v-if="task.state === 'cancelled'" class="update-alert" type="warning" show-icon message="更新已取消，可重新检查后重试。" />
+        :message="task.error || task.message || `${actionName}未完成，请检查原因后重试。`" />
+      <a-alert v-if="task.state === 'cancelled'" class="update-alert" type="warning" show-icon :message="`${actionName}已取消，可重新检查后重试。`" />
     </section>
 
-    <a-alert class="update-alert" type="warning" show-icon message="开始更新会关闭 BGI 和原神"
+    <!-- 两项操作同时可选时分别说明对正在运行程序的影响。 -->
+    <a-alert v-if="active ? isPreload : !preDownloadCompleted && check?.preDownloadAvailable" class="update-alert" type="info" show-icon
+      message="预下载仅下载并校验资源到缓存目录，不会关闭 BGI 和原神" />
+    <a-alert v-if="active ? !isPreload : (!preDownloadCompleted && !check?.preDownloadAvailable) || check?.canUpdate" class="update-alert" type="warning" show-icon message="开始更新会关闭 BGI 和原神"
       description="请先保存当前进度。确认后将下载、安装并校验客户端文件。" />
     <div class="update-actions">
       <a-button :loading="refreshing" :disabled="submitting || stopping" @click="refresh">刷新状态</a-button>
-      <a-button v-if="active" danger :loading="stopping" :disabled="!connected || refreshing || submitting" @click="stop">停止更新</a-button>
-      <a-button v-else type="primary" :loading="submitting" :disabled="!canStart" @click="start">
-        {{ ['failed', 'cancelled', 'interrupted'].includes(task?.state) ? '重试更新' : '开始更新' }}
-      </a-button>
+      <a-button v-if="active" danger :loading="stopping" :disabled="!connected || refreshing || submitting" @click="stop">停止{{ actionName }}</a-button>
+      <template v-else>
+        <!-- 已完成时保留禁用按钮，避免误以为预下载入口消失。 -->
+        <a-button v-if="preDownloadCompleted" disabled>已完成预下载</a-button>
+        <a-button v-else-if="canPreload || submittingAction === 'preload'" :loading="submittingAction === 'preload'" :disabled="!canPreload" @click="preload">
+          {{ retryable && isPreload ? '重试预下载' : '开始预下载' }}
+        </a-button>
+        <a-button type="primary" :loading="submittingAction === 'update'" :disabled="!canStart" @click="start">
+          {{ retryable && !isPreload ? '重试更新' : '开始更新' }}
+        </a-button>
+      </template>
     </div>
   </a-modal>
 </template>
@@ -61,11 +88,23 @@ const props = defineProps({ open: Boolean })
 defineEmits(['close'])
 const updater = useGenshinUpdate(apiMethods)
 const { installPath, check, task, checkError, statusError, actionError, checking, refreshing, submitting,
-  stopping, connected, active, canStart, inspect, refresh, start, stop } = updater
-const stateLabel = computed(() => GENSHIN_UPDATE_STATES[task.value?.state] || '状态未知')
+  submittingAction, stopping, connected, active, isPreload, preDownloadCompleted, canStart, canPreload, inspect, refresh, start, preload, stop } = updater
+
+// 任务运行期间优先展示实时进度。
+const showPreloadCompleted = computed(() => preDownloadCompleted.value && !active.value)
+// 重新打开弹窗时可能只有任务状态，使用预下载任务的目标版本补齐详情。
+const preloadVersion = computed(() => check.value?.preDownloadVersion || (isPreload.value && task.value?.targetVersion))
+const actionName = computed(() => isPreload.value ? '预下载' : '更新')
+const retryable = computed(() => ['failed', 'cancelled', 'interrupted'].includes(task.value?.state))
+// 下载、校验等通用阶段沿用原有文案，终态标明所属操作。
+const preloadStates = { preparing: '准备预下载', completed: '预下载完成', failed: '预下载失败', cancelled: '预下载已取消', interrupted: '预下载中断' }
+const stateLabel = computed(() => {
+  const state = task.value?.state
+  return (isPreload.value && preloadStates[state]) || GENSHIN_UPDATE_STATES[state] || '状态未知'
+})
 const progress = computed(() => updateProgress(task.value))
 const progressStatus = computed(() => {
-  if (!connected.value || ['failed', 'interrupted', 'cancelled'].includes(task.value?.state)) return 'exception'
+  if (!connected.value || retryable.value) return 'exception'
   if (task.value?.state === 'completed' && task.value?.running === false) return 'success'
   return active.value ? 'active' : 'normal'
 })

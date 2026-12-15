@@ -51,13 +51,21 @@ export function useGenshinUpdate(api, { schedule = setTimeout, unschedule = clea
   const actionError = ref('')
   const checking = ref(false)
   const refreshing = ref(false)
-  const submitting = ref(false)
+  // 两种操作共享提交锁，按钮只显示各自的提交状态。
+  const submittingAction = ref('')
+  const submitting = computed(() => submittingAction.value !== '')
   const stopping = ref(false)
   const connected = ref(false)
   const active = computed(() => task.value?.running === true)
-  const canStart = computed(() => connected.value && !active.value && !checking.value && !refreshing.value &&
-    !submitting.value && !stopping.value && check.value?.engineReady === true && check.value?.canUpdate === true &&
+  // 旧后端缺少 action 时按正式更新处理，预下载须由检查结果明确开放。
+  const isPreload = computed(() => task.value?.action === 'preload')
+  const ready = computed(() => connected.value && !active.value && !checking.value && !refreshing.value &&
+    !submitting.value && !stopping.value && check.value?.engineReady === true &&
     Boolean(check.value?.installPath) && installPath.value.trim() === checkedPath.value)
+  const canStart = computed(() => ready.value && check.value?.canUpdate === true)
+  // 旧后端缺少完成标记时沿用原有逻辑，已完成的版本禁止重复预下载。
+  const preDownloadCompleted = computed(() => check.value?.preDownloadCompleted === true)
+  const canPreload = computed(() => ready.value && !preDownloadCompleted.value && check.value?.preDownloadAvailable === true)
   let timer = null
   let disposed = false
   const controller = new AbortController()
@@ -111,13 +119,20 @@ export function useGenshinUpdate(api, { schedule = setTimeout, unschedule = clea
     }
   }
 
-  async function start() {
-    if (disposed || !canStart.value) return
-    submitting.value = true
+  // 固定入口操作，避免将按钮点击事件当作操作类型传入。
+  const start = () => submit('update')
+  const preload = () => submit('preload')
+  async function submit(action) {
+    const preloading = action === 'preload'
+    if (disposed || !(preloading ? canPreload.value : canStart.value)) return
+    submittingAction.value = action
     actionError.value = ''
     clearTimer()
     try {
-      const result = updateTask(await api.startGenshinUpdate(checkedPath.value, signal))
+      const response = preloading
+        ? await api.startGenshinPreload(checkedPath.value, signal)
+        : await api.startGenshinUpdate(checkedPath.value, signal)
+      const result = updateTask(response)
       if (disposed) return
       task.value = result
       connected.value = true
@@ -127,7 +142,7 @@ export function useGenshinUpdate(api, { schedule = setTimeout, unschedule = clea
       if (!disposed) actionError.value = updateErrorText(reason)
     } finally {
       if (!disposed) {
-        submitting.value = false
+        submittingAction.value = ''
         // POST 断线也可能已创建任务，先查询再允许下一次启动。
         connected.value = false
         await refresh()
@@ -142,12 +157,18 @@ export function useGenshinUpdate(api, { schedule = setTimeout, unschedule = clea
     actionError.value = ''
     clearTimer()
     try {
-      const result = updateTask(await api.stopGenshinUpdate(signal))
+      // 绑定点击时的任务，预下载让位后由服务端核对编号。
+      const result = updateTask(await api.stopGenshinUpdate(signal, task.value?.id))
       if (!disposed) task.value = result
     } catch (reason) {
       if (!disposed) actionError.value = updateErrorText(reason)
     } finally {
-      if (!disposed) { stopping.value = false; await refresh() }
+      if (!disposed) {
+        stopping.value = false
+        await refresh()
+        // 停止接口直接返回终态时，刷新不会再观察到运行态切换。
+        if (connected.value && !active.value && !check.value && !checkError.value) await inspect()
+      }
     }
   }
 
@@ -162,5 +183,6 @@ export function useGenshinUpdate(api, { schedule = setTimeout, unschedule = clea
   }
 
   return { installPath, check, task, checkError, statusError, actionError, checking, refreshing, submitting,
-    stopping, connected, active, canStart, inspect, refresh, start, stop, initialize, dispose }
+    submittingAction, stopping, connected, active, isPreload, preDownloadCompleted, canStart, canPreload, inspect, refresh,
+    start, preload, stop, initialize, dispose }
 }

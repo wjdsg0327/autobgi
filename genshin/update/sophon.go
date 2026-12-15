@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/klauspost/compress/zstd"
@@ -188,17 +189,34 @@ func matches(b []byte, hash string) bool {
 	return strings.EqualFold(hex.EncodeToString(sum[:]), hash)
 }
 
+// 每个下载协程在解压期间独占一个解码器。
+var decoderPool sync.Pool
+
 func decodeResource(b []byte, compression int, size int64, hash string) ([]byte, error) {
 	if size < 0 || size > maxManifest {
 		return nil, errors.New("资源解压大小超限")
 	}
 	if compression == 1 {
-		dec, e := zstd.NewReader(bytes.NewReader(b), zstd.WithDecoderConcurrency(1), zstd.WithDecoderMaxMemory(maxManifest*2))
-		if e != nil {
+		// 池为空时按需创建，保留单线程解压和内存限制。
+		dec, _ := decoderPool.Get().(*zstd.Decoder)
+		var e error
+		if dec == nil {
+			dec, e = zstd.NewReader(nil, zstd.WithDecoderConcurrency(1), zstd.WithDecoderMaxMemory(maxManifest*2))
+			if e != nil {
+				return nil, e
+			}
+		}
+		if e = dec.Reset(bytes.NewReader(b)); e != nil {
+			dec.Close()
 			return nil, e
 		}
-		defer dec.Close()
 		b, e = io.ReadAll(io.LimitReader(dec, size+1))
+		// 读取结束即释放输入引用，重置失败的解码器不再复用。
+		if dec.Reset(nil) == nil {
+			decoderPool.Put(dec)
+		} else {
+			dec.Close()
+		}
 		if e != nil {
 			return nil, e
 		}

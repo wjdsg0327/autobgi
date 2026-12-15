@@ -104,7 +104,27 @@ func stageName(f gameFile) string {
 	return hex.EncodeToString(sum[:]) + ".stage"
 }
 
-func run(ctx context.Context, opts Options, callback func(Progress)) (result Result, err error) {
+// 检查和下载共用缓存路径规则，仅允许游戏目录内的独立子目录。
+func cacheDir(root, configured string) (string, string, error) {
+	if configured == "" {
+		configured = filepath.Join(root, ".abgi-update")
+	}
+	cache, err := filepath.Abs(configured)
+	if err != nil {
+		return "", "", err
+	}
+	rel, err := filepath.Rel(root, cache)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", "", errors.New("CacheDir 必须是游戏目录内的独立子目录")
+	}
+	if _, err = safePath(root, rel); err != nil {
+		return "", "", err
+	}
+	return cache, rel, nil
+}
+
+// run 共用目录锁、下载和校验流程，预下载在写入事务之前结束。
+func run(ctx context.Context, opts Options, callback func(Progress), preload bool) (result Result, err error) {
 	defer func() {
 		result.RecoveryRequired = RecoveryRequired(opts)
 		result.Status = "completed"
@@ -117,31 +137,25 @@ func run(ctx context.Context, opts Options, callback func(Progress)) (result Res
 		}
 	}()
 	report := &reporter{callback: callback}
-	report.send("checking", "查询原神正式版本", "", 0)
-	check, a, b, target, err := prepare(ctx, opts)
+	// 每次任务只查询对应的目标构建。
+	prepareTarget, message := prepare, "查询原神正式版本"
+	if preload {
+		prepareTarget, message = preparePreload, "查询原神预下载版本"
+	}
+	report.send("checking", message, "", 0)
+	check, a, bs, target, err := prepareTarget(ctx, opts)
 	result.CheckResult = check
 	if err != nil {
 		return result, err
 	}
-	if !check.UpdateAvailable {
+	if !preload && !check.UpdateAvailable {
 		report.send("completed", "当前已是最新版本", "", 0)
 		return result, nil
 	}
 	root := check.GameDir
-	// All cache and staging files stay on the installation volume for atomic renames.
-	cache := opts.CacheDir
-	if cache == "" {
-		cache = filepath.Join(root, ".abgi-update")
-	}
-	cache, err = filepath.Abs(cache)
+	// 缓存和暂存文件与游戏同卷，确保可以原子替换。
+	cache, rel, err := cacheDir(root, opts.CacheDir)
 	if err != nil {
-		return result, err
-	}
-	rel, err := filepath.Rel(root, cache)
-	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return result, errors.New("CacheDir 必须是游戏目录内的独立子目录")
-	}
-	if _, err = safePath(root, rel); err != nil {
 		return result, err
 	}
 	if err = os.MkdirAll(cache, 0700); err != nil {
@@ -163,6 +177,10 @@ func run(ctx context.Context, opts Options, callback func(Progress)) (result Res
 	txn, err := readTransaction(root)
 	if err != nil {
 		return result, err
+	}
+	// 获取排他锁后再次检查，即使事务版本与预下载相同也必须拒绝。
+	if preload && (txn != nil || inst.RecoveryRequired) {
+		return result, errPreloadRecovery
 	}
 	if txn != nil && txn.TargetVersion != target.Tag {
 		return result, errors.New("更新事务已变更，请重新运行恢复")
@@ -227,9 +245,10 @@ func run(ctx context.Context, opts Options, callback func(Progress)) (result Res
 		return result, err
 	}
 	var deprecated []string
+	// 预下载只准备缓存，不查询废弃资源，也不生成删除计划。
 	if txn != nil {
 		deprecated = txn.Deletions
-	} else {
+	} else if !preload {
 		deprecated, err = a.deprecated(ctx)
 		if err != nil {
 			return result, err
@@ -264,7 +283,8 @@ func run(ctx context.Context, opts Options, callback func(Progress)) (result Res
 	}
 	// Historical manifests are an optimization only. Never trust local data without MD5.
 	oldIndex := map[string][]localChunk{}
-	if old, e := a.build(ctx, b, check.CurrentVersion); e == nil {
+	// 两种任务均从正式分支读取已安装版本的历史清单。
+	if old, e := a.build(ctx, bs.Main, check.CurrentVersion); e == nil {
 		if ms, e := selectManifests(old, check.VoiceLanguages); e == nil {
 			for _, m := range ms {
 				fs, e := a.manifest(ctx, m)
@@ -289,12 +309,13 @@ func run(ctx context.Context, opts Options, callback func(Progress)) (result Res
 	if err = ctx.Err(); err != nil {
 		return result, err
 	}
+	// 提高默认下载并发，同时限制并行解压和磁盘写入的资源占用。
 	workers := opts.Workers
 	if workers <= 0 {
-		workers = 4
+		workers = 12
 	}
-	if workers > 16 {
-		workers = 16
+	if workers > 24 {
+		workers = 24
 	}
 	chunksDir, err := safePath(cache, "chunks")
 	if err != nil {
@@ -323,7 +344,7 @@ func run(ctx context.Context, opts Options, callback func(Progress)) (result Res
 			return result, fmt.Errorf("更新 %s: %w", p.File.Name, e)
 		}
 	}
-	report.send("verifying", "校验所有待提交文件", "", 0)
+	report.send("verifying", "校验所有目标文件", "", 0)
 	for _, p := range plan {
 		path := p.Staged
 		if p.Complete {
@@ -339,6 +360,18 @@ func run(ctx context.Context, opts Options, callback func(Progress)) (result Res
 	// This is the cancellation boundary. Persist intent before touching game files.
 	if err = ctx.Err(); err != nil {
 		return result, err
+	}
+	// 预下载保留已验证的 stage 和块缓存，禁止进入下方事务及提交阶段。
+	if preload {
+		// 最终校验通过并成功写入标记后才上报完成。
+		if err = check.writePreloadMarker(cache); err != nil {
+			return result, fmt.Errorf("写入预下载完成标记失败: %w", err)
+		}
+		result.PreDownloadCompleted = true
+		result.DownloadedBytes = report.p.DownloadedBytes
+		result.ReusedBytes = reused
+		report.send("completed", "原神预下载完成", "", len(plan))
+		return result, nil
 	}
 	if err = writeTransaction(root, transaction{TargetVersion: target.Tag, Region: check.Region, VoiceLanguages: check.VoiceLanguages, Deletions: deletions}); err != nil {
 		return result, err
@@ -459,7 +492,8 @@ func stageFile(ctx context.Context, a api, p plannedFile, cache string, old map[
 				lk.Lock()
 				data, downloaded, err := chunkBytes(ctx, a, c, p, cache, old)
 				lk.Unlock()
-				if err == nil {
+				// 仅暂存文件原位校验通过时无需写入，其他复用来源仍需复制。
+				if err == nil && data != nil {
 					_, err = f.WriteAt(data, c.Offset)
 				}
 				mu.Lock()
@@ -500,8 +534,9 @@ loop:
 	return reused, nil
 }
 func chunkBytes(ctx context.Context, a api, c chunk, p plannedFile, cache string, old map[string][]localChunk) ([]byte, int64, error) {
-	if data, ok := localBytes(ctx, localChunk{p.Staged, c.Offset, c.Size}, c.MD5); ok {
-		return data, 0, nil
+	// 成功且数据为 nil 表示分块已在正确偏移，只需统计复用字节。
+	if _, ok := localBytes(ctx, localChunk{p.Staged, c.Offset, c.Size}, c.MD5); ok {
+		return nil, 0, nil
 	}
 	if data, ok := localBytes(ctx, localChunk{p.Target, c.Offset, c.Size}, c.MD5); ok {
 		return data, 0, nil
