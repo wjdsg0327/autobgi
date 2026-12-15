@@ -166,17 +166,25 @@ function collections(raw) {
     const wardrobe = record(raw.gi_wardrobe);
     if (!items && !wardrobe) return undefined;
     let hangouts;
-    for (const chapter of Object.values(record(items?.hangouts) ?? {})){
+    // 保留各章结局进度，同时累计概览使用的邀约总数。
+    const hangoutEndings = new Map();
+    for (const [id, chapter] of Object.entries(record(items?.hangouts) ?? {})){
         hangouts ??= {
             claimed: 0,
             total: 0
         };
+        const endings = { claimed: 0, total: 0 };
         for (const ending of Object.values(record(record(chapter)?.endings) ?? {})){
-            hangouts.total++;
-            if (ending === "claimed") hangouts.claimed++;
+            endings.total++;
+            if (ending === "claimed") endings.claimed++;
         }
+        hangouts.total += endings.total;
+        hangouts.claimed += endings.claimed;
+        if (/^\d+$/.test(id)) hangoutEndings.set(Number(id), endings);
     }
-    const finished = list(record(items?.quests)?.finished);
+    // 已完成列表缺失时，保留任务未读取的状态。
+    const quests = record(items?.quests);
+    const finished = list(quests?.finished);
     return {
         blueprintIds: ids(items?.blueprints),
         furnishingSets: ids(items?.furnishingSets),
@@ -188,8 +196,10 @@ function collections(raw) {
         recipes: size(items?.recipes),
         blueprints: size(items?.blueprints),
         hangouts,
+        hangoutEndings: hangouts && hangoutEndings,
         livingBeings: size(record(items?.archive)?.livingBeings),
         quests: finished && ids(finished),
+        activeQuests: finished && (ids(quests?.active) ?? new Set()),
         recipeLevels: levels(items?.recipes),
         codex: ids(record(items?.archive)?.materials)
     };

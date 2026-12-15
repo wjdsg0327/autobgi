@@ -9,11 +9,14 @@
 
 <script>
 import { ARCANA, ARCANA_BACK, ARCANA_BACKGROUND } from './upstream/domain/arcana'
+import { QUESTS } from './upstream/domain/quests'
 import { WEAPON_TYPE_ICONS } from './upstream/domain/elements'
 import { SLOT_ICONS } from './upstream/domain/good'
 
 // 所有实例共用白名单，仅在缓存缺失时回退到望月使用的公开图标源。
 const publicIcons = new Map([
+  // 旧版缓存缺少任务章节图标时，按望月的章节目录回退。
+  ...QUESTS.map(({ icon }) => [icon, `ChapterIcon/${icon}.png`]),
   ...Object.values(WEAPON_TYPE_ICONS).map(name => [name, `GachaTypeIcon/${name}.png`]),
   ...Object.values(SLOT_ICONS).map(name => [name, `RelicTypeIcon/${name}.png`]),
   ...ARCANA.map(({ icon }) => [icon, `Tarot/UI/CompactCards/${icon}.png`]),

@@ -15,6 +15,28 @@ const collection = {
   cookingLine: (mastered, specials) => `熟练度已满 ${n(mastered)} · 特色料理 ${specials}`,
   arcanaLine: (copies, spare) => `共持有 ${n(copies)} 张 · 可交换 ${n(spare)} 张`
 };
+// 望月 v0.6.6 任务卡片与明细共用的文案。
+const questPage = {
+  shown: (shown, total) => `显示 ${shown} / ${total}`,
+  title: "任务",
+  summary: total => `共 ${n(total)} 项`,
+  kinds: { archon: "魔神任务", story: "传说任务", world: "世界任务", hangout: "邀约事件" },
+  short: { archon: "魔神", story: "传说", world: "世界", hangout: "邀约" },
+  progress: (done, total) => `${n(done)}/${n(total)}`,
+  endings: (claimed, total) => `邀约结局 ${n(claimed)} / ${n(total)}`,
+  notRead: "此快照未读取到任务。",
+  kindLabel: "任务类型",
+  all: "全部",
+  other: "其他",
+  columns: { name: "名称", city: "地区", progress: "进度", status: "状态" },
+  status: { done: "已完成", progress: "进行中", todo: "未完成" },
+  statusNotRead: "未读取到",
+  choice: "互斥任务，完成其中一个即可",
+  notChosen: "未选择",
+  noMatch: "无符合条件的任务",
+  search: "搜索任务",
+  clear: "清空筛选"
+};
 const furnishingPage = {
   shown: (shown, total) => `显示 ${shown} / ${total}`,
   title: "摆设套装",
@@ -344,6 +366,7 @@ export {
   achievementPage,
   anecdotePage,
   arcanaPage,
+  questPage,
   collection,
   cookingPage,
   furnishingPage,

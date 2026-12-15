@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 // 复用望月客户端的原始展示规则，来源与许可见本目录 LICENSE。
-import { achievementPage, anecdotePage, arcanaPage, collection, cookingPage, furnishingPage, spincrystalPage } from "./collection.js";
+import { achievementPage, anecdotePage, arcanaPage, collection, cookingPage, furnishingPage, questPage, spincrystalPage } from "./collection.js";
 import { faq } from "./faq.js";
 import { planner } from "./planner.js";
 import { reminders } from "./reminders.js";
@@ -314,6 +314,7 @@ export const zh = {
     spincrystalPage,
     cookingPage,
     arcanaPage,
+    questPage,
     planner,
     tasks,
     reminders,

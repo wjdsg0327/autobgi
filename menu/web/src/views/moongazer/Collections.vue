@@ -11,7 +11,7 @@
    </div>
    <div v-if="part==='achievements' && achievements" class="ach-totals"><div class="mg-panel"><small>{{ a.todo }}</small><b>{{ a.todoValue(achievements.total-achievements.done) }}</b></div><div class="mg-panel"><small>{{ a.primogemsLeft }}</small><b>{{ formatNumber(achievements.primogems.total-achievements.primogems.earned) }}</b></div></div>
   </header>
-  <!-- 六张导航卡显示图标、完成量和进度，新旧快照各自标示读取状态。 -->
+   <!-- 导航卡显示图标、完成量和进度，新旧快照各自标示读取状态。 -->
   <div v-if="!part" class="collect-sheets"><button class="mg-card mg-sheet" v-for="sheet in sheets" :key="sheet.id" @click="open(sheet.id)">
    <span class="sheet-head"><span class="sheet-symbol">
     <MoongazerIcon v-if="sheet.id === 'arcana'" :name="ARCANA_BACK" :alt="sheet.title" :path="path" class="arcana-symbol" glyph />
@@ -21,7 +21,8 @@
     <span class="collect-meter"><i :style="{width:text.collection.percent(sheet.done,sheet.total)}"></i></span><small>{{ sheet.id === 'achievements' ? text.collection.achievementsLeft(achievements.primogems.total-achievements.primogems.earned) : sheet.summary }}</small></template>
    <small v-else>未读取到</small>
   </button></div>
-  <ArcanaSheet v-else-if="part === 'arcana'" :view="arcana" :path="path" />
+   <ArcanaSheet v-else-if="part === 'arcana'" :view="arcana" :path="path" />
+   <QuestSheet v-else-if="part === 'quests'" :view="quests" :path="path" />
   <p v-else-if="!active?.view" class="mg-notice">此快照未读取到{{ active?.title }}。</p>
   <AchievementSheet v-else-if="part === 'achievements'" :view="achievements" :path="path" />
   <template v-else>
@@ -78,7 +79,9 @@
 </template>
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Trophy, BookOpen, Armchair, Disc3, CookingPot, ChevronRight as RightOutlined, ChevronLeft as LeftOutlined } from '@lucide/vue'
+import { Trophy, BookOpen, ScrollText, Armchair, Disc3, CookingPot, ChevronRight as RightOutlined, ChevronLeft as LeftOutlined } from '@lucide/vue'
+import QuestSheet from './QuestSheet.vue'
+import { QUEST_KINDS, questView } from './upstream/domain/quests'
 import AchievementSheet from './AchievementSheet.vue'
 import AnecdoteEntry from './AnecdoteEntry.vue'
 import AnecdoteHelp from './AnecdoteHelp.vue'
@@ -104,6 +107,19 @@ const furnishingNeed = computed(() => furnishing.value && claimNeed(furnishing.v
 const crystals = computed(() => spincrystalView(props.account))
 const cooking = computed(() => cookingView(props.account))
 const arcana = computed(() => arcanaView(props.account))
+// 卡片只汇总快照读取到的任务类型，互斥项已在领域层合并。
+const quests = computed(() => questView(props.account))
+const q = text.questPage
+const questCard = computed(() => {
+  const view = quests.value
+  const kinds = QUEST_KINDS.filter(kind => view?.kinds[kind])
+  const sum = field => kinds.reduce((value, kind) => value + view.kinds[kind][field], 0)
+  const summary = kinds.map(kind => {
+    const { done, total } = view.kinds[kind]
+    return `${q.short[kind]} ${q.progress(done, total)}`
+  }).join(' · ')
+  return { id: 'quests', title: q.title, view, done: sum('done'), total: sum('total'), summary }
+})
 const a = text.achievementPage, n = text.anecdotePage, f = text.furnishingPage, s = text.spincrystalPage, c = text.cookingPage
 const sheets = computed(() => {
   const ach = achievements.value, story = anecdotes.value, furn = furnishing.value, discs = crystals.value, food = cooking.value
@@ -111,6 +127,7 @@ const sheets = computed(() => {
   return [
     {id:'achievements',title:a.title,view:ach,done:ach?.done,total:ach?.total,summary:ach && a.summary(ach.done,ach.total,ach.primogems.earned,ach.primogems.total)},
     {id:'anecdotes',title:n.title,view:story,done:story?.recorded,total:story?.total,summary:story && text.collection.anecdotesLine(story.seals.earned ?? '—',story.seals.total,n.fastestShort(story.fastest.days))},
+    questCard.value,
     {id:'furnishings',title:f.title,view:furn,done:furn?.learned,total:FURNISHING_SETS.length,summary:furn && text.collection.furnishingLine(furn.claimable * COMPANION_PRIMOGEMS)},
     {id:'crystals',title:s.title,view:discs,done:discs.placed+discs.bag,total:SPINCRYSTALS.length,summary:text.collection.spincrystalLine(discs.realmRead ? discs.placed : '未读取到',discs.bag)},
     {id:'cooking',title:c.title,view:food,done:food?.learned,total:RECIPES.length,summary:food && text.collection.cookingLine(food.mastered,food.specialsHad == null ? '未读取到' : food.specialsHad+' / '+SPECIAL_DISHES)},
@@ -124,6 +141,11 @@ const active = computed(() => sheets.value.find(sheet => sheet.id === part.value
 // 入口描述关注账号进度，进入某个收集分类后的副标题使用该分类的图鉴总数。
 const pageSummary = computed(() => {
   if (!active.value?.view) return ''
+  // 明细按图鉴原始条数显示，邀约结局另列。
+  if (part.value === 'quests') {
+    const { rows, endings } = quests.value
+    return [q.summary(rows.length), endings && q.endings(endings.claimed, endings.total)].filter(Boolean).join(' · ')
+  }
   if (part.value === 'anecdotes') {
     const view=anecdotes.value, last=props.account.anecdotes?.lastWish
     return [n.summary(view.total,view.hidden),view.hasLauma ? n.hasLauma : n.noLauma,
@@ -235,7 +257,7 @@ watch([part,group,status,query,chosenChar,onlyTodo,onlyHidden,furnMode,specials]
 // 自动刷新后若末页消失，回到最后一个仍有数据的页面。
 watch(pages, count => { page.value = Math.min(page.value, count) })
 
-const symbols={achievements:Trophy,anecdotes:BookOpen,furnishings:Armchair,crystals:Disc3,cooking:CookingPot}
+const symbols={achievements:Trophy,anecdotes:BookOpen,quests:ScrollText,furnishings:Armchair,crystals:Disc3,cooking:CookingPot}
 // 统计值直接从望月收集模型取出，保留未采集和数量为零的区别。
 const stats=computed(()=>{
  const story=anecdotes.value, furn=furnishing.value, discs=crystals.value, food=cooking.value
