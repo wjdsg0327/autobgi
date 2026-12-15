@@ -137,6 +137,13 @@ function findWeaponSnapshot(weapons, goal) {
 
 // 按目标类型解析材料归属，武器优先使用账号快照中实际装备者。
 function resolveGoalOwnerName(goal, data, indexed) {
+    // 自定义目标直接使用规划中填写的名称。
+    if (goal.kind === "custom") {
+        return (goal.name && String(goal.name).trim()) || "自定义角色";
+    }
+    if (goal.kind === "customWeapon") {
+        return (goal.name && String(goal.name).trim()) || "自定义武器";
+    }
     if (goal.kind === "character") {
         return data.characterNames?.[goal.key] || goal.key;
     }
@@ -150,11 +157,55 @@ function resolveGoalOwnerName(goal, data, indexed) {
     return goal.key || "未知目标";
 }
 
+// 用系列末项匹配所选槽位，保留摩拉、智识之冕等固定材料和未确定的占位符。
+function mapCustomCosts(goal, data, costs) {
+    const weapon = goal.kind === "customWeapon";
+    const families = weapon ? data.weaponFamilies : data.families;
+    const slots = weapon ? ["weapon", "elite", "common"] : ["common", "specialty", "boss", "gem", "book", "weekly"];
+    const selected = {};
+    for (const slot of slots) {
+        const key = goal.slots?.[slot];
+        if (key) selected[slot] = families?.[slot]?.find(family => family[family.length - 1] === key);
+    }
+
+    // 同一系列按成本表中的阶数取材，缺失时沿用望月的未知标记。
+    return (costs || []).map(cost => Object.fromEntries(Object.entries(cost).map(([token, count]) => {
+        const [slot, tier] = token.split(":");
+        if (!slots.includes(slot)) return [token, count];
+        const material = selected[slot]?.[Number(tier)] ?? (weapon ? `?w-${token}` : `?${token}`);
+        return [material, count];
+    })));
+}
+
+// 缺口和升级检查共用角色起点与成本表，自定义角色始终从初始状态起算。
+function resolveCharacterPlan(goal, data, indexed) {
+    const start = { phase: 0, talents: { auto: 1, skill: 1, burst: 1 } };
+    if (goal.kind === "custom") {
+        const talent = mapCustomCosts(goal, data, data.customCosts?.talent);
+        return {
+            current: start,
+            ascTable: mapCustomCosts(goal, data, data.customCosts?.ascension),
+            talentTables: [talent, talent, talent]
+        };
+    }
+
+    // 已收录角色按账号进度及各自的天赋表计算。
+    const meta = data.characters?.[goal.key];
+    if (!meta) return null;
+    return {
+        current: indexed.charMap.get(goal.key) || start,
+        ascTable: data.costs?.[meta.ascension],
+        talentTables: (meta.talents || []).map(key => data.costs?.[key])
+    };
+}
+
+// 未选槽位不生成每日材料缺口。
 function addNeed(needMap, costObj) {
     if (!costObj || typeof costObj !== "object") {
         return;
     }
     for (const [key, rawCount] of Object.entries(costObj)) {
+        if (key.startsWith("?")) continue;
         const count = Number(rawCount) || 0;
         if (count > 0) {
             needMap.set(key, (needMap.get(key) || 0) + count);
@@ -169,16 +220,12 @@ function computeGoalNeed(goal, data, indexed) {
         return needMap;
     }
 
-    if (goal.kind === "character") {
-        const meta = data.characters && data.characters[goal.key];
-        if (!meta || !goal.to || !goal.to.stage) {
+    if (goal.kind === "character" || goal.kind === "custom") {
+        const plan = resolveCharacterPlan(goal, data, indexed);
+        if (!plan || !goal.to?.stage) {
             return needMap;
         }
-        const current = indexed.charMap.get(goal.key) || {
-            phase: 0,
-            talents: { auto: 1, skill: 1, burst: 1 }
-        };
-        const ascTable = data.costs && data.costs[meta.ascension];
+        const { current, ascTable, talentTables } = plan;
         const toPhase = Number(goal.to.stage.phase) || 0;
         for (let phase = current.phase + 1; phase <= toPhase; phase++) {
             addNeed(needMap, ascTable && ascTable[phase - 1]);
@@ -189,11 +236,21 @@ function computeGoalNeed(goal, data, indexed) {
         talentKeys.forEach((tKey, idx) => {
             const targetLv = Number(toTalents[tKey]) || 0;
             const curLv = current.talents[tKey] || 1;
-            const tTable = data.costs && data.costs[meta.talents && meta.talents[idx]];
+            const tTable = talentTables[idx];
             for (let lv = curLv + 1; lv <= targetLv; lv++) {
                 addNeed(needMap, tTable && tTable[lv - 2]);
             }
         });
+        return needMap;
+    }
+
+    // 自定义武器按星级选表，从阶段零累计到目标阶段。
+    if (goal.kind === "customWeapon") {
+        const ascTable = mapCustomCosts(goal, data, data.customWeaponCosts?.[goal.rarity]);
+        const toPhase = Number(goal.to?.phase) || 0;
+        for (const cost of ascTable.slice(0, Math.max(0, toPhase))) {
+            addNeed(needMap, cost);
+        }
         return needMap;
     }
 
@@ -530,6 +587,8 @@ function reserveUpgradeCost(cost, bag, combineMap) {
     const reserved = new Map(bag);
     const afterDirect = [];
     for (const [key, rawCount] of Object.entries(cost)) {
+        // 本步包含未知材料时不能确认库存充足。
+        if (key.startsWith("?")) return null;
         const count = readResourceCount(rawCount);
         if (count === undefined) return null;
         const direct = reserved.get(key) || 0;
@@ -554,16 +613,16 @@ export function findReadyUpgrades(goodExport, plannerDoc) {
     let bag = buildBagMap({ materials: goodExport?.materials || {} });
 
     for (const goal of goals) {
-        if (!goal || goal.off === true || goal.kind !== "character") continue;
-        const meta = data.characters?.[goal.key];
+        if (!goal || goal.off === true || (goal.kind !== "character" && goal.kind !== "custom")) continue;
+        const plan = resolveCharacterPlan(goal, data, indexed);
         const target = goal.to;
-        if (!meta || !target) continue;
-        const current = indexed.charMap.get(goal.key) || { phase: 0, talents: { auto: 1, skill: 1, burst: 1 } };
+        if (!plan || !target) continue;
+        const { current, ascTable, talentTables } = plan;
         const actions = [];
 
         // 突破只检查紧邻的下一阶段，费用包含摩拉，成功后才提交库存分配。
         if (current.phase < (Number(target.stage?.phase) || 0)) {
-            const cost = data.costs?.[meta.ascension]?.[current.phase];
+            const cost = ascTable?.[current.phase];
             const reserved = reserveUpgradeCost(cost, bag, data.combine);
             if (reserved) {
                 bag = reserved;
@@ -577,7 +636,7 @@ export function findReadyUpgrades(goodExport, plannerDoc) {
             const nextLv = currentLv + 1;
             if (currentLv >= (Number(target.talents?.[talent]) || 0)
                 || current.phase < (data.talentAscension?.[nextLv - 1] ?? 0)) return;
-            const cost = data.costs?.[meta.talents?.[index]]?.[nextLv - 2];
+            const cost = talentTables[index]?.[nextLv - 2];
             const reserved = reserveUpgradeCost(cost, bag, data.combine);
             if (reserved) {
                 bag = reserved;
@@ -586,7 +645,7 @@ export function findReadyUpgrades(goodExport, plannerDoc) {
         });
 
         if (actions.length > 0) {
-            upgrades.push({ characterKey: goal.key, characterName: data.characterNames?.[goal.key] || goal.key, actions });
+            upgrades.push({ characterKey: goal.key, characterName: resolveGoalOwnerName(goal, data, indexed), actions });
         }
     }
     return upgrades;

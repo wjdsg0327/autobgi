@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MoongazerIcon from './MoongazerIcon.vue'
 import GoalEditor from './GoalEditor.vue'
+import { customGoalText, isCustomGoal, parseCustomGoals, replaceCustomGoal } from './customGoal'
 import { savePlanner } from './client'
 import { wielderKey } from './upstream/domain/builds'
 import { unknownSlot } from './upstream/domain/customCharacter'
@@ -10,7 +11,7 @@ import { WEAPON_TYPES, WEAPON_TYPE_ICONS } from './upstream/domain/elements'
 import { characterData, lookup, materialData, weaponData } from './upstream/domain/names'
 import { characterFrom, goalName, isWeaponGoal, materialTotals, planCards, splitMora, weaponPlanned } from './upstream/domain/plan'
 import { characterTarget, weaponTarget } from './upstream/domain/planDefaults'
-import { characterCaps, defaultOrder, domainDay, expUnit, isExp, plannableKeys, plannerBag, START, weaponCaps } from './upstream/domain/planner'
+import { characterCaps, defaultOrder, domainDay, expUnit, isExp, plannableKeys, plannerBag, START, TALENTS, weaponCaps } from './upstream/domain/planner'
 import { parsePlan } from './upstream/domain/savedPlan'
 import { farmToday, upgradeRows } from './upstream/domain/today'
 import { text } from './upstream/i18n'
@@ -42,6 +43,15 @@ const pickerError = ref('')
 const planError = ref('')
 const deleteConfirmId = ref('')
 const editingGoalId = ref('')
+const replacing = ref(null)
+// 剪贴板授权可能跨越账号切换，过期结果直接丢弃。
+const copiedId = ref('')
+const pasteOpen = ref(false)
+const pasteText = ref('')
+const pasteInput = ref(null)
+const reading = ref(false)
+let clipboardSession = 0
+let copyTimer
 // 新增目标进入编辑器后可整组撤回，同时移除随角色添加的装备武器。
 const addedGoalIds = ref([])
 const pickerInput = ref(null)
@@ -49,10 +59,16 @@ let pickerRequest
 const now = ref(Date.now())
 let timer
 onMounted(() => { timer = setInterval(() => { now.value = Date.now() }, 60_000) })
-onBeforeUnmount(() => { clearInterval(timer); pickerRequest?.abort() })
+onBeforeUnmount(() => { clearInterval(timer); clearTimeout(copyTimer); clipboardSession++; pickerRequest?.abort() })
 // 切换账号或数据源时取消旧保存，避免把角色写入另一个规划。
 watch([() => props.uid, () => props.path], () => {
   pickerRequest?.abort()
+  clipboardSession++
+  reading.value = false
+  copiedId.value = ''
+  pasteOpen.value = false
+  pasteText.value = ''
+  replacing.value = null
   pickerOpen.value = false
   pickerError.value = ''
   planError.value = ''
@@ -199,7 +215,8 @@ function goalId() {
 }
 
 // 打开角色或武器筛选弹窗时重置上一次搜索并把焦点放到搜索框。
-function openPicker(kind = 'character') {
+function openPicker(kind = 'character', draft = null) {
+  replacing.value = draft
   pickerKind.value = kind
   pickerQuery.value = ''
   pickerElement.value = ''
@@ -218,6 +235,7 @@ function openPicker(kind = 'character') {
 // 保存进行中禁止关闭，其他情况下清理弹窗错误并退出。
 function closePicker() {
   if (pickerSaving.value) return
+  replacing.value = null
   pickerOpen.value = false
   pickerError.value = ''
 }
@@ -237,24 +255,7 @@ async function addCharacter(option) {
     ? allWeaponOptions.value.find(option => option.owned && option.wielder === wielderKey(goal.key) && !option.planned)
     : undefined
   const added = [goal, ...(ownWeapon ? [weaponGoal(ownWeapon, false)] : [])]
-  pickerSaving.value = true
-  pickerError.value = ''
-  pickerRequest?.abort()
-  const request = new AbortController()
-  pickerRequest = request
-  try {
-    await savePlanner(Number(props.uid), props.path, plannerDocument([...plan.value.goals, ...added]), { signal: request.signal })
-    if (request.signal.aborted) return
-    pickerOpen.value = false
-    addedGoalIds.value = added.map(item => item.id)
-    editingGoalId.value = goal.id
-    emit('saved')
-  } catch (error) {
-    if (!request.signal.aborted) pickerError.value = error?.error || error?.message || '保存角色规划失败'
-  } finally {
-    if (pickerRequest === request) pickerRequest = null
-    pickerSaving.value = false
-  }
+  return addGoals(added)
 }
 
 // 武器目标保留实际 guid、装备者和副本序号，使无 guid 的导出数据也能被望月正确识别。
@@ -271,38 +272,91 @@ function weaponGoal(option, boost = pickerBoost.value) {
   }
 }
 
-// 单独添加武器后同样先打开目标编辑，取消时只撤回本次新增目标。
-async function addWeapon(option) {
-  if (pickerSaving.value || !props.account || !props.uid || !props.path) return
-  const goal = weaponGoal(option)
-  pickerSaving.value = true
-  pickerError.value = ''
-  pickerRequest?.abort()
-  const request = new AbortController()
-  pickerRequest = request
-  try {
-    await savePlanner(Number(props.uid), props.path, plannerDocument([...plan.value.goals, goal]), { signal: request.signal })
-    if (request.signal.aborted) return
-    pickerOpen.value = false
-    addedGoalIds.value = [goal.id]
-    editingGoalId.value = goal.id
-    emit('saved')
-  } catch (error) {
-    if (!request.signal.aborted) pickerError.value = error?.error || error?.message || '保存武器规划失败'
-  } finally {
-    if (pickerRequest === request) pickerRequest = null
-    pickerSaving.value = false
+// 所有新增目标共用同一组撤回编号，保存成功后编辑首项目标。
+async function addGoals(added) {
+  if (!await savePlanGoals([...plan.value.goals, ...added], '新增规划失败')) return
+  closePicker()
+  addedGoalIds.value = added.map(item => item.id)
+  editingGoalId.value = added[0].id
+}
+
+// 自定义目标从初始阶段套用当前账号的默认培养设置。
+function addCustom() {
+  const base = { id: goalId(), name: labels.customName[pickerKind.value], rarity: 5, slots: {} }
+  const goal = pickerKind.value === 'weapon'
+    ? { ...base, kind: 'customWeapon', type: 'sword', to: weaponTarget(plan.value.defaults, START.stage, weaponCaps(5)) }
+    : { ...base, kind: 'custom', to: characterTarget(plan.value.defaults, START, [...TALENTS], characterCaps()) }
+  return addGoals([goal])
+}
+
+// 替换时只更新原位置，关闭选择器则返回原编辑草稿。
+async function addOption(option) {
+  if (!replacing.value) return pickerKind.value === 'weapon' ? addGoals([weaponGoal(option)]) : addCharacter(option)
+  const goal = replaceCustomGoal(props.account, replacing.value, option)
+  const goals = plan.value.goals.map(item => item.id === goal.id ? goal : item)
+  if (await savePlanGoals(goals, '替换规划目标失败')) {
+    editingGoalId.value = ''
+    closePicker()
   }
 }
 
-function addOption(option) {
-  return pickerKind.value === 'weapon' ? addWeapon(option) : addCharacter(option)
+// 只使用系统剪贴板，成功提示随卡片短暂显示。
+async function copyGoal(goal) {
+  const session = clipboardSession
+  planError.value = ''
+  try {
+    await navigator.clipboard.writeText(customGoalText(goal))
+    if (session !== clipboardSession) return
+    copiedId.value = goal.id
+    clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => { copiedId.value = '' }, 1600)
+  } catch {
+    if (session === clipboardSession) planError.value = '无法写入剪贴板，请使用 HTTPS 或 localhost 并允许剪贴板权限。'
+  }
+}
+
+// 手动输入与直接读取共用整批校验和保存逻辑。
+function closePaste() {
+  if (pickerSaving.value) return
+  pasteOpen.value = false
+  pasteText.value = ''
+  planError.value = ''
+}
+async function importGoals(source) {
+  let added
+  try {
+    added = parseCustomGoals(source).map(goal => ({ ...goal, id: goalId() }))
+  } catch (error) {
+    planError.value = error.message
+    return
+  }
+  if (await savePlanGoals([...plan.value.goals, ...added], '导入规划失败')) closePaste()
+}
+
+// 无权限时允许用户在文本框内使用浏览器原生粘贴。
+async function pasteGoals() {
+  const session = clipboardSession
+  planError.value = ''
+  reading.value = true
+  let source
+  try {
+    source = await navigator.clipboard.readText()
+  } catch {
+    if (session !== clipboardSession) return
+    pasteOpen.value = true
+    nextTick(() => pasteInput.value?.focus())
+    return
+  } finally {
+    if (session === clipboardSession) reading.value = false
+  }
+  if (session === clipboardSession) await importGoals(source)
 }
 
 // 规划卡片的停用和删除与添加共用同一个原子保存请求，切换账号时不会落到旧数据库。
 async function savePlanGoals(goals, message) {
   if (pickerSaving.value || !props.account || !props.uid || !props.path) return false
   pickerSaving.value = true
+  pickerError.value = ''
   planError.value = ''
   pickerRequest?.abort()
   const request = new AbortController()
@@ -313,7 +367,8 @@ async function savePlanGoals(goals, message) {
     emit('saved')
     return true
   } catch (error) {
-    if (!request.signal.aborted) planError.value = error?.error || error?.message || message
+    const target = pickerOpen.value ? pickerError : planError
+    if (!request.signal.aborted) target.value = error?.error || error?.message || message
     return false
   } finally {
     if (pickerRequest === request) pickerRequest = null
@@ -367,21 +422,36 @@ function deleteGoal(goal) {
 <template>
   <!-- 桌面沿用 304px 辅助栏与右侧目标卡，窄屏优先显示目标。 -->
   <div class="mg-section plan-page">
-    <header class="plan-header"><div><h1>{{ labels.title }}</h1><small v-if="subtitle">{{ subtitle }}</small></div>
+    <header class="plan-header" :inert="reading"><div><h1>{{ labels.title }}</h1><small v-if="subtitle">{{ subtitle }}</small></div>
       <div v-if="account" class="plan-actions">
         <button class="mg-btn" :aria-expanded="showSettings" @click="showSettings = !showSettings"><span aria-hidden="true">⚙</span> {{ labels.settings }}</button>
+        <button class="mg-btn" type="button" :disabled="pickerSaving || reading" @click="pasteGoals">{{ reading ? '读取中…' : '粘贴' }}</button>
         <button class="client-goal primary" type="button" :disabled="pickerSaving" @click="openPicker('character')">＋ {{ labels.addCharacter }}</button>
         <button class="client-goal primary" type="button" :disabled="pickerSaving" @click="openPicker('weapon')">＋ {{ labels.addWeapon }}</button>
       </div>
     </header>
+    <!-- 浏览器拒绝读取时，手动粘贴只在本次弹窗中保留。 -->
+    <div v-if="pasteOpen" class="planner-picker-backdrop" @click.self="closePaste">
+      <section class="mg-panel paste-panel" role="dialog" aria-modal="true" aria-label="粘贴自定义目标" @keydown.esc="closePaste">
+        <header class="planner-picker-head"><h2>粘贴自定义目标</h2><button type="button" class="planner-picker-close" :disabled="pickerSaving" @click="closePaste">关闭</button></header>
+        <textarea ref="pasteInput" v-model="pasteText" rows="7" aria-label="目标 JSON" placeholder="请粘贴自定义角色或武器的 JSON，支持单个目标或数组。" :disabled="pickerSaving" />
+        <p v-if="planError" class="planner-picker-error" role="alert">{{ planError }}</p>
+        <button type="button" class="mg-btn" :disabled="pickerSaving || !pasteText.trim()" @click="importGoals(pasteText)">确认导入</button>
+      </section>
+    </div>
     <!-- 角色选择弹窗把客户端的搜索与筛选带到 ABGI。 -->
     <div v-if="pickerOpen" class="planner-picker-backdrop" role="presentation" @click.self="closePicker">
       <section class="planner-picker mg-panel" role="dialog" aria-modal="true" aria-labelledby="planner-picker-title" @keydown.esc="closePicker">
-        <header class="planner-picker-head"><h2 id="planner-picker-title">{{ pickerKind === 'weapon' ? labels.addWeapon : labels.addCharacter }}</h2><button type="button" class="planner-picker-close" :disabled="pickerSaving" @click="closePicker">关闭</button></header>
+        <header class="planner-picker-head">
+          <h2 id="planner-picker-title">{{ replacing ? labels.replace[pickerKind] : pickerKind === 'weapon' ? labels.addWeapon : labels.addCharacter }}</h2>
+          <button type="button" class="planner-picker-close" :disabled="pickerSaving" @click="closePicker">关闭</button>
+        </header>
         <div class="planner-picker-filters">
           <input ref="pickerInput" v-model="pickerQuery" type="search" :placeholder="pickerKind === 'weapon' ? '搜索武器' : '搜索角色'" :aria-label="pickerKind === 'weapon' ? '搜索武器' : '搜索角色'">
           <select v-if="pickerKind !== 'weapon'" v-model="pickerElement" aria-label="筛选元素"><option value="">全部元素</option><option v-for="(name, key) in elementNames" :key="key" :value="key">{{ name }}元素</option></select>
           <select v-model="pickerRarity" aria-label="筛选星级"><option value="">全部星级</option><option v-for="rarity in (pickerKind === 'weapon' ? [5,4,3,2,1] : [5,4])" :key="rarity" :value="String(rarity)">{{ rarity }} 星</option></select>
+          <!-- 添加角色或武器时，在星级筛选右侧显示自定义入口。 -->
+          <button v-if="!replacing" type="button" class="mg-btn planner-picker-custom" :disabled="pickerSaving" @click="addCustom">＋ {{ labels.addCustom[pickerKind] }}</button>
           <!-- 角色和武器使用同一组类型筛选，按钮同时保留文字和选中状态。 -->
           <div class="mg-chips planner-weapon-filter" role="group" aria-label="筛选武器类型">
             <button type="button" class="mg-chip" :aria-pressed="pickerWeaponType === ''" @click="pickerWeaponType = ''">全部类型</button>
@@ -390,10 +460,10 @@ function deleteGoal(goal) {
               {{ text.game.weaponTypes[type] }}
             </button>
           </div>
-          <label v-if="pickerKind === 'weapon'" class="planner-boost"><input v-model="pickerBoost" type="checkbox"> 活动武器经验 ×1.5</label>
+          <label v-if="!replacing && pickerKind === 'weapon'" class="planner-boost"><input v-model="pickerBoost" type="checkbox"> 活动武器经验 ×1.5</label>
           <label class="planner-boost"><input v-model="pickerUnmaxed" type="checkbox"> 仅显示未满级</label>
           <label v-if="pickerKind === 'weapon'" class="planner-boost"><input v-model="pickerEquipped" type="checkbox"> 仅显示已装备</label>
-          <label v-else class="planner-boost"><input v-model="pickerWithWeapon" type="checkbox"> 同时添加装备的武器</label>
+          <label v-else-if="!replacing" class="planner-boost"><input v-model="pickerWithWeapon" type="checkbox"> 同时添加装备的武器</label>
         </div>
         <p v-if="pickerError" class="planner-picker-error" role="alert">{{ pickerError }}</p>
         <div class="planner-picker-list">
@@ -409,8 +479,8 @@ function deleteGoal(goal) {
       <p>{{ labels.focusLabel }} · {{ labels.focus[plan.focus] }}</p>
       <p>角色默认目标 Lv.{{ plan.defaults.character.stage.level }} · 武器默认目标 Lv.{{ plan.defaults.weapon.level }}</p>
     </section>
-    <div class="plan-grid">
-      <p v-if="planError" class="mg-notice plan-error" role="alert">{{ planError }} <button class="mg-btn" type="button" @click="planError = ''">关闭</button></p>
+    <div class="plan-grid" :inert="reading">
+      <p v-if="planError && !pasteOpen" class="mg-notice plan-error" role="alert">{{ planError }} <button class="mg-btn" type="button" @click="planError = ''">关闭</button></p>
       <!-- 没有背包时只展示保存的目标，避免把未知材料数量当成已计算的缺口。 -->
       <aside v-if="account" class="plan-side">
         <section v-if="cards.length" class="mg-panel plan-box"><h2>可升级</h2>
@@ -443,6 +513,7 @@ function deleteGoal(goal) {
         <article v-for="card in cards" :key="card.goal.id" class="mg-panel plan-box goal-card" :class="{ 'is-off': card.off }">
           <div class="box-head goal-header"><div class="goal-title"><strong>{{ goalName(card.goal) }}</strong><small>{{ card.off ? '已停用' : card.done ? '已达成' : '' }}</small></div>
             <div class="goal-actions">
+              <button v-if="isCustomGoal(card.goal)" type="button" class="goal-action" @click="copyGoal(card.goal)">{{ copiedId === card.goal.id ? '已复制' : '复制' }}</button>
               <button type="button" class="goal-action" :disabled="pickerSaving" @click="editGoal(card.goal)">编辑</button>
               <button type="button" class="goal-action" :disabled="pickerSaving" @click="toggleGoal(card.goal)">{{ card.off ? '启用' : '停用' }}</button>
               <template v-if="deleteConfirmId === card.goal.id">
@@ -474,6 +545,7 @@ function deleteGoal(goal) {
       </div>
     </div>
     <GoalEditor
+      v-show="!replacing"
       :card="editingCard"
       :path="path"
       :saving="pickerSaving"
@@ -481,12 +553,16 @@ function deleteGoal(goal) {
       :error="planError"
       @close="editingGoalId = ''"
       @cancel="cancelAddedGoals"
+      @replace="openPicker(isWeaponGoal($event) ? 'weapon' : 'character', $event)"
       @save="saveEditedGoal"
     />
   </div>
 </template>
 
 <style scoped>
+/* 手动粘贴沿用选择器的遮罩和面板配色。 */
+.paste-panel { display:grid; gap:12px; width:min(480px,100%); background:var(--mg-panel) }
+.paste-panel textarea { resize:vertical; min-width:0; border:1px solid var(--mg-line); border-radius:8px; padding:10px; background:var(--mg-soft); color:inherit }
 /* 侧栏和目标面板使用客户端的 16px 圆角与对齐间距，手机上目标先于侧栏。 */
 .plan-page { gap:16px; min-width:0 }
 .plan-grid { display:grid; grid-template-columns:304px minmax(0,1fr); align-items:start; gap:16px }
@@ -498,10 +574,13 @@ function deleteGoal(goal) {
 .plan-header h1 { font-size:20px; line-height:1.3 }.plan-box { display:grid; align-content:start; padding:18px 20px; border-radius:16px; gap:12px }
 .planner-picker-backdrop { position:fixed; inset:0; z-index:20; display:grid; place-items:center; padding:20px; background:rgba(15,12,25,.48) }
 .planner-picker { display:flex; flex-direction:column; width:min(720px,100%); height:min(720px,calc(100vh - 40px)); max-height:calc(100vh - 40px); overflow:hidden; background:var(--mg-panel); box-shadow:0 18px 60px rgba(20,10,30,.24) }
+/* 标题栏、筛选栏和角色选项统一垂直居中。 */
 .planner-picker-head,.planner-picker-filters,.planner-character-option { display:flex; align-items:center; gap:10px }
 .planner-picker-head { justify-content:space-between }.planner-picker-head h2 { font-size:18px }
 .planner-picker-close { border:0; background:transparent; color:var(--mg-muted); cursor:pointer }
 .planner-picker-filters { flex-wrap:wrap }.planner-picker-filters input,.planner-picker-filters select { min-height:34px; border:1px solid var(--mg-line); border-radius:8px; padding:5px 9px; background:var(--mg-soft); color:inherit }.planner-picker-filters input { flex:1; min-width:180px }
+/* 自定义按钮与搜索框和下拉框对齐，窄屏时整颗按钮换行。 */
+.planner-picker-filters .planner-picker-custom { min-height:34px; border-radius:8px; padding:5px 10px; white-space:nowrap }
 /* 武器类型独占一行，六个按钮在窄屏内自动折行。 */
 .planner-weapon-filter { flex-basis:100%; gap:6px }
 .planner-weapon-filter .mg-chip { min-height:28px; padding:3px 10px; font-size:13px }
