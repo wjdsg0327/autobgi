@@ -1,16 +1,17 @@
 package AutoHoeingOneDragon // 提供 ABGI 原生生成锄地调试路线目录的服务。
 
-import ( // 导入调试路线生成所需的标准库。
-	"encoding/json" // 解析配置组和脚本配置 JSON。
-	"errors"        // 识别文件不存在和业务错误。
-	"fmt"           // 构造生成结果和错误文本。
-	"math"          // 计算路线效率和目标迭代值。
-	"net/http"      // 返回生成参数业务错误状态码。
-	"os"            // 读取路线并替换调试目录。
-	"path/filepath" // 安全拼接配置、路线和输出路径。
-	"sort"          // 保证配置组、路线和输出顺序稳定。
-	"strings"       // 处理配置文本、标签和路径。
-	"time"          // 生成调试结果时间和临时目录名称。
+import (
+	"auto-bgi/bgipath" // 导入调试路线生成所需的标准库。
+	"encoding/json"    // 解析配置组和脚本配置 JSON。
+	"errors"           // 识别文件不存在和业务错误。
+	"fmt"              // 构造生成结果和错误文本。
+	"math"             // 计算路线效率和目标迭代值。
+	"net/http"         // 返回生成参数业务错误状态码。
+	"os"               // 读取路线并替换调试目录。
+	"path/filepath"    // 安全拼接配置、路线和输出路径。
+	"sort"             // 保证配置组、路线和输出顺序稳定。
+	"strings"          // 处理配置文本、标签和路径。
+	"time"             // 生成调试结果时间和临时目录名称。
 ) // 结束标准库导入。
 
 const generatorRouteLimit = 10000 // 限制单次参与生成的路线数量。
@@ -159,8 +160,12 @@ func generatorOptions(root string) (GeneratorOptions, error) { // 读取配置�
 	if err != nil {                                                                   // 检查默认值文件。
 		return GeneratorOptions{}, fmt.Errorf("读取锄地脚本默认配置失败: %w", err) // 返回默认配置错误。
 	} // 结束默认值读取。
-	groups, err := listGeneratorGroups(filepath.Join(root, "User", "ScriptGroup"), defaults) // 枚举关联配置组。
-	if err != nil {                                                                          // 检查配置组目录。
+	groupDirectory, err := bgipath.ResolveBetterGIUserSubpath(root, "ScriptGroup") // 解析关联配置组目录。
+	if err != nil {
+		return GeneratorOptions{}, fmt.Errorf("解析配置组目录失败: %w", err)
+	}
+	groups, err := listGeneratorGroups(groupDirectory, defaults) // 枚举关联配置组。
+	if err != nil {                                              // 检查配置组目录。
 		return GeneratorOptions{}, fmt.Errorf("读取配置组失败: %w", err) // 返回配置组错误。
 	} // 结束配置组读取。
 	return GeneratorOptions{Groups: groups, Defaults: defaults, Fields: generatorFields()}, nil // 返回生成器初始化数据。
@@ -301,7 +306,10 @@ func resolveGeneratorGroupPath(root, name string) (string, error) { // 计算配
 	if strings.TrimSpace(name) == "" || strings.ContainsRune(name, 0) { // 拒绝空名称和控制字符。
 		return "", newHoeingManagementError(http.StatusBadRequest, "配置组名称无效") // 返回配置组参数错误。
 	} // 结束名称校验。
-	base := filepath.Join(root, "User", "ScriptGroup")                                                                               // 计算配置组根目录。
+	base, err := bgipath.ResolveBetterGIUserSubpath(root, "ScriptGroup") // 计算配置组根目录。
+	if err != nil {
+		return "", fmt.Errorf("解析配置组目录失败: %w", err)
+	}
 	cleaned := filepath.Clean(filepath.FromSlash(strings.ReplaceAll(name, "\\", "/")))                                               // 规范配置组相对路径。
 	if cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, ".."+string(filepath.Separator)) || filepath.IsAbs(cleaned) { // 拒绝路径穿越。
 		return "", newHoeingManagementError(http.StatusBadRequest, "配置组路径无效") // 返回路径错误。

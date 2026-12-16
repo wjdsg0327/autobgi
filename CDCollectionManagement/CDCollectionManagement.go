@@ -3,6 +3,7 @@ package CDCollectionManagement
 import (
 	"auto-bgi/abgiConstant"
 	"auto-bgi/autoLog"
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/tools"
 	"auto-bgi/warehouse"
@@ -86,13 +87,13 @@ type AddMaterialPathingResult struct {
 var materialRouteCountRegex = regexp.MustCompile(`(\d+)个[^.]*\.json$`)
 
 func pathingRootDir() string {
-	return filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript", "采集cd管理", "pathing")
+	return filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "JsScript", "采集cd管理", "pathing")
 }
 
 // 读取所有多用户
 func ReadAllUser() []string {
 
-	directories, err := tools.ListDirectories(filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript", "采集cd管理", "record"))
+	directories, err := tools.ListDirectories(filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "JsScript", "采集cd管理", "record"))
 	if err != nil {
 		logCDCollectionErrorf("读取record.json失败: %v", err)
 		return nil
@@ -728,7 +729,7 @@ func pathingScriptExists(scriptName string) (bool, error) {
 // 读取record.json
 func ReadRecord(name string) *FileNode {
 
-	data, err := os.ReadFile(filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript", "采集cd管理", "record", name, "record.json"))
+	data, err := os.ReadFile(filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "JsScript", "采集cd管理", "record", name, "record.json"))
 	if err != nil {
 		logCDCollectionErrorf("读取record.json失败: %v", err)
 		return nil
@@ -1064,7 +1065,7 @@ type PickupRecord struct {
 // 读取拾取记录（修复覆盖问题+完善分类逻辑）
 func ReadPickupRecord(name string) []PickupRecord {
 	// 1. 读取JSON文件
-	data, err := os.ReadFile(filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript", "采集cd管理", "record", name, "拾取记录.json"))
+	data, err := os.ReadFile(filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "JsScript", "采集cd管理", "record", name, "拾取记录.json"))
 	if err != nil {
 		logCDCollectionErrorf("读取record.json失败: %v", err)
 		return nil

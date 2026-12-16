@@ -4,6 +4,7 @@ import (
 	"auto-bgi/ScriptGroup"
 	"auto-bgi/abgiConstant"
 	"auto-bgi/autoLog"
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/tools"
 	"bufio"
@@ -38,7 +39,7 @@ type Detail struct {
 // 返回一个包含所有记录的 UidInfo 切片
 func (u *UidInfo) ReadInfo(status string) []UidInfo {
 	// 构建基础目录路径，指向记录文件所在目录
-	baseDir := filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript", "CD-Aware-AutoGather", "record")
+	baseDir := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "JsScript", "CD-Aware-AutoGather", "record")
 	var allRecords []UidInfo
 
 	// 遍历 record 目录下的所有子文件夹（账号）
@@ -285,14 +286,14 @@ func (u *UidInfo) UpdateAllCD() {
 			TextName := strings.ReplaceAll(detail.TextName, "_", "\\")
 			TextName = strings.ReplaceAll(TextName, ".txt", "")
 			//找到本地仓库文件夹
-			localJoin := filepath.Join(config.Cfg.BetterGIAddress, "User", "AutoPathing", TextName)
+			localJoin := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "AutoPathing", TextName)
 			ckJoin := filepath.Join(config.Cfg.BetterGIAddress, "Repos", "bettergi-scripts-list-git", "repo", "pathing", TextName)
 
 			if _, err := os.Stat(localJoin); os.IsNotExist(err) {
 				cKRouter := CKRouter[TextName]
 				if cKRouter != "" {
 					TextName = cKRouter
-					localJoin = filepath.Join(config.Cfg.BetterGIAddress, "User", "AutoPathing", cKRouter)
+					localJoin = filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "AutoPathing", cKRouter)
 					ckJoin = filepath.Join(config.Cfg.BetterGIAddress, "Repos", "bettergi-scripts-list-git", "repo", "pathing", cKRouter)
 				} else {
 					autoLog.Sugar.Error("=============", TextName)

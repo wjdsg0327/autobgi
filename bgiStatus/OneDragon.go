@@ -1,6 +1,7 @@
 package bgiStatus
 
 import (
+	"auto-bgi/bgipath"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -359,7 +360,7 @@ type oneDragonDisk struct {
 }
 
 func oneDragonDirectory(betterGIDirectory string) string {
-	return filepath.Join(betterGIDirectory, "User", "OneDragon")
+	return filepath.Join(bgipath.UserDirOrDefault(betterGIDirectory), "OneDragon")
 }
 
 func resolveOneDragonPath(name string) (string, error) {
@@ -808,7 +809,7 @@ func readLocalScriptGroups(includeCounts bool) ([]string, map[string]workflow.Gr
 }
 
 func readCombatStrategies() []string {
-	root := filepath.Join(config.Cfg.BetterGIAddress, "User", "AutoFight")
+	root := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "AutoFight")
 	result := []string{}
 	_ = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {

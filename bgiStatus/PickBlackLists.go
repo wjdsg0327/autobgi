@@ -2,6 +2,7 @@ package bgiStatus
 
 import (
 	"auto-bgi/autoLog"
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"os"
 	"path/filepath"
@@ -13,7 +14,7 @@ type PickBlackLists struct {
 	BlackLists []string `json:"BlackLists" comment:"黑名单"`
 }
 
-var manifestPath = filepath.Join(config.Cfg.BetterGIAddress, "User", "pick_black_lists.txt")
+var manifestPath = filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "pick_black_lists.txt")
 
 // 读取PickBlackLists.json
 func (P *PickBlackLists) ReadPickBlackLists() (PickBlackLists, error) {

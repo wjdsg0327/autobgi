@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"auto-bgi/genshin/internal/userpath"
 )
 
 // GroupCounts 记录按配置顺序列出的脚本与路线条数，供画布展示。
@@ -25,7 +27,11 @@ func GroupNames(bgiRoot string) ([]string, error) {
 // GroupCatalog 在同一次目录遍历中列出组名，按需读取编排节点的项目数量。
 func GroupCatalog(bgiRoot string, includeCounts bool) ([]string, map[string]GroupCounts, error) {
 	// 先解析根目录，以支持将整个 ScriptGroup 目录链接至其他存储位置的安装。
-	root, err := filepath.EvalSymlinks(filepath.Join(bgiRoot, "User", "ScriptGroup"))
+	userRoot, err := userpath.Resolve(bgiRoot)
+	if err != nil {
+		return nil, nil, err
+	}
+	root, err := filepath.EvalSymlinks(filepath.Join(userRoot, "ScriptGroup"))
 	if err != nil {
 		return nil, nil, err
 	}

@@ -13,6 +13,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"auto-bgi/genshin/internal/userpath"
 )
 
 const (
@@ -31,7 +33,7 @@ func SyncBgiPlannerScript(ctx context.Context, db *sql.DB, bgiRoot, sourceScript
 	sourceScriptDir = strings.TrimSpace(sourceScriptDir)
 
 	uidOptions := collectMoongazerUIDOptions(ctx, db)
-	strategyOptions := collectAutoFightStrategies(bgiRoot)
+	strategyOptions := collectAutoFightStrategies(bgiRoot, logf)
 
 	var errs []string
 	if sourceScriptDir != "" {
@@ -50,7 +52,10 @@ func SyncBgiPlannerScript(ctx context.Context, db *sql.DB, bgiRoot, sourceScript
 		return combineSyncErrors(errs)
 	}
 
-	jsRoot := filepath.Join(bgiRoot, "User", "JsScript")
+	jsRoot, err := userpath.Path(bgiRoot, "JsScript")
+	if err != nil {
+		return fmt.Errorf("解析 BetterGI JS 脚本目录失败：%w", err)
+	}
 	if info, err := os.Stat(jsRoot); err != nil || !info.IsDir() {
 		if logf != nil {
 			logf("BetterGI JS 脚本目录不存在，跳过同步 ABGI 每日智能规划脚本配置: %s", jsRoot)
@@ -134,18 +139,24 @@ func collectMoongazerUIDOptions(ctx context.Context, db *sql.DB) []string {
 }
 
 // collectAutoFightStrategies 枚举 BetterGI 的战斗策略文件，供策略下拉框使用。
-func collectAutoFightStrategies(bgiRoot string) []string {
+func collectAutoFightStrategies(bgiRoot string, logf func(string, ...any)) []string {
 	options := []string{defaultCombatStrategyOpt}
 	if bgiRoot == "" {
 		return options
 	}
-	fightDir := filepath.Join(bgiRoot, "User", "AutoFight")
+	fightDir, err := userpath.Path(bgiRoot, "AutoFight")
+	if err != nil {
+		if logf != nil {
+			logf("解析 BetterGI 战斗策略目录失败：%v", err)
+		}
+		return options
+	}
 	info, err := os.Stat(fightDir)
 	if err != nil || !info.IsDir() {
 		return options
 	}
 	var names []string
-	_ = filepath.WalkDir(fightDir, func(path string, d fs.DirEntry, walkErr error) error {
+	if err := filepath.WalkDir(fightDir, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil || d.IsDir() {
 			return nil
 		}
@@ -160,7 +171,12 @@ func collectAutoFightStrategies(bgiRoot string) []string {
 		}
 		names = append(names, filepath.ToSlash(rel))
 		return nil
-	})
+	}); err != nil {
+		if logf != nil {
+			logf("扫描 BetterGI 战斗策略目录失败：%v", err)
+		}
+		return options
+	}
 	sort.Strings(names)
 	return append(options, names...)
 }
@@ -215,7 +231,7 @@ func updatePlannerSettingsJSON(settingsPath, baseURL, apiKey string, uidOptions,
 	if bytes.Equal(raw, encoded) {
 		return nil
 	}
-	if err := writeFileAtomic(settingsPath, encoded); err != nil {
+	if err := userpath.WriteFilePreserveHardlink(settingsPath, encoded, 0644); err != nil {
 		return err
 	}
 	if logf != nil {
@@ -301,7 +317,7 @@ func syncPlannerManifestHTTP(manifestPath, baseURL string, logf func(string, ...
 	if bytes.Equal(raw, encoded) {
 		return nil
 	}
-	if err := writeFileAtomic(manifestPath, encoded); err != nil {
+	if err := userpath.WriteFilePreserveHardlink(manifestPath, encoded, 0644); err != nil {
 		return err
 	}
 	if logf != nil {
@@ -312,7 +328,10 @@ func syncPlannerManifestHTTP(manifestPath, baseURL string, logf func(string, ...
 
 // syncBetterGIJSHTTPPermissions 仅开启 BetterGI 配置中已有且为 false 的 JS HTTP 权限字段。
 func syncBetterGIJSHTTPPermissions(bgiRoot string, logf func(string, ...any)) error {
-	configPath := filepath.Join(bgiRoot, "User", "config.json")
+	configPath, err := userpath.Path(bgiRoot, "config.json")
+	if err != nil {
+		return err
+	}
 	raw, err := os.ReadFile(configPath)
 	if os.IsNotExist(err) {
 		return nil
@@ -359,7 +378,7 @@ func syncBetterGIJSHTTPPermissions(bgiRoot string, logf func(string, ...any)) er
 	if bytes.Equal(raw, encoded) {
 		return nil
 	}
-	if err := writeFileAtomic(configPath, encoded); err != nil {
+	if err := userpath.WriteFilePreserveHardlink(configPath, encoded, 0644); err != nil {
 		return err
 	}
 	if logf != nil {
@@ -404,13 +423,16 @@ func findPlannerScriptDirs(jsRoot string) ([]string, error) {
 
 // syncScriptGroupsPlannerAuth 同步已有 BetterGI 配置组中望月脚本的 ABGI 地址与密钥。
 func syncScriptGroupsPlannerAuth(bgiRoot, baseURL, apiKey string, logf func(string, ...any)) error {
-	groupRoot := filepath.Join(bgiRoot, "User", "ScriptGroup")
+	groupRoot, err := userpath.Path(bgiRoot, "ScriptGroup")
+	if err != nil {
+		return err
+	}
 	info, err := os.Stat(groupRoot)
 	if err != nil || !info.IsDir() {
 		return nil
 	}
 	var errs []string
-	_ = filepath.WalkDir(groupRoot, func(path string, d fs.DirEntry, walkErr error) error {
+	if err := filepath.WalkDir(groupRoot, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil || d.IsDir() || !strings.EqualFold(filepath.Ext(d.Name()), ".json") {
 			return nil
 		}
@@ -418,7 +440,9 @@ func syncScriptGroupsPlannerAuth(bgiRoot, baseURL, apiKey string, logf func(stri
 			errs = append(errs, err.Error())
 		}
 		return nil
-	})
+	}); err != nil {
+		return err
+	}
 	if len(errs) > 0 {
 		return fmt.Errorf("%s", strings.Join(errs, "；"))
 	}
@@ -498,7 +522,7 @@ func updateSingleScriptGroupAuth(groupPath, baseURL, apiKey string, logf func(st
 		return fmt.Errorf("序列化配置组 %s 失败：%w", groupPath, err)
 	}
 	encoded = append(encoded, '\n')
-	if err := writeFileAtomic(groupPath, encoded); err != nil {
+	if err := userpath.WriteFilePreserveHardlink(groupPath, encoded, 0644); err != nil {
 		return err
 	}
 	if logf != nil {
@@ -594,30 +618,4 @@ func sameStringSlice(raw any, target []string) bool {
 		}
 	}
 	return true
-}
-
-func writeFileAtomic(targetPath string, content []byte) error {
-	dir := filepath.Dir(targetPath)
-	tmp, err := os.CreateTemp(dir, ".tmp-moongazer-*")
-	if err != nil {
-		return fmt.Errorf("写入 %s 失败：%w", targetPath, err)
-	}
-	tmpPath := tmp.Name()
-	cleanup := func() {
-		_ = tmp.Close()
-		_ = os.Remove(tmpPath)
-	}
-	if _, err := tmp.Write(content); err != nil {
-		cleanup()
-		return fmt.Errorf("写入 %s 失败：%w", targetPath, err)
-	}
-	if err := tmp.Close(); err != nil {
-		cleanup()
-		return fmt.Errorf("写入 %s 失败：%w", targetPath, err)
-	}
-	if err := os.Rename(tmpPath, targetPath); err != nil {
-		_ = os.Remove(tmpPath)
-		return fmt.Errorf("替换 %s 失败：%w", targetPath, err)
-	}
-	return nil
 }

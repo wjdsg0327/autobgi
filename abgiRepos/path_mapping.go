@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"unicode"
+
+	"auto-bgi/bgipath"
 )
 
 // Repository categories are deliberately kept in sync with the remote
@@ -49,38 +51,29 @@ func ResolveCategoryRoot(category, betterGIAddress string) (string, error) {
 		return "", fmt.Errorf("%w: %q", errUnsupportedCategory, category)
 	}
 
-	base, err := normalizeBetterGIAddress(betterGIAddress)
-	if err != nil {
-		return "", err
-	}
-
-	userRoot := filepath.Join(base, "User")
-	root := filepath.Join(userRoot, directory)
-	// Keep this lexical check even when the directory does not exist yet.  It
-	// protects against unexpected filepath behavior on a different volume.
-	if !isWithinPath(userRoot, root) {
-		return "", errUnsafeRepositoryPath
-	}
-	// A pre-existing junction/symlink in User must not redirect repository
-	// downloads outside the configured BetterGI tree.
-	resolvedBase, err := resolvePathAllowMissing(base)
-	if err != nil {
-		return "", fmt.Errorf("resolve BetterGI directory: %w", err)
-	}
-	resolvedUserRoot, err := resolvePathAllowMissing(userRoot)
+	userRoot, err := bgipath.ResolveBetterGIUserDir(betterGIAddress)
 	if err != nil {
 		return "", fmt.Errorf("resolve BetterGI User directory: %w", err)
 	}
-	if !isWithinPath(resolvedBase, resolvedUserRoot) {
-		return "", errUnsafeRepositoryPath
+	root := filepath.Join(userRoot, directory)
+	if resolved, resolveErr := filepath.EvalSymlinks(root); resolveErr == nil {
+		root = resolved
+	} else if !errors.Is(resolveErr, os.ErrNotExist) {
+		return "", fmt.Errorf("resolve BetterGI User category directory: %w", resolveErr)
 	}
-	resolvedRoot, err := resolvePathAllowMissing(root)
+	if resolved, resolveErr := filepath.EvalSymlinks(userRoot); resolveErr == nil {
+		userRoot = resolved
+	}
+	userRoot, err = resolvePathAllowMissing(userRoot)
 	if err != nil {
-		return "", fmt.Errorf("resolve repository category directory: %w", err)
+		return "", fmt.Errorf("resolve BetterGI User physical directory: %w", err)
 	}
-	if !isWithinPath(resolvedUserRoot, resolvedRoot) {
-		return "", errUnsafeRepositoryPath
+	if resolved, resolveErr := resolvePathAllowMissing(root); resolveErr == nil {
+		root = resolved
+	} else if !errors.Is(resolveErr, os.ErrNotExist) {
+		return "", fmt.Errorf("resolve BetterGI category physical directory: %w", resolveErr)
 	}
+	// CategoryRoot 自身由固定类别映射产生，允许 User 或类别目录经联接指向外部。
 	return root, nil
 }
 
@@ -108,19 +101,6 @@ func ResolveTargetPath(category, relativePath, betterGIAddress string) (string, 
 		return "", errUnsafeRepositoryPath
 	}
 
-	// Resolve existing symlinks in the target and its nearest existing parent;
-	// this also handles a not-yet-created file below a symlinked directory.
-	resolvedRoot, err := resolvePathAllowMissing(root)
-	if err != nil {
-		return "", fmt.Errorf("resolve repository category directory: %w", err)
-	}
-	resolvedTarget, err := resolvePathAllowMissing(target)
-	if err != nil {
-		return "", fmt.Errorf("resolve repository target: %w", err)
-	}
-	if !isWithinPath(resolvedRoot, resolvedTarget) {
-		return "", errUnsafeRepositoryPath
-	}
 	return target, nil
 }
 

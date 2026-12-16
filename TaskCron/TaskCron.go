@@ -728,6 +728,13 @@ var TaskCronParamMetas = map[string]TaskCronParamMeta{
 		ParamExample:     "2026-07-01 更新 关机",
 		ParamTip:         "当天正常关闭原神和 BGI；更新失败记录错误，仍执行所选关机。过去日期顺延 42 天，未来日期保持不变。",
 	},
+	// 更新原神不需要安装目录，更新服务会自动读取默认配置。
+	"更新原神": {
+		ParamPlaceholder: "可选：通知 关机",
+		ParamFormat:      "[通知] [关机]",
+		ParamExample:     "通知 关机",
+		ParamTip:         "自动读取默认配置执行原神更新；可选择发送结果通知和完成后关机。",
+	},
 	"检查画面变化": {
 		ParamPlaceholder: "可留空；需要连带执行命令时用 - 分隔",
 		ParamFormat:      "Bot 命令A-Bot 命令B",
@@ -1291,6 +1298,10 @@ func InitTaskCron() {
 		if err := Tm.processVersionUpdateData(data, time.Now(), nil); err != nil {
 			autoLog.Sugar.Errorf("定时任务启动：版本更新失败: %v", err)
 		}
+	}
+	Task[genshinUpdateTaskName] = func(data string) {
+		autoLog.Sugar.Infof("定时任务启动：更新原神-现在时间:%s 参数:[%s]", time.Now().Format("15:04:05"), data)
+		runGenshinUpdateTask(data)
 	}
 	Task["检查画面变化"] = func(data string) {
 		autoLog.Sugar.Infof("定时任务启动：检查画面变化-现在时间:%s 参数:[%s]", time.Now().Format("15:04:05"), data)

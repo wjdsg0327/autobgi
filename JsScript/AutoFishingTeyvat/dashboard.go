@@ -1,16 +1,17 @@
 package AutoFishingTeyvat // 提瓦特自动钓鱼只读看板数据服务。
 
-import ( // 导入文件读取、数据解析与日期计算所需标准库。
-	"bytes"         // 去除 UTF-8 文件头。
-	"encoding/json" // 解码脚本清单和运行记录。
-	"errors"        // 提供可识别的输入错误。
-	"fmt"           // 生成可读错误消息。
-	"io"            // 限制文件读取大小。
-	"os"            // 读取本机脚本文件。
-	"path/filepath" // 安全拼接 BetterGI 目录。
-	"sort"          // 稳定排序记录标识和历史点位。
-	"strings"       // 拆分脚本中的点位信息。
-	"time"          // 使用服务端本地日历计算刷新时间。
+import (
+	"auto-bgi/bgipath" // 导入文件读取、数据解析与日期计算所需标准库。
+	"bytes"            // 去除 UTF-8 文件头。
+	"encoding/json"    // 解码脚本清单和运行记录。
+	"errors"           // 提供可识别的输入错误。
+	"fmt"              // 生成可读错误消息。
+	"io"               // 限制文件读取大小。
+	"os"               // 读取本机脚本文件。
+	"path/filepath"    // 安全拼接 BetterGI 目录。
+	"sort"             // 稳定排序记录标识和历史点位。
+	"strings"          // 拆分脚本中的点位信息。
+	"time"             // 使用服务端本地日历计算刷新时间。
 ) // 结束标准库导入。
 
 var ErrInvalidRoot = errors.New("请先配置有效的 BetterGI 绝对目录") // 供接口层识别尚未配置目录的情况。
@@ -84,10 +85,13 @@ func LoadDashboard(root, profile string, now time.Time) (Dashboard, error) { // 
 	if len(profile) > 1024 || strings.ContainsRune(profile, 0) { // 校验当前数据或解析状态。
 		return result, ErrInvalidProfile // 返回当前分支的处理结果。
 	} // 拒绝不可用的记录标识输入。
-	now = now.In(time.Local)                                                                  // 与本机 BGI 脚本的本地日期保持一致。
-	result.ServerNow = now.UnixMilli()                                                        // 用于前端校准倒计时。
-	result.Timezone = "UTC" + now.Format("-07:00")                                            // 明确展示服务端当前本地偏移。
-	directory := filepath.Join(root, "User", "JsScript", "AutoFishingTeyvat")                 // 只读取已配置 BetterGI 内的目标脚本目录。
+	now = now.In(time.Local)                                                                    // 与本机 BGI 脚本的本地日期保持一致。
+	result.ServerNow = now.UnixMilli()                                                          // 用于前端校准倒计时。
+	result.Timezone = "UTC" + now.Format("-07:00")                                              // 明确展示服务端当前本地偏移。
+	directory, err := bgipath.ResolveBetterGIUserSubpath(root, "JsScript", "AutoFishingTeyvat") // 只读取已配置 BetterGI 内的目标脚本目录。
+	if err != nil {
+		return result, fmt.Errorf("解析提瓦特自动钓鱼脚本目录失败: %w", err)
+	}
 	manifestBytes, err := dashboardReadLimitedFile(filepath.Join(directory, "manifest.json")) // 读取脚本版本元信息。
 	if err != nil {                                                                           // 校验当前数据或解析状态。
 		return result, fmt.Errorf("读取提瓦特自动钓鱼清单失败，请确认已安装脚本: %w", err) // 返回当前分支的处理结果。

@@ -17,6 +17,8 @@ import (
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"auto-bgi/genshin/internal/userpath"
 )
 
 // Service 由宿主注入目录和已有角色资料，不反向依赖根 Go 模块。
@@ -129,17 +131,21 @@ func (s *Service) strategyRoot(create bool) (*os.Root, error) {
 	if strings.TrimSpace(bgi) == "" {
 		return nil, errors.New("请先配置 BetterGI 目录")
 	}
-	root, err := os.OpenRoot(bgi)
+	userRoot, err := userpath.Resolve(bgi)
+	if err != nil {
+		return nil, fmt.Errorf("无法访问 BetterGI User 目录：%w", err)
+	}
+	root, err := os.OpenRoot(userRoot)
 	if err != nil {
 		return nil, fmt.Errorf("无法访问 BetterGI 目录：%w", err)
 	}
 	defer root.Close()
 	if create {
-		if err = root.MkdirAll("User/AutoFight", 0755); err != nil {
+		if err = root.MkdirAll("AutoFight", 0755); err != nil {
 			return nil, err
 		}
 	}
-	return root.OpenRoot("User/AutoFight")
+	return root.OpenRoot("AutoFight")
 }
 
 // normalizePath 只允许相对 TXT 路径，兼容来自浏览器的正斜线。
@@ -329,7 +335,7 @@ func (s *Service) Save(req SaveRequest) (FileDocument, error) {
 		if e != nil || digest(latest) != req.ExpectedVersion {
 			return FileDocument{}, &Failure{Code: "conflict", Message: "保存期间文件被外部修改，已保留编辑内容"}
 		}
-		err = root.Rename(temp, path)
+		err = userpath.WriteFilePreserveHardlink(filepath.Join(root.Name(), path), data, 0600)
 	}
 	if errors.Is(err, os.ErrExist) {
 		return FileDocument{}, &Failure{Code: "conflict", Message: "同名文件已存在，请另存新名称"}
@@ -529,7 +535,7 @@ func (s *Service) ChangeSnippet(id, version string, item Snippet, remove bool) (
 		return nil, err
 	}
 	defer root.Remove(temp)
-	if err = root.Rename(temp, "snippets.json"); err != nil {
+	if err = userpath.WriteFilePreserveHardlink(filepath.Join(root.Name(), "snippets.json"), data, 0600); err != nil {
 		return nil, err
 	}
 	return items, nil

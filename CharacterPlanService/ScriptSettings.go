@@ -1,12 +1,12 @@
 package CharacterPlanService
 
 import (
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 )
 
@@ -89,7 +89,10 @@ func normalizeScriptSettingsJSON(data []byte) []byte {
 
 // readCharacterDevelopmentScriptSettings 统一校验与槽位读取的格式规则，并保留可定位的文件错误。
 func readCharacterDevelopmentScriptSettings() ([]byte, error) {
-	settingsPath := filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript", characterDevelopmentScriptFolderName, "settings.json")
+	settingsPath, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "JsScript", characterDevelopmentScriptFolderName, "settings.json")
+	if err != nil {
+		return nil, fmt.Errorf("解析角色养成脚本设置路径失败：%w", err)
+	}
 	data, err := os.ReadFile(settingsPath)
 	if os.IsNotExist(err) {
 		return nil, fmt.Errorf("未找到角色养成一条龙设置文件（%s），请安装脚本或检查 BetterGI 目录", settingsPath)

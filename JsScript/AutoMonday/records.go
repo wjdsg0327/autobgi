@@ -1,6 +1,7 @@
 package AutoMonday
 
 import (
+	"auto-bgi/bgipath"
 	"errors"
 	"fmt"
 	"io"
@@ -57,7 +58,7 @@ func recordsDirectoryFromRoot(root string) (string, error) {
 		return "", errInvalidBetterGIAddress
 	}
 
-	return filepath.Join(filepath.Clean(root), "User", "JsScript", "AutoMonday", "record"), nil
+	return bgipath.ResolveBetterGIUserSubpath(filepath.Clean(root), "JsScript", "AutoMonday", "record")
 }
 
 func LoadRecords() (RecordsResponse, error) {

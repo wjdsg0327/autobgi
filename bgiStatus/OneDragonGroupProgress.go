@@ -1,6 +1,7 @@
 package bgiStatus
 
 import (
+	"auto-bgi/bgipath"
 	"bufio"
 	"fmt"
 	"io"
@@ -93,9 +94,10 @@ func oneDragonGroupProgressAt(betterGIDirectory, name string) (OneDragonGroupPro
 		return OneDragonGroupProgress{}, err
 	}
 
+	groupRoot := filepath.Join(bgipath.UserDirOrDefault(betterGIDirectory), "ScriptGroup")
 	groups, err := enabledOneDragonScriptGroups(
 		revision.Config.Tasks,
-		filepath.Join(betterGIDirectory, "User", "ScriptGroup"),
+		groupRoot,
 	)
 	if err != nil {
 		return OneDragonGroupProgress{}, err

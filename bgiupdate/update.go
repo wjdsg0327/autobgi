@@ -2,6 +2,7 @@
 package bgiupdate
 
 import (
+	"auto-bgi/bgipath"
 	"auto-bgi/tools"
 	"errors"
 	"fmt"
@@ -236,7 +237,10 @@ func ResolvePaths(betterGIPath string, abgiRoot string) (Paths, error) {
 // backupUser 为当前 User 创建本次事务唯一的压缩快照，不处理 log。
 func backupUser(paths Paths) (string, error) {
 	timestamp := time.Now().Format("20060102-150405.000000000")
-	userDir := filepath.Join(paths.BetterGI, "User")
+	userDir, userDirErr := bgipath.ResolveBetterGIUserDir(paths.BetterGI)
+	if userDirErr != nil {
+		return "", fmt.Errorf("解析 BetterGI User 目录失败: %w", userDirErr)
+	}
 	userBackup := filepath.Join(paths.Users, "User"+timestamp+".zip")
 	backupComplete := false
 	defer func() {
@@ -253,7 +257,12 @@ func backupUser(paths Paths) (string, error) {
 	// 中文注释：缺失的 User 目录使用临时空目录打包，避免备份阶段改变正式安装目录。
 	userSource := userDir
 	temporaryUserRoot := ""
-	if !exists(userDir) {
+	if _, statErr := os.Stat(userDir); errors.Is(statErr, os.ErrNotExist) {
+		userEntry := filepath.Join(paths.BetterGI, "User")
+		shortcutEntry := filepath.Join(paths.BetterGI, "User.lnk")
+		if exists(userEntry) || exists(shortcutEntry) {
+			return "", fmt.Errorf("BetterGI User 链接目标不可用")
+		}
 		// 中文注释：临时空目录仍保留 User 根名，确保备份包结构与真实目录一致。
 		temporaryUserRoot = filepath.Join(paths.Users, ".empty-user-"+timestamp)
 		temporaryUser := filepath.Join(temporaryUserRoot, "User")
@@ -262,8 +271,18 @@ func backupUser(paths Paths) (string, error) {
 		}
 		userSource = temporaryUser
 		defer os.RemoveAll(temporaryUserRoot)
+	} else if statErr != nil {
+		return "", fmt.Errorf("检查 BetterGI User 目录失败: %w", statErr)
 	}
-	if err := tools.ZipDir(userSource, userBackup, true); err != nil {
+	var zipErr error
+	if filepath.Base(filepath.Clean(userSource)) == "User" {
+		// 中文注释：已有 User 命名目录沿用原打包方式，保持普通目录的兼容行为。
+		zipErr = tools.ZipDir(userSource, userBackup, true)
+	} else {
+		// 中文注释：外置 User 目录统一写入 User 顶层目录，保证快照结构稳定。
+		zipErr = tools.ZipDirWithRootName(userSource, userBackup, "User")
+	}
+	if err := zipErr; err != nil {
 		return "", fmt.Errorf("备份 User 失败: %w", err)
 	}
 	backupComplete = true
@@ -285,6 +304,10 @@ func applyInstallInPlace(sourceRoot string, currentRoot string) error {
 		sourcePath := filepath.Join(sourceRoot, name)
 		destinationPath := filepath.Join(currentRoot, name)
 		// 中文注释：已有 User/log 是用户数据，整个顶层目录都跳过，防止新包覆盖配置和日志。
+		userShortcutPath := filepath.Join(currentRoot, "User.lnk")
+		if strings.EqualFold(name, "User") && (pathEntryExists(destinationPath) || pathEntryExists(userShortcutPath)) {
+			continue
+		}
 		if protectedTopLevel(name) && exists(destinationPath) {
 			continue
 		}
@@ -295,13 +318,19 @@ func applyInstallInPlace(sourceRoot string, currentRoot string) error {
 	// 中文注释：两类保护目录在新包和旧目录中都不存在时仍创建空目录，保证安装结构稳定。
 	for _, name := range []string{"User", "log"} {
 		destinationPath := filepath.Join(currentRoot, name)
-		if !exists(destinationPath) {
+		if !exists(destinationPath) && !(strings.EqualFold(name, "User") && pathEntryExists(filepath.Join(currentRoot, "User.lnk"))) {
 			if err := os.MkdirAll(destinationPath, 0o755); err != nil {
 				return fmt.Errorf("创建空 %s 目录失败: %w", name, err)
 			}
 		}
 	}
 	return nil
+}
+
+// pathEntryExists 使用 Lstat 判断路径项本身是否存在，包括失效符号链接。
+func pathEntryExists(path string) bool {
+	_, err := os.Lstat(path)
+	return err == nil
 }
 
 // copyInstallPath 递归复制更新包路径，并对每个文件采用同目录临时文件替换。

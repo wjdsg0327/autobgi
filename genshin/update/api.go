@@ -61,12 +61,38 @@ type build struct {
 	ID        string         `json:"build_id"`
 	Tag       string         `json:"tag"`
 	Manifests []manifestMeta `json:"manifests"`
+	Patch     *patchBuild
 }
 type branch struct {
-	PackageID string `json:"package_id"`
-	Branch    string `json:"branch"`
-	Password  string `json:"password"`
-	Tag       string `json:"tag"`
+	PackageID string   `json:"package_id"`
+	Branch    string   `json:"branch"`
+	Password  string   `json:"password"`
+	Tag       string   `json:"tag"`
+	DiffTags  []string `json:"diff_tags"`
+}
+type patchStats struct {
+	Compressed   number `json:"compressed_size"`
+	Uncompressed number `json:"uncompressed_size"`
+	FileCount    number `json:"file_count"`
+	ChunkCount   number `json:"chunk_count"`
+}
+type patchManifestMeta struct {
+	Matching string `json:"matching_field"`
+	Manifest struct {
+		ID           string `json:"id"`
+		Checksum     string `json:"checksum"`
+		Compressed   number `json:"compressed_size"`
+		Uncompressed number `json:"uncompressed_size"`
+	} `json:"manifest"`
+	DiffDownload     downloadSpec          `json:"diff_download"`
+	ManifestDownload downloadSpec          `json:"manifest_download"`
+	Stats            map[string]patchStats `json:"stats"`
+}
+type patchBuild struct {
+	BuildID   string              `json:"build_id"`
+	PatchID   string              `json:"patch_id"`
+	Tag       string              `json:"tag"`
+	Manifests []patchManifestMeta `json:"manifests"`
 }
 type api struct {
 	client                          *http.Client
@@ -132,6 +158,52 @@ func (a api) get(ctx context.Context, address string, out any) error {
 		return fmt.Errorf("官方 API 错误 %d: %s", wrap.Code, wrap.Message)
 	}
 	return json.Unmarshal(wrap.Data, out)
+}
+
+// post 用于 Sophon 的空请求体 POST 查询接口。
+func (a api) post(ctx context.Context, address string, out any) error {
+	req, e := http.NewRequestWithContext(ctx, http.MethodPost, address, strings.NewReader(""))
+	if e != nil {
+		return e
+	}
+	req.Header.Set("User-Agent", "ABGI-GenshinUpdater/1.0")
+	req.Header.Set("Content-Type", "application/json")
+	resp, e := a.client.Do(req)
+	if e != nil {
+		return e
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("官方 API HTTP %d", resp.StatusCode)
+	}
+	b, e := io.ReadAll(io.LimitReader(resp.Body, 4<<20+1))
+	if e != nil || len(b) > 4<<20 {
+		if e != nil {
+			return e
+		}
+		return fmt.Errorf("官方 API 响应过大")
+	}
+	var wrap struct {
+		Code    int             `json:"retcode"`
+		Message string          `json:"message"`
+		Data    json.RawMessage `json:"data"`
+	}
+	if e = json.Unmarshal(b, &wrap); e != nil {
+		return fmt.Errorf("解析官方 API: %w", e)
+	}
+	if wrap.Code != 0 || len(wrap.Data) == 0 || string(wrap.Data) == "null" {
+		return fmt.Errorf("官方 API 错误 %d: %s", wrap.Code, wrap.Message)
+	}
+	return json.Unmarshal(wrap.Data, out)
+}
+func (a api) patch(ctx context.Context, b branch, tag string) (patchBuild, error) {
+	q := url.Values{"branch": {b.Branch}, "package_id": {b.PackageID}, "password": {b.Password}, "tag": {tag}}
+	var out patchBuild
+	e := a.post(ctx, a.downloader+"/downloader/sophon_chunk/api/getPatchBuild?"+q.Encode(), &out)
+	if e == nil && (!validVersion(out.Tag) || out.Tag != tag || out.BuildID == "" || out.PatchID == "" || len(out.Manifests) == 0) {
+		e = fmt.Errorf("Sophon 增量构建无效")
+	}
+	return out, e
 }
 
 // gameBranches 保存同一次官方查询返回的正式分支和可选预下载分支。
@@ -237,6 +309,31 @@ func selectManifests(b build, voices []string) ([]manifestMeta, error) {
 	}
 	return out, nil
 }
+func selectPatchManifests(b patchBuild, voices []string) ([]patchManifestMeta, error) {
+	wanted := map[string]bool{"game": true}
+	for _, v := range voices {
+		wanted[v] = true
+	}
+	var out []patchManifestMeta
+	for _, m := range b.Manifests {
+		if wanted[m.Matching] {
+			out = append(out, m)
+			delete(wanted, m.Matching)
+		}
+	}
+	if len(wanted) > 0 {
+		return nil, fmt.Errorf("Sophon 增量构建缺少请求的游戏/语音包: %v", wanted)
+	}
+	return out, nil
+}
+func contains(values []string, want string) bool {
+	for _, value := range values {
+		if value == want {
+			return true
+		}
+	}
+	return false
+}
 
 // prepare 只加载正式构建，保留分支快照供 Check 后续查询。
 func prepare(ctx context.Context, opts Options) (CheckResult, api, gameBranches, build, error) {
@@ -266,11 +363,33 @@ func prepare(ctx context.Context, opts Options) (CheckResult, api, gameBranches,
 	if txn != nil {
 		targetTag = txn.TargetVersion
 	}
-	target, err := a.build(ctx, b.Main, targetTag)
+	var target build
+	// 增量接口失败时静默回退到原有完整构建接口。
+	if txn == nil && contains(b.Main.DiffTags, inst.CurrentVersion) {
+		if pb, pe := a.patch(ctx, b.Main, targetTag); pe == nil {
+			if pms, selectErr := selectPatchManifests(pb, inst.VoiceLanguages); selectErr == nil {
+				target = build{ID: pb.BuildID, Tag: pb.Tag, Patch: &pb}
+				for _, m := range pms {
+					if s, ok := m.Stats[inst.CurrentVersion]; ok {
+						result.DownloadBytes += int64(s.Compressed)
+						result.RequiredBytes += int64(s.Uncompressed)
+					}
+				}
+			}
+		}
+	}
+	if target.Patch == nil {
+		target, err = a.build(ctx, b.Main, targetTag)
+	}
 	if err != nil {
 		return result, a, b, target, err
 	}
-	ms, err := selectManifests(target, inst.VoiceLanguages)
+	var ms []manifestMeta
+	if target.Patch == nil {
+		ms, err = selectManifests(target, inst.VoiceLanguages)
+	} else {
+		_, err = selectPatchManifests(*target.Patch, inst.VoiceLanguages)
+	}
 	if err != nil {
 		return result, a, b, target, err
 	}

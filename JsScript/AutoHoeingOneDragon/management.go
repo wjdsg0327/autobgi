@@ -1,18 +1,19 @@
 package AutoHoeingOneDragon // 提供锄地脚本黑名单和拾取模板的安全管理。
 
-import ( // 导入管理接口所需的标准库。
-	"crypto/sha256" // 计算黑名单文件版本。
-	"encoding/hex"  // 将黑名单哈希转换为字符串。
-	"encoding/json" // 编解码黑名单 JSON。
-	"errors"        // 识别文件不存在和管理错误。
-	"fmt"           // 生成管理错误消息。
-	"io"            // 限制并复制模板文件。
-	"net/http"      // 提供管理错误的 HTTP 状态码。
-	"os"            // 读取和写入脚本目录。
-	"path/filepath" // 安全拼接脚本和模板路径。
-	"sort"          // 保证模板列表顺序稳定。
-	"strings"       // 校验相对路径和黑名单文本。
-	"unicode"       // 拒绝控制字符账户和黑名单文本。
+import (
+	"auto-bgi/bgipath" // 导入管理接口所需的标准库。
+	"crypto/sha256"    // 计算黑名单文件版本。
+	"encoding/hex"     // 将黑名单哈希转换为字符串。
+	"encoding/json"    // 编解码黑名单 JSON。
+	"errors"           // 识别文件不存在和管理错误。
+	"fmt"              // 生成管理错误消息。
+	"io"               // 限制并复制模板文件。
+	"net/http"         // 提供管理错误的 HTTP 状态码。
+	"os"               // 读取和写入脚本目录。
+	"path/filepath"    // 安全拼接脚本和模板路径。
+	"sort"             // 保证模板列表顺序稳定。
+	"strings"          // 校验相对路径和黑名单文本。
+	"unicode"          // 拒绝控制字符账户和黑名单文本。
 ) // 结束标准库导入。
 
 const pickupFileMaxSize int64 = 8 << 20 // 限制单张拾取模板图片最多八兆字节。
@@ -67,7 +68,7 @@ func scriptDirectoryForManagement(root string) (string, error) { // 返回经过
 	if strings.TrimSpace(root) == "" || !filepath.IsAbs(root) { // 拒绝空目录和相对目录。
 		return "", ErrInvalidRoot // 复用看板根目录错误。
 	} // 结束根目录校验。
-	return filepath.Join(root, "User", "JsScript", "AutoHoeingOneDragon"), nil // 限定管理范围为目标脚本目录。
+	return bgipath.ResolveBetterGIUserSubpath(root, "JsScript", "AutoHoeingOneDragon") // 限定管理范围为目标脚本目录。
 } // 结束脚本目录计算。
 
 func blacklistFilePath(root, profile string) (string, error) { // 计算当前账户黑名单文件路径。

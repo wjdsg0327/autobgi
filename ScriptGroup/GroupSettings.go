@@ -1,6 +1,7 @@
 package ScriptGroup // 提供配置组设置的安全读取与原子保存。
 
-import ( // 引入文件处理、增量 JSON 与接口依赖。
+import (
+	"auto-bgi/bgipath"          // 引入文件处理、增量 JSON 与接口依赖。
 	"auto-bgi/config"           // 获取当前 BetterGI 安装目录。
 	"auto-bgi/genshin/workflow" // 调用原生编排节点合并及引用保护。
 	"bytes"                     // 比较完整文件及规范化叶子值。
@@ -66,8 +67,8 @@ func resolveGroupDocumentPath(bgiRoot, groupName string) (string, error) { // �
 			return "", groupSettingsError(http.StatusBadRequest, "配置组路径无效") // 保留合法的子目录路径。
 		} // 完成单段路径检查。
 	} // 完成路径分段校验。
-	root, err := filepath.Abs(filepath.Join(bgiRoot, "User", "ScriptGroup")) // 解析安装目录内配置组根目录。
-	if err != nil {                                                          // 检查配置目录是否可解析。
+	root, err := filepath.Abs(filepath.Join(bgipath.UserDirOrDefault(bgiRoot), "ScriptGroup")) // 解析安装目录内配置组根目录。
+	if err != nil {                                                                            // 检查配置目录是否可解析。
 		return "", fmt.Errorf("解析配置组目录失败：%w", err) // 返回明确的目录错误。
 	} // 完成根目录绝对化。
 	target := filepath.Join(root, filepath.FromSlash(normalized)+".json") // 仅定位现有 JSON 配置组。
@@ -248,7 +249,7 @@ func saveGroupDocument(bgiRoot string, request SaveProjectSettingsRequest) (stri
 
 func GetGroupConfigOptions(c *gin.Context) { // 为组设置表单提供本地战斗策略选项。
 	options := []string{"根据队伍自动选择", "自动连招（实验）"}                                               // 保留 BetterGI 自带的两个策略选项。
-	root := filepath.Join(config.Cfg.BetterGIAddress, "User", "AutoFight")                    // 使用当前安装目录内的策略存储位置。
+	root := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "AutoFight")  // 使用当前安装目录内的策略存储位置。
 	local := make([]string, 0)                                                                // 收集递归发现的本地策略名称。
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error { // 遍历策略目录且不跟随目录符号链接。
 		if walkErr != nil { // 允许首次使用时尚未创建策略目录。

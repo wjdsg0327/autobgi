@@ -2,6 +2,7 @@ package webdavbackup
 
 import (
 	"archive/zip"
+	"auto-bgi/bgipath"
 	"context"
 	"errors"
 	"fmt"
@@ -53,17 +54,13 @@ func CreateUserArchive(sourceUser, destination string) (int64, error) {
 		return 0, newError(KindLocal, "create User archive", err)
 	}
 
-	err = filepath.WalkDir(sourceUser, func(current string, entry fs.DirEntry, walkErr error) error {
+	err = bgipath.WalkDirFollowSymlinks(sourceUser, func(current string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
 		if current == sourceUser {
 			return nil
 		}
-		if entry.Type()&os.ModeSymlink != 0 {
-			return fmt.Errorf("symbolic link is not supported: %s", current)
-		}
-
 		entryInfo, err := entry.Info()
 		if err != nil {
 			return err

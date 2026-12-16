@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/genshin/domainsettings"
 
@@ -153,26 +154,25 @@ type taskSettingsRequest struct {
 var taskSettingsWriteMu sync.Mutex
 
 // taskSettingsUserDir 返回当前 BetterGI 的 User 目录。
-func taskSettingsUserDir() string {
-	root := strings.TrimSpace(config.Cfg.BetterGIAddress)
-	if root == "" {
-		root = "."
-	}
-	return filepath.Join(root, "User")
+func taskSettingsUserDir() (string, error) {
+	return bgipath.ResolveBetterGIUserDir(strings.TrimSpace(config.Cfg.BetterGIAddress))
 }
 
 // taskSettingsConfigPath 优先使用 BetterGI 当前存在的文件名，兼容大小写不同的旧安装。
-func taskSettingsConfigPath() string {
-	userDir := taskSettingsUserDir()
+func taskSettingsConfigPath() (string, error) {
+	userDir, err := taskSettingsUserDir()
+	if err != nil {
+		return "", err
+	}
 	lower := filepath.Join(userDir, "config.json")
 	if _, err := os.Stat(lower); err == nil {
-		return lower
+		return lower, nil
 	}
 	upper := filepath.Join(userDir, "Config.json")
 	if _, err := os.Stat(upper); err == nil {
-		return upper
+		return upper, nil
 	}
-	return lower
+	return lower, nil
 }
 
 // defaultBgiResinUsage 返回不同独立任务的兼容默认树脂规则。
@@ -806,7 +806,10 @@ func writeBgiTaskSettings(root map[string]json.RawMessage, settings BgiTaskSetti
 
 // readTaskSettingsFile 读取全局设置和文件 revision。
 func readTaskSettingsFile() (BgiTaskSettingsRevision, []byte, string, error) {
-	path := taskSettingsConfigPath()
+	path, pathErr := taskSettingsConfigPath()
+	if pathErr != nil {
+		return BgiTaskSettingsRevision{}, nil, "", pathErr
+	}
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		data = []byte("{}")

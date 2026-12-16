@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"auto-bgi/genshin/internal/userpath"
 )
 
 // ErrInUse 与 ErrChanged 供接口层区分共享引用和过期内容，均不会删除磁盘文件。
@@ -31,7 +33,11 @@ func HasGroup(bgiRoot, name string) bool {
 	if !localPath(name) {
 		return false
 	}
-	info, err := os.Stat(filepath.Join(bgiRoot, "User", "ScriptGroup", filepath.FromSlash(strings.ReplaceAll(name, "\\", "/"))+".json"))
+	target, err := userpath.Path(bgiRoot, "ScriptGroup", filepath.FromSlash(strings.ReplaceAll(name, "\\", "/"))+".json")
+	if err != nil {
+		return false
+	}
+	info, err := os.Stat(target)
 	return err == nil && info.Mode().IsRegular()
 }
 
@@ -42,7 +48,11 @@ func DeleteGroup(bgiRoot, name, revision string) error {
 	if !localPath(name) || strings.TrimSpace(bgiRoot) == "" {
 		return ErrName
 	}
-	owners, err := groupReferences(filepath.Join(bgiRoot, "User", "OneDragon"), name)
+	oneDragon, err := userpath.Path(bgiRoot, "OneDragon")
+	if err != nil {
+		return err
+	}
+	owners, err := groupReferences(oneDragon, name)
 	if err != nil {
 		return err
 	}
@@ -50,7 +60,10 @@ func DeleteGroup(bgiRoot, name, revision string) error {
 		return fmt.Errorf("%w：%s。请先从这些一条龙移除该组并保存", ErrInUse, strings.Join(owners, "、"))
 	}
 	// 支持已有的外置配置文件软链接，但解析父目录后只允许删除配置组目录内的入口。
-	base := filepath.Join(bgiRoot, "User", "ScriptGroup")
+	base, err := userpath.Path(bgiRoot, "ScriptGroup")
+	if err != nil {
+		return err
+	}
 	relative := filepath.FromSlash(strings.ReplaceAll(name, "\\", "/")) + ".json"
 	root, err := os.OpenRoot(base)
 	if err != nil {

@@ -1,10 +1,10 @@
 package GachaLog
 
 import (
+	"auto-bgi/bgipath"
 	"encoding/json"
 	"errors"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"auto-bgi/config"
@@ -52,7 +52,10 @@ func readBetterGIInstallPath(betterGIAddress string) (string, error) {
 	if betterGIAddress == "" {
 		return "", ErrInstallPathMissing
 	}
-	path := filepath.Join(betterGIAddress, "User", "Config.json")
+	path, pathErr := bgipath.ResolveBetterGIUserSubpath(betterGIAddress, "Config.json")
+	if pathErr != nil {
+		return "", pathErr
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {

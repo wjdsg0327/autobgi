@@ -73,25 +73,44 @@ func (a api) preloadBuild(ctx context.Context, bs gameBranches, r *CheckResult) 
 	if !versionLess(r.CurrentVersion, pre.Tag) || !versionLess(bs.Main.Tag, pre.Tag) {
 		return build{}, nil
 	}
-	// 官方预下载接口不接受 tag，必须在响应返回后核对版本。
-	target, err := a.build(ctx, *pre, "")
-	if err != nil {
-		return build{}, err
+	var target build
+	var ms []manifestMeta
+	if contains(pre.DiffTags, r.CurrentVersion) {
+		if pb, patchErr := a.patch(ctx, *pre, pre.Tag); patchErr == nil {
+			if pms, selectErr := selectPatchManifests(pb, r.VoiceLanguages); selectErr == nil {
+				target = build{ID: pb.BuildID, Tag: pb.Tag, Patch: &pb}
+				for _, m := range pms {
+					if s, ok := m.Stats[r.CurrentVersion]; ok {
+						r.PreDownloadBytes += int64(s.Compressed)
+						r.PreDownloadRequiredBytes += int64(s.Uncompressed)
+					}
+				}
+			}
+		}
 	}
-	if target.Tag != pre.Tag {
-		return build{}, fmt.Errorf("预下载构建版本不匹配: %s != %s", target.Tag, pre.Tag)
-	}
-	ms, err := selectManifests(target, r.VoiceLanguages)
-	if err != nil {
-		return build{}, err
+	if target.Patch == nil {
+		var err error
+		target, err = a.build(ctx, *pre, "")
+		if err != nil {
+			return build{}, err
+		}
+		if target.Tag != pre.Tag {
+			return build{}, fmt.Errorf("预下载构建版本不匹配: %s != %s", target.Tag, pre.Tag)
+		}
+		ms, err = selectManifests(target, r.VoiceLanguages)
+		if err != nil {
+			return build{}, err
+		}
 	}
 	// 统计与正式检查保持相同口径，实际空间需求在规划时计算。
 	r.PreDownloadAvailable = true
 	r.PreDownloadVersion = target.Tag
 	r.preDownloadBuildID = target.ID
-	for _, m := range ms {
-		r.PreDownloadBytes += int64(m.Stats.Compressed)
-		r.PreDownloadRequiredBytes += int64(m.Stats.Uncompressed)
+	if target.Patch == nil {
+		for _, m := range ms {
+			r.PreDownloadBytes += int64(m.Stats.Compressed)
+			r.PreDownloadRequiredBytes += int64(m.Stats.Uncompressed)
+		}
 	}
 	return target, nil
 }

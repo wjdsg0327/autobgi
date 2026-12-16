@@ -2,6 +2,7 @@ package ScriptGroup
 
 import (
 	"auto-bgi/autoLog"
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"encoding/json"
 	"github.com/tidwall/gjson"
@@ -114,7 +115,7 @@ func (s *ScriptGroupConfig) GetPathingContent(c *gin.Context) {
 		return
 	}
 
-	pathingDir := filepath.Join(config.Cfg.BetterGIAddress, "User", "AutoPathing")
+	pathingDir := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "AutoPathing")
 
 	// 统一解码：浏览器 fetch 会自动 URL 编码，但用户手填 | 分隔的多路径时需要保留原文。
 	decode := func(value string) string {
@@ -183,7 +184,7 @@ func InvalidatePathingSummary() {
 	})
 }
 func (s *ScriptGroupConfig) ListLocalPathingFiles(c *gin.Context) {
-	pathingDir := filepath.Join(config.Cfg.BetterGIAddress, "User", "AutoPathing")
+	pathingDir := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "AutoPathing")
 	files := make([]LocalPathingFileInfo, 0)
 
 	if err := filepath.WalkDir(pathingDir, func(path string, d os.DirEntry, err error) error {

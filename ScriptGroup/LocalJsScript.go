@@ -1,6 +1,7 @@
 package ScriptGroup
 
 import (
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"encoding/json"
 	"net/http"
@@ -18,7 +19,7 @@ type LocalJsScriptInfo struct {
 }
 
 func (s *ScriptGroupConfig) ListLocalJsScripts(c *gin.Context) {
-	scriptDir := filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript")
+	scriptDir := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "JsScript")
 	entries, err := os.ReadDir(scriptDir)
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{"status": "success", "data": []LocalJsScriptInfo{}})

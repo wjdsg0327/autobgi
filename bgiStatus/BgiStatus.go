@@ -11,6 +11,7 @@ import (
 	"auto-bgi/abgiConstant"
 	"auto-bgi/autoLog"
 	"auto-bgi/backupmanager"
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/control"
 	"auto-bgi/genshin/maintenance"
@@ -281,7 +282,10 @@ func CheckBag() (map[string]int64, error) {
 func YuanShiStatistics() ([]Material, error) {
 	autoLog.Sugar.Infof("原石统计")
 	var bags []Material
-	filename := filepath.Clean(fmt.Sprintf("%s\\User\\JsScript\\OCR读取当前抽卡资源并发送通知\\Resources_log.txt", config.Cfg.BetterGIAddress))
+	filename, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "JsScript", "OCR读取当前抽卡资源并发送通知", "Resources_log.txt")
+	if err != nil {
+		return bags, err
+	}
 	file, err := os.Open(filename)
 	if err != nil {
 		autoLog.Sugar.Errorf("没有相关JS:OCR读取当前抽卡资源并发送通知")
@@ -318,7 +322,10 @@ func YuanShiStatistics() ([]Material, error) {
 func MorasStatistics() ([]Material, error) {
 	var bags []Material
 	autoLog.Sugar.Infof("摩拉统计")
-	filename := filepath.Clean(fmt.Sprintf("%s\\User\\JsScript\\OCR读取当前摩拉记录并发送通知\\mora_log.txt", config.Cfg.BetterGIAddress))
+	filename, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "JsScript", "OCR读取当前摩拉记录并发送通知", "mora_log.txt")
+	if err != nil {
+		return bags, err
+	}
 	// 打开文件
 	file, err := os.Open(filename)
 	if err != nil {
@@ -494,7 +501,11 @@ func ReadVersion(filePath string) string {
 
 func GetAutoArtifactsPro() ([]DogFood, error) {
 	// 获取当前目录下所有 .txt 文件
-	files, err := filepath.Glob(fmt.Sprintf("%s\\User\\JsScript\\AAA-Artifacts-Bulk-Supply\\records\\*.txt", config.Cfg.BetterGIAddress))
+	recordDir, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "JsScript", "AAA-Artifacts-Bulk-Supply", "records")
+	if err != nil {
+		return nil, err
+	}
+	files, err := filepath.Glob(filepath.Join(recordDir, "*.txt"))
 	if err != nil {
 		return nil, err
 	}
@@ -577,7 +588,10 @@ type EarningsData struct {
 func GetAutoArtifactsPro2(fileName string) (*EarningsData, error) {
 
 	autoLog.Sugar.Infof("狗粮查询")
-	filePath := filepath.Clean(fmt.Sprintf("%s\\User\\JsScript\\AAA-Artifacts-Bulk-Supply\\records\\%s", config.Cfg.BetterGIAddress, fileName))
+	filePath, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "JsScript", "AAA-Artifacts-Bulk-Supply", "records", fileName)
+	if err != nil {
+		return nil, err
+	}
 	file, err := os.Open(filePath)
 	if err != nil {
 		return nil, err

@@ -1,6 +1,7 @@
 package ScriptGroup
 
 import (
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"encoding/json"
 	"fmt"
@@ -34,7 +35,7 @@ type groupSummaryFile struct {
 
 // ListGroupSummaries 读取全部配置组，并允许单个损坏文件通过 readError 返回。
 func ListGroupSummaries() ([]GroupSummary, error) {
-	groupDir := filepath.Join(config.Cfg.BetterGIAddress, "User", "ScriptGroup")
+	groupDir := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "ScriptGroup")
 	summaries := make([]GroupSummary, 0)
 
 	err := filepath.WalkDir(groupDir, func(path string, entry fs.DirEntry, walkErr error) error {

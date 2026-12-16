@@ -1,14 +1,15 @@
 package AutoFishingTeyvat // 提供提瓦特自动钓鱼冷却记录的安全备份和清理。
 
-import ( // 引入记录文件操作和并发保护所需标准库。
-	"bytes"         // 比较写入前后的记录文件，避免覆盖脚本新写入的数据。
-	"encoding/json" // 编码清理后的记录对象。
-	"fmt"           // 生成备份文件名和错误说明。
-	"os"            // 读取、备份和替换记录文件。
-	"path/filepath" // 安全拼接 BetterGI 脚本目录。
-	"strings"       // 校验记录标识和点位键。
-	"sync"          // 串行化 ABGI 内部的记录修改。
-	"time"          // 生成可排序的备份时间戳。
+import (
+	"auto-bgi/bgipath" // 引入记录文件操作和并发保护所需标准库。
+	"bytes"            // 比较写入前后的记录文件，避免覆盖脚本新写入的数据。
+	"encoding/json"    // 编码清理后的记录对象。
+	"fmt"              // 生成备份文件名和错误说明。
+	"os"               // 读取、备份和替换记录文件。
+	"path/filepath"    // 安全拼接 BetterGI 脚本目录。
+	"strings"          // 校验记录标识和点位键。
+	"sync"             // 串行化 ABGI 内部的记录修改。
+	"time"             // 生成可排序的备份时间戳。
 ) // 结束标准库导入。
 
 type ArchiveResetRequest struct { // 表示一次冷却记录清理请求。
@@ -30,7 +31,7 @@ func dashboardArchivePath(root string) (string, error) { // 计算并校验脚�
 	if !filepath.IsAbs(root) || strings.TrimSpace(root) == "" { // 要求调用方使用已配置的绝对目录。
 		return "", ErrInvalidRoot // 拒绝相对路径和空目录。
 	} // 完成根目录检查。
-	return filepath.Join(root, "User", "JsScript", "AutoFishingTeyvat", "assets", "archive.json"), nil // 返回固定脚本记录文件。
+	return bgipath.ResolveBetterGIUserSubpath(root, "JsScript", "AutoFishingTeyvat", "assets", "archive.json") // 返回固定脚本记录文件。
 } // 结束记录路径计算。
 
 func dashboardValidateArchiveRequest(request ArchiveResetRequest) error { // 校验记录清理请求的范围。

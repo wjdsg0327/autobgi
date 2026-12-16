@@ -16,6 +16,7 @@ import (
 
 	"auto-bgi/OneLong"
 	"auto-bgi/bgiStatus"
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"github.com/cloudwego/eino/components/tool"
 	toolutils "github.com/cloudwego/eino/components/tool/utils"
@@ -245,7 +246,7 @@ func buildProjectTools(projectRoot string) ([]tool.BaseTool, error) {
 			}
 
 			strategies := make([]string, 0)
-			err = filepath.WalkDir(strategyRoot, func(path string, d fs.DirEntry, walkErr error) error {
+			err = bgipath.WalkDirFollowSymlinks(strategyRoot, func(path string, d fs.DirEntry, walkErr error) error {
 				if walkErr != nil {
 					return walkErr
 				}
@@ -456,8 +457,11 @@ func resolveCombatStrategyPath(rawPath string) (string, error) {
 		return "", errors.New("BetterGIAddress 为空，无法定位战斗策略目录")
 	}
 
-	root := filepath.Join(betterGIRoot, "User", "AutoFight")
-	root, err := filepath.Abs(root)
+	root, err := bgipath.ResolveBetterGIUserSubpath(betterGIRoot, "AutoFight")
+	if err != nil {
+		return "", err
+	}
+	root, err = filepath.Abs(root)
 	if err != nil {
 		return "", fmt.Errorf("解析战斗策略根目录失败: %w", err)
 	}
@@ -541,7 +545,7 @@ func resolveCombatStrategyFilePath(rawPath string) (string, error) {
 func listAllCombatStrategyFiles(root string) ([]string, error) {
 	files := make([]string, 0)
 
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
+	err := bgipath.WalkDirFollowSymlinks(root, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
@@ -670,7 +674,7 @@ func findUniversalCombatStrategyTemplates() ([]string, error) {
 	}
 
 	templates := make([]string, 0)
-	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
+	err = bgipath.WalkDirFollowSymlinks(root, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
@@ -870,7 +874,7 @@ func listCombatStrategies(path string) (*listCombatStrategiesOutput, error) {
 	}
 
 	strategies := make([]string, 0)
-	err = filepath.WalkDir(strategyRoot, func(currentPath string, d fs.DirEntry, walkErr error) error {
+	err = bgipath.WalkDirFollowSymlinks(strategyRoot, func(currentPath string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}

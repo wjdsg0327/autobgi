@@ -13,6 +13,7 @@ import (
 	"unicode"
 
 	"auto-bgi/bgiStatus"
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/warehouse"
 	"github.com/cloudwego/eino/components/tool"
@@ -433,7 +434,10 @@ func resolveJsScriptDirectory(name string) (string, error) {
 		return "", errors.New("BetterGIAddress 为空，无法定位脚本目录")
 	}
 
-	dir := filepath.Join(root, "User", "JsScript", name)
+	dir, err := bgipath.ResolveBetterGIUserSubpath(root, "JsScript", name)
+	if err != nil {
+		return "", fmt.Errorf("解析脚本目录失败: %w", err)
+	}
 	info, err := os.Stat(dir)
 	if err != nil {
 		return "", fmt.Errorf("脚本目录不存在: %s", dir)
@@ -446,7 +450,7 @@ func resolveJsScriptDirectory(name string) (string, error) {
 
 func readJsScriptCodeFiles(root string) ([]jsScriptCodeFile, error) {
 	paths := make([]string, 0, 8)
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
+	err := bgipath.WalkDirFollowSymlinks(root, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}

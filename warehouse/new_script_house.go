@@ -5,6 +5,7 @@ import (
 	"auto-bgi/JsAPI"
 	"auto-bgi/ScriptRepo"
 	"auto-bgi/autoLog"
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/tools"
 	"encoding/base64"
@@ -1568,7 +1569,10 @@ func installDownloadedScript(scriptName, downloadedDir string) error {
 		return fmt.Errorf("读取新脚本 manifest 失败: %w", err)
 	}
 
-	targetPath := filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript", scriptName)
+	targetPath, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "JsScript", scriptName)
+	if err != nil {
+		return fmt.Errorf("解析本地脚本目录失败: %w", err)
+	}
 	backupRoot := filepath.Join("backups", "newScriptHouse", scriptName)
 	newScriptHouseInfof("准备覆盖本地脚本 script=%s target=%s downloadedDir=%s savedFiles=%d", scriptName, targetPath, downloadedDir, len(manifest.SavedFiles))
 
@@ -1713,7 +1717,10 @@ func listNewScriptHouseState() (NewScriptHouseListResponse, error) {
 	}
 	remoteIndex := repoDataJSIndex(repoData)
 
-	scriptDir := filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript")
+	scriptDir, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "JsScript")
+	if err != nil {
+		return NewScriptHouseListResponse{}, fmt.Errorf("解析本地脚本目录失败: %w", err)
+	}
 	subDirs, err := tools.ListSubDirsOnly(scriptDir)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -1964,7 +1971,10 @@ func DeleteNewScriptHouseScript(scriptName string) error {
 	if scriptName == "" || scriptName == "." || scriptName == ".." || filepath.Base(scriptName) != scriptName {
 		return errors.New("脚本名称不合法")
 	}
-	scriptPath := filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript", scriptName)
+	scriptPath, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "JsScript", scriptName)
+	if err != nil {
+		return fmt.Errorf("解析本地脚本目录失败: %w", err)
+	}
 	return os.RemoveAll(scriptPath)
 }
 

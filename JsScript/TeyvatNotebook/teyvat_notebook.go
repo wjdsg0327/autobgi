@@ -1,6 +1,7 @@
 package TeyvatNotebook
 
 import (
+	"auto-bgi/bgipath"
 	"bufio"
 	"bytes"
 	"errors"
@@ -240,7 +241,7 @@ func scriptDirectory(betterGIAddress string) (string, error) {
 		return "", errInvalidBetterGIAddress
 	}
 
-	return filepath.Join(filepath.Clean(root), "User", "JsScript", scriptDirectoryName), nil
+	return bgipath.ResolveBetterGIUserSubpath(filepath.Clean(root), "JsScript", scriptDirectoryName)
 }
 
 func listRecordFiles(betterGIAddress, sourceID string) ([]recordFile, error) {

@@ -1,18 +1,19 @@
 package AutoFishingTeyvat // 提供钓鱼脚本已有配置实例的安全读取和局部保存。
 
-import ( // 引入配置处理所需的标准库。
-	"bytes"         // 处理字节顺序标记及精确保留的 JSON 数字。
-	"crypto/sha256" // 为配置组和字段定义生成并发修改校验值。
-	"encoding/hex"  // 输出可传输的版本摘要。
-	"encoding/json" // 解析和序列化配置文件。
-	"fmt"           // 构造可展示的错误说明。
-	"io"            // 限制配置文件读取大小。
-	"os"            // 读取配置并写入同目录临时文件。
-	"path/filepath" // 构造和校验配置文件路径。
-	"sort"          // 为实例列表提供稳定顺序。
-	"strconv"       // 校验超时和定时停止值。
-	"strings"       // 校验路径、字段名及字符串值。
-	"sync"          // 串行处理本模块的配置写入。
+import (
+	"auto-bgi/bgipath" // 引入配置处理所需的标准库。
+	"bytes"            // 处理字节顺序标记及精确保留的 JSON 数字。
+	"crypto/sha256"    // 为配置组和字段定义生成并发修改校验值。
+	"encoding/hex"     // 输出可传输的版本摘要。
+	"encoding/json"    // 解析和序列化配置文件。
+	"fmt"              // 构造可展示的错误说明。
+	"io"               // 限制配置文件读取大小。
+	"os"               // 读取配置并写入同目录临时文件。
+	"path/filepath"    // 构造和校验配置文件路径。
+	"sort"             // 为实例列表提供稳定顺序。
+	"strconv"          // 校验超时和定时停止值。
+	"strings"          // 校验路径、字段名及字符串值。
+	"sync"             // 串行处理本模块的配置写入。
 ) // 完成依赖声明。
 
 type Configuration struct { // 表示配置组中一个已有钓鱼脚本实例。
@@ -101,7 +102,10 @@ func settingsGroupPath(root, groupName string) (string, error) { // 将组名限
 	if strings.TrimSpace(groupName) == "" || groupName != strings.TrimSpace(groupName) || strings.ContainsAny(groupName, "\\/:\x00") || groupName == "." || groupName == ".." || strings.HasSuffix(groupName, ".") { // 拒绝路径穿越及 Windows 路径歧义。
 		return "", settingsError(400, "配置组名称无效") // 不将非法组名用于文件访问。
 	} // 完成组名校验。
-	directory := filepath.Join(root, "User", "ScriptGroup")  // 使用 BGI 的既有配置组目录。
+	directory, err := bgipath.ResolveBetterGIUserSubpath(root, "ScriptGroup") // 使用 BGI 的既有配置组目录。
+	if err != nil {
+		return "", fmt.Errorf("解析配置组目录失败：%w", err)
+	}
 	path := filepath.Join(directory, groupName+".json")      // 组名按文件名解析而非 JSON 展示名称。
 	actualDirectory, err := filepath.EvalSymlinks(directory) // 解析配置组目录的真实位置。
 	if err != nil {                                          // 处理配置组目录不存在等情况。
@@ -133,8 +137,12 @@ func ListConfigurations(root string) ([]Configuration, error) { // 枚举已有�
 	if !filepath.IsAbs(root) {         // 避免读取未配置的相对目录。
 		return nil, settingsError(400, "尚未配置有效的 BetterGI 目录") // 交由页面提示配置目录。
 	} // 完成根路径检查。
-	entries, err := os.ReadDir(filepath.Join(root, "User", "ScriptGroup")) // 获取配置组目录下的文件。
-	if os.IsNotExist(err) {                                                // 尚无配置组属于正常空状态。
+	directory, err := bgipath.ResolveBetterGIUserSubpath(root, "ScriptGroup") // 解析配置组目录。
+	if err != nil {
+		return nil, fmt.Errorf("解析配置组目录失败：%w", err)
+	}
+	entries, err := os.ReadDir(directory) // 获取配置组目录下的文件。
+	if os.IsNotExist(err) {               // 尚无配置组属于正常空状态。
 		return result, nil // 页面可引导用户进入配置组管理。
 	} // 完成空目录处理。
 	if err != nil { // 处理访问配置目录失败。
@@ -214,8 +222,12 @@ func settingsLoadDocument(root, groupName string, arrayPosition int) (*settingsD
 			return nil, settingsError(400, "钓鱼脚本设置不是有效对象") // 避免覆盖意外数据。
 		} // 完成设置结构检查。
 	} // 完成现有设置读取。
-	document.schemaRaw, err = settingsReadFile(filepath.Join(root, "User", "JsScript", "AutoFishingTeyvat", "settings.json")) // 读取当前脚本字段定义。
-	if os.IsNotExist(err) {                                                                                                   // 识别未安装或不完整的脚本目录。
+	schemaPath, pathErr := bgipath.ResolveBetterGIUserSubpath(root, "JsScript", "AutoFishingTeyvat", "settings.json") // 解析当前脚本字段定义路径。
+	if pathErr != nil {
+		return nil, fmt.Errorf("解析钓鱼字段定义路径失败：%w", pathErr)
+	}
+	document.schemaRaw, err = settingsReadFile(schemaPath) // 读取当前脚本字段定义。
+	if os.IsNotExist(err) {                                // 识别未安装或不完整的脚本目录。
 		return nil, settingsError(404, "未找到提瓦特自动钓鱼的 settings.json，请确认脚本已安装") // 给出可操作的提示。
 	} // 完成脚本存在检查。
 	if err != nil { // 处理字段定义读取错误。

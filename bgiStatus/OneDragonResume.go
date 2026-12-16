@@ -1,6 +1,7 @@
 package bgiStatus
 
 import (
+	"auto-bgi/bgipath"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -32,7 +33,7 @@ type betterGISelectionConfig struct {
 
 // SelectedOneDragonConfigName reads BGI's currently selected one-dragon config.
 func SelectedOneDragonConfigName() (string, error) {
-	path := filepath.Join(config.Cfg.BetterGIAddress, "User", "config.json")
+	path := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "config.json")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return "", fmt.Errorf("读取 BetterGI 当前配置失败: %w", err)

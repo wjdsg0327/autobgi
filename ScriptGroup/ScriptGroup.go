@@ -1,11 +1,11 @@
 package ScriptGroup
 
 import (
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/warehouse"
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"strings"
 )
 
@@ -129,7 +129,11 @@ type Project struct {
 }
 
 func (s *ScriptGroupConfig) ListScriptGroup() []string {
-	entries, err := os.ReadDir(config.Cfg.BetterGIAddress + "\\User\\ScriptGroup")
+	groupDir, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "ScriptGroup")
+	if err != nil {
+		return []string{}
+	}
+	entries, err := os.ReadDir(groupDir)
 	if err != nil {
 		return []string{}
 	}
@@ -186,7 +190,10 @@ func (s *ScriptGroupConfig) SavePathing(path []config.UpdatePathing) error {
 
 func (s *ScriptGroupConfig) SaveConfig(name string, readConfig ScriptGroupConfig) interface{} {
 	// 定义要保存的文件路径
-	filePath := filepath.Join(config.Cfg.BetterGIAddress, "User", "ScriptGroup", name+".json")
+	filePath, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "ScriptGroup", name+".json")
+	if err != nil {
+		return err
+	}
 
 	// 将结构体转换为 JSON 字符串
 	jsonData, err := json.MarshalIndent(readConfig, "", "  ")

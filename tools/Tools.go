@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"auto-bgi/abgiConstant"
 	"auto-bgi/autoLog"
+	"auto-bgi/bgipath"
 	"auto-bgi/control"
 	"crypto/aes"
 	"crypto/cipher"
@@ -15,6 +16,7 @@ import (
 	"github.com/agnivade/levenshtein"
 	"github.com/go-resty/resty/v2"
 	"io"
+	"io/fs"
 	"log"
 	"math"
 	"net"
@@ -654,6 +656,16 @@ func IsSameDay(t1, t2 time.Time) bool {
 }
 
 func ZipDir(sourceDir, zipFilePath string, keepRoot bool) error {
+	return zipDir(sourceDir, zipFilePath, keepRoot, "")
+}
+
+// ZipDirWithRootName 压缩目录，并使用指定名称作为压缩包内的顶层目录。
+func ZipDirWithRootName(sourceDir, zipFilePath, rootName string) error {
+	return zipDir(sourceDir, zipFilePath, true, rootName)
+}
+
+// zipDir 使用支持目录符号链接的遍历方法压缩目录内容。
+func zipDir(sourceDir, zipFilePath string, keepRoot bool, rootName string) error {
 
 	////清理历史备份
 	//_ = ClearDir("Users")
@@ -661,37 +673,46 @@ func ZipDir(sourceDir, zipFilePath string, keepRoot bool) error {
 	fmt.Println("压缩目录:", sourceDir)
 	fmt.Println("输出文件:", zipFilePath)
 
+	// 使用与遍历器一致的真实根路径计算相对路径，保留调用方指定的根目录名。
+	base, err := bgipath.ResolveWalkRoot(sourceDir)
+	if err != nil {
+		return err
+	}
+	if keepRoot && rootName == "" {
+		rootName = filepath.Base(filepath.Clean(sourceDir))
+	}
+
 	zipFile, err := os.Create(zipFilePath)
 	if err != nil {
 		return err
 	}
-	defer zipFile.Close()
 
 	zipWriter := zip.NewWriter(zipFile)
-	defer zipWriter.Close()
 
-	base := filepath.Clean(sourceDir)
-	parent := filepath.Dir(base)
-
-	err = filepath.Walk(base, func(path string, info os.FileInfo, err error) error {
+	err = bgipath.WalkDirFollowSymlinks(base, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 
-		if info.IsDir() {
+		if entry.IsDir() {
 			// ✅ 不写入目录条目，让解压自动生成
 			return nil
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return err
 		}
 		if !info.Mode().IsRegular() {
 			return nil
 		}
 
 		// 计算压缩包内路径
-		var relPath string
-		if keepRoot {
-			relPath, _ = filepath.Rel(parent, path) // 保留根目录
-		} else {
-			relPath, _ = filepath.Rel(base, path) // 去掉根目录
+		relPath, err := filepath.Rel(base, path)
+		if err != nil {
+			return err
+		}
+		if rootName != "" {
+			relPath = filepath.Join(rootName, relPath)
 		}
 
 		header, err := zip.FileInfoHeader(info)
@@ -710,13 +731,24 @@ func ZipDir(sourceDir, zipFilePath string, keepRoot bool) error {
 		if err != nil {
 			return err
 		}
-		defer file.Close()
-
-		_, err = io.Copy(writer, file)
-		return err
+		_, copyErr := io.Copy(writer, file)
+		closeErr := file.Close()
+		if copyErr != nil {
+			return copyErr
+		}
+		return closeErr
 	})
 
-	return err
+	if err != nil {
+		_ = zipWriter.Close()
+		_ = zipFile.Close()
+		return err
+	}
+	if err = zipWriter.Close(); err != nil {
+		_ = zipFile.Close()
+		return err
+	}
+	return zipFile.Close()
 }
 
 func GetHttp[T any](url string) (T, int, error) {

@@ -2,6 +2,7 @@ package control
 
 import (
 	"auto-bgi/autoLog"
+	"auto-bgi/bgipath"
 	"auto-bgi/desktopcapture" // 统一使用物理像素截图，避免系统缩放裁剪桌面。
 	"auto-bgi/genshin/maintenance"
 	"context"
@@ -772,7 +773,11 @@ func PressKeyWithError(key string) error {
 // CancelTaskHotkey 停止当前脚本/独立任务
 func CancelTaskHotkey() {
 	// 构建配置文件路径，从配置中获取基础路径并拼接配置文件名
-	configPath := filepath.Join(config.Cfg.BetterGIAddress, "User", "Config.json")
+	configPath, resolveErr := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "Config.json")
+	if resolveErr != nil {
+		autoLog.Sugar.Errorf("解析取消任务配置路径失败: %v", resolveErr)
+		return
+	}
 	if !filepath.IsAbs(configPath) {
 		// 中文注释：相对 BetterGIAddress 也必须从 ABGI 程序目录解析。
 		if executable, executableErr := os.Executable(); executableErr == nil {

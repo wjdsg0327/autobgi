@@ -94,6 +94,9 @@ func (tm *TaskManager) processVersionUpdateTask(entryID string, now time.Time, o
 	if err := tm.db.Where("name = ? AND entry_id = ?", versionUpdateTaskName, entryID).First(&current).Error; err != nil {
 		return err
 	}
+	if autoLog.Sugar != nil {
+		autoLog.Sugar.Infof("定时任务检查：查到版本更新任务，ID=%d，entry_id=%s，原始data=%s", current.ID, current.EntryID, current.Data)
+	}
 
 	return tm.processVersionUpdateData(current.Data, now, func() {
 		if onDue != nil {
@@ -108,20 +111,26 @@ func (tm *TaskManager) processVersionUpdateData(data string, now time.Time, onDu
 		return err
 	}
 
-	shouldPrint, shouldAdvance, _, err := handleVersionUpdateSchedule(now, data)
+	shouldPrint, shouldAdvance, nextData, err := handleVersionUpdateSchedule(now, data)
 	if err != nil {
 		return err
+	}
+	if autoLog.Sugar != nil {
+		autoLog.Sugar.Infof("定时任务检查：版本更新参数，Date=%s，Update=%t，Shutdown=%t，now=%s，shouldPrint=%t，shouldAdvance=%t，nextData=%s", param.Date.Format(versionUpdateDateLayout), param.Update, param.Shutdown, now.Format(time.RFC3339), shouldPrint, shouldAdvance, nextData)
 	}
 	if !shouldAdvance {
 		// 未来日期属于等待状态，每天检查但不改写任务参数，避免用户误以为参数失效。
 		if autoLog.Sugar != nil {
-			autoLog.Sugar.Infof("定时任务检查：版本更新日期未到，保持参数[%s]", formatVersionUpdateParam(param))
+			autoLog.Sugar.Infof("定时任务检查：跳过版本更新，shouldAdvance=%t，原因：日期未到，保持参数[%s]", shouldAdvance, formatVersionUpdateParam(param))
 		}
 		return nil
 	}
 
 	advance := func() error { return tm.advanceAllVersionUpdateTasks(now) }
 	if !shouldPrint {
+		if autoLog.Sugar != nil {
+			autoLog.Sugar.Infof("定时任务检查：跳过版本更新，shouldPrint=%t，原因：已过设定日期，仅顺延任务参数", shouldPrint)
+		}
 		return advance()
 	}
 	return executeVersionUpdateDue(param, onDue, versionUpdateActions{
@@ -157,15 +166,33 @@ func executeVersionUpdateDue(param versionUpdateParam, onDue func(), actions ver
 	}
 	if err := actions.close(); err != nil {
 		actionErr = fmt.Errorf("版本更新关闭失败: %w", err)
+		if autoLog.Sugar != nil {
+			autoLog.Sugar.Errorf("定时任务启动：版本更新-关闭结果失败，err=%v", err)
+		}
+	} else if autoLog.Sugar != nil {
+		autoLog.Sugar.Infof("定时任务启动：版本更新-关闭结果成功")
 	}
 	// 关闭失败时不开始更新，但仍继续用户选择的关机操作。
 	if param.Update && actionErr == nil {
-		if err := actions.update(); err != nil {
-			updateErr = fmt.Errorf("版本更新失败: %w", err)
+		if autoLog.Sugar != nil {
+			autoLog.Sugar.Infof("定时任务启动：进入版本更新，param.Update=%t，actionErr=%v", param.Update, actionErr)
+		}
+		updateStart := time.Now()
+		if autoLog.Sugar != nil {
+			autoLog.Sugar.Infof("定时任务启动：调用版本更新前，开始时间=%s", updateStart.Format(time.RFC3339Nano))
+		}
+		updateCallErr := actions.update()
+		if autoLog.Sugar != nil {
+			autoLog.Sugar.Infof("定时任务启动：调用版本更新后，耗时=%s，返回结果 err=%v", time.Since(updateStart), updateCallErr)
+		}
+		if updateCallErr != nil {
+			updateErr = fmt.Errorf("版本更新失败: %w", updateCallErr)
 			if autoLog.Sugar != nil {
 				autoLog.Sugar.Errorf("%v", updateErr)
 			}
 		}
+	} else if autoLog.Sugar != nil {
+		autoLog.Sugar.Infof("定时任务启动：跳过版本更新，param.Update=%t，actionErr=%v", param.Update, actionErr)
 	}
 	if autoLog.Sugar != nil {
 		autoLog.Sugar.Infof("定时任务启动：版本更新-到时间了")
@@ -185,7 +212,18 @@ func executeVersionUpdateDue(param versionUpdateParam, onDue func(), actions ver
 	if actionErr != nil {
 		return errors.Join(updateErr, actionErr)
 	}
-	return errors.Join(updateErr, actions.advance())
+	if autoLog.Sugar != nil {
+		autoLog.Sugar.Infof("定时任务启动：调用版本更新任务顺延前")
+	}
+	advanceErr := actions.advance()
+	if autoLog.Sugar != nil {
+		if advanceErr != nil {
+			autoLog.Sugar.Errorf("定时任务启动：调用版本更新任务顺延后失败，err=%v", advanceErr)
+		} else {
+			autoLog.Sugar.Infof("定时任务启动：调用版本更新任务顺延后成功")
+		}
+	}
+	return errors.Join(updateErr, advanceErr)
 }
 
 func (tm *TaskManager) advanceAllVersionUpdateTasks(now time.Time) error {

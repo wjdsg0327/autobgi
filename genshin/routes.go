@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"auto-bgi/genshin/internal/userpath"
 	"auto-bgi/genshin/maintenance"
 	"auto-bgi/genshin/service"
 	"auto-bgi/genshin/update"
@@ -24,6 +25,8 @@ type Settings struct {
 type Options struct {
 	ReadSettings func() Settings
 	EnsureHelper func(executable string) (string, error)
+	// Logf 由宿主注入日志函数，避免本模块依赖宿主日志包。
+	Logf func(format string, args ...any)
 }
 
 // NewRuntime 在网页路由注册前创建共享更新服务，并接入持久化恢复保护。
@@ -37,10 +40,11 @@ func NewRuntime(options Options) *Runtime {
 	}
 	runtime := &Runtime{
 		service: genshinservice.New(
-			genshinservice.HelperEngine{EnsureHelper: options.EnsureHelper},
+			genshinservice.HelperEngine{EnsureHelper: options.EnsureHelper, Logf: options.Logf},
 			genshinservice.WindowsProcesses{},
 		),
 		defaults: defaults,
+		logf:     options.Logf,
 	}
 	maintenance.TrackRecovery("configured-genshin", func() bool {
 		req := defaults()
@@ -59,14 +63,17 @@ func (r *Runtime) RegisterRoutes(api *gin.RouterGroup) {
 // installationDefaults reads only the install path, without loading account data.
 func installationDefaults(settings Settings) genshinservice.Request {
 	path := settings.InstallPath
-	if data, err := os.ReadFile(filepath.Join(settings.BetterGIAddress, "User", "Config.json")); err == nil {
-		var saved struct {
-			GenshinStartConfig struct {
-				InstallPath string `json:"installPath"`
-			} `json:"genshinStartConfig"`
-		}
-		if json.Unmarshal(data, &saved) == nil && strings.TrimSpace(saved.GenshinStartConfig.InstallPath) != "" {
-			path = saved.GenshinStartConfig.InstallPath
+	if configPath, err := userpath.Path(settings.BetterGIAddress, "Config.json"); err == nil {
+		data, err := os.ReadFile(configPath)
+		if err == nil {
+			var saved struct {
+				GenshinStartConfig struct {
+					InstallPath string `json:"installPath"`
+				} `json:"genshinStartConfig"`
+			}
+			if json.Unmarshal(data, &saved) == nil && strings.TrimSpace(saved.GenshinStartConfig.InstallPath) != "" {
+				path = saved.GenshinStartConfig.InstallPath
+			}
 		}
 	}
 	path = strings.Trim(strings.TrimSpace(path), `"`)

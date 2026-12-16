@@ -23,6 +23,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"github.com/gin-gonic/gin"
 )
@@ -115,7 +116,7 @@ func openCombatOptimizationRoot() (*os.Root, string, error) {
 	if strings.TrimSpace(config.Cfg.BetterGIAddress) == "" {
 		return nil, "", errors.New("BetterGIAddress 为空，无法定位战斗策略目录")
 	}
-	path, err := filepath.Abs(filepath.Join(config.Cfg.BetterGIAddress, "User", "AutoFight"))
+	path, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "AutoFight")
 	if err != nil {
 		return nil, "", err
 	}
@@ -162,9 +163,6 @@ func checkCombatOptimizationPath(root *os.Root, name string) (fs.FileInfo, error
 		info, err = root.Lstat(filepath.Join(parts[:i+1]...))
 		if err != nil {
 			return nil, fmt.Errorf("策略文件不存在或不可访问: %w", err)
-		}
-		if info.Mode()&os.ModeSymlink != 0 {
-			return nil, errors.New("为保护原文件，不支持通过符号链接读取或覆盖策略")
 		}
 		if i < len(parts)-1 && !info.IsDir() {
 			return nil, errors.New("策略父路径不是目录")

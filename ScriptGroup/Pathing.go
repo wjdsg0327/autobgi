@@ -2,6 +2,7 @@ package ScriptGroup
 
 import (
 	"auto-bgi/autoLog"
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/tools"
 	"encoding/json"
@@ -24,7 +25,11 @@ func (s *ScriptGroupConfig) ReadConfig(name string) ScriptGroupConfig {
 		name = strings.Replace(name, "==(已经结束)", "", 1)
 	}
 
-	filename := config.Cfg.BetterGIAddress + "\\User\\ScriptGroup\\" + name + ".json"
+	filename, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "ScriptGroup", name+".json")
+	if err != nil {
+		autoLog.Sugar.Errorf("解析配置组路径失败:%v", err)
+		return ScriptGroupConfig{}
+	}
 	file, err := os.ReadFile(filename)
 	if err != nil {
 

@@ -62,5 +62,9 @@ func ParseMysCookieCredentials(loginResult string) (MysLoginCredentials, error) 
 
 // SyncBetterGICookie 将指定账户的 CK 写入 BetterGI，供账户管理页显式调用。
 func SyncBetterGICookie(cookie string) error {
-	return updateBetterGIMysCookieConfig(betterGIUserConfigPath(), cookie)
+	path, err := betterGIUserConfigPath()
+	if err != nil {
+		return err
+	}
+	return updateBetterGIMysCookieConfig(path, cookie)
 }

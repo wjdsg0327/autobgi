@@ -2,6 +2,7 @@ package pickUpList
 
 import (
 	"auto-bgi/bgiStatus"
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"encoding/json"
 	"errors"
@@ -56,12 +57,8 @@ type autoPickPayload struct {
 }
 
 // autoPickUserDir 动态计算当前 BetterGI 的 User 目录，避免服务启动时缓存旧路径。
-var autoPickUserDir = func() string {
-	root := strings.TrimSpace(config.Cfg.BetterGIAddress)
-	if root == "" {
-		root = "."
-	}
-	return filepath.Join(root, "User")
+var autoPickUserDir = func() (string, error) {
+	return bgipath.ResolveBetterGIUserDir(strings.TrimSpace(config.Cfg.BetterGIAddress))
 }
 
 // autoPickWriteMu 防止多个保存请求交错写入五份名单和 config.json。
@@ -78,7 +75,10 @@ var autoPickFileNames = map[string]string{
 
 // ReadAutoPickData 读取五份名单、自动拾取设置和当前 BetterGI 运行状态。
 func ReadAutoPickData() (AutoPickData, error) {
-	userDir := autoPickUserDir()
+	userDir, err := autoPickUserDir()
+	if err != nil {
+		return AutoPickData{}, err
+	}
 	lists, err := readAutoPickLists(userDir)
 	if err != nil {
 		return AutoPickData{}, err
@@ -99,7 +99,10 @@ func WriteAutoPickData(data AutoPickData) (AutoPickData, error) {
 	autoPickWriteMu.Lock()
 	defer autoPickWriteMu.Unlock()
 
-	userDir := autoPickUserDir()
+	userDir, err := autoPickUserDir()
+	if err != nil {
+		return AutoPickData{}, err
+	}
 	if err := os.MkdirAll(userDir, 0755); err != nil {
 		return AutoPickData{}, fmt.Errorf("创建 BetterGI User 目录失败: %w", err)
 	}

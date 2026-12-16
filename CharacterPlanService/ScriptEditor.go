@@ -1,6 +1,7 @@
 package CharacterPlanService
 
 import (
+	"auto-bgi/bgipath"
 	"auto-bgi/characterDevelopment"
 	"auto-bgi/config"
 	"auto-bgi/models"
@@ -204,7 +205,12 @@ func ScriptEditor(c *gin.Context) {
 		planHTTPError(c, err)
 		return
 	}
-	entries, err := os.ReadDir(filepath.Join(config.Cfg.BetterGIAddress, "User", "ScriptGroup"))
+	groupRoot, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "ScriptGroup")
+	if err != nil {
+		planHTTPError(c, fmt.Errorf("读取配置组路径失败：%w", err))
+		return
+	}
+	entries, err := os.ReadDir(groupRoot)
 	if err != nil {
 		planHTTPError(c, fmt.Errorf("读取配置组失败：%w", err))
 		return
@@ -796,7 +802,12 @@ func writeScriptEditor(c *gin.Context, restoring bool) {
 		planHTTPError(c, err)
 		return
 	}
-	before, err := os.ReadFile(scriptGroupFilename(group))
+	filename, err := scriptGroupFilename(group)
+	if err != nil {
+		planHTTPError(c, err)
+		return
+	}
+	before, err := os.ReadFile(filename)
 	if err != nil || !gjson.ValidBytes(before) || !gjson.GetBytes(before, "projects").IsArray() {
 		planHTTPError(c, fmt.Errorf("配置组 JSON 无效"))
 		return

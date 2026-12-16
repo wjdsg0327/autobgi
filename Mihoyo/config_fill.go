@@ -1,6 +1,7 @@
 package Mihoyo
 
 import (
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"bytes"
 	"encoding/json"
@@ -8,7 +9,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -62,7 +62,12 @@ func FillMysLoginConfig(c *gin.Context) {
 		return
 	}
 
-	if err := updateBetterGIMysCookieConfig(betterGIUserConfigPath(), cookie); err != nil {
+	path, err := betterGIUserConfigPath()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": err.Error()})
+		return
+	}
+	if err := updateBetterGIMysCookieConfig(path, cookie); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"status":  "error",
 			"message": "CK/SK 已写入，BetterGI CK 写入失败: " + err.Error(),
@@ -110,7 +115,12 @@ func FillMysCookieConfig(c *gin.Context) {
 		return
 	}
 
-	if err := updateBetterGIMysCookieConfig(betterGIUserConfigPath(), cookie); err != nil {
+	path, err := betterGIUserConfigPath()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": err.Error()})
+		return
+	}
+	if err := updateBetterGIMysCookieConfig(path, cookie); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"status":  "error",
 			"message": "签到 CK 已写入，BetterGI CK 写入失败: " + err.Error(),
@@ -176,7 +186,12 @@ func FillBetterGICookieConfig(c *gin.Context) {
 		return
 	}
 
-	if err := updateBetterGIMysCookieConfig(betterGIUserConfigPath(), cookie); err != nil {
+	path, err := betterGIUserConfigPath()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": err.Error()})
+		return
+	}
+	if err := updateBetterGIMysCookieConfig(path, cookie); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"status":  "error",
 			"message": err.Error(),
@@ -472,8 +487,8 @@ func updateMysCheckinConfig(path string, checkinList []int) error {
 	return writeMysSignConfig(path, root)
 }
 
-func betterGIUserConfigPath() string {
-	return filepath.Join(config.Cfg.BetterGIAddress, "User", "Config.json")
+func betterGIUserConfigPath() (string, error) {
+	return bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "Config.json")
 }
 
 func updateBetterGIMysCookieConfig(path string, cookie string) error {

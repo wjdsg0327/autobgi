@@ -31,6 +31,218 @@ type gameFile struct {
 	Chunks    []chunk
 }
 
+// Sophon Patch proto3 结构，字段按官方线格式手写解析。
+type SophonPatchProto struct {
+	PatchAssets  []SophonPatchAssetProperty
+	UnusedAssets []SophonUnusedAssetProperty
+}
+type SophonPatchAssetProperty struct {
+	AssetName    string
+	AssetSize    int64
+	AssetHashMd5 string
+	AssetInfos   []SophonPatchAssetInfo
+}
+type SophonPatchAssetInfo struct {
+	VersionTag string
+	Chunk      SophonPatchAssetChunk
+}
+type SophonPatchAssetChunk struct {
+	PatchName, VersionTag, BuildId string
+	PatchSize                      int64
+	PatchMd5                       string
+	PatchOffset, PatchLength       int64
+	OriginalFileName               string
+	OriginalFileLength             int64
+	OriginalFileMd5                string
+}
+type SophonUnusedAssetProperty struct {
+	VersionTag string
+	AssetInfos []SophonUnusedAssetInfo
+}
+type SophonUnusedAssetInfo struct{ Assets []SophonUnusedAssetFile }
+type SophonUnusedAssetFile struct {
+	FileName string
+	FileSize int64
+	FileMd5  string
+}
+
+func signedWire(v uint64) (int64, error) {
+	if v > 1<<63-1 {
+		return 0, errors.New("Sophon 数值溢出")
+	}
+	return int64(v), nil
+}
+func parsePatchChunk(raw []byte) (SophonPatchAssetChunk, error) {
+	var x SophonPatchAssetChunk
+	e := visitWire(raw, func(n protowire.Number, t protowire.Type, b []byte, v uint64) error {
+		if n == 1 || n == 2 || n == 3 || n == 5 || n == 8 || n == 10 {
+			if e := wantType(t, protowire.BytesType); e != nil {
+				return e
+			}
+			switch n {
+			case 1:
+				x.PatchName = string(b)
+			case 2:
+				x.VersionTag = string(b)
+			case 3:
+				x.BuildId = string(b)
+			case 5:
+				x.PatchMd5 = string(b)
+			case 8:
+				x.OriginalFileName = string(b)
+			case 10:
+				x.OriginalFileMd5 = string(b)
+			}
+		} else if n == 4 || n == 6 || n == 7 || n == 9 {
+			if e := wantType(t, protowire.VarintType); e != nil {
+				return e
+			}
+			z, e := signedWire(v)
+			if e != nil {
+				return e
+			}
+			switch n {
+			case 4:
+				x.PatchSize = z
+			case 6:
+				x.PatchOffset = z
+			case 7:
+				x.PatchLength = z
+			case 9:
+				x.OriginalFileLength = z
+			}
+		}
+		return nil
+	})
+	return x, e
+}
+func parsePatchProto(raw []byte) (SophonPatchProto, error) {
+	var p SophonPatchProto
+	e := visitWire(raw, func(n protowire.Number, t protowire.Type, b []byte, _ uint64) error {
+		if e := wantType(t, protowire.BytesType); e != nil {
+			return e
+		}
+		switch n {
+		case 1:
+			x, e := parsePatchAsset(b)
+			if e != nil {
+				return e
+			}
+			p.PatchAssets = append(p.PatchAssets, x)
+		case 2:
+			x, e := parseUnusedAsset(b)
+			if e != nil {
+				return e
+			}
+			p.UnusedAssets = append(p.UnusedAssets, x)
+		}
+		return nil
+	})
+	return p, e
+}
+func parsePatchAsset(raw []byte) (SophonPatchAssetProperty, error) {
+	var x SophonPatchAssetProperty
+	e := visitWire(raw, func(n protowire.Number, t protowire.Type, b []byte, v uint64) error {
+		switch n {
+		case 1, 3:
+			if e := wantType(t, protowire.BytesType); e != nil {
+				return e
+			}
+			if n == 1 {
+				x.AssetName = string(b)
+			} else {
+				x.AssetHashMd5 = string(b)
+			}
+		case 2:
+			z, e := signedWire(v)
+			if e != nil {
+				return e
+			}
+			x.AssetSize = z
+		case 4:
+			if e := wantType(t, protowire.BytesType); e != nil {
+				return e
+			}
+			i, e := parsePatchInfo(b)
+			if e != nil {
+				return e
+			}
+			x.AssetInfos = append(x.AssetInfos, i)
+		}
+		return nil
+	})
+	return x, e
+}
+func parsePatchInfo(raw []byte) (SophonPatchAssetInfo, error) {
+	var x SophonPatchAssetInfo
+	e := visitWire(raw, func(n protowire.Number, t protowire.Type, b []byte, _ uint64) error {
+		if n == 1 {
+			if e := wantType(t, protowire.BytesType); e != nil {
+				return e
+			}
+			x.VersionTag = string(b)
+		} else if n == 2 {
+			if e := wantType(t, protowire.BytesType); e != nil {
+				return e
+			}
+			c, e := parsePatchChunk(b)
+			if e != nil {
+				return e
+			}
+			x.Chunk = c
+		}
+		return nil
+	})
+	return x, e
+}
+func parseUnusedAsset(raw []byte) (SophonUnusedAssetProperty, error) {
+	var x SophonUnusedAssetProperty
+	e := visitWire(raw, func(n protowire.Number, t protowire.Type, b []byte, _ uint64) error {
+		if e := wantType(t, protowire.BytesType); e != nil {
+			return e
+		}
+		if n == 1 {
+			x.VersionTag = string(b)
+		} else if n == 2 {
+			var i SophonUnusedAssetInfo
+			inner := visitWire(b, func(n protowire.Number, t protowire.Type, b []byte, _ uint64) error {
+				if n != 1 {
+					return nil
+				}
+				if e := wantType(t, protowire.BytesType); e != nil {
+					return e
+				}
+				var f SophonUnusedAssetFile
+				fe := visitWire(b, func(n protowire.Number, t protowire.Type, b []byte, v uint64) error {
+					if n == 1 || n == 3 {
+						if e := wantType(t, protowire.BytesType); e != nil {
+							return e
+						}
+						if n == 1 {
+							f.FileName = string(b)
+						} else {
+							f.FileMd5 = string(b)
+						}
+					} else if n == 2 {
+						f.FileSize = int64(v)
+					}
+					return nil
+				})
+				if fe == nil {
+					i.Assets = append(i.Assets, f)
+				}
+				return fe
+			})
+			if inner != nil {
+				return inner
+			}
+			x.AssetInfos = append(x.AssetInfos, i)
+		}
+		return nil
+	})
+	return x, e
+}
+
 // visitWire rejects truncated fields and invalid wire types rather than accepting
 // a partial manifest. Unknown fields are consumed for forwards compatibility.
 func visitWire(b []byte, visit func(protowire.Number, protowire.Type, []byte, uint64) error) error {

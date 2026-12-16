@@ -2,6 +2,7 @@
 package backupmanager
 
 import (
+	"auto-bgi/bgipath"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -535,8 +536,12 @@ func (service *Service) createTemporaryArchive(ctx context.Context, config Confi
 	_ = os.Remove(tempPath)
 	var createErr error
 	if kind == KindBGI {
-		userPath := filepath.Join(strings.TrimSpace(config.BetterGIAddress), "User")
-		_, createErr = webdavbackup.CreateUserArchive(userPath, tempPath)
+		userPath, resolveErr := bgipath.ResolveBetterGIUserDir(config.BetterGIAddress)
+		if resolveErr != nil {
+			createErr = fmt.Errorf("解析 BetterGI User 目录失败: %w", resolveErr)
+		} else {
+			_, createErr = webdavbackup.CreateUserArchive(userPath, tempPath)
+		}
 	} else {
 		createErr = createABGIArchive(filepath.Clean(config.RuntimeRoot), tempPath)
 	}
@@ -765,8 +770,14 @@ func (service *Service) createSafetyBackup(ctx context.Context, config Config, k
 
 // restoreUser 使用暂存目录和回滚目录安全替换 BetterGI User。
 func (service *Service) restoreUser(ctx context.Context, config Config, archivePath string) error {
-	userPath := filepath.Join(strings.TrimSpace(config.BetterGIAddress), "User")
-	root := filepath.Dir(userPath)
+	realUserDir, err := bgipath.ResolveBetterGIUserDir(config.BetterGIAddress)
+	if err != nil {
+		return fmt.Errorf("解析 BetterGI User 目录失败: %w", err)
+	}
+	if err := os.MkdirAll(realUserDir, 0o755); err != nil {
+		return fmt.Errorf("创建 BetterGI User 目录失败: %w", err)
+	}
+	root := filepath.Dir(filepath.Clean(config.BetterGIAddress))
 	staging, err := os.MkdirTemp(root, ".backup-user-staging-*")
 	if err != nil {
 		return err
@@ -782,26 +793,130 @@ func (service *Service) restoreUser(ctx context.Context, config Config, archiveP
 		return ErrBetterGIRunning
 	}
 	stagedUser := filepath.Join(staging, "User")
-	rollback := filepath.Join(root, ".backup-user-rollback-"+randomSuffix())
-	hadUser := false
-	if _, statErr := os.Stat(userPath); statErr == nil {
-		hadUser = true
-		if err := os.Rename(userPath, rollback); err != nil {
-			return err
-		}
-	} else if !errors.Is(statErr, os.ErrNotExist) {
-		return statErr
-	}
-	if err := os.Rename(stagedUser, userPath); err != nil {
-		if hadUser {
-			_ = os.Rename(rollback, userPath)
-		}
+	rollback, err := os.MkdirTemp(realUserDir, ".backup-user-rollback-*")
+	if err != nil {
 		return err
 	}
-	if hadUser {
-		_ = os.RemoveAll(rollback)
+	keepRollback := true
+	defer func() {
+		if !keepRollback {
+			_ = os.RemoveAll(rollback)
+		}
+	}()
+	entries, err := os.ReadDir(realUserDir)
+	if err != nil {
+		return err
 	}
+	oldNames := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if entry.Name() == filepath.Base(rollback) {
+			continue
+		}
+		if err := os.Rename(filepath.Join(realUserDir, entry.Name()), filepath.Join(rollback, entry.Name())); err != nil {
+			return rollbackUserContents(realUserDir, rollback, oldNames, err)
+		}
+		oldNames = append(oldNames, entry.Name())
+	}
+	newEntries, err := os.ReadDir(stagedUser)
+	if err != nil {
+		return rollbackUserContents(realUserDir, rollback, oldNames, err)
+	}
+	installed := make([]string, 0, len(newEntries))
+	for _, entry := range newEntries {
+		if err := contextError(ctx); err != nil {
+			return rollbackInstalledUser(realUserDir, rollback, oldNames, installed, err)
+		}
+		source := filepath.Join(stagedUser, entry.Name())
+		destination := filepath.Join(realUserDir, entry.Name())
+		if err := installRestoredUserPath(source, destination); err != nil {
+			return rollbackInstalledUser(realUserDir, rollback, oldNames, installed, err)
+		}
+		installed = append(installed, entry.Name())
+	}
+	keepRollback = false
 	return nil
+}
+
+// installRestoredUserPath 原位写入目标树中的普通文件以保留硬链接关系，并递归处理目录。
+func installRestoredUserPath(source, destination string) error {
+	info, err := os.Lstat(source)
+	if err != nil {
+		return err
+	}
+	if info.IsDir() {
+		if err := os.MkdirAll(destination, info.Mode().Perm()); err != nil {
+			return err
+		}
+		entries, err := os.ReadDir(source)
+		if err != nil {
+			return err
+		}
+		for _, entry := range entries {
+			if err := installRestoredUserPath(filepath.Join(source, entry.Name()), filepath.Join(destination, entry.Name())); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("恢复内容包含不支持的文件类型: %s", source)
+	}
+	data, err := os.ReadFile(source)
+	if err != nil {
+		return err
+	}
+	return bgipath.WriteFilePreserveHardlink(destination, data, info.Mode().Perm())
+}
+
+// rollbackUserContents 清除部分安装内容并恢复真实 User 目录中的原有子项。
+func rollbackUserContents(realUserDir, rollback string, oldNames []string, cause error) error {
+	var rollbackErrors []error
+	for _, entry := range mustReadDir(realUserDir) {
+		if entry.Name() == filepath.Base(rollback) {
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(realUserDir, entry.Name())); err != nil {
+			rollbackErrors = append(rollbackErrors, err)
+		}
+	}
+	for _, name := range oldNames {
+		if err := os.Rename(filepath.Join(rollback, name), filepath.Join(realUserDir, name)); err != nil {
+			rollbackErrors = append(rollbackErrors, err)
+		}
+	}
+	if len(rollbackErrors) > 0 {
+		return errors.Join(cause, fmt.Errorf("回滚路径 %s 中仍有旧数据未恢复: %w", rollback, errors.Join(rollbackErrors...)))
+	}
+	if err := os.RemoveAll(rollback); err != nil {
+		return errors.Join(cause, fmt.Errorf("清理回滚路径 %s 失败，旧数据仍可能保留: %w", rollback, err))
+	}
+	return cause
+}
+
+// rollbackInstalledUser 清除已放入的新子项后恢复旧内容。
+func rollbackInstalledUser(realUserDir, rollback string, oldNames, installed []string, cause error) error {
+	for _, name := range installed {
+		_ = os.RemoveAll(filepath.Join(realUserDir, name))
+	}
+	var rollbackErrors []error
+	for _, name := range oldNames {
+		if err := os.Rename(filepath.Join(rollback, name), filepath.Join(realUserDir, name)); err != nil {
+			rollbackErrors = append(rollbackErrors, err)
+		}
+	}
+	if len(rollbackErrors) > 0 {
+		return errors.Join(cause, fmt.Errorf("回滚路径 %s 中仍有旧数据未恢复: %w", rollback, errors.Join(rollbackErrors...)))
+	}
+	if err := os.RemoveAll(rollback); err != nil {
+		return errors.Join(cause, fmt.Errorf("清理回滚路径 %s 失败，旧数据仍可能保留: %w", rollback, err))
+	}
+	return cause
+}
+
+// mustReadDir 在回滚路径上尽力读取目录内容。
+func mustReadDir(root string) []os.DirEntry {
+	entries, _ := os.ReadDir(root)
+	return entries
 }
 
 // restoreABGI 校验并原子替换 main.json 与 archive.db。

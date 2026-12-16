@@ -13,18 +13,46 @@ import (
 type Runtime struct {
 	service  *genshinservice.Service
 	defaults func() genshinservice.Request
+	logf     func(format string, args ...any)
 }
 
 // Update 等待本次运行的不可变结果，拒绝将失败、取消或恢复未完成视为成功。
 func (r *Runtime) Update(ctx context.Context) error {
 	// 值班表运行在更新助手中直接显示原生进度，不依赖网页。
-	run, err := r.service.StartScheduledRun(r.defaults())
+	req := r.defaults()
+	if r.logf != nil {
+		r.logf("原神值班表更新配置: gameDir=%q gameExe=%q region=%q", req.GameDir, req.GameExe, req.Region)
+	}
+	// 启动正式任务前执行只读预检，预检失败只记录日志，不阻断后续更新。
+	check, checkErr := (genshinservice.GoEngine{}).Check(ctx, req)
+	if r.logf != nil {
+		if checkErr != nil {
+			r.logf("原神值班表更新预检失败: error=%v recoveryRequired=%t", checkErr, check.RecoveryRequired)
+		} else {
+			r.logf("原神值班表更新预检: currentVersion=%q targetVersion=%q canUpdate=%t preDownloadAvailable=%t preDownloadVersion=%q recoveryRequired=%t", check.CurrentVersion, check.TargetVersion, check.CanUpdate, check.PreDownloadAvailable, check.PreDownloadVersion, check.RecoveryRequired)
+		}
+	}
+	run, err := r.service.StartScheduledRun(req)
 	if err != nil {
+		if r.logf != nil {
+			r.logf("原神值班表更新启动失败: runID=%q status=%q targetVersion=%q error=%v", "", r.service.Status().Status, r.service.Status().TargetVersion, err)
+		}
 		return err
+	}
+	started := r.service.Status()
+	if r.logf != nil {
+		r.logf("原神值班表更新已启动: runID=%q status=%q targetVersion=%q error=%q", run.ID, started.Status, started.TargetVersion, started.Error)
 	}
 	result, err := run.Wait(ctx)
 	if err != nil {
+		if r.logf != nil {
+			waiting := r.service.Status()
+			r.logf("原神值班表更新等待结束: runID=%q status=%q targetVersion=%q error=%v", run.ID, waiting.Status, waiting.TargetVersion, err)
+		}
 		return err
+	}
+	if r.logf != nil {
+		r.logf("原神值班表更新运行结束: runID=%q status=%q targetVersion=%q error=%q", run.ID, result.Status, result.TargetVersion, result.Error)
 	}
 	if result.ID != run.ID || result.Status != "completed" || result.RecoveryRequired {
 		return fmt.Errorf("原神更新未成功: runID=%s status=%s error=%s", run.ID, result.Status, result.Error)

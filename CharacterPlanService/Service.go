@@ -1,6 +1,7 @@
 package CharacterPlanService
 
 import (
+	"auto-bgi/bgipath"
 	"auto-bgi/characterDevelopment"
 	"auto-bgi/config"
 	"auto-bgi/models"
@@ -305,7 +306,11 @@ func validateCharacterPlanWrite(req *characterPlanWriteRequest) error {
 		return err
 	}
 	req.CharacterName = strings.Join(names, ",")
-	if _, err := os.Stat(scriptGroupFilename(req.RankedGroup)); err != nil {
+	filename, err := scriptGroupFilename(req.RankedGroup)
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(filename); err != nil {
 		return fmt.Errorf("配置组不存在或无法读取: %s", req.RankedGroup)
 	}
 	return nil
@@ -318,8 +323,8 @@ func selectedMaterial(value *bool) bool {
 	return *value
 }
 
-func scriptGroupFilename(groupName string) string {
-	return filepath.Join(config.Cfg.BetterGIAddress, "User", "ScriptGroup", groupName+".json")
+func scriptGroupFilename(groupName string) (string, error) {
+	return bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "ScriptGroup", groupName+".json")
 }
 
 func defaultScriptMaterialSlotConfig() scriptMaterialSlotConfig {
@@ -629,7 +634,11 @@ func syncCharacterDevelopmentScriptGroups(plans []models.CharacterPlan, extraGro
 	}
 	for groupName, settings := range settingsByGroup {
 		// 兼容入口同样按完整材料结果重建，不能把已删除角色的旧槽位合并回去。
-		before, err := os.ReadFile(scriptGroupFilename(groupName))
+		filename, err := scriptGroupFilename(groupName)
+		if err != nil {
+			return err
+		}
+		before, err := os.ReadFile(filename)
 		if err != nil {
 			return err
 		}
@@ -653,7 +662,10 @@ func listCharacterPlansAsc() ([]models.CharacterPlan, error) {
 }
 
 func defaultCharacterDevelopmentGroupName() string {
-	groupDir := filepath.Join(config.Cfg.BetterGIAddress, "User", "ScriptGroup")
+	groupDir, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "ScriptGroup")
+	if err != nil {
+		return "BOSS"
+	}
 	entries, err := os.ReadDir(groupDir)
 	if err != nil {
 		return "BOSS"
@@ -689,7 +701,10 @@ func scriptGroupHasCharacterDevelopmentProject(data []byte) bool {
 }
 
 func defaultOneLongName(groupName string) (string, error) {
-	oneLongDir := filepath.Join(config.Cfg.BetterGIAddress, "User", "OneDragon")
+	oneLongDir, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "OneDragon")
+	if err != nil {
+		return "", fmt.Errorf("一条龙名称不能为空，且自动读取一条龙失败: %w", err)
+	}
 	entries, err := os.ReadDir(oneLongDir)
 	if err != nil {
 		return "", fmt.Errorf("一条龙名称不能为空，且自动读取一条龙失败: %w", err)

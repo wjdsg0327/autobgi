@@ -1,6 +1,7 @@
 package BagScan
 
 import (
+	"auto-bgi/bgipath"
 	"bufio"
 	"bytes"
 	"errors"
@@ -294,7 +295,7 @@ func scriptDirectory(betterGIAddress string) (string, error) {
 	if root == "" || !filepath.IsAbs(root) {
 		return "", errInvalidBetterGIAddress
 	}
-	return filepath.Join(filepath.Clean(root), "User", "JsScript", scriptDirectoryName), nil
+	return bgipath.ResolveBetterGIUserSubpath(filepath.Clean(root), "JsScript", scriptDirectoryName)
 }
 
 // recordDirectory 校验脚本和记录目录后返回记录目录路径。

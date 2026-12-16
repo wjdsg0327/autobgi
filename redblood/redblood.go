@@ -4,6 +4,7 @@ import (
 	"auto-bgi/Notice"
 	"auto-bgi/abgiImage"
 	"auto-bgi/autoLog"
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/control"
 	"auto-bgi/desktopcapture" // 使用物理屏幕像素截取红血与复活检测区域。
@@ -17,7 +18,6 @@ import (
 	_ "image/png"
 	"math"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -281,7 +281,7 @@ func check(ctx context.Context, generation uint64) {
 		clientBounds, err := redBloodDetectionBounds()
 		if err != nil {
 			if now.After(reviveNextLog) {
-				autoLog.Sugar.Warnf("复活图标检测已暂停: %v", err)
+				//autoLog.Sugar.Warnf("复活图标检测已暂停: %v", err)
 				reviveNextLog = now.Add(reviveLogInterval)
 			}
 			continue
@@ -567,7 +567,10 @@ func loadReviveIconTemplate() (image.Image, error) {
 // BetterGI 当前把键位保存为 Windows 虚拟键码；配置缺失或无法解析时回退到默认 Z 键。
 func readQuickUseGadgetKey() (string, error) {
 	const fallback = "z"
-	configPath := filepath.Join(config.Cfg.BetterGIAddress, "User", "Config.json")
+	configPath, pathErr := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "Config.json")
+	if pathErr != nil {
+		return fallback, pathErr
+	}
 	data, err := os.ReadFile(configPath)
 	if err != nil {
 		return fallback, err

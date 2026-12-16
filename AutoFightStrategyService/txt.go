@@ -1,6 +1,7 @@
 package AutoFightStrategyService
 
 import (
+	"auto-bgi/bgipath"
 	"auto-bgi/characterDevelopment"
 	"auto-bgi/config"
 	"auto-bgi/genshin/combatstrategy"
@@ -15,7 +16,7 @@ import (
 func RegisterTXT(group *gin.RouterGroup) {
 	service := &combatstrategy.Service{
 		Roots: func() (string, string) {
-			return config.Cfg.BetterGIAddress, filepath.Join(config.Cfg.BasePath, "User", "CombatStrategyEditor")
+			return config.Cfg.BetterGIAddress, filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BasePath), "CombatStrategyEditor")
 		},
 		Characters: func() []combatstrategy.Character {
 			result := []combatstrategy.Character{}

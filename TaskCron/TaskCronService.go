@@ -196,8 +196,8 @@ func AtOnceRun(c *gin.Context) {
 		return
 	}
 
-	// 立即运行版本更新和日志清理任务都先完整校验，错误参数在受理前直接返回。
-	if typeName == versionUpdateTaskName || typeName == bgiLogCleanupTaskName {
+	// 立即运行版本更新、更新原神和日志清理任务都先完整校验，错误参数在受理前直接返回。
+	if typeName == versionUpdateTaskName || typeName == genshinUpdateTaskName || typeName == bgiLogCleanupTaskName {
 		if err := validateTaskCronDataForSave(typeName, data); err != nil {
 			c.String(400, "任务参数错误: %v", err)
 			return
@@ -217,7 +217,7 @@ func AtOnceRun(c *gin.Context) {
 		c.String(http.StatusAccepted, "自动化流程已受理，可在自动化管理的运行记录中查看结果")
 		return
 	}
-	if typeName == "Maa Pipeline" || typeName == "启动会话程序" || typeName == versionUpdateTaskName {
+	if typeName == "Maa Pipeline" || typeName == "启动会话程序" || typeName == versionUpdateTaskName || typeName == genshinUpdateTaskName {
 		// 这些任务都可能等待外部会话或运行很久，立即执行接口只负责受理，避免前端超时后重复触发。
 		go func() {
 			defer func() {

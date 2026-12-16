@@ -1,6 +1,7 @@
 package AutoFightStrategyService
 
 import (
+	"auto-bgi/bgipath"
 	"auto-bgi/characterDevelopment"
 	"auto-bgi/combatStrategy"
 	"auto-bgi/config"
@@ -189,7 +190,10 @@ func GenerateStrategyFileForCharacters(characterNames []string, rawContent strin
 		return "", "", fmt.Errorf("BetterGIAddress 为空，无法定位战斗策略目录")
 	}
 
-	outputDir := filepath.Join(betterGIRoot, "User", "AutoFight")
+	outputDir, err := bgipath.ResolveBetterGIUserSubpath(betterGIRoot, "AutoFight")
+	if err != nil {
+		return "", "", err
+	}
 	if err := os.MkdirAll(outputDir, 0755); err != nil {
 		return "", "", fmt.Errorf("创建战斗策略目录失败: %w", err)
 	}
@@ -219,7 +223,10 @@ func GenerateJSONStrategyFile(fileName string, rawContent string) (string, strin
 		return "", "", fmt.Errorf("BetterGIAddress 为空，无法定位战斗策略目录")
 	}
 
-	outputDir := filepath.Join(betterGIRoot, "User", "AutoFight")
+	outputDir, err := bgipath.ResolveBetterGIUserSubpath(betterGIRoot, "AutoFight")
+	if err != nil {
+		return "", "", err
+	}
 	if err = os.MkdirAll(outputDir, 0755); err != nil {
 		return "", "", fmt.Errorf("创建战斗策略目录失败: %w", err)
 	}
@@ -283,7 +290,7 @@ func findJSONField(fields map[string]json.RawMessage, target string) (json.RawMe
 }
 
 func generatedStrategyPath(betterGIRoot string, fileName string) string {
-	return filepath.Join(betterGIRoot, "User", "AutoFight", fileName)
+	return filepath.Join(bgipath.UserDirOrDefault(betterGIRoot), "AutoFight", fileName)
 }
 
 func normalizeStrategyFileName(strategyFormat string, rawFileName string) (string, error) {

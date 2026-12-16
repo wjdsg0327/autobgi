@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"auto-bgi/genshin/internal/userpath"
 	"github.com/gin-gonic/gin"
 )
 
@@ -120,7 +121,11 @@ func RegisterPathingRepoRoutes(authenticated *gin.RouterGroup, bgiRootFn func() 
 			c.JSON(http.StatusBadRequest, gin.H{"error": "未配置 BetterGI 安装目录"})
 			return
 		}
-		userPathingRoot := filepath.Join(bgiRoot, "User", "AutoPathing")
+		userPathingRoot, err := userpath.Path(bgiRoot, "AutoPathing")
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
 		dstPath, err := joinContainedPath(userPathingRoot, rel)
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -132,7 +137,7 @@ func RegisterPathingRepoRoutes(authenticated *gin.RouterGroup, bgiRootFn func() 
 				c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("创建本地路线目录失败：%v", err)})
 				return
 			}
-			if err := writeFileAtomic(dstPath, content); err != nil {
+			if err := userpath.WriteFilePreserveHardlink(dstPath, content, 0644); err != nil {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 				return
 			}
@@ -156,7 +161,7 @@ func RegisterPathingRepoRoutes(authenticated *gin.RouterGroup, bgiRootFn func() 
 			c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("创建本地路线目录失败：%v", err)})
 			return
 		}
-		if err := writeFileAtomic(dstPath, content); err != nil {
+		if err := userpath.WriteFilePreserveHardlink(dstPath, content, 0644); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}

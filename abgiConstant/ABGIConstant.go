@@ -1,6 +1,7 @@
 package abgiConstant
 
 import (
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"bytes"
 	"context"
@@ -28,7 +29,7 @@ func init() {
 	BgiRunForVersion = config.ResolveBuildEnv(BgiRunForVersion, "ABGI_BGI_RUN_FOR_VERSION")
 }
 
-var jsPathBase = filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript")
+var jsPathBase = filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "JsScript")
 
 // JsPath 拼接JavaScript文件路径
 func JsPath(path ...string) string {

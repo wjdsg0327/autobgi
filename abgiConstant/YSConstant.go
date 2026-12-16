@@ -435,7 +435,7 @@ var materialDefinitions = []materialDefinition{
 	// 鳗类统一使用此统计名称，历史鳗肉和品种名称保留以兼容已有分类查询。
 	{"鳗鱼", MeatCollect, false},
 
-	{"使用复活料理",TeyvatCollect, false},
+	{"使用复活料理", TeyvatCollect, false},
 }
 
 // Material 和 MaterialCategoryMap 从同一份定义生成，保留原有名称和类型供现有调用方使用。

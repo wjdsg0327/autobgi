@@ -11,9 +11,9 @@ import (
 )
 
 const (
-	OneDragon = "bgiOneDragon"
+	OneDragon         = "bgiOneDragon"
 	ContinueOneDragon = "bgiOneDragonContinue"
-	Groups = "bgiGroups"
+	Groups            = "bgiGroups"
 )
 
 // PendingGroups reads progress from the selected BetterGI installation at launch time.
@@ -28,9 +28,13 @@ func validName(name string, allowSubdirectory bool) bool {
 		return false
 	}
 	parts := strings.Split(strings.ReplaceAll(name, `\`, "/"), "/")
-	if !allowSubdirectory && (len(parts) != 1 || strings.EqualFold(filepath.Ext(name), ".json")) { return false }
+	if !allowSubdirectory && (len(parts) != 1 || strings.EqualFold(filepath.Ext(name), ".json")) {
+		return false
+	}
 	for _, p := range parts {
-		if p == "" || strings.HasSuffix(p, ".") || strings.HasSuffix(p, " ") || !filepath.IsLocal(p) { return false }
+		if p == "" || strings.HasSuffix(p, ".") || strings.HasSuffix(p, " ") || !filepath.IsLocal(p) {
+			return false
+		}
 	}
 	return true
 }
@@ -39,17 +43,26 @@ func NormalizeTargets(kind, name string, groups []string) (string, []string, err
 	switch kind {
 	case OneDragon, ContinueOneDragon:
 		name = strings.TrimSpace(name)
-		if !validName(name, false) { return "", nil, errors.New("请输入有效的一条龙名称，而不是路径或命令行参数") }
+		if !validName(name, false) {
+			return "", nil, errors.New("请输入有效的一条龙名称，而不是路径或命令行参数")
+		}
 		return name, nil, nil
 	case Groups:
-		if len(groups) == 0 || len(groups) > 127 { return "", nil, errors.New("请选择 1 至 127 个配置组") }
+		if len(groups) == 0 || len(groups) > 127 {
+			return "", nil, errors.New("请选择 1 至 127 个配置组")
+		}
 		names := make([]string, 0, len(groups))
 		seen := make(map[string]bool, len(groups))
 		for _, group := range groups {
 			group = strings.TrimSpace(group)
-			if !validName(group, true) { return "", nil, errors.New("配置组必须是有效的组名或子目录中的组名") }
+			if !validName(group, true) {
+				return "", nil, errors.New("配置组必须是有效的组名或子目录中的组名")
+			}
 			key := strings.ToLower(strings.ReplaceAll(group, `\`, "/"))
-			if !seen[key] { names = append(names, group); seen[key] = true }
+			if !seen[key] {
+				names = append(names, group)
+				seen[key] = true
+			}
 		}
 		return "", names, nil
 	default:
@@ -60,14 +73,24 @@ func NormalizeTargets(kind, name string, groups []string) (string, []string, err
 // Arguments returns individual argv elements; it never builds a shell command.
 func Arguments(kind, installDir, name string, groups []string, pending PendingGroups) ([]string, error) {
 	name, groups, err := NormalizeTargets(kind, name, groups)
-	if err != nil { return nil, err }
-	if kind == OneDragon { return []string{"--startOneDragon", name}, nil }
+	if err != nil {
+		return nil, err
+	}
+	if kind == OneDragon {
+		return []string{"--startOneDragon", name}, nil
+	}
 	if kind == ContinueOneDragon {
-		if pending == nil { return nil, errors.New("一条龙进度服务未就绪") }
+		if pending == nil {
+			return nil, errors.New("一条龙进度服务未就绪")
+		}
 		groups, err = pending(installDir, name)
-		if err != nil { return nil, err }
+		if err != nil {
+			return nil, err
+		}
 		_, groups, err = NormalizeTargets(Groups, "", groups)
-		if err != nil { return nil, err }
+		if err != nil {
+			return nil, err
+		}
 	}
 	return append([]string{"--startGroups"}, groups...), nil
 }

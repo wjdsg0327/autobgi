@@ -146,8 +146,10 @@ func (s *Store) wishUIDs(ctx context.Context, firstOnly bool) ([]int64, error) {
 	if len(queries) == 0 {
 		return nil, nil
 	}
-	query := strings.Join(queries, " UNION ")+" ORDER BY uid"
-	if firstOnly { query += " LIMIT 1" }
+	query := strings.Join(queries, " UNION ") + " ORDER BY uid"
+	if firstOnly {
+		query += " LIMIT 1"
+	}
 	rows, err := s.db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("查询望月祈愿账号失败：%w", err)
@@ -156,7 +158,9 @@ func (s *Store) wishUIDs(ctx context.Context, firstOnly bool) ([]int64, error) {
 	var uids []int64
 	for rows.Next() {
 		var uid int64
-		if err := rows.Scan(&uid); err != nil { return nil, err }
+		if err := rows.Scan(&uid); err != nil {
+			return nil, err
+		}
 		uids = append(uids, uid)
 	}
 	return uids, rows.Err()

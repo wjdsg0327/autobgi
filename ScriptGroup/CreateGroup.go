@@ -2,6 +2,7 @@ package ScriptGroup
 
 import (
 	"auto-bgi/autoLog"
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/genshin/workflow"
 	"encoding/json"
@@ -36,7 +37,7 @@ func (s *ScriptGroupConfig) CreateGroup(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "msg": "请先在 ABGI 设置中配置有效的 BetterGI 安装目录"})
 		return
 	}
-	groupDir := filepath.Join(config.Cfg.BetterGIAddress, "User", "ScriptGroup")
+	groupDir := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "ScriptGroup")
 	// 组名和组序号同时分配，防止多个编排页并发新建造成覆盖。
 	workflow.MutationMu.Lock()
 	defer workflow.MutationMu.Unlock()

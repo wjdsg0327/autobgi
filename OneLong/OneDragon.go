@@ -1,12 +1,12 @@
 package OneLong
 
 import (
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"encoding/json"
 	"fmt"
 	"github.com/iancoleman/orderedmap"
 	"os"
-	"path/filepath"
 )
 
 type OneDragon struct {
@@ -41,7 +41,10 @@ type OneDragon struct {
 }
 
 func (oneDragon *OneDragon) ReadOneDragon(longName string) error {
-	filename := filepath.Join(config.Cfg.BetterGIAddress, "User", "OneDragon", longName+".json")
+	filename, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "OneDragon", longName+".json")
+	if err != nil {
+		return err
+	}
 
 	file, err := os.ReadFile(filename)
 	if err != nil {
@@ -59,7 +62,10 @@ func (oneDragon *OneDragon) ReadOneDragon(longName string) error {
 
 func (oneDragon *OneDragon) SaveOneDragon(longName string) error {
 
-	filename := filepath.Join(config.Cfg.BetterGIAddress, "User", "OneDragon", longName+".json")
+	filename, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "OneDragon", longName+".json")
+	if err != nil {
+		return err
+	}
 
 	// 格式化输出，方便人工看是的
 	data, err := json.MarshalIndent(oneDragon, "", "  ")

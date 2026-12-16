@@ -1,6 +1,7 @@
 package ScriptGroup
 
 import (
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/genshin/workflow"
 	"encoding/json"
@@ -83,7 +84,7 @@ type SettingFieldInfo struct {
 // settings.json 格式: [{ "name": "fieldName", "label": "中文标签", "type": "input-text|select|checkbox", "options": [...] }, ...]
 func readJsScriptSettingsLabels(folderName string) map[string]SettingFieldInfo {
 	labels := make(map[string]SettingFieldInfo)
-	settingsFile := filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript", folderName, "settings.json")
+	settingsFile := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "JsScript", folderName, "settings.json")
 
 	data, err := os.ReadFile(settingsFile)
 	if err != nil {
@@ -263,7 +264,7 @@ func readJsScriptDefaultSettings(folderName string) map[string]interface{} {
 		return settings
 	}
 
-	settingsFile := filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript", folderName, "settings.json")
+	settingsFile := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "JsScript", folderName, "settings.json")
 	data, err := os.ReadFile(settingsFile)
 	if err != nil {
 		return settings

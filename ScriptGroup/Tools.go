@@ -2,6 +2,7 @@ package ScriptGroup
 
 import (
 	"auto-bgi/autoLog"
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/control"
 	"auto-bgi/genshin/maintenance"
@@ -21,12 +22,15 @@ import (
 func listGroups() ([]string, error) {
 	// 指定要读取的文件夹路径
 	//自定义配置路径
-	folderPath := config.Cfg.BetterGIAddress + "\\User\\ScriptGroup" // 构建脚本组文件夹的完整路径
+	folderPath, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "ScriptGroup") // 构建脚本组文件夹的完整路径
+	if err != nil {
+		return nil, err
+	}
 
 	var groupNames []string // 用于存储找到的脚本组名称
 
 	// 遍历文件夹
-	err := filepath.WalkDir(folderPath, func(path string, d fs.DirEntry, err error) error {
+	err = filepath.WalkDir(folderPath, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err // 如果遍历过程中出现错误，直接返回错误
 		}

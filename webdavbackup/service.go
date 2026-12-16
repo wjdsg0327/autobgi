@@ -1,6 +1,7 @@
 package webdavbackup
 
 import (
+	"auto-bgi/bgipath"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -328,14 +329,17 @@ func validateLocalRoot(betterGIAddress string, requireUser bool) (string, error)
 	if !rootInfo.IsDir() {
 		return "", newError(KindLocal, "validate BetterGI directory", fmt.Errorf("%s is not a directory", rootPath))
 	}
-	userPath := filepath.Join(rootPath, "User")
+	userPath, resolveErr := bgipath.ResolveBetterGIUserDir(rootPath)
+	if resolveErr != nil {
+		return "", newError(KindLocal, "resolve BetterGI User directory", resolveErr)
+	}
 	if requireUser {
-		exists, err := localUserExists(userPath)
+		info, err := os.Stat(userPath)
 		if err != nil {
-			return "", err
+			return "", newError(KindLocal, "stat local User directory", err)
 		}
-		if !exists {
-			return "", newError(KindLocal, "validate local User directory", os.ErrNotExist)
+		if !info.IsDir() {
+			return "", newError(KindLocal, "validate local User directory", fmt.Errorf("%s is not a directory", userPath))
 		}
 	}
 	return userPath, nil
@@ -448,24 +452,90 @@ func (service *Service) replaceUserDirectory(userPath, stagedUser string, hadLoc
 		removeAll = service.removeAll
 	}
 
-	// 先把旧目录移到回滚位置；安装新目录失败时立即将旧目录移回。
-	rollbackPath := filepath.Join(filepath.Dir(userPath), ".webdav-user-rollback-"+randomPathSuffix(service.currentTime()))
-	if hadLocalUser {
-		if err := rename(userPath, rollbackPath); err != nil {
-			return newError(KindLocal, "move current User directory for restore", err)
-		}
+	// 回滚区位于真实目录内部，永不移动外层 User 链接或联接。
+	rollbackPath, err := os.MkdirTemp(userPath, ".webdav-user-rollback-*")
+	if err != nil {
+		return newError(KindLocal, "create User rollback directory", err)
 	}
-	if err := rename(stagedUser, userPath); err != nil {
-		if hadLocalUser {
-			rollbackErr := rename(rollbackPath, userPath)
-			return newError(KindLocal, "install restored User directory", errors.Join(err, rollbackErr))
-		}
-		return newError(KindLocal, "install restored User directory", err)
-	}
-	if hadLocalUser {
+	entries, err := os.ReadDir(userPath)
+	if err != nil {
 		_ = removeAll(rollbackPath)
+		return newError(KindLocal, "read current User directory", err)
 	}
+	oldNames := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if entry.Name() == filepath.Base(rollbackPath) {
+			continue
+		}
+		if err := rename(filepath.Join(userPath, entry.Name()), filepath.Join(rollbackPath, entry.Name())); err != nil {
+			return newError(KindLocal, "move current User contents for restore", restoreUserContents(userPath, rollbackPath, oldNames, removeAll, err))
+		}
+		oldNames = append(oldNames, entry.Name())
+	}
+	newEntries, err := os.ReadDir(stagedUser)
+	if err != nil {
+		return newError(KindLocal, "read staged User directory", restoreUserContents(userPath, rollbackPath, oldNames, removeAll, err))
+	}
+	installed := make([]string, 0, len(newEntries))
+	for _, entry := range newEntries {
+		if err := installStagedUserPath(filepath.Join(stagedUser, entry.Name()), filepath.Join(userPath, entry.Name())); err != nil {
+			for _, name := range installed {
+				_ = removeAll(filepath.Join(userPath, name))
+			}
+			return newError(KindLocal, "install restored User contents", restoreUserContents(userPath, rollbackPath, oldNames, removeAll, err))
+		}
+		installed = append(installed, entry.Name())
+	}
+	_ = removeAll(rollbackPath)
 	return nil
+}
+
+// installStagedUserPath 原位写入现存普通文件，避免切断文件硬链接关系。
+func installStagedUserPath(source, destination string) error {
+	info, err := os.Lstat(source)
+	if err != nil {
+		return err
+	}
+	if info.IsDir() {
+		if err := os.MkdirAll(destination, info.Mode().Perm()); err != nil {
+			return err
+		}
+		entries, err := os.ReadDir(source)
+		if err != nil {
+			return err
+		}
+		for _, entry := range entries {
+			if err := installStagedUserPath(filepath.Join(source, entry.Name()), filepath.Join(destination, entry.Name())); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("restored User contains an unsupported file type: %s", source)
+	}
+	data, err := os.ReadFile(source)
+	if err != nil {
+		return err
+	}
+	return bgipath.WriteFilePreserveHardlink(destination, data, info.Mode().Perm())
+}
+
+// restoreUserContents 回滚真实 User 目录中的子项，不触碰外层快捷方式或目录联接。
+func restoreUserContents(userPath, rollbackPath string, oldNames []string, removeAll func(string) error, cause error) error {
+	var rollbackErrors []error
+	for _, name := range oldNames {
+		if err := os.Rename(filepath.Join(rollbackPath, name), filepath.Join(userPath, name)); err != nil {
+			rollbackErrors = append(rollbackErrors, err)
+		}
+	}
+	if len(rollbackErrors) > 0 {
+		return errors.Join(cause, fmt.Errorf("回滚路径 %s 中仍有旧数据未恢复: %w", rollbackPath, errors.Join(rollbackErrors...)))
+	}
+	if err := removeAll(rollbackPath); err != nil {
+		return errors.Join(cause, fmt.Errorf("清理回滚路径 %s 失败，旧数据仍可能保留: %w", rollbackPath, err))
+	}
+	return cause
 }
 
 func (service *Service) removePath(target string) {

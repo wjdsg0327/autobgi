@@ -3,6 +3,7 @@ package OneLong
 import (
 	"auto-bgi/autoLog"
 	"auto-bgi/bgiStatus"
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/control"
 	"auto-bgi/task"
@@ -107,7 +108,7 @@ func IsNumberKeyTaskList(taskList map[string]interface{}) bool {
 // 判断 JSON 文件类型
 func DetectJsonType(longName string) (string, error) {
 
-	filename := filepath.Join(config.Cfg.BetterGIAddress, "User", "OneDragon", longName+".json")
+	filename := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "OneDragon", longName+".json")
 
 	data, err := os.ReadFile(filename)
 	if err != nil {

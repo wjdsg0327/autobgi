@@ -16,6 +16,7 @@ import (
 	"sync"
 	"unicode/utf8"
 
+	"auto-bgi/genshin/internal/userpath"
 	"auto-bgi/genshin/workflow"
 	"github.com/tidwall/pretty"
 )
@@ -78,12 +79,11 @@ func openUser(install string) (*os.Root, error) {
 	if strings.TrimSpace(install) == "" || !filepath.IsAbs(install) {
 		return nil, fmt.Errorf("%w：请先设置 BetterGI 安装目录", errInvalid)
 	}
-	base, err := os.OpenRoot(install)
+	path, err := userpath.Resolve(install)
 	if err != nil {
 		return nil, err
 	}
-	defer base.Close()
-	return base.OpenRoot("User")
+	return os.OpenRoot(path)
 }
 
 // checkLinks 阻止编辑软链接或联接点的别名；新资源可以有尚未创建的父目录。
@@ -365,7 +365,7 @@ func mutate(root *os.Root, req Mutation, method string) (Document, error) {
 	if _, err := checkRevision(); err != nil {
 		return Document{}, err
 	}
-	if err := root.Rename(tmp, target); err != nil {
+	if err := userpath.WriteFilePreserveHardlink(filepath.Join(root.Name(), target), []byte(req.Content), 0644); err != nil {
 		return Document{}, err
 	}
 	return readDocument(root, req.Kind, req.Key, location)

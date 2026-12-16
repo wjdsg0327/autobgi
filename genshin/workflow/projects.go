@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"auto-bgi/genshin/internal/userpath"
 	"sync"
 )
 
@@ -156,18 +158,30 @@ func checkProjectReference(root, kind, folder, name string) error {
 		if !localPath(folder) {
 			return errors.New("JS 脚本目录无效")
 		}
-		target = filepath.Join(root, "User", "JsScript", folder, "manifest.json")
+		var err error
+		target, err = userpath.Path(root, "JsScript", folder, "manifest.json")
+		if err != nil {
+			return err
+		}
 	case "Pathing", "KeyMouse":
 		if !localPath(name) || strings.ContainsAny(name, `\/`) || !strings.EqualFold(filepath.Ext(name), ".json") {
 			return errors.New("脚本文件名称无效")
 		}
 		if kind == "KeyMouse" {
-			target = filepath.Join(root, "User", "KeyMouseScript", name)
+			var err error
+			target, err = userpath.Path(root, "KeyMouseScript", name)
+			if err != nil {
+				return err
+			}
 		} else {
 			if folder != "" && !localPath(folder) {
 				return errors.New("地图追踪目录无效")
 			}
-			target = filepath.Join(root, "User", "AutoPathing", folder, name)
+			var pathErr error
+			target, pathErr = userpath.Path(root, "AutoPathing", folder, name)
+			if pathErr != nil {
+				return pathErr
+			}
 		}
 	default:
 		return fmt.Errorf("无法创建或更换 %s 类型的项目", kind)

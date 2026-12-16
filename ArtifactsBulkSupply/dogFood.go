@@ -3,6 +3,7 @@ package ArtifactsBulkSupply
 import (
 	"auto-bgi/Notice"
 	"auto-bgi/autoLog"
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/tools"
 	"bufio"
@@ -29,7 +30,10 @@ func (d *DogFood) ReadTodayLine(now time.Time) (string, error) {
 	if config.Cfg.Account.IsMultiUser {
 		fileName = config.Cfg.Account.Uid
 	}
-	recordsDir := filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript", "AAA-Artifacts-Bulk-Supply", "records")
+	recordsDir, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "JsScript", "AAA-Artifacts-Bulk-Supply", "records")
+	if err != nil {
+		return "", err
+	}
 	filePath := filepath.Join(recordsDir, fileName+".txt")
 	file, err := os.Open(filepath.Clean(filePath))
 	if err != nil {
@@ -148,7 +152,10 @@ func (d *DogFood) openRecordFile() (string, *os.File, error) {
 		autoLog.Sugar.Infof("不是多用户，查询默认账户")
 	}
 
-	recordsDir := filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript", "AAA-Artifacts-Bulk-Supply", "records")
+	recordsDir, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "JsScript", "AAA-Artifacts-Bulk-Supply", "records")
+	if err != nil {
+		return "", nil, err
+	}
 	filePath := filepath.Clean(filepath.Join(recordsDir, fileName+".txt"))
 	file, err := os.Open(filePath)
 	if err == nil {

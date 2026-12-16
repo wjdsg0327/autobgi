@@ -141,6 +141,11 @@ func validateMysSignInCronDataForSave(data string) error {
 }
 
 func validateTaskCronDataForSave(name, data string) error {
+	// 更新原神只允许通知和关机两个开关，保存与立即执行使用同一套校验。
+	if name == genshinUpdateTaskName {
+		_, err := parseGenshinUpdateTaskOptions(data)
+		return err
+	}
 	// 版本任务保存与实际运行使用相同解析器，禁止默默丢弃额外字段。
 	if name == versionUpdateTaskName {
 		_, err := parseVersionUpdateParam(data, time.Local)

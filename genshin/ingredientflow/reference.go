@@ -96,4 +96,3 @@ func CompletePlan(recipes []Recipe, plan Plan) Plan {
 
 // PotionRecipes 返回独立药剂目录副本，供主程序与现有料理目录一起适配。
 func PotionRecipes() []Recipe { return readReference().Potions }
-

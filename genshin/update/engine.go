@@ -1,6 +1,7 @@
 package genshinupdate
 
 import (
+	"bufio"
 	"context"
 	"crypto/md5"
 	"crypto/sha256"
@@ -13,6 +14,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"github.com/aesterial/hdiff-go/patch"
 )
 
 func newRequest(ctx context.Context, address string) (*http.Request, error) {
@@ -32,6 +35,37 @@ type plannedFile struct {
 	File           gameFile
 	Target, Staged string
 	Complete       bool
+}
+
+// patchManifest 保存解码后的增量资产索引。
+type patchManifest struct {
+	SophonPatchProto
+	DiffDownload downloadSpec
+}
+
+// patchManifest 下载并校验增量清单。
+func (a api) patchManifest(ctx context.Context, m patchManifestMeta) (patchManifest, error) {
+	address, err := m.ManifestDownload.address(m.Manifest.ID)
+	if err != nil {
+		return patchManifest{}, err
+	}
+	b, err := a.resource(ctx, address, int64(m.Manifest.Compressed))
+	if err != nil {
+		return patchManifest{}, err
+	}
+	b, err = decodeResource(b, m.ManifestDownload.Compression, int64(m.Manifest.Uncompressed), m.Manifest.Checksum)
+	if err != nil {
+		return patchManifest{}, fmt.Errorf("增量清单 %s: %w", m.Matching, err)
+	}
+	p, err := parsePatchProto(b)
+	return patchManifest{SophonPatchProto: p, DiffDownload: m.DiffDownload}, err
+}
+
+// patchFile 保存单个目标文件采用的 patch 方式及数据块。
+type patchFile struct {
+	plannedFile
+	mode  string
+	chunk SophonPatchAssetChunk
 }
 type reporter struct {
 	mu       sync.Mutex
@@ -187,6 +221,9 @@ func run(ctx context.Context, opts Options, callback func(Progress), preload boo
 	}
 	if inst.CurrentVersion != check.CurrentVersion {
 		return result, errors.New("游戏版本已变更，请重新检查")
+	}
+	if target.Patch != nil {
+		return runPatch(ctx, opts, callback, preload, result, report, check, a, bs, target, root, cache, rel, txn)
 	}
 	report.send("planning", "读取 Sophon 清单并校验本地文件", "", 0)
 	selected, err := selectManifests(target, check.VoiceLanguages)
@@ -430,6 +467,438 @@ func run(ctx context.Context, opts Options, callback func(Progress), preload boo
 	result.ReusedBytes = reused
 	report.send("completed", "原神客户端更新完成", "", len(plan))
 	return result, nil
+}
+
+// runPatch 执行增量下载、合成与和完整更新相同的安全提交流程。
+func runPatch(ctx context.Context, opts Options, callback func(Progress), preload bool, result Result, report *reporter, check CheckResult, a api, bs gameBranches, target build, root, cache, rel string, txn *transaction) (Result, error) {
+	selected, err := selectPatchManifests(*target.Patch, check.VoiceLanguages)
+	if err != nil {
+		return result, err
+	}
+	var manifests []patchManifest
+	for _, meta := range selected {
+		m, e := a.patchManifest(ctx, meta)
+		if e != nil {
+			return result, e
+		}
+		manifests = append(manifests, m)
+	}
+	type assetRef struct {
+		asset        SophonPatchAssetProperty
+		chunk        SophonPatchAssetChunk
+		meta         patchManifestMeta
+		downloadSpec downloadSpec
+	}
+	assets := map[string]assetRef{}
+	var unused []string
+	for i, pm := range manifests {
+		for _, asset := range pm.PatchAssets {
+			if len(asset.AssetInfos) == 0 {
+				continue
+			}
+			var chosen *SophonPatchAssetChunk
+			for _, info := range asset.AssetInfos {
+				if info.VersionTag == check.CurrentVersion {
+					c := info.Chunk
+					chosen = &c
+					break
+				}
+			}
+			if chosen != nil {
+				key := strings.ToLower(strings.ReplaceAll(asset.AssetName, "\\", "/"))
+				if _, ok := assets[key]; ok {
+					return result, fmt.Errorf("重复 Patch 文件路径: %s", asset.AssetName)
+				}
+				assets[key] = assetRef{asset: asset, chunk: *chosen, meta: selected[i], downloadSpec: manifests[i].DiffDownload}
+			}
+		}
+		for _, u := range pm.UnusedAssets {
+			if u.VersionTag == check.CurrentVersion {
+				for _, group := range u.AssetInfos {
+					for _, f := range group.Assets {
+						unused = append(unused, f.FileName)
+					}
+				}
+			}
+		}
+	}
+	var plan []patchFile
+	paths := map[string]bool{}
+	reserved := strings.ToLower(filepath.ToSlash(rel))
+	for _, ref := range assets {
+		f := gameFile{Name: ref.asset.AssetName, MD5: ref.asset.AssetHashMd5, Size: ref.asset.AssetSize}
+		key := strings.ToLower(strings.ReplaceAll(f.Name, "\\", "/"))
+		if key == transactionName || key == "config.ini" || key == ".abgi-update.lock" || key == reserved || strings.HasPrefix(key, reserved+"/") {
+			return result, fmt.Errorf("Patch 清单覆盖保留路径: %s", f.Name)
+		}
+		if paths[key] {
+			return result, fmt.Errorf("重复 Patch 路径: %s", f.Name)
+		}
+		paths[key] = true
+		path, e := safePath(root, f.Name)
+		if e != nil {
+			return result, e
+		}
+		stage, e := safePath(cache, stageName(f))
+		if e != nil {
+			return result, e
+		}
+		p := patchFile{plannedFile: plannedFile{File: f, Target: path, Staged: stage}, chunk: ref.chunk}
+		p.Complete = fileMatches(ctx, path, f.Size, f.MD5)
+		if p.chunk.VersionTag == check.CurrentVersion {
+			if p.chunk.OriginalFileName == "" {
+				p.mode = "copy"
+			} else {
+				p.mode = "patch"
+			}
+		} else {
+			p.mode = "download"
+		}
+		if p.Complete {
+			p.mode = "complete"
+		}
+		plan = append(plan, p)
+	}
+	// 合并补丁清单删除项与官方废弃文件。
+	deprecated := unused
+	if txn != nil {
+		deprecated = append(deprecated, txn.Deletions...)
+	} else if !preload {
+		d, e := a.deprecated(ctx)
+		if e != nil {
+			return result, e
+		}
+		deprecated = append(deprecated, d...)
+	}
+	deleteSet := map[string]bool{}
+	var deletions []string
+	for _, name := range deprecated {
+		key := strings.ToLower(strings.ReplaceAll(name, "\\", "/"))
+		if paths[key] || deleteSet[key] {
+			continue
+		}
+		if key == transactionName || key == "config.ini" || key == ".abgi-update.lock" || key == reserved || strings.HasPrefix(key, reserved+"/") {
+			return result, fmt.Errorf("删除清单包含保留路径: %s", name)
+		}
+		path, e := safePath(root, name)
+		if e != nil {
+			return result, e
+		}
+		if st, e := os.Lstat(path); e == nil {
+			if !st.Mode().IsRegular() {
+				return result, fmt.Errorf("废弃路径不是普通文件: %s", name)
+			}
+			deletions = append(deletions, name)
+			deleteSet[key] = true
+		} else if !os.IsNotExist(e) {
+			return result, e
+		}
+	}
+	patchesDir, err := safePath(cache, "patches")
+	if err != nil {
+		return result, err
+	}
+	if err = os.MkdirAll(patchesDir, 0700); err != nil {
+		return result, err
+	}
+	type neededPatch struct {
+		chunk        SophonPatchAssetChunk
+		downloadSpec downloadSpec
+	}
+	needed := map[string]neededPatch{}
+	patchSpecs := map[string]downloadSpec{}
+	var needSpace int64
+	var fullDownloadBytes int64
+	for i := range plan {
+		p := &plan[i]
+		if p.Complete {
+			continue
+		}
+		if fileMatches(ctx, p.Staged, p.File.Size, p.File.MD5) {
+			continue
+		}
+		if p.mode == "download" {
+			needSpace += p.File.Size
+			fullDownloadBytes += p.File.Size
+			continue
+		}
+		c := p.chunk
+		oldPath, e := safePath(root, c.OriginalFileName)
+		if p.mode == "patch" && (e != nil || !fileMatches(ctx, oldPath, c.OriginalFileLength, c.OriginalFileMd5)) {
+			p.mode = "download"
+			needSpace += p.File.Size
+			fullDownloadBytes += p.File.Size
+			continue
+		}
+		ref := assets[strings.ToLower(strings.ReplaceAll(p.File.Name, "\\", "/"))]
+		if _, exists := needed[c.PatchName]; !exists {
+			needed[c.PatchName] = neededPatch{chunk: c, downloadSpec: ref.downloadSpec}
+			patchSpecs[c.PatchName] = ref.downloadSpec
+			needSpace += c.PatchSize
+		}
+		needSpace += p.File.Size
+	}
+	var patchDownloadBytes int64
+	for _, item := range needed {
+		patchDownloadBytes += item.chunk.PatchSize
+	}
+	report.p.DownloadBytes = patchDownloadBytes + fullDownloadBytes
+	result.RequiredBytes = needSpace
+	if err = ensureFreeSpace(root, needSpace); err != nil {
+		return result, err
+	}
+	for name, item := range needed {
+		c := item.chunk
+		if name == "" || !validMD5(c.PatchMd5) || c.PatchSize <= 0 || c.PatchOffset < 0 || c.PatchLength <= 0 || c.PatchOffset > c.PatchSize-c.PatchLength {
+			return result, fmt.Errorf("无效 Patch 资源: %s", name)
+		}
+	}
+	for name, item := range needed {
+		c := item.chunk
+		path, e := safePath(patchesDir, name)
+		if e != nil {
+			return result, e
+		}
+		if fileMatches(ctx, path, c.PatchSize, c.PatchMd5) {
+			continue
+		}
+		address, e := patchSpecs[name].address(name)
+		if e != nil {
+			address = ""
+		}
+		if address == "" {
+			return result, fmt.Errorf("Patch 下载地址无效: %s", name)
+		}
+		if e = downloadPatch(ctx, a, path, address, c.PatchSize, c.PatchMd5, report); e != nil {
+			return result, e
+		}
+	}
+	var full *build
+	var fullFiles map[string]gameFile
+	loadFull := func() error {
+		if full != nil {
+			return nil
+		}
+		b := bs.Main
+		if preload {
+			if bs.PreDownload == nil {
+				return errors.New("预下载分支缺失")
+			}
+			b = *bs.PreDownload
+		}
+		x, e := a.build(ctx, b, target.Tag)
+		if e != nil {
+			return e
+		}
+		ms, e := selectManifests(x, check.VoiceLanguages)
+		if e != nil {
+			return e
+		}
+		fullFiles = map[string]gameFile{}
+		for _, m := range ms {
+			fs, e := a.manifest(ctx, m)
+			if e != nil {
+				return e
+			}
+			for _, f := range fs {
+				fullFiles[strings.ToLower(strings.ReplaceAll(f.Name, "\\", "/"))] = f
+			}
+		}
+		full = &x
+		return nil
+	}
+	for i := range plan {
+		p := &plan[i]
+		if p.Complete || fileMatches(ctx, p.Staged, p.File.Size, p.File.MD5) {
+			continue
+		}
+		report.send("downloading", "下载并合成增量资源", p.File.Name, i)
+		if p.mode == "copy" || p.mode == "patch" {
+			patchPath, e := safePath(patchesDir, p.chunk.PatchName)
+			if e != nil {
+				return result, e
+			}
+			if p.chunk.PatchOffset < 0 || p.chunk.PatchLength <= 0 || p.chunk.PatchOffset > p.chunk.PatchSize-p.chunk.PatchLength {
+				return result, fmt.Errorf("Patch 分段越界: %s", p.File.Name)
+			}
+			src, e := os.Open(patchPath)
+			if e != nil {
+				return result, e
+			}
+			section := io.NewSectionReader(src, p.chunk.PatchOffset, p.chunk.PatchLength)
+			if p.mode == "patch" {
+				old, e := safePath(root, p.chunk.OriginalFileName)
+				if e == nil && fileMatches(ctx, old, p.chunk.OriginalFileLength, p.chunk.OriginalFileMd5) {
+					patched := func() bool {
+						oldFile, e := os.Open(old)
+						if e != nil {
+							return false
+						}
+						defer oldFile.Close()
+						outFile, e := os.Create(p.Staged)
+						if e != nil {
+							return false
+						}
+						bw := bufio.NewWriterSize(outFile, 1<<20)
+						e = patch.ApplyTo(oldFile, p.chunk.OriginalFileLength, section, p.chunk.PatchLength, bw)
+						if e == nil {
+							e = bw.Flush()
+						}
+						if e == nil {
+							e = outFile.Sync()
+						}
+						closeErr := outFile.Close()
+						if e == nil {
+							e = closeErr
+						}
+						if e != nil {
+							_ = os.Remove(p.Staged)
+							return false
+						}
+						if fileMatches(ctx, p.Staged, p.File.Size, p.File.MD5) {
+							return true
+						}
+						_ = os.Remove(p.Staged)
+						return false
+					}()
+					if patched {
+						_ = src.Close()
+						continue
+					}
+				}
+			}
+			if p.mode == "copy" {
+				out, e := os.Create(p.Staged)
+				if e == nil {
+					_, e = io.Copy(out, section)
+					if e == nil {
+						e = out.Sync()
+					}
+					ce := out.Close()
+					if e == nil {
+						e = ce
+					}
+				}
+				if e == nil && fileMatches(ctx, p.Staged, p.File.Size, p.File.MD5) {
+					_ = src.Close()
+					continue
+				}
+			}
+			_ = src.Close()
+			p.mode = "download"
+		}
+		if p.mode == "download" {
+			if err = loadFull(); err != nil {
+				return result, err
+			}
+			f, ok := fullFiles[strings.ToLower(strings.ReplaceAll(p.File.Name, "\\", "/"))]
+			if !ok {
+				return result, fmt.Errorf("完整清单缺少文件: %s", p.File.Name)
+			}
+			p.File = f
+			if err = os.MkdirAll(filepath.Dir(p.Staged), 0700); err != nil {
+				return result, err
+			}
+			_, err = stageFile(ctx, a, p.plannedFile, filepath.Join(cache, "chunks"), nil, 12, report)
+			if err != nil {
+				return result, err
+			}
+		}
+	}
+	report.send("verifying", "校验所有目标文件", "", 0)
+	for _, p := range plan {
+		path := p.Staged
+		if p.Complete {
+			path = p.Target
+		}
+		if !fileMatches(ctx, path, p.File.Size, p.File.MD5) {
+			return result, fmt.Errorf("最终文件校验失败: %s", p.File.Name)
+		}
+	}
+	if preload {
+		if err = check.writePreloadMarker(cache); err != nil {
+			return result, err
+		}
+		result.PreDownloadCompleted = true
+		result.DownloadedBytes = report.p.DownloadedBytes
+		report.send("completed", "原神预下载完成", "", len(plan))
+		return result, nil
+	}
+	if err = writeTransaction(root, transaction{TargetVersion: target.Tag, Region: check.Region, VoiceLanguages: check.VoiceLanguages, Deletions: deletions}); err != nil {
+		return result, err
+	}
+	report.send("committing", "提交已验证的游戏文件", "", 0)
+	for _, p := range plan {
+		if !p.Complete {
+			if err = os.MkdirAll(filepath.Dir(p.Target), 0755); err != nil {
+				return result, err
+			}
+			if err = replaceFile(p.Staged, p.Target); err != nil {
+				return result, err
+			}
+			result.UpdatedFiles++
+		}
+	}
+	for _, name := range deletions {
+		path, e := safePath(root, name)
+		if e != nil {
+			return result, e
+		}
+		if e = os.Remove(path); e != nil && !os.IsNotExist(e) {
+			return result, e
+		}
+	}
+	if err = writeVersion(root, target.Tag); err != nil {
+		return result, err
+	}
+	if err = os.Remove(filepath.Join(root, transactionName)); err != nil {
+		return result, err
+	}
+	for _, p := range plan {
+		_ = os.Remove(p.Staged)
+	}
+	_ = os.RemoveAll(patchesDir)
+	result.DownloadedBytes = report.p.DownloadedBytes
+	report.send("completed", "原神客户端更新完成", "", len(plan))
+	return result, nil
+}
+
+// downloadPatch 下载并校验补丁文件，进度按实际接收字节更新。
+func downloadPatch(ctx context.Context, a api, path, address string, size int64, hash string, report *reporter) error {
+	req, e := newRequest(ctx, address)
+	if e != nil {
+		return e
+	}
+	resp, e := a.client.Do(req)
+	if e != nil {
+		return e
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("Patch 下载 HTTP %d", resp.StatusCode)
+	}
+	f, e := os.Create(path)
+	if e != nil {
+		return e
+	}
+	h := md5.New()
+	n, e := io.Copy(io.MultiWriter(f, h), contextReader{ctx, resp.Body})
+	if e == nil {
+		e = f.Sync()
+	}
+	ce := f.Close()
+	if e == nil {
+		e = ce
+	}
+	if e != nil {
+		return e
+	}
+	report.downloaded(n)
+	if n != size || !strings.EqualFold(hex.EncodeToString(h.Sum(nil)), hash) {
+		_ = os.Remove(path)
+		return errors.New("Patch 大小或 MD5 校验失败")
+	}
+	return nil
 }
 
 // additionalSpace reserves only data still needed on this volume. A verified

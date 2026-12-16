@@ -1,6 +1,7 @@
 package ActivitySwitchNotice
 
 import (
+	"auto-bgi/bgipath"
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -63,7 +64,10 @@ func recognitionResultPath(betterGIAddress string) (string, error) {
 		return "", errInvalidBetterGIAddress
 	}
 
-	scriptDirectory := filepath.Join(filepath.Clean(root), "User", "JsScript", scriptDirectoryName)
+	scriptDirectory, err := bgipath.ResolveBetterGIUserSubpath(filepath.Clean(root), "JsScript", scriptDirectoryName)
+	if err != nil {
+		return "", err
+	}
 	return filepath.Join(scriptDirectory, recognitionResultFileName), nil
 }
 

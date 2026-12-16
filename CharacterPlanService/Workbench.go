@@ -1,6 +1,7 @@
 package CharacterPlanService
 
 import (
+	"auto-bgi/bgipath"
 	"auto-bgi/characterDevelopment"
 	"auto-bgi/config"
 	"auto-bgi/models"
@@ -114,7 +115,7 @@ func checkedGroupPath(group string) (string, error) {
 		group == "." || group == ".." || utf8.RuneCountInString(group) > 120 {
 		return "", fmt.Errorf("配置组名称不合法")
 	}
-	root := filepath.Join(config.Cfg.BetterGIAddress, "User", "ScriptGroup")
+	root := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "ScriptGroup")
 	resolvedRoot, err := filepath.EvalSymlinks(root)
 	if err != nil {
 		return "", fmt.Errorf("读取配置组目录失败: %w", err)

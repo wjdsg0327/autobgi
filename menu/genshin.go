@@ -24,6 +24,7 @@ func initializeGenshinRuntime() {
 			}
 		},
 		EnsureHelper: updaterpayload.Ensure,
+		Logf:         autoLog.Sugar.Infof,
 	})
 	TaskCron.SetVersionUpdateRunner(func() error {
 		return genshinRuntime.Update(context.Background())

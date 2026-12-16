@@ -19,6 +19,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/warehouse"
 	"github.com/cloudwego/eino/components/tool"
@@ -238,7 +239,11 @@ func buildJsScriptAgentIndex(scriptName string) (*jsScriptAgentIndex, error) {
 	if betterGIRoot == "" {
 		return nil, errors.New("BetterGIAddress 为空，无法定位脚本目录")
 	}
-	return buildJsScriptAgentIndexAt(filepath.Join(betterGIRoot, "User", "JsScript"), scriptName)
+	scriptsRoot, err := bgipath.ResolveBetterGIUserSubpath(betterGIRoot, "JsScript")
+	if err != nil {
+		return nil, err
+	}
+	return buildJsScriptAgentIndexAt(scriptsRoot, scriptName)
 }
 
 func buildJsScriptAgentIndexAt(scriptsRoot, scriptName string) (*jsScriptAgentIndex, error) {
@@ -251,8 +256,8 @@ func buildJsScriptAgentIndexAt(scriptsRoot, scriptName string) (*jsScriptAgentIn
 	if err != nil {
 		return nil, errors.New("BetterGI 的 User/JsScript 目录不存在")
 	}
-	if rootInfo.Mode()&os.ModeSymlink != 0 || !rootInfo.IsDir() {
-		return nil, errors.New("BetterGI 的 User/JsScript 路径必须是真实目录，不能是符号链接")
+	if !rootInfo.IsDir() {
+		return nil, errors.New("BetterGI 的 User/JsScript 路径必须是目录")
 	}
 
 	scriptRoot := filepath.Join(scriptsRoot, scriptName)
@@ -263,9 +268,6 @@ func buildJsScriptAgentIndexAt(scriptsRoot, scriptName string) (*jsScriptAgentIn
 	info, err := os.Lstat(scriptRoot)
 	if err != nil {
 		return nil, fmt.Errorf("脚本 %q 的本地目录不存在", scriptName)
-	}
-	if info.Mode()&os.ModeSymlink != 0 {
-		return nil, errors.New("脚本目录不能是符号链接")
 	}
 	if !info.IsDir() {
 		return nil, errors.New("脚本路径不是目录")
@@ -278,7 +280,7 @@ func buildJsScriptAgentIndexAt(scriptsRoot, scriptName string) (*jsScriptAgentIn
 		byPath:     make(map[string]int),
 	}
 
-	err = filepath.WalkDir(scriptRoot, func(path string, entry fs.DirEntry, walkErr error) error {
+	err = bgipath.WalkDirFollowSymlinks(scriptRoot, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return fmt.Errorf("无法访问脚本中的文件")
 		}
@@ -306,9 +308,7 @@ func buildJsScriptAgentIndexAt(scriptsRoot, scriptName string) (*jsScriptAgentIn
 
 		switch {
 		case entryInfo.Mode()&os.ModeSymlink != 0:
-			file.Kind = "symlink"
-			file.ContentExcluded = true
-			file.ContentExcludeWhy = "符号链接仅列出，不跟随也不读取"
+			file.Kind = "file"
 		case isScriptAgentExcludedDirectoryPath(rel):
 			file.Kind = "excluded-content"
 			file.ContentExcluded = true
@@ -602,8 +602,8 @@ func (index *jsScriptAgentIndex) openIndexedTextFile(file *jsScriptAgentFile) (*
 		return nil, fmt.Errorf("%s 不是可读取的 UTF-8 文本文件", file.Path)
 	}
 	rootInfo, err := os.Lstat(index.root)
-	if err != nil || !rootInfo.IsDir() || rootInfo.Mode()&os.ModeSymlink != 0 {
-		return nil, errors.New("脚本目录已失效或被替换为符号链接")
+	if err != nil || !rootInfo.IsDir() {
+		return nil, errors.New("脚本目录已失效")
 	}
 
 	target := filepath.Join(index.root, filepath.FromSlash(file.Path))
@@ -613,12 +613,9 @@ func (index *jsScriptAgentIndex) openIndexedTextFile(file *jsScriptAgentFile) (*
 	current := index.root
 	for _, part := range strings.Split(file.Path, "/") {
 		current = filepath.Join(current, part)
-		info, err := os.Lstat(current)
+		_, err := os.Lstat(current)
 		if err != nil {
 			return nil, fmt.Errorf("文件已不存在: %s", file.Path)
-		}
-		if info.Mode()&os.ModeSymlink != 0 {
-			return nil, fmt.Errorf("拒绝读取符号链接: %s", file.Path)
 		}
 	}
 

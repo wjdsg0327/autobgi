@@ -1,19 +1,20 @@
 package AutoHoeingOneDragon // 提供锄地一条龙脚本的只读数据看板。
 
-import ( // 导入构建看板所需的标准库。
-	"bytes"         // 去除 JSON 文件可能存在的 UTF-8 BOM。
-	"encoding/json" // 解析脚本 JSON 数据。
-	"errors"        // 定义可识别的请求参数错误。
-	"fmt"           // 生成可读的警告和错误文本。
-	"io"            // 限制外部文件读取大小。
-	"math"          // 处理怪物数量和数值转换。
-	"os"            // 读取 BetterGI 脚本目录。
-	"path/filepath" // 安全拼接和遍历脚本路径。
-	"regexp"        // 解析路线描述中的时间和怪物。
-	"sort"          // 保证看板输出顺序稳定。
-	"strconv"       // 解析耗时、数量和收益。
-	"strings"       // 处理脚本字段和路径文本。
-	"time"          // 计算冷却状态和服务端时间。
+import (
+	"auto-bgi/bgipath" // 导入构建看板所需的标准库。
+	"bytes"            // 去除 JSON 文件可能存在的 UTF-8 BOM。
+	"encoding/json"    // 解析脚本 JSON 数据。
+	"errors"           // 定义可识别的请求参数错误。
+	"fmt"              // 生成可读的警告和错误文本。
+	"io"               // 限制外部文件读取大小。
+	"math"             // 处理怪物数量和数值转换。
+	"os"               // 读取 BetterGI 脚本目录。
+	"path/filepath"    // 安全拼接和遍历脚本路径。
+	"regexp"           // 解析路线描述中的时间和怪物。
+	"sort"             // 保证看板输出顺序稳定。
+	"strconv"          // 解析耗时、数量和收益。
+	"strings"          // 处理脚本字段和路径文本。
+	"time"             // 计算冷却状态和服务端时间。
 ) // 结束标准库导入。
 
 const dashboardMaxFileSize int64 = 32 << 20 // 限制单个脚本文件最多读取三十二兆字节。
@@ -170,10 +171,13 @@ func LoadDashboard(root, profile string, now time.Time) (Dashboard, error) { // 
 	if now.IsZero() { // 允许测试调用者传入零时间。
 		now = time.Now() // 使用当前服务端时间完成状态计算。
 	} // 结束零时间处理。
-	now = now.In(time.Local)                                                               // 使用 BetterGI 所在机器的本地时区计算本地日期。
-	result.ServerNow = now.UnixMilli()                                                     // 保存前端倒计时校准时间。
-	result.Timezone = "UTC" + now.Format("-07:00")                                         // 保存服务端当前时区偏移。
-	directory := filepath.Join(root, "User", "JsScript", "AutoHoeingOneDragon")            // 限制读取范围为目标脚本目录。
+	now = now.In(time.Local)                                                                      // 使用 BetterGI 所在机器的本地时区计算本地日期。
+	result.ServerNow = now.UnixMilli()                                                            // 保存前端倒计时校准时间。
+	result.Timezone = "UTC" + now.Format("-07:00")                                                // 保存服务端当前时区偏移。
+	directory, err := bgipath.ResolveBetterGIUserSubpath(root, "JsScript", "AutoHoeingOneDragon") // 限制读取范围为目标脚本目录。
+	if err != nil {
+		return result, fmt.Errorf("解析锄地一条龙脚本目录失败: %w", err)
+	}
 	manifestVersion, err := loadManifestVersion(filepath.Join(directory, "manifest.json")) // 读取脚本版本信息。
 	if err != nil {                                                                        // 检查脚本清单是否存在且有效。
 		return result, fmt.Errorf("读取锄地一条龙 manifest.json 失败: %w", err) // 脚本清单失败时阻止显示错误版本。

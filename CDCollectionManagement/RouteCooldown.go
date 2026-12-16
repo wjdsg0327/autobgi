@@ -1,19 +1,20 @@
 package CDCollectionManagement // 提供采集路线冷却时间管理功能。
 
-import ( // 引入记录校验和安全写回所需依赖。
-	"bytes"         // 比较写入前后的原始记录内容。
-	"crypto/rand"   // 为受约束目录内的临时文件生成随机名称。
-	"encoding/json" // 校验记录数组而不转换未知数值。
-	"errors"        // 提取带有状态码的业务错误。
-	"fmt"           // 生成中文错误和处理结果。
-	"io"            // 从已打开的记录文件读取完整内容。
-	"net/http"      // 定义请求错误对应的状态码。
-	"os"            // 读取记录并执行同目录原子替换。
-	"path/filepath" // 校验配置目录和真实文件路径。
-	"strconv"       // 将数组下标转换为记录更新路径。
-	"strings"       // 规范化账户名称和路线文件名。
-	"unicode"       // 拒绝账户名称中的控制字符。
-	"unicode/utf8"  // 校验账户名称的文本编码。
+import (
+	"auto-bgi/bgipath" // 引入记录校验和安全写回所需依赖。
+	"bytes"            // 比较写入前后的原始记录内容。
+	"crypto/rand"      // 为受约束目录内的临时文件生成随机名称。
+	"encoding/json"    // 校验记录数组而不转换未知数值。
+	"errors"           // 提取带有状态码的业务错误。
+	"fmt"              // 生成中文错误和处理结果。
+	"io"               // 从已打开的记录文件读取完整内容。
+	"net/http"         // 定义请求错误对应的状态码。
+	"os"               // 读取记录并执行同目录原子替换。
+	"path/filepath"    // 校验配置目录和真实文件路径。
+	"strconv"          // 将数组下标转换为记录更新路径。
+	"strings"          // 规范化账户名称和路线文件名。
+	"unicode"          // 拒绝账户名称中的控制字符。
+	"unicode/utf8"     // 校验账户名称的文本编码。
 
 	"auto-bgi/config"          // 获取配置的 BetterGI 安装目录。
 	"github.com/tidwall/sjson" // 仅替换冷却字段并保留其他原始内容。
@@ -84,8 +85,8 @@ func resolveRouteCooldownRecord(name string) (string, error) { // 校验账户�
 	if address == "" || !filepath.IsAbs(address) {           // 禁止空配置或相对目录回退到当前工作目录。
 		return "", newRouteCooldownError(http.StatusServiceUnavailable, "collection_script_unavailable", "请先配置有效的 BetterGI 绝对路径", nil) // 提示修复基础配置。
 	} // 结束配置检查。
-	scriptPath, err := filepath.EvalSymlinks(filepath.Join(address, "User", "JsScript", "采集cd管理")) // 解析脚本根目录的真实位置。
-	if err != nil {                                                                                // 脚本不存在或无法访问时停止操作。
+	scriptPath, err := filepath.EvalSymlinks(filepath.Join(bgipath.UserDirOrDefault(address), "JsScript", "采集cd管理")) // 解析脚本根目录的真实位置。
+	if err != nil {                                                                                                  // 脚本不存在或无法访问时停止操作。
 		return "", newRouteCooldownError(http.StatusServiceUnavailable, "collection_script_unavailable", "无法访问采集cd管理脚本", err) // 返回脚本不可用错误。
 	} // 结束脚本目录检查。
 	pathingInfo, err := os.Lstat(filepath.Join(scriptPath, "pathing")) // 直接检查根目录类型，识别 Windows 上不标记为符号链接的目录联接。

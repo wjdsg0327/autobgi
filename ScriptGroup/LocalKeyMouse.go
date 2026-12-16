@@ -1,6 +1,7 @@
 package ScriptGroup
 
 import (
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"net/http"
 	"os"
@@ -18,7 +19,7 @@ type LocalKeyMouseScriptInfo struct {
 
 // ListLocalKeyMouseScripts 列出 BetterGI User/KeyMouseScript 目录下的本地键鼠脚本文件。
 func (s *ScriptGroupConfig) ListLocalKeyMouseScripts(c *gin.Context) {
-	dir := filepath.Join(config.Cfg.BetterGIAddress, "User", "KeyMouseScript")
+	dir := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "KeyMouseScript")
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{"status": "success", "data": []LocalKeyMouseScriptInfo{}})

@@ -3,6 +3,7 @@ package JsAPI
 import (
 	"auto-bgi/ScriptRepo"
 	"auto-bgi/autoLog"
+	"auto-bgi/bgipath"
 	"auto-bgi/bgiupdate"
 	"auto-bgi/config"
 	"auto-bgi/control"
@@ -141,7 +142,10 @@ func RollbackHistoryVersion(jsName string, version string) (string, error) {
 	}
 
 	// 本地 js 脚本目录
-	targetPath := filepath.Join(config.Cfg.BetterGIAddress, "User", "JsScript", jsName)
+	targetPath, err := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "JsScript", jsName)
+	if err != nil {
+		return "", err
+	}
 
 	// manifest 中指定的待备份文件或目录
 	manifest, err := config.ReadManifest(subFolderPath)

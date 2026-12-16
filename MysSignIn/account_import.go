@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"auto-bgi/bgipath"
 	"auto-bgi/config"
 	"auto-bgi/genshin/mysaccount"
 	"gopkg.in/yaml.v3"
@@ -155,7 +156,10 @@ func loginResultFromSignConfig(raw []byte) (string, error) {
 
 // loginResultFromBetterGI 从 BetterGI 的固定配置节点提取 CK，支持仅 CK 账户导入。
 func loginResultFromBetterGI() (string, error) {
-	path := filepath.Join(config.Cfg.BetterGIAddress, "User", "Config.json")
+	path, pathErr := bgipath.ResolveBetterGIUserSubpath(config.Cfg.BetterGIAddress, "Config.json")
+	if pathErr != nil {
+		return "", pathErr
+	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return "", errors.New("BetterGI 配置不存在")

@@ -1,6 +1,7 @@
 package CDCollectionManagement
 
 import (
+	"auto-bgi/bgipath"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/json"
@@ -290,7 +291,7 @@ func openCollectionBlacklistRoot() (*os.Root, error) {
 		return nil, newCollectionBlacklistError(http.StatusServiceUnavailable, "collection_script_unavailable", "未配置 BetterGI 路径", nil)
 	}
 
-	scriptPath := filepath.Join(filepath.Clean(betterGIAddress), "User", "JsScript", "采集cd管理")
+	scriptPath := filepath.Join(bgipath.UserDirOrDefault(filepath.Clean(betterGIAddress)), "JsScript", "采集cd管理")
 	scriptInfo, err := os.Stat(scriptPath)
 	if err != nil {
 		return nil, newCollectionBlacklistError(
