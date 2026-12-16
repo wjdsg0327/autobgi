@@ -6,6 +6,11 @@ const collection = {
   title: "收集",
   back: "‹ 收集",
   hint: "点击卡片进入",
+  // 任务概要与摆设图鉴共用的收集入口文案。
+  peek: "查看概要（可能剧透）",
+  unpeek: "收起",
+  clear: "清除筛选",
+  codexLine: held => `背包持有种类 ${held}`,
   percent: (done, total) => `${total > 0 ? Math.floor(done / total * 100) : 0}%`,
   achievementsLeft: (primogems) => `尚可获得原石 ${n(primogems)}`,
   anecdotesLine: (earned, total, days) => `逸闻印签 ${earned} / ${n(total)} · ${days}`,
@@ -29,7 +34,7 @@ const questPage = {
   all: "全部",
   other: "其他",
   columns: { name: "名称", city: "地区", progress: "进度", status: "状态" },
-  status: { done: "已完成", progress: "进行中", todo: "未完成" },
+  status: { done: "已完成", progress: "进行中", todo: "未完成", missed: "已错过" },
   statusNotRead: "未读取到",
   choice: "互斥任务，完成其中一个即可",
   notChosen: "未选择",
@@ -197,6 +202,8 @@ const achievementPage = {
   todoValue: (count) => `${n(count)} 个`,
   primogemsLeft: "尚可获得原石",
   byState: "完成状态",
+  byVersion: "版本",
+  allVersions: "全部版本",
   filters: { all: "全部", done: "已完成", todo: "未完成" },
   search: "搜索标题或描述",
   sort: "排序",
@@ -356,13 +363,36 @@ const arcanaPage = {
   copyBox: "复制 Box 码",
   boxCopied: "已复制 Box 码",
   boxCopyFailed: "请手动复制选中的 Box 码。",
-  // 交换入口统一说明复制与新窗口行为，打开后由用户粘贴 Box 码导入。
+  // 链接自动导入圣牌并携带已知 UID，剪贴板供手动导入备用。
   openSwap: "前往交换站",
-  openSwapLabel: "复制 Box 码并前往交换站（新窗口打开）",
+  openSwapLabel: "复制 Box 码并前往交换站（新窗口打开，自动导入圣牌及可用的 UID）",
   copyAndOpenSwap: "复制并前往交换站",
-  swapHint: "打开交换站后可直接粘贴 Box 码导入"
+  swapHint: "前往 lunar.bettergi.com；持有圣牌时通过链接自动导入 Box 码和可用的 UID，也可手动粘贴。未持有圣牌时仅打开首页。"
+};
+// 完整图鉴文案同时覆盖列表、筛选、统计和详情弹窗。
+const furnishingCodexPage = {
+  title: '摆设图鉴', shown: (shown, total) => `显示 ${shown} / ${total}`,
+  placedNote: '已摆放在洞天中的摆设无法读取，不计入背包数量',
+  learned: '已学会图纸', learnedLine: '仅统计可以通过图纸制作的摆设',
+  held: '背包持有', heldLine: '不含已摆放在洞天中的摆设', kinds: '种',
+  noBlueprints: '此快照未读取到已学会的摆设图纸。',
+  noBag: '此快照未读取到背包中的摆设数量。使用望月的自动同步登录游戏后即可读取。',
+  notRead: '此快照未读取到摆设图纸和背包中的摆设。',
+  categories: '分类', all: '全部', search: '搜索摆设', allRarities: '全部星级',
+  columns: { item: '摆设', origin: '获取', have: '背包', status: '状态' },
+  placeLabel: '摆放位置', places: { all: '全部', indoor: '室内', outdoor: '室外' },
+  kindLine: row => {
+    const types = row.types.join('、')
+    const place = [row.indoor && '室内', row.outdoor && '室外'].filter(Boolean).join('、')
+    return [row.category, types, ...(/室[内外]/.test(types) ? [] : [place])].join(' · ')
+  },
+  origins: { all: '全部', craft: '可制作', tubby: '壶灵出售', other: '其他' },
+  blueprints: { all: '全部', learned: '已学会图纸', notLearned: '未学会图纸', none: '无图纸', notRead: '图纸未读取到' },
+  bagNotRead: '背包数量未读取到', maybePlaced: '背包中暂无，可能已摆放', noMatch: '无符合条件的摆设',
+  clearFilters: '清除筛选', loadMore: '加载更多', close: '关闭', copyFailed: '复制失败，请手动选择名称复制',
 };
 export {
+  furnishingCodexPage,
   achievementPage,
   anecdotePage,
   arcanaPage,

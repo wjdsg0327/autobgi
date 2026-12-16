@@ -9,6 +9,8 @@
         </div>
       </dl>
     </header>
+    <!-- 首页与总览、规划共用全开放时段及文案，不再在活动期间暗示按星期限开。 -->
+    <p v-if="abundanceEnd !== undefined" class="mg-panel abundance-note" :title="text.planner.abundanceUntil(abundanceUntil)"><strong>{{ text.planner.allOpen }}</strong><small>{{ text.planner.abundance }} · {{ text.planner.until(abundanceUntil) }}</small></p>
 
     <!-- 最新变化按一次自动同步登录合并，导入的独立快照则与上次快照比较。 -->
     <div class="journal-cards">
@@ -73,9 +75,10 @@ import { calendar } from './upstream/domain/calendar'
 import { gameDate, nextDailyReset, nextWeeklyReset, serverMonthDay } from './upstream/domain/gameTime'
 import { EMPTY_TASKS, isPending, onTodo, parseTasksDoc, taskRows } from './upstream/domain/tasks'
 import { usage } from './upstream/domain/usage'
+import { domainDay } from './upstream/domain/planner'
 import { historyItems } from './upstream/features/overview/sessions'
 import { text } from './upstream/i18n'
-import { formatDate, formatDateTime, formatDelta, formatDuration, formatWhen } from './upstream/lib/format'
+import { formatDate, formatDateTime, formatMonthDay, formatTime, formatDelta, formatDuration, formatWhen } from './upstream/lib/format'
 
 // 首页始终接收账号最新快照，并独立按当前游戏日计算倒计时和待办。
 const props = defineProps({ snapshot: Object, snapshots: { type: Array, required: true }, account: Object, path: String, uid: Number, revision: Number })
@@ -83,6 +86,9 @@ const emit = defineEmits(['navigate'])
 const home = text.home
 const periods = ['today', 'week', 'month', 'total']
 const now = ref(Date.now())
+// 与规划页共用卡池首周边界，到期自动恢复普通首页。
+const abundanceEnd = computed(() => domainDay(now.value).allOpen)
+const abundanceUntil = computed(() => formatMonthDay(abundanceEnd.value) + ' ' + formatTime(abundanceEnd.value))
 let timer
 onMounted(() => { timer = window.setInterval(() => { now.value = Date.now() }, 15000) })
 onBeforeUnmount(() => window.clearInterval(timer))
@@ -161,6 +167,8 @@ const calendarRows = computed(() => schedule.value.items.map(item => {
 .journal-home,.latest,.play,.calendar { display:grid; gap:12px; min-width:0 }
 .journal-home { max-width:1192px; width:100%; margin-inline:auto; gap:16px }
 .journal-home .mg-panel { border-radius:16px; padding:18px 20px }
+/* 活动提示保留完整结束时间，窄屏允许自然换行。 */
+.abundance-note { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; color:var(--mg-accent) }
 .journal-home h3 { font-size:15px; line-height:1.5 }
 .journal-header h2 { font-size:20px; line-height:1.3 }
 .journal-header,.panel-head,.when,.countdowns,.deltas { display:flex; align-items:center; flex-wrap:wrap; gap:10px }

@@ -1,5 +1,5 @@
 <template>
-  <CharacterDetail v-if="openedCharacter" :character="openedCharacter" :order="shownCharacters" :account="account" :previous="previous" :path="path" @back="detailKey = ''" @select="detailKey = $event" />
+  <CharacterDetail v-if="openedCharacter" :character="openedCharacter" :order="shownCharacters" :account="account" :previous="previous" :path="path" :wishes="wishes" :plan="plan" @back="detailKey = ''" @select="detailKey = $event" @plan-goal="emit('plan-goal',$event)" />
   <section v-else ref="inventory" class="mg-work inv" :data-tab="tab">
     <header class="inv-header">
       <div class="mg-heading"><h1>{{ labels.title }}</h1><small>{{ subtitle }} · {{ text.characters.snapshotAt(formatDateTime(takenAt)) }}<template v-if="tab === 'characters'"> · {{ labels.openHint }}</template></small></div>
@@ -28,7 +28,7 @@
         <label v-if="tab === 'weapons' || tab === 'artifacts'"><input v-model="onlyFree" type="checkbox">仅显示未装备</label>
         <label v-if="tab === 'artifacts'">套装<select v-model="set"><option :value="null">全部</option><option v-for="item in artifactSets" :key="item.value" :value="item.value">{{ item.label }} ({{ item.count }})</option></select></label>
         <template v-else>
-          <label>排序<select v-model="sort"><option v-for="(name,key) in labels.sorts" :key="key" :value="key">{{ name }}</option></select></label>
+          <label>排序<select v-model="sort"><option v-for="(name,key) in labels.sorts" :key="key" :value="key">{{ name }}</option><option v-if="tab === 'characters'" value="mark">{{ text.characterDetail.markTitle }}</option></select></label>
           <div class="inv-segment" aria-label="显示方式">
             <button :aria-pressed="!table" aria-label="卡片" title="卡片" @click="table = false"><AppstoreOutlined /></button>
             <button :aria-pressed="table" :aria-label="tab === 'characters' ? '列表' : '表格'" :title="tab === 'characters' ? '列表' : '表格'" @click="table = true"><UnorderedListOutlined /></button>
@@ -44,7 +44,7 @@
         <thead><tr><th v-for="name in columns" :key="name">{{ name }}</th></tr></thead>
         <tbody><tr v-for="r in rows" :key="r.id">
           <td><component :is="tab === 'characters' ? 'button':'span'" class="inv-table-name" @click="tab === 'characters' && (detailKey = r.id)"><MoongazerIcon :name="r.icon" :alt="r.name" :path="path" :rarity="r.rarity" /><span><b>{{ r.name }}</b><small>{{ r.type }}</small></span></component></td>
-          <template v-if="tab === 'characters'"><td>{{ r.character.level }}</td><td>{{ r.character.constellation }}命</td><td>{{ r.info.friendship ?? '—' }}</td><td>{{ r.info.talents.map(v => v.total).join('/') }}</td><td>{{ r.info.weapon ? r.info.weapon.name+' · 精'+r.info.weapon.refinement : '未装备武器' }}</td><td>{{ r.info.sets?.map(v => v.name+' ×'+v.count).join('、') || '—' }}</td></template>
+          <template v-if="tab === 'characters'"><td>{{ r.character.level }}</td><td>{{ r.character.constellation }}命</td><td>{{ r.info.friendship ?? '—' }}</td><td>{{ r.info.talents.map(v => v.total).join('/') }}</td><td>{{ r.info.weapon ? r.info.weapon.name+' · 精'+r.info.weapon.refinement : '未装备武器' }}</td><td>{{ r.info.sets?.map(v => v.name+' ×'+v.count).join('、') || '—' }}</td><td>{{ r.info.mark ? r.info.mark.total.toFixed(1)+' · '+r.info.mark.grade : '不评分' }}</td></template>
           <template v-else><td>{{ r.type }}</td><td>{{ r.rarity }}★</td><td>{{ r.weapon.level }} / {{ levelCap(r.weapon.ascension) }}</td><td>精{{ r.weapon.refinement }}</td><td>{{ r.wielder?.name || '未装备' }}</td><td>{{ r.weapon.lock ? '已锁定' : '—' }}</td></template>
         </tr></tbody>
       </table></div>
@@ -52,7 +52,7 @@
         <section v-for="[name,items] in groups" :key="name" class="inv-section">
           <div v-if="name" class="inv-type"><h2>{{ name }}</h2><small>{{ materialsByGroup.get(name) }} 种</small></div>
           <div class="mg-cards inv-grid">
-            <InventoryCard v-for="item in items" :key="item.id" :item="item" :kind="tab" :path="path" @open="detailKey = item.id" />
+          <InventoryCard v-for="item in items" :key="item.id" :item="tab === 'characters' ? {...item,info:{...item.info,mark:marks.get(item.character.key)}} : item" :kind="tab" :path="path" @open="detailKey = item.id" />
           </div>
         </section>
       </template>
@@ -104,12 +104,14 @@ import { characterData, MATERIAL_TABS } from './upstream/domain/names'
 import { artifactIcon, levelCap } from './upstream/domain/builds'
 import { visibleCharacters } from './upstream/features/characters/order'
 import { cardInfos } from './upstream/features/characters/cardInfo'
+import { artifactMarks } from './upstream/domain/artifactMark'
 import { weaponCounts, weaponRows, visibleWeapons } from './upstream/features/weapons/order'
 import { artifactCounts, artifactRows, setOptions, visibleArtifacts } from './upstream/features/artifacts/order'
 import { materialRows, tabCounts, tabGroups, visibleRows } from './upstream/features/materials/order'
 
 // 保存本页筛选。角色明细和头像切换使用与列表相同的筛选顺序。
-const props = defineProps({ tab:String, account:Object, previous:Object, comparing:Boolean, takenAt:Number, path:String })
+const props = defineProps({ tab:String, account:Object, previous:Object, comparing:Boolean, takenAt:Number, path:String, wishes:{type:Array,default:()=>[]}, plan:{type:Object,default:null} })
+const emit = defineEmits(['plan-goal'])
 const query = ref(''), category = ref(props.tab === 'materials' ? 'develop' : null), set = ref(null)
 const rarity = ref(null)
 const sort = ref(props.tab === 'characters' ? 'level' : 'rarity')
@@ -134,7 +136,9 @@ const matchedMaterials = computed(() => visibleRows(materials.value,{onlyChanged
 const materialCounts = computed(() => tabCounts(matchedMaterials.value))
 const materialGroups = computed(() => tabGroups(matchedMaterials.value,category.value))
 const materialsByGroup = computed(() => new Map(materialGroups.value.map(g => [g.title,g.rows.length])))
-const shownCharacters = computed(() => visibleCharacters(props.account.characters,{element:category.value,rarity:rarity.value,query:query.value,sort:sort.value}))
+// 角色评分映射供列表评分排序使用；已有 cardInfos 评分优先复用。
+const marks = computed(() => new Map(props.account.characters.map(character => [character.key,infos.value.get(character.key)?.mark])))
+const shownCharacters = computed(() => visibleCharacters(props.account.characters,{element:category.value,rarity:rarity.value,query:query.value,sort:sort.value,marks:marks.value}))
 
 // 武器类型和圣遗物部位同时显示图标与文字，缺图时仍能识别分类。
 const filters = computed(() => {
@@ -156,7 +160,7 @@ const subtitle = computed(() => {
   if (props.tab === 'artifacts') { const n = artifactCounts(artifacts.value); return labels.value.summary(n.total,n.maxed,n.equipped) }
   return labels.value.summary(materials.value.length)+' · '+(props.comparing ? '正在读取上一份快照…' : canCompare.value ? labels.value.compared : labels.value.notCompared)
 })
-const columns = computed(() => props.tab === 'characters' ? ['角色','等级','命座','好感','天赋','武器','圣遗物'] : ['名称','类型','星级','等级','精炼','装备于','锁定'])
+const columns = computed(() => props.tab === 'characters' ? ['角色','等级','命座','好感','天赋','武器','圣遗物','评分'] : ['名称','类型','星级','等级','精炼','装备于','锁定'])
 
 // 复用望月的排序与装备归属，卡片仅补充界面所需的名称、类型和图标。
 const rows = computed(() => {

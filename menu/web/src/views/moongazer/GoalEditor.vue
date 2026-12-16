@@ -12,8 +12,8 @@ import { text } from './upstream/i18n'
 import { planner as labels } from './upstream/i18n/zh/planner'
 
 // 编辑器只修改当前卡片的副本，点击完成后由父页面一次性写入望月数据库。
-const props = defineProps({ card: Object, path: String, saving: Boolean, cancellable: Boolean, error: String })
-const emit = defineEmits(['close', 'save', 'cancel', 'replace'])
+const props = defineProps({ card: Object, path: String, saving: Boolean, adding: Boolean, error: String })
+const emit = defineEmits(['close', 'save', 'replace'])
 const nameError = ref('')
 const activeSlot = ref('')
 const draft = ref(null)
@@ -139,10 +139,10 @@ function resetOrder() {
   draft.value = withoutOrder
 }
 
-// 新增目标关闭时撤回本次添加，已保存目标关闭时只退出编辑。
+// 所有关闭入口仅丢弃草稿，新增目标从未提前保存。
 function close() {
   if (props.saving) return
-  emit(props.cancellable ? 'cancel' : 'close')
+  emit('close')
 }
 
 function finish() {
@@ -163,7 +163,7 @@ function finish() {
 </script>
 
 <template>
-  <div v-if="draft && card" class="goal-editor-backdrop" role="presentation" @click.self="!cancellable && close()">
+  <div v-if="draft && card" class="goal-editor-backdrop" role="presentation" @click.self="close">
     <section class="goal-editor mg-panel" :class="{ 'weapon-editor': weapon && !custom }" role="dialog" aria-modal="true" aria-labelledby="goal-editor-title" @keydown.esc="close">
       <header class="goal-editor-head">
         <div>
@@ -175,7 +175,7 @@ function finish() {
           </small>
           <small v-else-if="!weapon">编辑培养目标</small>
         </div>
-        <button type="button" class="goal-editor-close" :disabled="saving" @click="close">{{ cancellable ? '取消' : '关闭' }}</button>
+        <button type="button" class="goal-editor-close" :disabled="saving" @click="close">{{ adding ? '取消' : '关闭' }}</button>
       </header>
       <p v-if="error || nameError" class="goal-editor-error" role="alert">{{ nameError || error }}</p>
       <!-- 自定义信息与材料系列共用当前草稿，关闭编辑时一起丢弃。 -->
@@ -223,16 +223,20 @@ function finish() {
           </div></div>
         </section>
       </div>
+      <!-- 详情页与规划页均可在草稿下附加随同装备武器的选项。 -->
+      <div class="goal-editor-extra"><slot /></div>
       <footer class="goal-editor-foot">
-        <button v-if="custom && !cancellable" type="button" class="client-goal secondary" :disabled="saving" @click="emit('replace', draft)">{{ weapon ? labels.replace.weapon : labels.replace.character }}</button>
-        <button v-if="cancellable" type="button" class="client-goal secondary" :disabled="saving" @click="close">取消</button>
-        <button type="button" class="client-goal primary" :disabled="saving" @click="finish">完成</button>
+        <button v-if="custom && !adding" type="button" class="client-goal secondary" :disabled="saving" @click="emit('replace', draft)">{{ weapon ? labels.replace.weapon : labels.replace.character }}</button>
+        <button v-if="adding" type="button" class="client-goal secondary" :disabled="saving" @click="close">取消</button>
+        <button type="button" class="client-goal primary" :disabled="saving" @click="finish">{{ adding ? labels.add : labels.done }}</button>
       </footer>
     </section>
   </div>
 </template>
 
 <style scoped>
+/* 附加选项与主设置采用一致的左右内边距。 */
+.goal-editor-extra { padding:0 20px 12px }.goal-editor-extra:empty { display:none }
 /* 槽位按可用宽度换行，长系列列表在编辑器内独立滚动。 */
 .custom-fields { display:grid; gap:10px; padding:16px 20px 0; font-size:13px }
 .custom-fields input,.slot-grid button { border:1px solid var(--mg-line); border-radius:8px; background:var(--mg-soft); color:inherit; padding:6px 8px }

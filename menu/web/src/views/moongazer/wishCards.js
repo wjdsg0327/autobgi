@@ -93,6 +93,14 @@ export function buildWishCards(pools, byPool, ugcRecords, ugcPools, { hideEmpty,
   return [...genshin, ...odes]
 }
 
+// 没有任何颂愿记录时不引入颂愿组，空卡池清单与牌组显示范围一致。
+export function emptyPoolNames(pools, ugcRecords, ugcPools) {
+  return [
+    ...pools.filter(pool => !pool.total).map(pool => labels.pools[pool.key]),
+    ...(ugcRecords.length ? ugcPools.filter(pool => !pool.total).map(pool => labels.ugcPools[pool.key]) : []),
+  ]
+}
+
 // 序列按最高星级出货分段，未结束的一轮始终排在最上方。
 export function wishRuns(pulls, rank, nominal) {
   const runs = []

@@ -17,6 +17,32 @@ const GROUP_DAYS = [
     "周三/周六"
 ];
 export const planner = {
+    // 同步 v0.6.8 的批量管理、标准文件和卡片修改文案。
+    add: "添加",
+    edit: "修改目标",
+    editLabel: name => `修改目标：${name}`,
+    editCustom: "修改目标和材料",
+    editCustomLabel: name => `修改目标和材料：${name}`,
+    views: { cards: "大卡片", compact: "紧凑" },
+    select: {
+        start: "批量管理", bar: "批量管理", goal: name => `选择 ${name}`,
+        count: count => `已选 ${n(count)} 个`, all: "全选", none: "取消全选",
+        first: "移到最前", last: "移到最后", off: "停用", on: "启用", remove: "删除",
+        removeTitle: count => `删除所选的 ${n(count)} 个目标？`,
+        removeBody: "删除后无法恢复。", done: "完成"
+    },
+    file: {
+        exportDetail: "保存为文件，可导入其他账号", exported: goals => `已导出 ${n(goals)} 个目标`,
+        importDetail: "从望月导出的规划文件导入到当前账号",
+        imported: (added, updated) => updated > 0 ? `已导入：新增 ${n(added)} 个目标，覆盖 ${n(updated)} 个` : `已导入：新增 ${n(added)} 个目标`,
+        export: "导出规划", exportFailed: "导出规划失败", import: "导入规划", importFailed: "导入规划失败",
+        problems: { damaged: "文件已损坏，无法读取。现有规划未更改。", notPlan: "此文件不是望月的规划文件。", newer: "此文件由更新版本的望月导出，请先更新望月。" },
+        added: "新增目标", known: "已在规划中", skipped: "跳过", skippedDetail: "无法识别，或当前版本的数据中没有",
+        overwrite: "用文件中的目标覆盖已在规划中的目标", withSettings: "同时导入规划设置", confirm: "导入"
+    },
+    allOpen: "天赋和武器秘境全部开放",
+    until: time => `至 ${time}`,
+    abundanceUntil: time => `「盛材移涌」期间，天赋和武器秘境全部开放，至 ${time}`,
     title: "规划",
     subtitle: (time, goals, off)=>`背包 ${time} · ${n(goals)} 个目标${off > 0 ? `（${n(off)} 个已停用）` : ""} · 规划按账号分别保存`,
     live: "实时",
@@ -130,13 +156,12 @@ export const planner = {
     daysUnknown: (what)=>`${what} 未知`,
     unknownKinds: (kinds)=>`${n(kinds)} 种未知`,
     weaponMaterials: "武器素材",
-    abundance: "「盛材移涌」期间所有秘境都开放，以游戏为准",
+    abundance: "「盛材移涌」期间",
     today: (weekday)=>`今天 · 周${WEEKDAYS[weekday] ?? ""}`,
     weekdays: WEEKDAYS,
     todayHint: "今天开放的秘境中不足的材料",
     todayNone: "今天开放的秘境中无不足的材料",
     sunday: "周日所有秘境都开放",
-    firstWeek: (until)=>`祈愿开启首周，已解锁的天赋和武器秘境全天开放，至 ${until}`,
     listSeparator: "、",
     clauseSeparator: "，",
     summary: "汇总",

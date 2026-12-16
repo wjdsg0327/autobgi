@@ -12,7 +12,7 @@
     <!-- 未记录的旅闻先给线索，由读者决定是否查看可能剧透的概要。 -->
     <div class="story-body">
       <p v-if="line">{{ line }}</p>
-      <button v-if="!absent && !row.recorded && info.summary" type="button" class="peek" :aria-pressed="peek" @click="peek = !peek">{{ peek ? t.unpeek : t.peek }}</button>
+      <PeekButton v-if="!absent && !row.recorded && info.summary" :shown="peek" :name="info.title" @toggle="peek = !peek" />
       <ul v-if="tips.length" :aria-label="t.tips"><li v-for="tip in tips" :key="tip">{{ tip }}</li></ul>
     </div>
   </details>
@@ -20,6 +20,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import PeekButton from './PeekButton.vue'
 import { ANECDOTE_RULES, anecdoteName, characterName } from './upstream/domain/anecdotes'
 import { text } from './upstream/i18n'
 
@@ -69,5 +70,4 @@ const tips = computed(() => {
 .story-entry .seal { color:var(--mg-gold); background:color-mix(in srgb,var(--mg-gold) 12%,transparent) }
 .story-body { display:grid; justify-items:start; gap:5px; padding-top:6px; color:var(--mg-muted); font-size:13px; white-space:pre-line }
 .story-body ul { display:grid; gap:3px; width:100%; padding:6px 10px 6px 24px; border-radius:8px; background:var(--mg-soft); list-style:disc }
-.story-body .peek { padding:0; border:0; color:var(--mg-accent); background:transparent; font-size:12px }
 </style>

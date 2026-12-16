@@ -1542,7 +1542,7 @@ onUnmounted(() => {
 }
 
 .script-management-page .primary-actions .ghost-btn.ant-btn:hover,
-.script-management-page .mobile-edit-btn.ant-btn:hover {
+.script-management-page .mobile-edit-btn.ant-btn:is(:hover, :focus-visible) {
   background: #fce7f3 !important;
   border-color: #f472b6 !important;
   color: #831843 !important;
@@ -1605,7 +1605,7 @@ onUnmounted(() => {
   font-weight: 600;
 }
 
-/* 移动端启动按钮紧邻昵称显示，编辑按钮继续放在卡片底部。 */
+/* 移动端启动按钮紧邻昵称显示，编辑和删除按钮放在卡片底部。 */
 .script-management-page .mobile-item-top .mobile-run-btn {
   flex-shrink: 0;
   padding-inline: 8px;
@@ -1626,11 +1626,13 @@ onUnmounted(() => {
   word-break: break-all;
 }
 
+/* 底部空间不足时整组操作换行，避免挤压时间或卡片溢出。 */
 .script-management-page .mobile-item-bottom {
   margin-top: 11px;
   padding-top: 9px;
   border-top: 1px dashed rgba(244, 114, 182, 0.28);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -1638,6 +1640,7 @@ onUnmounted(() => {
 
 /* 窄屏优先让时间换行，编辑和删除保持同排。 */
 .script-management-page .mobile-item-time {
+  flex: 1 1 120px;
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: 11.5px;
@@ -1649,6 +1652,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .script-management-page .mobile-item-actions .ant-btn-sm {
@@ -1792,15 +1796,6 @@ html[data-theme="dark"] .script-management-page .script-card .ant-table-tbody > 
   background: var(--abgi-surface-hover) !important;
 }
 
-/* 深色卡片上提高删除文字和图标的对比度。 */
-html[data-theme="dark"] .script-management-page .mobile-item-actions .mobile-edge-delete-btn {
-  color: var(--abgi-danger);
-}
-
-html[data-theme="dark"] .script-management-page .mobile-item-actions .mobile-edge-delete-btn:is(:hover, :focus-visible) {
-  background: rgba(255, 105, 97, 0.16);
-}
-
 html[data-theme="dark"] .script-management-page .primary-actions .submit-btn.ant-btn,
 html[data-theme="dark"] .script-management-page .topbar-create-btn.ant-btn,
 html[data-theme="dark"] .script-management-page .script-name-run-btn.ant-btn,
@@ -1941,5 +1936,18 @@ html[data-theme="dark"] .script-management-page .mobile-run-btn.ant-btn:disabled
   background: var(--abgi-surface-2) !important;
   border-color: var(--abgi-border) !important;
   color: var(--abgi-text-muted) !important;
+}
+
+/* 优先于暗色通用按钮规则，保留删除提示色和一致的悬停、聚焦反馈。 */
+html[data-theme="dark"] .script-management-page .mobile-item-actions .mobile-edge-delete-btn.ant-btn:not(:disabled) {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--abgi-danger) !important;
+}
+
+html[data-theme="dark"] .script-management-page .mobile-item-actions .mobile-edge-delete-btn.ant-btn:not(:disabled):is(:hover, :focus-visible) {
+  background: rgba(255, 105, 97, 0.16) !important;
+  border-color: transparent !important;
+  color: var(--abgi-danger) !important;
 }
 </style>

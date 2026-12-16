@@ -157,8 +157,11 @@ function leaveStage() {
       @pointercancel="endDrag"
       @pointerleave="leaveStage"
     >
+      <!-- 箭头使用独立进场层，按钮自身的居中变换不参与进场动画。 -->
+      <div class="wish-deck-arrows">
       <button v-if="at > 0" type="button" class="wish-deck-arrow is-prev" data-no-deck-drag :aria-label="labels.deck.prev" @click="go(at - 1)"><ChevronLeft :size="20" aria-hidden="true" /></button>
       <button v-if="at < last" type="button" class="wish-deck-arrow is-next" data-no-deck-drag :aria-label="labels.deck.next" @click="go(at + 1)"><ChevronRight :size="20" aria-hidden="true" /></button>
+      </div>
       <div
         v-for="{ card, index, front, style } in slots"
         :key="card.key"

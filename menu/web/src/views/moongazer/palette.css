@@ -21,6 +21,8 @@
   --mg-font: "ABGI Moongazer Digits", "ABGI Moongazer Sarasa", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
   --mg-bg: #eef2f9; --mg-text: #141c30; --mg-muted: #55617c; --mg-brand: #1668dc;
   --mg-accent: #1459bd; --mg-on-accent: #fff; --mg-tint: rgb(22 104 220 / .12);
+  /* 次级按钮填色与胶囊、分页悬停共用淡蓝色，避免混入中性灰。 */
+  --mg-default: #deebff;
   --mg-panel: rgb(255 255 255 / .55); --mg-side: var(--mg-panel); --mg-soft: rgb(22 104 220 / .06);
   --mg-line: rgb(140 160 205 / .32); --mg-separator: rgb(110 130 180 / .18);
   --mg-field: #fff; --mg-field-line: #c9d4ea; --mg-positive: #187a4f; --mg-negative: #c53732;
@@ -32,6 +34,7 @@
 .mg.mg-dark, .bag-journal-page.mg-dark, body.bag-journal-dark {
   --mg-bg: #141c30; --mg-text: #e3e9f6; --mg-muted: #93a2c3;
   --mg-accent: #7fb2ff; --mg-tint: rgb(22 104 220 / .22);
+  --mg-default: #2a3b62;
   --mg-panel: rgb(34 48 82 / .5); --mg-soft: rgb(170 195 245 / .1);
   --mg-line: rgb(160 185 235 / .22); --mg-separator: rgb(160 185 235 / .14);
   --mg-field: rgb(15 22 40 / .75); --mg-field-line: #3a4f7e; --mg-positive: #3fbf87; --mg-negative: #f9736c;

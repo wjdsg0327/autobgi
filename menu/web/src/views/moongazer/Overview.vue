@@ -26,7 +26,7 @@ import { materialTotals, planCards } from './upstream/domain/plan'
 import { domainDay, tomorrowDay, plannerBag } from './upstream/domain/planner'
 import { farmToday } from './upstream/domain/today'
 import { shortBySource, blossomText, freeText, tomorrowLine } from './upstream/features/overview/resinText'
-import { formatDateTime, formatNumber, maskUid } from './upstream/lib/format'
+import { formatDateTime, formatMonthDay, formatTime, formatNumber, maskUid } from './upstream/lib/format'
 
 // 账号与快照均由外层选择，缺少原文的历史快照仍可查看当时的数量。
 const props = defineProps({ snapshot: Object, snapshots: Array, latest: Boolean, account: Object, path: String, uid: Number, revision: Number })
@@ -101,11 +101,18 @@ const farm = computed(() => {
   const totals = materialTotals(planCards(plan.value, account.value, plannerBag(account.value.materials)))
   const short = shortBySource(totals)
   const names = rows => rows.map(row => lookup('materials', row.key).name).join('、')
-  const today = farmToday(totals, domainDay(now.value))
-  const tomorrow = farmToday(totals, tomorrowDay(now.value))
+  const day = domainDay(now.value)
+  const today = farmToday(totals, day)
+  // 秘境全开时没有只能留到明天的材料，与规划页使用相同开放规则。
+  const tomorrow = day.allOpen !== undefined || day.weekday === 6 ? [] : farmToday(totals, tomorrowDay(now.value))
   const labels = text.resinPlan.places
   return [[labels.weekly, names(short.weeklyBoss)], [labels.domains, names(today) || (tomorrow.length ? tomorrowLine(tomorrow) : '')],
     [labels.worldBoss, names(short.worldBoss)], [labels.blossoms, blossomText(short)], [labels.free, freeText(short)]].filter(row => row[1])
+})
+const domainTip = computed(() => {
+  const day = domainDay(now.value)
+  return day.allOpen !== undefined ? text.planner.abundanceUntil(formatMonthDay(day.allOpen) + ' ' + formatTime(day.allOpen))
+    : day.weekday === 6 ? text.planner.sunday : undefined
 })
 const regions = computed(() => account.value?.exploration ? regionTiles(account.value.exploration) : [])
 const anecdotes = computed(() => account.value && anecdoteView(account.value))
@@ -167,7 +174,7 @@ const collection = computed(() => {
         <section class="mg-panel"><div class="mg-toolbar"><h3>{{ text.resinPlan.title }}</h3><button class="mg-btn" @click="emit('navigate', 'planner')">{{ text.resinPlan.openPlanner }}</button></div>
           <div class="mg-kv"><span>{{ text.daily.resin }}</span><b>{{ resinLabel }}</b></div>
           <div v-for="item in resin.items" :key="item.key" class="mg-kv"><span>{{ lookup('materials', item.key).name }}</span><b>{{ formatNumber(item.count) }}</b></div>
-          <div v-for="[label, value] in farm" :key="label" class="mg-kv"><span>{{ label }}</span><b>{{ value }}</b></div>
+          <div v-for="[label, value] in farm" :key="label" class="mg-kv" :title="label === text.resinPlan.places.domains ? domainTip : undefined"><span>{{ label }}</span><b>{{ value }}</b></div>
           <small v-if="planError" role="alert">{{ planError }}</small>
           <small v-else-if="plan && !farm.length">{{ !plan.goals.length ? text.resinPlan.noPlan : plan.goals.every(goal => goal.off) ? text.resinPlan.allOff : text.resinPlan.enough }}</small>
           <div v-if="resin.training" class="mg-kv"><span>今日消耗</span><b>{{ resin.training.spent }} / {{ resin.training.goal }}</b></div>

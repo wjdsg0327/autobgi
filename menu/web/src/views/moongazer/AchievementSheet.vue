@@ -1,9 +1,18 @@
 <template>
+  <!-- 父页提供标题旁容器后挂载紧凑统计，未接线时保留父页现有统计。 -->
+  <Teleport v-if="headTarget" :to="headTarget">
+    <div class="ach-head-stats">
+      <div><small>{{ t.todo }}</small><b>{{ t.todoValue(view.total - view.done) }}</b></div>
+      <div class="gold"><small>{{ t.primogemsLeft }}</small><b>{{ formatNumber(view.primogems.total - view.primogems.earned) }}</b></div>
+    </div>
+  </Teleport>
   <!-- 完成状态和搜索先作用于全部成就，再选分类；同一系列的各档显示在一张卡中。 -->
   <p v-if="view.newer" class="mg-notice">{{ text.collection.newer(view.newer) }}</p>
   <div class="ach-tools"><div class="mg-chips"><button v-for="key in ['all','done','todo']" :key="key" class="mg-chip" :aria-pressed="state===key" @click="state=key">{{ text.achievementPage.filters[key] }} <small>{{ formatNumber(counts[key]) }}</small></button></div>
-    <div class="mg-toolbar"><label>排序 <select v-model="sort"><option value="game">默认</option><option value="recent">完成时间</option></select></label>
-    <input type="search" v-model="query" aria-label="搜索标题或描述" placeholder="搜索标题或描述"><label><input type="checkbox" v-model="hiddenShown"> {{ text.achievementPage.hiddenShown }}</label></div></div>
+    <div class="mg-toolbar"><label>{{ t.byVersion ?? '版本' }} <select v-model="version"><option :value="null">{{ t.allVersions ?? '全部版本' }}</option><option v-for="v in ACHIEVEMENT_VERSIONS" :key="v" :value="v">{{ v }}</option></select></label>
+    <label>{{ t.sort }} <select v-model="sort"><option value="game">{{ t.sorts.game }}</option><option value="recent">{{ t.sorts.recent }}</option></select></label>
+    <input type="search" v-model="query" :aria-label="t.search" :placeholder="t.search"><label><input type="checkbox" v-model="hiddenShown"> {{ t.hiddenShown }}</label>
+    <small aria-live="polite">{{ t.shown(shownCount, view.total) }}</small><button v-if="filtered" type="button" class="mg-btn" @click="reset">{{ text.collection.clear ?? '清除筛选' }}</button></div></div>
   <div class="ach-layout">
     <nav class="mg-panel ach-goals" aria-label="成就分类">
       <button v-for="g in goals" :key="g.id ?? 'all'" :aria-pressed="shownGoal === g.id" @click="goal=g.id">
@@ -35,26 +44,34 @@
 import { computed, ref, watch } from 'vue'
 import { Check as CheckOutlined, Trophy as TrophyOutlined, Search } from '@lucide/vue'
 import MoongazerIcon from './MoongazerIcon.vue'
-import { ACHIEVEMENT_GOALS, listedSeries, filterCounts } from './upstream/domain/achievements'
+import { ACHIEVEMENT_GOALS, ACHIEVEMENT_VERSIONS, listedSeries, filterCounts } from './upstream/domain/achievements'
 import { lookup } from './upstream/domain/names'
 import { formatDateTime, formatNumber } from './upstream/lib/format'
 import { text } from './upstream/i18n'
 
-const props=defineProps({ view:Object,path:String })
-const state=ref('all'), goal=ref(null), query=ref(''), sort=ref('game'), hiddenShown=ref(false), limit=ref(48), more=ref(null)
+// 标题与快照时间归父页管理，headTarget 仅接收标题旁统计容器的选择器。
+const props=defineProps({ view:Object,path:String,headTarget:String })
+const t=text.achievementPage
+const state=ref('all'), goal=ref(null), version=ref(null), query=ref(''), sort=ref('game'), hiddenShown=ref(false), limit=ref(48), more=ref(null)
+// 清除筛选同时恢复版本、分类、状态、搜索和隐藏项，排序保持用户选择。
+const filtered=computed(()=>state.value!=='all' || goal.value!==null || version.value!==null || query.value!=='' || hiddenShown.value)
+function reset() {
+  state.value='all';goal.value=null;version.value=null;query.value='';hiddenShown.value=false
+}
 const primogem=lookup('materials','Primogem')
 const goalNames=new Map(ACHIEVEMENT_GOALS.map(g=>[g.id,g.name]))
 // 展示分类随快照和筛选实时回退，避免切换账号后仍停在空分类。
-const listing=computed(()=>listedSeries(props.view,{goal:goal.value,filter:state.value,query:query.value,hiddenShown:hiddenShown.value,sort:sort.value}))
+const listing=computed(()=>listedSeries(props.view,{goal:goal.value,filter:state.value,version:version.value,query:query.value,hiddenShown:hiddenShown.value,sort:sort.value}))
 const shownGoal=computed(()=>listing.value.goal)
 const counts=computed(()=>filterCounts(props.view,shownGoal.value))
 const goals=computed(()=>{
   return [{id:null,name:'全部分类',done:props.view.done,total:props.view.total},...ACHIEVEMENT_GOALS.filter(g=>listing.value.hits.has(g.id)).map(g=>({...g,...props.view.goals.get(g.id)}))]
 })
 const shown=computed(()=>listing.value.series)
+const shownCount=computed(()=>shown.value.reduce((count,series)=>count+series.rows.length,0))
 const portion=computed(()=>shown.value.slice(0,limit.value))
 // 搜索条件变化时退回首批，原分类被筛掉时回到全部分类。
-watch([() => props.view,state,shownGoal,query,sort,hiddenShown],()=>{limit.value=48})
+watch([() => props.view,state,shownGoal,version,query,sort,hiddenShown],()=>{limit.value=48})
 watch(more,(node,old,cleanup)=>{
   if (!node || !window.IntersectionObserver) return
   const observer=new IntersectionObserver(([item])=>{if(item.isIntersecting) limit.value+=48},{rootMargin:'160px'})
@@ -62,6 +79,12 @@ watch(more,(node,old,cleanup)=>{
 })
 </script>
 <style scoped>
+/* 标题旁统计使用分隔线和紧凑字号，窄屏允许换行。 */
+.ach-head-stats { display:flex; flex-wrap:wrap; align-items:center; gap:16px }
+.ach-head-stats > div { display:grid; gap:2px; padding-left:16px; border-left:1px solid var(--mg-line) }
+.ach-head-stats small { color:var(--mg-muted); font-size:11px }
+.ach-head-stats b { font-size:16px; font-variant-numeric:tabular-nums }
+.ach-head-stats .gold b { color:var(--mg-gold) }
 /* 原版分类在宽屏显示独立的进度栏，窄屏保留一行可横向触摸的分类。 */
 .ach-tools,.ach-goals button > span,.tags { display:flex; align-items:center; gap:7px }
 .ach-tools { flex-wrap:wrap; justify-content:space-between; gap:12px }

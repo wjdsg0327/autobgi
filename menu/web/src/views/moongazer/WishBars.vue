@@ -23,17 +23,16 @@ const rowsWithCurrent = computed(() => [{ name: a.currentInterval, pity: props.c
         <div v-if="versions && index && (index === 1 || row.version !== rowsWithCurrent[index - 1].version)" class="wish-bars-version">
           {{ row.version ? a.barVersion(row.version) : a.unknownVersion }}
         </div>
-        <div class="wish-bars-row" :data-current="!index || undefined">
-          <PullTip v-if="index" :name="row.name" :time="row.time">
-            <MoongazerIcon :name="row.icon" :alt="row.name" :rarity="row.rank" :path="path" />
-          </PullTip>
+        <!-- 日期提示覆盖整行，鼠标和键盘共用应用提示组件。 -->
+        <PullTip as="div" class="wish-bars-row" :data-current="!index || undefined" :name="row.name" :time="row.time">
+          <MoongazerIcon v-if="index" :name="row.icon" :alt="row.name" :rarity="row.rank" :path="path" />
           <Clock v-else :size="16" class="wish-bars-clock" aria-hidden="true" />
           <div class="wish-bars-detail">
             <div class="wish-bars-name"><strong>{{ row.name }}</strong><small v-if="row.tag" class="wish-head-tag" :data-tone="row.tag">{{ labels.tags[row.tag] }}</small></div>
-            <div class="wish-bars-track" aria-hidden="true"><i :style="{ width: `${row.pity / scale * 100}%` }" /></div>
+            <div class="wish-bars-track" aria-hidden="true"><i :style="{ transform: `scaleX(${Math.min(1, Math.max(0, row.pity / scale))})` }" /></div>
           </div>
           <span class="wish-bars-count">{{ total ? `${index === rows.length ? '≥' : ''}${formatNumber(row.pity)}` : '—' }}</span>
-        </div>
+        </PullTip>
       </li>
     </ol>
     <p v-if="!rows.length" class="wish-archive-empty">{{ labels.card.none(labels.card.rank(rank)) }}</p>

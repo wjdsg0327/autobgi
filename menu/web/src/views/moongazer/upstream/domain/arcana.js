@@ -7,11 +7,18 @@ export const ARCANA = collection.arcana
 export const ARCANA_BACK = 'UI_RoleCombat_Tarot_Back'
 export const ARCANA_BACKGROUND = 'UI_Bg_RoleCombat_Tarot_01'
 export const ARCANA_TIERS = [1, 12, 22]
-// 复制 Box 码后统一前往 B 站月谕圣牌交换站，粘贴后即可导入。
-export const ARCANA_SWAP_URL = 'https://www.bilibili.com/toy/luna'
+// 交换站通过片段接收 Box 码与可选 UID，保留望月来源标记。
+export const ARCANA_SWAP_URL = 'https://lunar.bettergi.com/'
 const BOX_CAP = 9
 const BOX_KEEP = 1
 const BOX_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
+
+// 没有 Box 码时只访问首页；未知 UID 不生成空参数。
+export function arcanaSwapUrl(code, uid) {
+  if (!code) return ARCANA_SWAP_URL
+  const account = uid == null || uid === '' ? '' : `&uid=${encodeURIComponent(uid)}`
+  return `${ARCANA_SWAP_URL}#import=${encodeURIComponent(code)}${account}&from=moongazer`
+}
 
 // 图鉴按固定编号排列，旧快照未记录圣牌时不生成零持有列表。
 export function arcanaView(account) {

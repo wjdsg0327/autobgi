@@ -2,7 +2,10 @@
 import { computed, onBeforeUnmount, ref, useId } from 'vue'
 import { formatDate, formatTimeWithSeconds } from './upstream/lib/format'
 
-const props = defineProps({ name: String, time: Number, description: String, anchor: Object })
+// 多根节点组件显式把行布局、状态和调用方属性交给触发元素。
+defineOptions({ inheritAttrs: false })
+// 条形整行可作为提示触发区，保持原有网格按钮的键盘语义。
+const props = defineProps({ name: String, time: Number, description: String, anchor: Object, as: { type: String, default: 'button' } })
 const tipId = useId()
 const position = ref(null)
 const tooltip = computed(() => props.anchor ?? position.value)
@@ -35,14 +38,16 @@ onBeforeUnmount(close)
 
 <template>
   <!-- 序列由外层轨道传入坐标，网格与往期卡池使用内置触发按钮。 -->
-  <button v-if="$slots.default" type="button" class="wish-tip-anchor" data-no-deck-drag :aria-label="name"
+  <component :is="as" v-if="$slots.default" v-bind="$attrs" :type="as === 'button' ? 'button' : undefined" :tabindex="as !== 'button' ? 0 : undefined" class="wish-tip-anchor" data-no-deck-drag :aria-label="name"
     :aria-describedby="tooltip ? tipId : undefined" @pointerenter="open" @pointerleave="close" @focus="open" @blur="close"
-    @click="open" @keydown.esc.stop="close"><slot /></button>
+    @click="open" @keydown.esc.stop="close"><slot /></component>
   <Teleport v-if="tooltip" to="body">
     <div :id="tipId" role="tooltip" class="mg-wish-tip" :style="style">
       <b>{{ name }}</b>
       <small v-if="description">{{ description }}</small>
       <small v-if="time">{{ formatDate(time) }} {{ formatTimeWithSeconds(time) }}</small>
+      <!-- 集录的折叠物品列表复用同一悬停层，避免另造原生提示。 -->
+      <slot name="content" />
     </div>
   </Teleport>
 </template>

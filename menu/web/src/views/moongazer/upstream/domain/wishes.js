@@ -48,6 +48,11 @@ export function itemOf(itemId) {
     };
 }
 export const isStandard = (itemId)=>STANDARD.has(itemId);
+// GOOD 键与祈愿物品编号互查，未收录的物品保持未定义。
+export function itemIdOf(kind, key) {
+    const item = `${kind === "characters" ? "c" : "w"}:${key}`;
+    return ITEM_IDS.find(id => ITEMS[id] === item);
+}
 export function compareIds(a, b) {
     return a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
 }
@@ -202,11 +207,30 @@ export function bannerPulls(records) {
             banner,
             pulls: mine.length,
             fours: mine.filter((pull)=>pull.rank === 4).length,
+            // 集录四星不标记 UP，避免整组物品都出现强调边框。
+            fourItems: fourItems(mine, pool === "chronicled" ? [] : banner.up4),
             fives: fives.toReversed(),
             carried,
             gotUp: fives.some((pull)=>banner.up5.includes(pull.itemId))
         };
     }).toReversed();
+}
+// 每期四星按 UP、数量、最近出货顺序排列，同一物品合并计数。
+function fourItems(pulls, up4) {
+    const items = new Map();
+    for (const [index, pull] of pulls.entries()) {
+        if (pull.rank !== 4) continue;
+        const previous = items.get(pull.itemId);
+        if (previous) {
+            previous.count++;
+            previous.last = index;
+        } else {
+            items.set(pull.itemId, { itemId: pull.itemId, name: pull.name, count: 1, up: up4.includes(pull.itemId), last: index });
+        }
+    }
+    return [...items.values()]
+        .sort((a, b) => Number(b.up) - Number(a.up) || b.count - a.count || b.last - a.last)
+        .map(({ itemId, name, count, up }) => ({ itemId, name, count, up }));
 }
 export const VERSIONS = [
     ...new Set(BANNERS.map((banner)=>banner.version))
@@ -218,6 +242,29 @@ export function latestVersion() {
         version,
         second
     };
+}
+// 最近 UP 排除集录祈愿，上下半编号与卡池历史保持一致。
+export function lastFeatured(itemId) {
+    const banner = BANNERS.findLast(b => b.type !== 500 && (b.up5.includes(itemId) || b.up4.includes(itemId)));
+    return banner && { version: banner.version, half: banner.phase >= 2 ? 1 : 0 };
+}
+
+// 单物品记录沿用卡池保底标记，时间相同时按原始长编号倒序。
+export function itemPulls(records, itemId) {
+    return Object.values(pullsByPool(records)).flat().filter(pull => pull.itemId === itemId)
+        .sort((a, b) => b.time - a.time || compareIds(b.id, a.id));
+}
+
+// 总结按星级、数量排列，仅汇总可映射到对应图鉴的物品。
+export function wishInventory(records, kind) {
+    const counts = new Map();
+    for (const record of records) {
+        if (itemOf(record.itemId)?.kind !== kind) continue;
+        const entry = counts.get(record.itemId);
+        if (entry) entry.count++;
+        else counts.set(record.itemId, { record, count: 1 });
+    }
+    return [...counts.values()].sort((a, b) => b.record.rank - a.record.rank || b.count - a.count || a.record.itemId - b.record.itemId);
 }
 export function featuredHistory() {
     const byItem = new Map();

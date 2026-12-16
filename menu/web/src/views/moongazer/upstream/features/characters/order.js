@@ -16,7 +16,9 @@ export function visibleCharacters(characters, options) {
     const by = {
         level: (a, b)=>b.character.level - a.character.level || rarity(b) - rarity(a),
         rarity: (a, b)=>rarity(b) - rarity(a) || b.character.level - a.character.level,
-        constellation: (a, b)=>b.character.constellation - a.character.constellation || rarity(b) - rarity(a)
+        constellation: (a, b)=>b.character.constellation - a.character.constellation || rarity(b) - rarity(a),
+        // 未评分角色排在末尾，零分仍作为有效分数参与排序。
+        mark: (a, b)=>(options.marks?.get(b.character.key)?.total ?? -1) - (options.marks?.get(a.character.key)?.total ?? -1)
     };
-    return rows.sort((a, b)=>by[options.sort](a, b) || a.data.name.localeCompare(b.data.name, lang)).map((row)=>row.character);
+    return rows.sort((a, b)=>(by[options.sort] ?? by.level)(a, b) || a.data.name.localeCompare(b.data.name, lang)).map((row)=>row.character);
 }

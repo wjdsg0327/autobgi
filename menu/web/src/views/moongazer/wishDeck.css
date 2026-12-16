@@ -76,6 +76,9 @@
 }
 .wish-deck-slot.is-side { cursor: pointer }
 .wish-deck-slot.is-side > .wish-deck-slot-content { pointer-events: none }
+/* 卡片与压暗层共用槽位进场，离场时同步消失，避免独立黑块残留。 */
+.wish-deck-arrows { position: absolute; inset: 0; z-index: 200; pointer-events: none }
+.wish-deck-arrows .wish-deck-arrow { pointer-events: auto }
 .wish-deck-slot.is-side:hover::after { opacity: calc(var(--wish-dim,0) * .6) }
 .wish-deck-stage.is-dragging, .wish-deck-stage.is-dragging .wish-deck-slot { cursor: grabbing }
 .wish-deck-stage.is-dragging .wish-deck-slot,
@@ -116,7 +119,8 @@
   user-select: none;
   font-variant-numeric: tabular-nums;
 }
-.wish-deck-slot.is-side .wish-pool-card { background: var(--wish-card-bg) }
+/* 穿过内容包装定位实际卡片，后排始终实色且不模糊后方内容。 */
+.wish-deck-slot.is-side > .wish-deck-slot-content > .wish-pool-card { background: var(--wish-card-bg); backdrop-filter: none; -webkit-backdrop-filter: none }
 .wish-card-head {
   display: flex;
   flex: none;
@@ -303,7 +307,10 @@
 .mg .wish-bars-name .wish-head-tag { padding-block: 0; line-height: 15px }
 .wish-bars-row[data-current] .wish-bars-name strong { color: var(--mg-muted) }
 .wish-bars-track { height: 5px; overflow: hidden; border-radius: 5px; background: var(--mg-separator) }
-.wish-bars-track > i { display: block; height: 100%; border-radius: inherit; background: var(--wish-interval-ink) }
+.wish-bars-track > i { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--wish-interval-ink); transform-origin: left }
+/* 整行提示覆盖网格布局，避免通用头像按钮样式覆盖行间距。 */
+.mg .wish-tip-anchor.wish-bars-row { display: grid; justify-items: stretch; padding-block: 5px; border-radius: 0; text-align: start; color: inherit }
+.mg .wish-tip-anchor.wish-bars-row[data-current] { padding: 6px; border-radius: 8px; background: var(--mg-soft) }
 .wish-bars-row[data-current] .wish-bars-track > i { background: var(--mg-accent) }
 .wish-bars-count { text-align: end; font-size: 13px; font-weight: 600; white-space: nowrap }
 .mg .wish-bars-edge { padding: 5px 0; color: var(--mg-muted); font-size: 11px }
@@ -347,6 +354,22 @@
 }
 .mg-wish-tip small { opacity: .76; font-size: 11px }
 body:has(.mg.mg-dark) .mg-wish-tip { border-color: #3a4f7e; background: #1c2846; color: #e3e9f6 }
+/* 集录完整 UP 清单在悬停层内按星级换行，并限制视口内的高度。 */
+.mg-wish-tip:has(.banner-featured-tip) { max-width: min(340px, calc(100vw - 16px)); max-height: 60vh; overflow: auto }
+.banner-featured-tip { display: flex; flex-wrap: wrap; gap: 4px }
+.banner-featured-tip .mg-item-icon { width: 26px; height: 26px; border-radius: 6px }
+
+/* 独立样式不声明层级，填充与新增行在正常动效下平滑过渡。 */
+@keyframes wish-deck-rise { from { opacity: 0; transform: translateY(10px) } }
+@keyframes wish-deck-fade { from { opacity: 0 } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion='true']) .wish-deck-arrows { animation: wish-deck-rise 480ms var(--wish-ease) both }
+  :root:not([data-reduce-motion='true']) .wish-deck-slot-content,
+  :root:not([data-reduce-motion='true']) .wish-deck-slot::after { animation: wish-deck-fade 480ms var(--wish-ease) backwards }
+  :root:not([data-reduce-motion='true']) .wish-bars > ol > li { animation: wish-deck-rise 450ms var(--wish-ease) backwards }
+  :root:not([data-reduce-motion='true']) .wish-bars-track > i { transition: transform 450ms var(--wish-ease), background-color 300ms ease }
+  :root:not([data-reduce-motion='true']) [data-leaving] .wish-deck-slot::after { opacity: 0; transition: opacity 420ms ease-in }
+}
 
 /* 手机缩小翻页按钮并压紧内边距，减少窄卡上统计标题的截断。 */
 @media (max-width: 540px) {
@@ -360,3 +383,6 @@ body:has(.mg.mg-dark) .mg-wish-tip { border-color: #3a4f7e; background: #1c2846;
 @media (prefers-reduced-motion: reduce) {
   .wish-deck-slot, .wish-deck-slot::after { transition: none }
 }
+/* 应用主动关闭动效时，与系统减少动效使用同样的即时状态。 */
+:root[data-reduce-motion='true'] .wish-deck-slot,
+:root[data-reduce-motion='true'] .wish-deck-slot::after { transition: none }

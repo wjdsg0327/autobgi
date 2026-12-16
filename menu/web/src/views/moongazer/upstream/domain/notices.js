@@ -5,6 +5,7 @@ import { BANNERS } from "./wishes.js";
 const DAY = 864e5;
 const LONGEST = 120 * DAY;
 const WISH_ORDER = [301, 400, 302, 500];
+// 未知账号默认国服，与上游提取 uidRegion 后的公告区服回退行为一致。
 function regionOf(uid) {
   if (uid === null || uid >= 1e9)
     return "cn_gf01";
@@ -97,6 +98,9 @@ function timelineRows(notices) {
   return rows;
 }
 const followedBy = (notice, next) => next !== void 0 && Math.abs(next.start - notice.end) < FOLLOWS;
+// 同行前一活动的剩余时间优先占用空隙，两句倒计时需要至少六天；紧接时都隐藏。
+const startFits = (notice, prev, now) => prev === void 0 ||
+  (!followedBy(prev, notice) && (prev.start > now || notice.start - prev.end >= 2 * ROOM));
 function timelineDays(notices, now) {
   const from = serverMidnight(Math.min(now, ...notices.map((n) => n.start))) - DAY;
   const to = serverMidnight(Math.max(now, ...notices.map((n) => n.end))) + 3 * DAY;
@@ -113,6 +117,7 @@ export {
   sameEvent,
   serverMidnight,
   shownNotices,
+  startFits,
   timelineDays,
   timelineRows
 };

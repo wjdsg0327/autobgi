@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Capybara_sea
 // 复用望月客户端的原始展示规则，来源与许可见本目录 LICENSE。
 import { achievementPage, anecdotePage, arcanaPage, collection, cookingPage, furnishingPage, questPage, spincrystalPage } from "./collection.js";
+// 家具图鉴由并行任务补齐，命名空间读取兼容暂未导出的阶段。
+import * as collectionI18n from "./collection.js";
 import { faq } from "./faq.js";
 import { planner } from "./planner.js";
 import { reminders } from "./reminders.js";
@@ -311,6 +313,7 @@ export const zh = {
     achievementPage,
     anecdotePage,
     furnishingPage,
+    furnishingCodexPage: collectionI18n.furnishingCodexPage,
     spincrystalPage,
     cookingPage,
     arcanaPage,
@@ -422,7 +425,8 @@ export const zh = {
         sorts: {
             level: "等级",
             rarity: "星级",
-            constellation: "命座"
+            constellation: "命座",
+            mark: "圣遗物评分"
         },
         shown: (shown, total)=>`显示 ${shown} / ${total}`,
         none: "无符合条件的角色",
@@ -543,7 +547,7 @@ export const zh = {
         unlockDefault: "默认解锁",
         passiveLocked: "未解锁",
         stats: "属性",
-        statsHint: "按游戏数据推算，不含武器被动、天赋、命座和 4 件套带来的加成",
+        statsHint: "按游戏数据推算，不含战斗中才生效的加成",
         noStats: "暂无该角色的属性数据",
         statBonus: (value)=>`+${value}`,
         talents: "天赋",
@@ -559,6 +563,35 @@ export const zh = {
         pieces: (n)=>`×${n}`,
         pending: "（待激活）",
         astralMark: "星标",
+        // 角色详情双页签、评分和规划入口沿用 v0.6.8 的文案与计分口径。
+        viewLabel: "角色详情视图",
+        views: { overview: "概览", artifacts: "圣遗物" },
+        mark: "评分",
+        markTitle: "圣遗物评分",
+        markAverage: (score)=>`平均每件 ${score} 分`,
+        markSource: "按喵喵（miao-plugin）的圣遗物评分算法与权重计算。",
+        markGeneric: "暂无该角色的专用权重，按攻击和双暴的通用权重计算。",
+        markApplied: (names)=>`已按 ${names.join("、")} 调整权重。`,
+        markCauses: { crit: "双暴比例", constellation: "命座", mains: "主属性" },
+        markOff: "主属性不适配",
+        markNone: "不计分",
+        markRolls: (n)=>`约 ${n} 次`,
+        rollStart: "初始",
+        rollsTitle: "词条统计",
+        rollsStat: "属性",
+        rollsWeight: "权重",
+        rollsCount: "词条数",
+        rollsEffective: "有效词条",
+        rollsMainOnly: "仅主属性",
+        rollsTotal: "合计",
+        rollsNote: "权重为 0–100，100 表示对该角色最有用，0 表示不计分。词条数按强化记录统计，没有记录时按数值估算（≈）；有效词条为按均值折算的次数乘以权重。",
+        addToPlan: "加入养成规划",
+        inPlan: "已在养成规划中",
+        inPlanHint: "点击前往养成规划",
+        wishTitle: "祈愿记录",
+        wishMore: (n)=>`查看全部 ${n} 条记录`,
+        lastFeatured: (version, half)=>`最近 UP · ${version} ${half ? '下半' : '上半'}`,
+        close: "关闭",
         changes: "与上一份快照相比",
         noChanges: "无变化",
         noPrevious: "暂无可对比的快照",

@@ -49,12 +49,44 @@ function findWeapon(account, goal) {
 }
 // 区分武器的具体实例，避免重复添加已规划的同一把武器。
 function weaponPlanned(plan, account, pick) {
-  const goals = plan.goals.filter((goal) => goal.kind === "weapon");
+  const goals = claimWeapons(plan.goals, account).filter((goal) => goal.kind === "weapon");
   if (pick.guid === void 0 && pick.wielder === void 0) {
     return goals.some((g) => g.key === pick.key && !g.guid && g.wielder === void 0);
   }
   const own = findWeapon(account, pick);
   return own !== void 0 && goals.some((g) => findWeapon(account, g) === own);
+}
+// 用游戏实例编号或旧快照的装备者、副本序号描述同一把武器。
+function weaponPick(account, weapon) {
+  const copies = account.weapons.filter(w => w.key === weapon.key && w.location === weapon.location);
+  return { key: weapon.key, guid: weapon.guid, wielder: weapon.location, copy: copies.indexOf(weapon) };
+}
+// 已绑定的目标优先占用实物，包含停用目标，防止同一把武器被再次认领。
+function plannedWeapons(goals, account) {
+  return new Set(goals.flatMap(g => (g.kind === "weapon" && findWeapon(account, g)) || []));
+}
+// 空余副本先按等级、再按突破降序排列；排序不改变账号原始数据。
+function freeCopies(account, key, used) {
+  return account.weapons.filter(w => w.key === key && !used.has(w))
+    .sort((a, b) => b.level - a.level || b.ascension - a.ascension);
+}
+// 没有实例标识的目标临时对应空余副本，历史快照也可据此正确显示。
+function claimWeapons(goals, account) {
+  const unclaimed = g => g.kind === "weapon" && g.guid === undefined && g.wielder === undefined;
+  if (!goals.some(unclaimed)) return goals;
+  const used = plannedWeapons(goals, account);
+  return goals.map(goal => {
+    const [weapon] = unclaimed(goal) ? freeCopies(account, goal.key, used) : [];
+    if (!weapon) return goal;
+    used.add(weapon);
+    return { ...goal, ...weaponPick(account, weapon) };
+  });
+}
+// 仅持久化有 guid 的新认领；调用方还必须确认当前为最新有效快照。
+function withClaims(plan, account) {
+  const claimed = claimWeapons(plan.goals, account);
+  const goals = plan.goals.map((goal, i) => claimed[i]?.kind === "weapon" && claimed[i].guid ? claimed[i] : goal);
+  return goals.some((goal, i) => goal !== plan.goals[i]) ? { ...plan, goals } : plan;
 }
 // 把账号等级字段转换为规划使用的等级与突破阶段。
 function stageOf(item) {
@@ -149,7 +181,7 @@ function nextSteps(card, base, focus) {
 // 按卡片顺序分配背包材料，旅行者重复目标只计算一次共享等级。
 function planCards(plan, account, bag) {
   let traveler;
-  const partial = plan.goals.map((goal) => {
+  const partial = claimWeapons(plan.goals, account).map((goal) => {
     const [from, standing, wielder] = startOf(account, goal);
     const to = targetOf(goal, from);
     const caps = capsOf(goal);
@@ -325,16 +357,21 @@ export {
   WEEKLY_BOSS_GROUP,
   WORLD_BOSS_GROUP,
   characterFrom,
+  claimWeapons,
   findWeapon,
+  freeCopies,
   goalName,
   isWeaponGoal,
   knownLike,
   materialTotals,
   orderGroups,
   planCards,
+  plannedWeapons,
   splitMora,
   stepCost,
   summaryGroup,
   talentOrder,
-  weaponPlanned
+  weaponPick,
+  weaponPlanned,
+  withClaims
 };

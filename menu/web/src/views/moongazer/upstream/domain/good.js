@@ -89,6 +89,8 @@ export function artifacts(value) {
                 substats: substats(raw.substats),
                 unactivatedSubstats: substats(raw.unactivatedSubstats),
                 totalRolls: num(raw.totalRolls),
+                // Leyline 按副词条索引和强化档位记录每次出现及强化，各占一位数字。
+                rolls: str(raw.gi_rolls),
                 astralMark: raw.astralMark === true,
                 elixirCrafted: raw.elixirCrafted === true || raw.elixerCrafted === true
             }

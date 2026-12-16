@@ -178,5 +178,6 @@ function parsePlan(value) {
   return { goals, focus, defaults: parseDefaults(value.defaults), summaryOrder, convert };
 }
 export {
+  parseGoal,
   parsePlan
 };

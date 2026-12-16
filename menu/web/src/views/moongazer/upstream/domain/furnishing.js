@@ -3,11 +3,17 @@
 // 同步望月 v0.6.1 的展示和计算规则，来源与许可见上级 LICENSE。
 import { collection as data } from "./gameData.js";
 const table = data;
+// 全量图鉴与套装共用同一份摆设资料，并统一使用数字编号。
+const FURNISHINGS = new Map(Object.entries(table.furnishings).map(([id, info]) => [Number(id), info]));
 const FURNISHING_SETS = table.furnishingSets;
 const COMPANION_PRIMOGEMS = table.companionPrimogems;
 const COMPANION_TOTAL = FURNISHING_SETS.reduce((sum, s) => sum + s.companions.length, 0);
 function furnishingInfo(id) {
-  return table.furnishings[id];
+  return FURNISHINGS.get(id);
+}
+// 部分摆设虽有配方却没有真实图纸，只能购买或通过其他途径获得。
+function hasBlueprint(info) {
+  return info.recipe !== undefined && !info.untaught;
 }
 function furnishingView(account) {
   const c = account.collections;
@@ -21,7 +27,7 @@ function furnishingView(account) {
       const unit = furnishingInfo(id);
       if (!unit)
         return [];
-      const getting = !unit.recipe ? "buy" : blueprints.has(id) ? "craft" : "blueprint";
+      const getting = !hasBlueprint(unit) ? "buy" : blueprints.has(id) ? "craft" : "blueprint";
       if (!bag)
         return [{ id, info: unit, need, getting }];
       const have = bag.get(id) ?? 0;
@@ -144,8 +150,10 @@ export {
   COMPANION_PRIMOGEMS,
   COMPANION_TOTAL,
   FURNISHING_SETS,
+  FURNISHINGS,
   byCharacter,
   claimNeed,
   furnishingInfo,
-  furnishingView
+  furnishingView,
+  hasBlueprint
 };

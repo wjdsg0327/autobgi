@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Capybara_sea
 // 复用望月客户端的原始展示规则，来源与许可见本目录 LICENSE。
 import { talentLevels, wielderKey } from "../../domain/builds.js";
+import { artifactMarks } from "../../domain/artifactMark.js";
 import { lookup, weaponData } from "../../domain/names.js";
 import { lang, text } from "../../i18n.js";
 const TALENTS = [
@@ -27,6 +28,8 @@ export function cardInfos({ characters, weapons, artifacts, characterInfo }) {
     return new Map(characters.map((character)=>{
         const wielder = wielderKey(character.key);
         const weapon = weaponOf.get(wielder);
+        // 复用装备分组计算评分；没有装备或奇偶人偶时不提供评分。
+        const pieces = piecesOf.get(wielder);
         const levels = talentLevels(character);
         return [
             character.key,
@@ -37,7 +40,8 @@ export function cardInfos({ characters, weapons, artifacts, characterInfo }) {
                     })),
                 friendship: characterInfo.get(character.key)?.friendship,
                 weapon: weapon && weaponInfo(weapon),
-                sets: equippedSets(piecesOf.get(wielder))
+                sets: equippedSets(pieces),
+                mark: pieces && artifactMarks(character, weapon, pieces)
             }
         ];
     }));

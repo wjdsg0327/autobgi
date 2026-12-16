@@ -78,11 +78,12 @@
           </Overview>
           <!-- 导入祈愿的 UID 只用于祈愿页。匿名快照仅在没有祈愿账号时用于解释空状态。 -->
           <p v-else-if="showWishPage && !wishUid && fallbackWishError" role="alert" class="mg-notice">{{ fallbackWishError }} <button class="mg-btn" @click="loadList({ manual: true })">重试</button></p>
-          <WishesAndPlan v-else-if="accountTab" :key="tab" :revision="revision" :tab="tab" :uid="tab === 'wishes' ? wishUid : group?.uid"
-            :snapshot="group?.uid === wishUid ? displayedSnapshot : null" :account="group?.uid != null ? account : null" :path="dataPath" />
+          <WishesAndPlan v-else-if="accountTab" :key="accountKey" :revision="revision" :tab="tab" :uid="tab === 'wishes' ? wishUid : group?.uid"
+            :snapshot="tab === 'planner' || group?.uid === wishUid ? displayedSnapshot : null" :account="group?.uid != null ? account : null" :path="dataPath"
+            :preselect="plannerPreselect" :locate-goal="plannerLocateGoal" @handled="clearPlannerJump" />
           <template v-else-if="account">
             <Collections v-if="tab === 'collection'" :account="account" :path="dataPath" :taken-at="displayedSnapshot.takenAt" />
-            <Inventory v-else :key="tab" :tab="tab" :account="account" :previous="comparison?.account" :comparing="previousBusy" :path="dataPath" :taken-at="displayedSnapshot.takenAt" />
+            <Inventory v-else :key="tab" :tab="tab" :account="account" :previous="comparison?.account" :comparing="previousBusy" :path="dataPath" :taken-at="displayedSnapshot.takenAt" :wishes="wishes" :plan="inventoryPlan" @plan-goal="openPlanner" />
           </template>
           <p v-else-if="detailsBusy" class="mg-notice" role="status">正在读取快照明细…</p>
         </template>
@@ -106,10 +107,13 @@ import licenseURL from './moongazer/upstream/LICENSE?url'
 import iconLicenseURL from './moongazer/upstream/LUCIDE-LICENSE.txt?url'
 import fontLicenseURL from './moongazer/fonts/OFL.txt?url'
 import sourcesURL from './moongazer/data/SOURCES.md?url'
-import { getData, preference, savePreference } from './moongazer/client'
+import { getData, preference, savePreference, useMoongazerData } from './moongazer/client'
 import { groupAccounts, latestKept, newestAccount } from './moongazer/upstream/domain/accounts'
 import { parseAccount } from './moongazer/upstream/domain/account'
 import { setTraveler } from './moongazer/upstream/domain/names'
+import { characterData, weaponData } from './moongazer/upstream/domain/names'
+import { compareIds, itemOf } from './moongazer/upstream/domain/wishes'
+import { parsePlan } from './moongazer/upstream/domain/savedPlan'
 import './moongazer/theme.css'
 
 // 各工作页按需载入，首次进入总览只读取必要的快照。
@@ -342,6 +346,34 @@ function useSnapshotDetail(source, { keepWhileFollowing = false } = {}) {
 // 让页面标题与当前可见的原文一致；同一原文的时间、摘要和实时状态仍跟随最新列表。
 const { data: detail, loading: detailsBusy, error: detailError } = useSnapshotDetail(snapshot, { keepWhileFollowing: true })
 const account = computed(() => detail.value?.account)
+// 角色详情仅需同账号祈愿原文，按需加载并在账号或数据库切换时隔离旧请求。
+const inventorySource = { get path() { return dataPath.value }, get revision() { return revision.value } }
+const inventoryUid = () => tab.value === 'characters' ? group.value?.uid : null
+const { data: wishes } = useMoongazerData(inventorySource, 'wishes', inventoryUid, {
+  initial: [],
+  // 详情卡需要解包后的祈愿记录，与祈愿页保持相同的星级补全和编号排序。
+  parse: doc => (doc?.records ?? []).map(([id, gachaType, itemId, rank, time, name]) => {
+    const item = itemOf(itemId)
+    const data = item && (item.kind === 'characters' ? characterData(item.key) : weaponData(item.key))
+    return { id: String(id), gachaType, itemId, rank: rank > 0 ? Number(rank) : data?.rarity ?? null, time, name }
+  }).sort((a, b) => compareIds(a.id, b.id)),
+})
+// 角色详情据此区分「加入规划」和「查看规划」，避免已有目标仍显示添加入口。
+const { data: inventoryPlan } = useMoongazerData(inventorySource, 'planner', inventoryUid, { parse: parsePlan })
+const plannerPreselect = ref(null)
+const plannerLocateGoal = ref('')
+function openPlanner(detail) {
+  plannerPreselect.value = detail?.preselect ?? (typeof detail === 'string' || detail?.key ? detail : null)
+  plannerLocateGoal.value = detail?.locateGoal ?? ''
+  tab.value = 'planner'
+}
+function clearPlannerJump() {
+  plannerPreselect.value = null
+  plannerLocateGoal.value = ''
+}
+// 已消费或主动离开的跳转不会污染下一次进入规划，也不会跨账号沿用。
+watch([dataPath, () => group.value?.uid], clearPlannerJump)
+watch(tab, (value, previous) => { if (previous === 'planner' && value !== 'planner') clearPlannerJump() })
 const displayedSnapshot = computed(() => {
   const loaded = detail.value?.row
   const target = snapshot.value

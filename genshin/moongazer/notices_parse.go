@@ -73,12 +73,18 @@ func parseNoticeCache(listData, contentData []byte) (noticeCache, error) {
 	for _, item := range content.Data.List {
 		bodies[item.ID] = item.Content
 	}
-	// 只写了“版本更新后”的活动使用本版本更新说明的开始时间作为补充。
-	var versionStart int64
+	// 更新说明的展示期限覆盖当前版本，结束时间即下个版本的更新时刻。
+	var versionStart, versionEnd int64
+	var versionOK bool
 	for _, group := range list.Data.List {
 		for _, item := range group.List {
-			if versionStart == 0 && (strings.Contains(item.Subtitle, "版本更新说明") || strings.Contains(item.Subtitle, "Update Details")) {
-				versionStart, _ = noticeTime(item.StartTime, "2006-01-02 15:04:05", location)
+			if !versionOK && (strings.Contains(item.Subtitle, "版本更新说明") || strings.Contains(item.Subtitle, "Update Details")) {
+				start, startOK := noticeTime(item.StartTime, "2006-01-02 15:04:05", location)
+				end, endOK := noticeTime(item.EndTime, "2006-01-02 15:04:05", location)
+				// 仅锁定首条时间完整的版本公告，跳过坏条目后继续查找有效版本。
+				if startOK && endOK {
+					versionStart, versionEnd, versionOK = start, end, true
+				}
 			}
 		}
 	}
@@ -93,10 +99,17 @@ func parseNoticeCache(listData, contentData []byte) (noticeCache, error) {
 			if item.ID == 0 || !startOK || !endOK {
 				continue
 			}
-			if versionStart > start && versionStart < end {
-				start = versionStart
+			// 当前版本内上架、跨下版本首日仍展示的公告视为预告；本版本活动通常只延后一小时下架。
+			if versionOK {
+				switch {
+				case start >= versionStart && start < versionEnd && end-versionEnd > (24*time.Hour).Milliseconds():
+					start = versionEnd
+				case versionStart > start && versionStart < end:
+					start = versionStart
+				}
 			}
 			body := bodies[item.ID]
+			// 正文中的明确时间始终优先；仅“版本更新后”或缺少时间时使用上述回退值。
 			start, end = noticePeriod(body, location, start, end)
 			var image *string
 			if name, ok := noticeImage(item.Banner); ok {

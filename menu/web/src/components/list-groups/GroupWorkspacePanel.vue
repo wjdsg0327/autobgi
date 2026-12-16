@@ -54,25 +54,20 @@
         <div class="workspace-toolbar">
           <!-- 搜索独占首行，窄屏侧栏按钮与搜索框同行。 -->
           <div class="toolbar-search-row">
-          <button type="button" class="mobile-sidebar-button" aria-label="打开分类和快捷组合" @click="sidebarOpen = true">
-            <MenuOutlined />
-          </button>
-          <a-input
-            v-model:value="searchKeyword"
-            allow-clear
-            class="workspace-search"
-            placeholder="搜索配置组或分类"
-          >
-            <template #prefix><SearchOutlined /></template>
-          </a-input>
+            <button type="button" class="mobile-sidebar-button" aria-label="打开分类和快捷组合" @click="sidebarOpen = true">
+              <MenuOutlined />
+            </button>
+            <a-input v-model:value="searchKeyword" allow-clear class="workspace-search" placeholder="搜索配置组或分类">
+              <template #prefix><SearchOutlined /></template>
+            </a-input>
           </div>
           <!-- 排序与批选固定在第二行两端，避免窄栏发生折行。 -->
           <div class="toolbar-action-row">
-          <a-select v-model:value="sortMode" class="workspace-sort" :options="sortOptions" @change="saveSortMode" />
-          <button type="button" class="toolbar-select-button" @click="toggleSelectVisible">
-            <CheckSquareOutlined />
-            <span>{{ allVisibleSelected ? '取消当前结果' : '全选当前结果' }}</span>
-          </button>
+            <a-select v-model:value="sortMode" class="workspace-sort" :options="sortOptions" @change="saveSortMode" />
+            <button type="button" class="toolbar-select-button" @click="toggleSelectVisible">
+              <CheckSquareOutlined />
+              <span>{{ allVisibleSelected ? '取消当前结果' : '全选当前结果' }}</span>
+            </button>
           </div>
         </div>
 
@@ -1335,7 +1330,7 @@ onBeforeUnmount(() => {
   .desktop-sidebar { display: none; }
   .workspace-main { overflow: visible; }
   .workspace-editor { height: calc(100dvh - 120px); min-height: 460px; }
-  .mobile-sidebar-button { display: inline-flex; grid-column: 1; grid-row: 1; width: 34px; padding: 0; }
+  .mobile-sidebar-button { display: inline-flex; width: 34px; padding: 0; }
   .workspace-toolbar { grid-template-columns: 34px minmax(0, 1fr) 140px auto; }
   .workspace-search { grid-column: 2; grid-row: 1; }
   .group-row { grid-template-columns: 68px minmax(0, 1fr) auto; }
@@ -1348,9 +1343,11 @@ onBeforeUnmount(() => {
   .banner-title-wrap h1 { font-size: 20px; }
   .banner-actions { margin-left: auto; }
   .banner-mark { display: none; }
-  .workspace-toolbar { grid-template-columns: 34px minmax(0, 1fr); padding: 10px; }
-  .workspace-sort { grid-column: 1 / -1; }
-  .toolbar-select-button { grid-column: 1 / -1; }
+  .workspace-toolbar { padding: 9px; }
+  .toolbar-search-row { grid-template-columns: 34px minmax(0, 1fr); }
+  .toolbar-action-row { gap: 6px; }
+  .workspace-sort { width: 46%; min-width: 108px; }
+  .toolbar-select-button { padding-inline: 7px; font-size: 11px; }
   .workspace-editor { height: calc(100dvh - 108px); min-height: 420px; }
   .selection-bar { right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); left: 8px; flex-direction: column; align-items: stretch; gap: 8px; padding: 9px; }
   .selection-summary strong { max-width: calc(100vw - 90px); }
@@ -1373,20 +1370,20 @@ onBeforeUnmount(() => {
 html[data-theme='dark'] .group-workspace,
 html[data-theme='dark'] .workspace-form,
 html[data-theme='dark'] .selected-list-dialog {
-  --workspace-pink: var(--abgi-accent);
-  --workspace-pink-dark: var(--abgi-accent-text);
-  --workspace-pink-soft: var(--abgi-accent-soft);
-  --workspace-ink: var(--abgi-text);
-  --workspace-muted: var(--abgi-text-secondary);
-  --workspace-line: var(--abgi-border);
-  --workspace-green: var(--abgi-accent-text);
-  --workspace-surface: var(--abgi-surface-solid);
-  --workspace-surface-soft: var(--abgi-surface-2);
-  --workspace-hover: var(--abgi-surface-hover);
-  --workspace-field: var(--abgi-field);
-  --workspace-danger: var(--abgi-danger);
-  --workspace-warning: var(--abgi-warning);
-  --workspace-shadow: var(--abgi-shadow);
+  --workspace-pink: var(--abgi-accent, #1668dc);
+  --workspace-pink-dark: var(--abgi-accent-text, #7fb2ff);
+  --workspace-pink-soft: var(--abgi-accent-soft, rgba(22, 104, 220, 0.22));
+  --workspace-ink: var(--abgi-text, #e3e9f6);
+  --workspace-muted: var(--abgi-text-secondary, #93a2c3);
+  --workspace-line: var(--abgi-border, rgba(160, 185, 235, 0.22));
+  --workspace-green: var(--abgi-accent-text, #7fb2ff);
+  --workspace-surface: var(--abgi-surface-solid, #1b2540);
+  --workspace-surface-soft: var(--abgi-surface-2, #18233e);
+  --workspace-hover: var(--abgi-surface-hover, rgba(170, 195, 245, 0.12));
+  --workspace-field: var(--abgi-field, #0f1628);
+  --workspace-danger: var(--abgi-danger, #ff7875);
+  --workspace-warning: var(--abgi-warning, #e9bb79);
+  --workspace-shadow: var(--abgi-shadow, 0 8px 28px rgba(0, 0, 0, 0.15));
 }
 html[data-theme='dark'] .group-workspace { background: var(--abgi-bg-gradient); }
 html[data-theme='dark'] .group-workspace .category-tag { background: var(--workspace-pink-soft) !important; border-color: var(--workspace-line) !important; color: var(--workspace-ink) !important; }

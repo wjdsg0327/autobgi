@@ -3,6 +3,7 @@
 // 复用望月客户端的原始展示规则，来源与许可见本目录 LICENSE。
 import { builds as data } from "./gameData.js";
 import { mainStatValue } from "./builds.js";
+import { exactSubstats } from "./rolls.js";
 const table = data;
 export const BASE_STATS = [
     "hp",
@@ -61,7 +62,16 @@ export function weaponStats(weapon) {
         }
     };
 }
-export function characterStats(character, weapon, artifacts) {
+/** 向属性 Map 累加一组 GOOD 属性，供武器、固有加成及永久奖励共用。 */
+export function addProps(sums, props = {}) {
+    for (const [key, value] of Object.entries(props)) {
+        sums.set(key, (sums.get(key) ?? 0) + value);
+    }
+    return sums;
+}
+
+/** 面板数值保持未舍入精度，永久基础加成在百分比乘算之前加入。 */
+export function characterStats(character, weapon, artifacts, gains = {}) {
     const own = Object.hasOwn(table.characterStats, character.key) ? table.characterStats[character.key] : undefined;
     if (!own) return undefined;
     const sums = new Map();
@@ -72,21 +82,35 @@ export function characterStats(character, weapon, artifacts) {
     add(own.stat.key, phases[clamp(ascension, 0, phases.length - 1)] ?? 0);
     const gear = weapon && weaponStats(weapon);
     if (gear?.sub) add(gear.sub.key, gear.sub.value);
+    // 仅计入上游数据中无战斗条件的武器精炼与角色突破、命座固有加成。
+    if (weapon && Object.hasOwn(table.weaponBonuses, weapon.key)) {
+        for (const [key, values] of Object.entries(table.weaponBonuses[weapon.key] ?? {})) {
+            add(key, values[clamp(weapon.refinement, 1, values.length) - 1] ?? 0);
+        }
+    }
+    const bonuses = Object.hasOwn(table.characterBonuses, character.key)
+        ? table.characterBonuses[character.key] : undefined;
+    for (const { stats, ascension: phase = 0, constellation = 0 } of bonuses ?? []) {
+        if (ascension < phase || character.constellation < constellation) continue;
+        addProps(sums, stats);
+    }
+    addProps(sums, gains.stats);
     const pieces = new Map();
     for (const artifact of artifacts){
         const { mainStatKey, rarity } = artifact;
         add(mainStatKey, mainStatValue(rarity, mainStatKey, artifact.level) ?? 0);
-        for (const substat of artifact.substats)add(substat.key, substat.value);
+        for (const substat of exactSubstats(artifact))add(substat.key, substat.value);
         pieces.set(artifact.setKey, (pieces.get(artifact.setKey) ?? 0) + 1);
     }
     for (const [setKey, count] of pieces){
         const bonus = Object.hasOwn(table.setBonuses, setKey) ? table.setBonuses[setKey] : undefined;
         if (count >= 2) for (const [key, value] of Object.entries(bonus ?? {}))add(key, value);
     }
-    const split = (key, base)=>({
-            base,
-            total: base * (1 + sum(`${key}_`) / 100) + sum(key)
-        });
+    // 任务增加的是白值，因此同样参与生命、攻击、防御百分比加成。
+    const split = (key, grownBase)=> {
+        const base = grownBase + (gains.base?.[key] ?? 0);
+        return { base, total: base * (1 + sum(`${key}_`) / 100) + sum(key) };
+    };
     const curves = table.characterCurves;
     const other = {
         ...STARTING

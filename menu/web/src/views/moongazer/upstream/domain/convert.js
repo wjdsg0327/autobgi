@@ -10,7 +10,8 @@ for (const kind of CONVERT_KINDS) {
   for (const group of data.convert[kind]) {
     for (const member of group.members)
       groups.set(member, { ...group, kind });
-    if (group.members[0] !== void 0)
+    // 转换道具固定归属首个系列，避免新周本未被角色使用时落入其他分组。
+    if (group.members[0] !== void 0 && !paidFor.has(group.cost))
       paidFor.set(group.cost, group.members[0]);
   }
 }

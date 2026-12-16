@@ -29,7 +29,8 @@
     <span v-else class="stat-blocks"><span><small>等级</small><b>{{ item.weapon.level }} <i>/ {{ levelCap(item.weapon.ascension) }}</i></b></span><span><small>精炼</small><b>精{{ item.weapon.refinement }}</b></span></span>
     <span v-if="kind === 'characters'" class="item-foot gear-lines">
       <span v-if="item.info.weapon" class="gear-line"><MoongazerIcon :name="item.info.weapon.icon" :alt="item.info.weapon.name" :title="weaponHint" :rarity="item.info.weapon.rarity" :path="path" /><span>{{ item.info.weapon.name }}</span><small>精{{ item.info.weapon.refinement }}</small></span><small v-else>未装备武器</small>
-      <span v-if="item.info.sets?.length" class="gear-sets"><span v-for="s in item.info.sets" :key="s.key" class="gear-line"><MoongazerIcon :name="s.icon" :alt="s.name" :title="setHint(s)" :rarity="s.rarity" :path="path" /><span>{{ s.name }}</span><i>×{{ s.count }}</i></span></span>
+       <span v-if="item.info.sets?.length" class="gear-sets"><span v-for="s in item.info.sets" :key="s.key" class="gear-line"><MoongazerIcon :name="s.icon" :alt="s.name" :title="setHint(s)" :rarity="s.rarity" :path="path" /><span>{{ s.name }}</span><i>×{{ s.count }}</i></span></span>
+       <span v-if="item.info.mark" class="artifact-mark">圣遗物评分 <b>{{ item.info.mark.total.toFixed(1) }} · {{ item.info.mark.grade }}</b></span>
       <small v-else-if="!item.info.sets">未装备圣遗物</small>
     </span>
     <span v-else class="item-foot"><template v-if="item.wielder"><MoongazerIcon :name="item.wielder.icon" :alt="item.wielder.name" :path="path" /><small>装备于</small><span>{{ item.wielder.name }}</span></template><small v-else>未装备</small></span>
@@ -112,5 +113,7 @@ const main = computed(() => {
 .bag-amount b { font-size:16px }
 .gain { color:var(--mg-positive) }
 .loss { color:var(--mg-negative,#ab5156) }
+.artifact-mark { display:flex; justify-content:space-between; gap:8px; padding-top:5px; color:var(--mg-muted); font-size:12px }
+.artifact-mark b { color:var(--mg-accent) }
 @media(max-width:440px){.mg .bag-card { padding:8px; gap:7px }.bag-card .mg-item-icon { width:34px; height:34px }}
 </style>

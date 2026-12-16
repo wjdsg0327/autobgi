@@ -4,9 +4,9 @@ import { Settings2, TableProperties, X } from '@lucide/vue'
 import MoongazerIcon from './MoongazerIcon.vue'
 import PoolDeck from './PoolDeck.vue'
 import PullTip from './PullTip.vue'
-import { buildWishCards, wishItem as item } from './wishCards'
+import { buildWishCards, emptyPoolNames, wishItem as item } from './wishCards'
 import { characterData, lookup, weaponData } from './upstream/domain/names'
-import { bannerOf, bannerPulls, compareIds, featuredHistory, HARD_PITY, itemOf, POOLS, poolOf, pullsByPool, summarize, VERSIONS } from './upstream/domain/wishes'
+import { bannerOf, bannerPulls, compareIds, featuredHistory, HARD_PITY, itemOf, POOLS, poolOf, pullsByPool, summarize, VERSIONS, wishInventory } from './upstream/domain/wishes'
 import { summarizeUgc, ugcItem, ugcPoolOf } from './upstream/domain/ugcWishes'
 import { budgetWishes, wishBudget } from './upstream/domain/wishBudget'
 import { chanceWithin, characterArrivals, meanWishes, refundPerWish, weaponArrivals } from './upstream/domain/wishOdds'
@@ -32,6 +32,10 @@ const extra = ref(0)
 const copies = ref(1)
 const weapons = ref(0)
 const recordsDialog = ref(null)
+// 页签顺序独立于翻译对象，默认始终进入记录。
+const views = ['records', 'summary', 'banners', 'history', 'predict']
+const summaryKind = ref('characters')
+const summaryItem = ref(null)
 
 // 卡池显示偏好只保存在浏览器，受限环境仍可在当前会话切换。
 function displayPreference(key) {
@@ -67,6 +71,17 @@ const hasUnknownUgcRanks = computed(() => ugcRecords.value.some(record => !recor
 const byPool = computed(() => pullsByPool(records.value))
 const pools = computed(() => POOLS.map(key => summarize(key, byPool.value[key])))
 const ugcPools = computed(() => summarizeUgc(ugcRecords.value))
+const emptyPools = computed(() => labels.list(emptyPoolNames(pools.value, ugcRecords.value, ugcPools.value)))
+// 总结按星级分组，点击物品复用本地完整记录弹窗。
+const inventory = computed(() => {
+  const groups = new Map()
+  for (const entry of wishInventory(records.value, summaryKind.value)) {
+    const rank = entry.record.rank ?? 0
+    if (!groups.has(rank)) groups.set(rank, [])
+    groups.get(rank).push(entry)
+  }
+  return [...groups].map(([rank, entries]) => ({ rank, entries, total: entries.reduce((sum, entry) => sum + entry.count, 0) }))
+})
 const cards = computed(() => buildWishCards(pools.value, byPool.value, ugcRecords.value, ugcPools.value, { hideEmpty: hideEmpty.value, hideNovice: hideNovice.value }))
 const accountName = computed(() => props.account?.player?.nickname || (props.uid ? `UID ${props.uid}` : ''))
 const subtitle = computed(() => {
@@ -81,11 +96,17 @@ const subtitle = computed(() => {
 
 // 从卡牌进入时预设卡池，完整记录继续支持物品名、星级筛选与分页。
 function openRecords(key = '') {
+  summaryItem.value = null
   poolFilter.value = key
   rankFilter.value = 0
   query.value = ''
   page.value = 1
   recordsDialog.value?.showModal()
+}
+// 总结仅筛选该物品的普通祈愿，不混入颂愿的独立编号空间。
+function openItemRecords(id) {
+  openRecords()
+  summaryItem.value = id
 }
 // 合并两类只读档案时保留独立编号空间，同一颂愿保底分组的实际卡池也单独标明。
 const recordPools = computed(() => ({
@@ -105,7 +126,7 @@ const recordGroups = computed(() => {
 const recordSource = computed(() => poolFilter.value ? recordGroups.value[poolFilter.value] ?? [] : Object.values(recordGroups.value).flat())
 const recordScope = computed(() => labels.full.sub(accountName.value, recordPools.value[poolFilter.value] ?? labels.full.allScope, recordSource.value.length))
 const recordRows = computed(() => {
-  return recordSource.value.filter(r => !rankFilter.value || r.rank === rankFilter.value)
+  return recordSource.value.filter(r => (!rankFilter.value || r.rank === rankFilter.value) && (summaryItem.value === null || (r.op === undefined && r.itemId === summaryItem.value)))
     .sort((a, b) => b.time - a.time || compareIds(b.id, a.id))
     .map(r => ({ ...r, display: r.op === undefined ? item(r.itemId, r.name) : ugcItem(r.itemId) ?? { name: r.name || String(r.itemId) } }))
     .filter(r => !query.value || r.display.name.includes(query.value.trim()))
@@ -190,7 +211,7 @@ const prediction = computed(() => {
 </script>
 
 <template>
-  <div class="mg-section wish-page">
+  <div class="mg-section wish-page" :class="{ 'is-predict': mode === 'predict' }">
     <!-- 祈愿页面各视图使用同一账号明细和游戏图鉴；空账号也能查往期卡池。 -->
     <header class="wish-heading"><div><h1>{{ labels.views[mode] }}</h1>
       <div class="wish-subtitle"><small>{{ subtitle }}</small>
@@ -200,15 +221,29 @@ const prediction = computed(() => {
         <small v-if="mode === 'records' && data?.readAt">{{ labels.autoRead.last(formatDateTime(data.readAt)) }}</small>
       </div>
     </div>
-      <nav class="wish-tabs" :aria-label="labels.viewLabel"><button v-for="(name, key) in labels.views" :key="key" :aria-pressed="mode === key" @click="mode = key">{{ name }}</button></nav>
+      <nav class="wish-tabs" :aria-label="labels.viewLabel"><button v-for="key in views" :key="key" :aria-pressed="mode === key" @click="mode = key">{{ labels.views[key] }}</button></nav>
     </header>
     <!-- 未收录物品的星级会影响出货和保底统计，提示仅出现在使用这些统计的视图。 -->
     <p v-if="(mode === 'records' || mode === 'predict') && hasUnknownRanks" class="mg-notice">部分祈愿物品的星级未知，保底统计与预测可能有偏差。</p>
     <p v-if="mode === 'records' && hasUnknownUgcRanks" class="mg-notice">部分千星奇域物品的星级未知，颂愿保底统计可能有偏差。</p>
     <!-- 空库没有可归属的记录或预测预算，卡池历史仍可直接查阅。 -->
     <p v-if="!uid && (mode === 'records' || mode === 'predict')" class="mg-notice">{{ snapshot ? '此快照没有记录 UID，无法读取该账号的祈愿记录。' : '暂无祈愿记录。在望月客户端同步账号或导入祈愿记录后，这里会自动更新。' }}</p>
-    <template v-else-if="mode === 'records'">
-      <template v-if="!records.length && !ugcRecords.length">
+    <template v-else-if="mode === 'records' || mode === 'summary'">
+      <!-- 总结与记录共用真实数据和详情弹窗，不添加桌面读取指令。 -->
+      <template v-if="mode === 'summary'">
+        <div class="mg-toolbar"><button v-for="(name, key) in labels.summary.kinds" :key="key" class="mg-chip" :aria-pressed="summaryKind === key" @click="summaryKind = key">{{ name }}</button></div>
+        <section v-for="group in inventory" :key="group.rank" class="wish-inventory">
+          <h2>{{ labels.card.rank(group.rank) }} <small>{{ labels.summary.group(group.entries.length, group.total) }}</small></h2>
+          <ul><li v-for="entry in group.entries" :key="entry.record.itemId">
+            <button type="button" :aria-label="item(entry.record.itemId, entry.record.name).name + ' · ' + labels.summary.total(entry.count)" @click="openItemRecords(entry.record.itemId)">
+              <MoongazerIcon :name="item(entry.record.itemId, entry.record.name).icon" :alt="item(entry.record.itemId, entry.record.name).name" :rarity="entry.record.rank" :path="path" />
+              <span>{{ item(entry.record.itemId, entry.record.name).name }}</span><b>× {{ entry.count }}</b>
+            </button>
+          </li></ul>
+        </section>
+        <p v-if="!inventory.length" class="mg-notice">{{ labels.summary.empty }}</p>
+      </template>
+      <template v-else-if="!records.length && !ugcRecords.length">
         <div class="wish-empty-columns">
           <section class="mg-panel wish-panel"><h2>{{ labels.empty.autoTitle }}</h2>
             <ol><li>在望月客户端开启“自动读取祈愿记录”</li><li v-for="step in labels.empty.steps.slice(1)" :key="step">{{ step }}</li></ol>
@@ -233,7 +268,9 @@ const prediction = computed(() => {
               <section class="mg-panel">
                 <h3>{{ labels.display.title }}</h3>
                 <label><input v-model="hideEmpty" type="checkbox"> {{ labels.display.hideEmpty }}</label>
+                <small>{{ labels.display.hideEmptyNote(emptyPools) }}</small>
                 <label><input v-model="hideNovice" type="checkbox"> {{ labels.display.hideNovice }}</label>
+                <small>{{ labels.display.hideNoviceNote }}</small>
                 <small>{{ labels.display.note }}</small>
               </section>
             </details>
@@ -271,8 +308,8 @@ const prediction = computed(() => {
     </template>
     <!-- 预测只在选中时计算，不向数据库保存预算或修改游戏账号。 -->
     <template v-else-if="mode === 'predict'">
-      <div class="wish-predict-grid">
-        <div class="mg-panel mg-section"><h3>{{ labels.calc.total }}</h3>
+      <!-- 两列直接挂到页签下，同步进场且保留网格布局。 -->
+        <div class="mg-panel mg-section wish-predict-budget"><h3>{{ labels.calc.total }}</h3>
           <strong class="budget-total">{{ labels.calc.pulls(budgetTotal) }}</strong>
           <small>{{ labels.calc.parts.have }} {{ formatNumber(available) }}<template v-if="refunds"> + {{ labels.calc.parts.refund }} {{ formatNumber(returned) }}</template><template v-if="extraWishes"> + {{ labels.calc.parts.extra }} {{ formatNumber(extraWishes) }}</template></small>
           <small>{{ labels.calc.acquaint(budget.acquaint) }}</small>
@@ -294,7 +331,7 @@ const prediction = computed(() => {
           </div>
           <label class="extra-wishes" :title="labels.calc.extraHint">{{ labels.calc.extra }} <input v-model.number="extra" class="short-num" type="number" min="0" step="1" @change="extra = extraWishes"></label>
         </div>
-        <div class="mg-panel mg-section"><h3>祈愿预测</h3>
+        <div class="mg-panel mg-section wish-predict-result"><h3>祈愿预测</h3>
           <div class="mg-toolbar"><label>限定角色份数<select v-model="copies"><option v-for="n in 8" :key="n" :value="n - 1">{{ n - 1 }}</option></select></label>
             <label>定轨武器份数<select v-model="weapons"><option v-for="n in 6" :key="n" :value="n - 1">{{ n - 1 }}</option></select></label>
           </div>
@@ -302,11 +339,10 @@ const prediction = computed(() => {
             <small>{{ labels.pools.character }} · {{ labels.row.pity }} {{ characterPool.pity }} / {{ HARD_PITY.character }} · {{ characterPool.guaranteed ? labels.row.guaranteed : labels.row.small }} · {{ labels.row.radiance(characterPool.radiance) }}</small>
             <small>{{ labels.pools.weapon }} · {{ labels.row.pity }} {{ weaponPool.pity }} / {{ HARD_PITY.weapon }} · {{ labels.row.fate(fatePoints) }}</small>
           </div>
-          <div v-if="copies || weapons" class="predict-target"><b>{{ labels.calc.chance(budgetTotal) }} {{ labels.calc.percent(prediction.chance) }}</b><progress :value="prediction.chance" max="1"></progress><small>{{ labels.calc.cumulative(prediction.mean) }}</small></div>
+          <div v-if="copies || weapons" class="predict-target"><b>{{ labels.calc.chance(budgetTotal) }} {{ labels.calc.percent(prediction.chance) }}</b><span class="predict-chance" role="progressbar" :aria-label="labels.calc.chance(budgetTotal)" :aria-valuenow="prediction.chance * 100" :aria-valuemin="0" :aria-valuemax="100"><i :style="{ transform: `scaleX(${Math.min(1, Math.max(0, prediction.chance))})` }"></i></span><small>{{ labels.calc.cumulative(prediction.mean) }}</small></div>
           <p v-else class="mg-muted">请选择目标份数。</p>
           <small>{{ labels.calc.model }}</small>
         </div>
-      </div>
     </template>
     <template v-else-if="mode === 'banners'">
       <div class="mg-toolbar banner-filters"><button v-for="(name, key) in labels.banners.filters" :key="key" class="mg-chip" :aria-pressed="(bannerPool || 'all') === key" @click="bannerPool = key === 'all' ? '' : key">{{ name }}</button>
@@ -315,18 +351,26 @@ const prediction = computed(() => {
         <header><h2>{{ group.version }}</h2><small>{{ group.summary }}</small></header>
         <div v-for="phase in group.phases" :key="phase[0].banner.phase" class="banner-phase">
           <small>{{ labels.banners.phase(phase[0].banner.phase >= 2, formatDate(phase[0].banner.from), formatDate(phase[0].banner.to)) }}</small>
-          <div class="banner-cards"><article v-for="entry in phase" :key="entry.banner.from + '-' + entry.banner.type" class="mg-card banner-card">
-            <div class="pool-title"><strong>{{ entry.banner.name }}</strong><small>{{ entry.pulls ? (entry.gotUp ? labels.banners.result.got : labels.banners.result.missed) : labels.banners.result.none }}</small></div>
-            <div class="banner-up"><span v-for="id in entry.banner.up5" :key="id" :title="labels.banners.up5(item(id).name)"><MoongazerIcon :name="item(id).icon" :path="path" :alt="item(id).name" /></span>
-              <span v-for="id in entry.banner.up4" :key="id" class="up-four" :title="labels.banners.up4(item(id).name)"><MoongazerIcon :name="item(id).icon" :path="path" :alt="item(id).name" /></span>
-            </div>
-            <div class="pool-title banner-footer"><small>{{ entry.pulls ? entry.pulls + ' 抽 · 四星 ' + entry.fours : labels.banners.notPulled }}</small><small v-if="entry.pulls && !entry.fives.length">{{ labels.banners.carried(entry.carried) }}</small></div>
-            <div v-if="entry.fives.length" class="wish-banner-pulls">
-              <PullTip v-for="pull in entry.fives" :key="pull.id" :name="item(pull.itemId, pull.name).name" :time="pull.time" :description="labels.calc.pulls(pull.pity)">
-                <MoongazerIcon :path="path" :name="item(pull.itemId, pull.name).icon" :alt="item(pull.itemId, pull.name).name" :rarity="pull.rank" />
-                <b>{{ pull.pity }}</b><small v-if="pull.tag" class="wish-head-tag" :data-tone="pull.tag">{{ labels.tags[pull.tag] }}</small>
+          <!-- 每个实际卡池占一行，双角色池与上下半均保留独立结果。 -->
+          <div class="banner-cards"><article v-for="entry in phase" :key="entry.banner.from + '-' + entry.banner.type" class="mg-card banner-card" :class="{ 'is-unpulled': !entry.pulls }" :aria-label="entry.banner.name">
+            <div class="banner-name"><small>{{ labels.pools[poolOf(entry.banner.type)] }} · {{ entry.pulls ? (entry.gotUp ? labels.banners.result.got : labels.banners.result.missed) : labels.banners.result.none }}</small><strong>{{ entry.banner.name }}</strong></div>
+            <div class="banner-up"><PullTip v-for="id in (entry.banner.type === 500 ? entry.banner.up5.slice(0, 4) : entry.banner.up5)" :key="id" :name="labels.banners.up5(item(id).name)"><MoongazerIcon :name="item(id).icon" :path="path" :alt="item(id).name" :rarity="5" /></PullTip>
+              <template v-if="entry.banner.type !== 500"><span v-if="entry.banner.up4.length" class="banner-divider" aria-hidden="true"></span><PullTip v-for="id in entry.banner.up4" :key="id" class="up-four" :name="labels.banners.up4(item(id).name)"><MoongazerIcon :name="item(id).icon" :path="path" :alt="item(id).name" :rarity="4" /></PullTip></template>
+              <PullTip v-else-if="entry.banner.up5.length > 4 || entry.banner.up4.length" :name="labels.banners.featured(entry.banner.up5.length, entry.banner.up4.length)">
+                <small>+{{ Math.max(0, entry.banner.up5.length - 4) + entry.banner.up4.length }}</small>
+                <template #content><span v-for="rank in [5, 4]" :key="rank" class="banner-featured-tip"><MoongazerIcon v-for="id in (rank === 5 ? entry.banner.up5 : entry.banner.up4)" :key="id" :name="item(id).icon" :path="path" :alt="item(id).name" :rarity="rank" /></span></template>
               </PullTip>
             </div>
+            <div v-if="entry.pulls" class="banner-count"><b>{{ formatNumber(entry.pulls) }} <small>{{ labels.row.pulls }}</small></b><small>{{ labels.banners.fours(entry.fours) }}</small></div>
+            <div v-if="entry.pulls" class="banner-results"><div class="wish-banner-pulls">
+              <PullTip v-for="pull in entry.fives" :key="pull.id" :name="item(pull.itemId, pull.name).name" :time="pull.time" :description="labels.calc.pulls(pull.pity)">
+                <MoongazerIcon :path="path" :name="item(pull.itemId, pull.name).icon" :alt="item(pull.itemId, pull.name).name" :rarity="pull.rank" />
+                <span>{{ item(pull.itemId, pull.name).name }} · {{ pull.pity }}<small v-if="pull.tag" class="wish-head-tag" :data-tone="pull.tag">{{ labels.tags[pull.tag] }}</small></span>
+              </PullTip>
+              <small v-if="!entry.fives.length">{{ entry.carried ? labels.banners.carried(entry.carried) : labels.banners.noFive }}</small>
+            </div><div v-if="entry.fourItems.length" class="banner-four-items"><PullTip v-for="four in entry.fourItems" :key="four.itemId" :name="labels.banners.four(item(four.itemId, four.name).name, four.count, four.up)" :class="{ 'is-up': four.up }">
+              <MoongazerIcon :path="path" :name="item(four.itemId, four.name).icon" :alt="item(four.itemId, four.name).name" :rarity="4" /><b>{{ four.count }}</b>
+            </PullTip></div></div>
           </article></div>
         </div>
       </section>
@@ -346,10 +390,11 @@ const prediction = computed(() => {
       <tbody><tr v-for="entry in history" :key="entry.itemId"><th scope="row"><div><MoongazerIcon :name="entry.display.icon" :path="path" :alt="entry.display.name"/>
         <span>{{ entry.display.name }}</span><small v-if="entry.owned != null" class="mg-tag">C{{ entry.owned }}</small></div></th>
         <td>{{ entry.times.length }}</td><td>{{ entry.gap < 0 ? '常驻' : entry.gap === 0 ? labels.history.current : entry.gap }}</td>
-        <td v-for="idx in versionsNewest" :key="idx" class="v-cell" :title="historyCellTitle(entry, idx)"><span :class="{ featured: entry.halves.has(idx + '-0'), chronicled: !entry.halves.has(idx + '-0') && entry.halves.has(idx + '-0c') }"></span><span :class="{ featured: entry.halves.has(idx + '-1'), chronicled: !entry.halves.has(idx + '-1') && entry.halves.has(idx + '-1c') }"></span></td>
+         <!-- 同一版本内也按时间倒序，下半在左、上半在右。 -->
+         <td v-for="idx in versionsNewest" :key="idx" class="v-cell" :title="historyCellTitle(entry, idx)"><span :class="{ featured: entry.halves.has(idx + '-1'), chronicled: !entry.halves.has(idx + '-1') && entry.halves.has(idx + '-1c') }"></span><span :class="{ featured: entry.halves.has(idx + '-0'), chronicled: !entry.halves.has(idx + '-0') && entry.halves.has(idx + '-0c') }"></span></td>
       </tr></tbody></table></div>
       <!-- 用浅色标出集录复刻，并说明复刻间隔的统计口径。 -->
-      <div v-if="history.length" class="history-legend"><span><i class="featured"></i>{{ labels.history.legend.first }} / {{ labels.history.legend.second }}</span><span><i class="chronicled"></i>{{ labels.history.legend.chronicled }}</span><small>{{ labels.history.legend.note }}</small></div>
+       <div v-if="history.length" class="history-legend"><span><i class="featured"></i>{{ labels.history.legend.second }} / {{ labels.history.legend.first }}</span><span><i class="chronicled"></i>{{ labels.history.legend.chronicled }}</span><small>{{ labels.history.legend.note }}</small></div>
       <p v-else class="mg-notice">没有符合条件的角色或武器。</p>
     </template>
   </div>
@@ -382,7 +427,10 @@ const prediction = computed(() => {
 .wish-display-settings summary::-webkit-details-marker { display:none }
 .wish-display-settings section { position:absolute; inset:calc(100% + 6px) 0 auto auto; width:225px; display:grid; gap:9px; z-index:120; box-shadow:0 6px 20px #0002 }
 .wish-display-settings input { cursor:pointer; accent-color:var(--mg-accent) }
-.wish-records-dialog { position:fixed; inset:0; padding:0; margin:auto; color:var(--mg-text); background:var(--mg-panel); border:1px solid var(--mg-line); border-radius:14px; width:min(900px, calc(100vw - 24px)); max-height:calc(100dvh - 24px) }
+.wish-records-dialog { --wish-dialog-bg:#f4f7fd; position:fixed; inset:0; padding:0; margin:auto; color:var(--mg-text); background:var(--wish-dialog-bg); border:1px solid var(--mg-line); border-radius:14px; width:min(900px, calc(100vw - 24px)); max-height:calc(100dvh - 24px) }
+/* 弹窗及分页条采用实色，只保留弹窗自身的一层表面。 */
+:global(.mg-dark) .wish-records-dialog { --wish-dialog-bg:#1c2846 }
+.wish-records-content footer,.wish-records-content .mg-pager,.wish-records-content .mg-pager .mg-btn { background:var(--wish-dialog-bg); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none }
 .wish-records-dialog::backdrop { background:#0d142880 }
 .wish-records-content { display:flex; flex-direction:column; gap:12px; padding:18px; max-height:calc(100dvh - 26px) }
 .wish-records-content :is(header,footer) { display:flex; justify-content:space-between; align-items:center; gap:8px }
@@ -396,8 +444,25 @@ const prediction = computed(() => {
 .short-num { width:76px }
 .banner-filters .mg-chip:last-child { margin-left:auto }.banner-group,.banner-phase,.banner-card { display:grid; gap:10px; min-width:0 }
 .banner-group header { display:flex; align-items:baseline; gap:12px; border-bottom:1px solid var(--mg-line); padding-bottom:6px }.banner-group header h2 { font-size:26px; line-height:1.1 }
-.banner-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr)); gap:12px }.banner-card { padding:12px 14px; border-radius:14px; align-content:start }.banner-up { display:flex; align-items:center; gap:5px; flex-wrap:wrap }.banner-up .mg-item-icon { width:42px; height:42px; background:#b18c5a }.banner-up .up-four .mg-item-icon { width:31px; height:31px; background:#917fa4 }.banner-footer { border-top:1px solid var(--mg-line); padding-top:6px }.earlier { justify-self:center }
-.wish-predict-grid { display:grid; grid-template-columns:minmax(250px,340px) minmax(0,1fr); gap:16px; align-items:start }
+/* 每个版本共用列宽，跨上下半对齐卡池名称、UP、抽数和实际出货。 */
+.banner-group { grid-template-columns:11rem max-content max-content minmax(0,1fr); column-gap:16px }
+.banner-group > header,.banner-phase,.banner-cards,.banner-card { grid-column:1 / -1 }
+.banner-phase,.banner-cards,.banner-card { display:grid; grid-template-columns:subgrid }
+.banner-phase > small { grid-column:1 / -1 }
+.banner-card { padding:10px 14px; border-radius:12px; align-items:center }
+.banner-card.is-unpulled { opacity:.55 }
+.banner-name,.banner-count,.banner-results { display:grid; gap:5px; min-width:0 }
+.banner-name strong { font-size:15px; line-height:1.35 }
+.banner-count b { font-size:20px; white-space:nowrap }.banner-count b small { font-size:12px; font-weight:400 }
+.banner-up { display:flex; align-items:center; gap:6px; flex-wrap:wrap }.banner-up .mg-item-icon { width:40px; height:40px; border-radius:10px; background:#b18c5a }.banner-up .up-four .mg-item-icon { width:28px; height:28px; border-radius:7px; background:#917fa4 }
+.banner-divider { width:1px; height:24px; margin:0 4px; background:var(--mg-line) }
+.banner-four-items { display:flex; flex-wrap:wrap; gap:6px }.banner-four-items .wish-tip-anchor { position:relative }.banner-four-items .mg-item-icon { width:30px; height:30px; border-radius:7px }.banner-four-items .is-up { outline:2px solid var(--mg-accent); outline-offset:1px }.banner-four-items b { position:absolute; right:0; bottom:0; min-width:14px; border-radius:5px 0 7px; background:#000a; color:#fff; font-size:10px; line-height:13px; text-align:center; padding:0 2px }
+.wish-banner-pulls .wish-tip-anchor > span { display:grid; justify-items:start; gap:2px }.wish-banner-pulls .mg-item-icon { width:34px; height:34px; border-radius:8px }
+.earlier { justify-self:center }
+/* 预测两列作为页签直接子项，同步进场，标题和提示保持通栏。 */
+.wish-page.is-predict { display:grid; grid-template-columns:minmax(250px,340px) minmax(0,1fr); align-items:start }
+.wish-page.is-predict > :not(.wish-predict-budget):not(.wish-predict-result) { grid-column:1 / -1 }
+.wish-predict-budget,.wish-predict-result { min-width:0 }
 /* 资源行的开关保留键盘焦点和名称，未计入的折算量仍可查阅。 */
 .wish-resource { align-items:center; justify-content:flex-start; border-bottom:1px solid var(--mg-line); font-size:13px }
 .wish-resource .mg-item-icon { width:30px; height:30px; border-radius:6px }
@@ -407,7 +472,16 @@ const prediction = computed(() => {
 .wish-resource.excluded { opacity:.75 }
 .extra-wishes { display:flex; align-items:center; justify-content:space-between; gap:8px }
 .wish-predict-pity { display:grid; gap:5px; font-variant-numeric:tabular-nums }
-.predict-target { display:grid; gap:8px; background:var(--mg-soft); border:1px solid var(--mg-line); padding:14px; border-radius:12px }.predict-target progress { width:100%; height:13px; accent-color:var(--mg-accent) }
+.predict-target { display:grid; gap:8px; background:var(--mg-soft); border:1px solid var(--mg-line); padding:14px; border-radius:12px }
+.predict-chance { display:block; position:relative; overflow:hidden; width:100%; height:13px; border-radius:6px; background:var(--mg-line) }.predict-chance i { position:absolute; inset:0; transform-origin:left; background:var(--mg-accent) }
+/* 总结保持图鉴格子布局，物品数量与详情入口在同一按钮内。 */
+.wish-inventory { display:grid; gap:10px }.wish-inventory h2 { font-size:15px }.wish-inventory h2 small { font-size:12px; font-weight:400 }.wish-inventory ul { display:grid; grid-template-columns:repeat(auto-fill,minmax(72px,1fr)); gap:12px 8px; padding:0; list-style:none }.wish-inventory button { display:grid; justify-items:center; gap:4px; width:100%; border:0; background:transparent; color:inherit; font-size:12px }.wish-inventory .mg-item-icon { width:60px; height:60px; border-radius:10px }.wish-inventory button span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+/* 不使用 @layer，避免独立导入时过渡被通用样式覆盖。 */
+@keyframes wish-ledger-rise { from { opacity:0; transform:translateY(10px) } }
+@media(prefers-reduced-motion:no-preference) {
+  :root:not([data-reduce-motion='true']) .wish-predict-budget,:root:not([data-reduce-motion='true']) .wish-predict-result,:root:not([data-reduce-motion='true']) .predict-target { animation:wish-ledger-rise 450ms cubic-bezier(.22,1,.36,1) backwards }
+  :root:not([data-reduce-motion='true']) .predict-chance i { transition:transform 450ms cubic-bezier(.22,1,.36,1), background-color 300ms ease }
+}
 /* 版本历史在自身范围内横向滚动，表头与最左一列保持可见。 */
 .history-wrap { overflow:auto; max-width:100%; max-height:70vh; border:1px solid var(--mg-line); border-radius:12px; background:var(--mg-panel) }
 .history-table { border-collapse:separate; border-spacing:0; width:max-content; font-size:12px }
@@ -419,6 +493,7 @@ const prediction = computed(() => {
 /* 集录历史以相同色相的浅色展示，图例和悬停提示均能识别来源。 */
 .v-cell span.chronicled,.history-legend i.chronicled { background:color-mix(in srgb,var(--mg-accent) 38%,var(--mg-soft)) }
 .history-legend { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; color:var(--mg-muted); font-size:11px }.history-legend span { display:flex; align-items:center; gap:5px }.history-legend i { display:inline-block; width:12px; height:12px; border-radius:2px }.history-legend i.featured { background:var(--mg-accent) }
-@media(max-width:760px) { .wish-predict-grid { grid-template-columns:minmax(0,1fr) } }
+@media(max-width:1100px) { .banner-results { grid-column:1 / -1 }.banner-group { grid-template-columns:minmax(140px,1fr) max-content max-content } }
+@media(max-width:760px) { .wish-page.is-predict { grid-template-columns:minmax(0,1fr) }.banner-group { grid-template-columns:minmax(0,1fr) max-content }.banner-up { grid-column:1 / -1; grid-row:2 }.banner-count { grid-column:2; grid-row:1 }.banner-name { grid-column:1; grid-row:1 } }
 @media(max-width:720px) { .wish-heading { flex-wrap:wrap }.wish-tabs button { padding:5px 8px } }
 </style>

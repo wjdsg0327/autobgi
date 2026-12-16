@@ -4,6 +4,11 @@
 import { collection as data } from "./gameData.js";
 const table = data;
 export const ACHIEVEMENT_GOALS = table.achievementGoals;
+// 版本按数字语义倒序去重，避免把 7.10 排在 7.9 后面。
+export function newestFirst(versions) {
+    return [...new Set(versions)].sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
+}
+export const ACHIEVEMENT_VERSIONS = newestFirst(table.achievements.flatMap(a => a.version ?? []));
 const SERIES = (()=>{
     const byId = new Map(table.achievements.map((a)=>[
             a.id,
@@ -92,13 +97,14 @@ export function achievementView(state) {
     };
 }
 // 未完成的隐藏成就默认收起，主动搜索时仍应能够找到其标题和描述。
-export function visibleSeries(view, { goal, filter, query, hiddenShown, sort }) {
+export function visibleSeries(view, { goal, filter, version = null, query, hiddenShown, sort }) {
     const q = query.trim().toLowerCase();
     const matches = (row)=>row.info.title.toLowerCase().includes(q) || row.info.desc.toLowerCase().includes(q);
     const shown = view.series.flatMap((s)=>{
         if (goal !== null && s.goal !== goal) return [];
         if (q && !s.rows.some(matches)) return [];
-        const rows = s.rows.filter((r)=>(filter === "all" || r.done === (filter === "done")) && (hiddenShown || q !== "" || !r.info.hidden || r.done));
+        // 每档使用自己的加入版本，不能以系列首档代替后续档位。
+        const rows = s.rows.filter((r)=>(filter === "all" || r.done === (filter === "done")) && (version === null || r.info.version === version) && (hiddenShown || q !== "" || !r.info.hidden || r.done));
         return rows.length > 0 ? [
             {
                 goal: s.goal,

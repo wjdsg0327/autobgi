@@ -1,36 +1,36 @@
 <template>
   <!-- 老快照缺少字段时说明读取方式，避免把未知持有量显示为零。 -->
-  <div v-if="!view" class="mg-notice">
-    <strong>{{ t.notRead }}</strong> · {{ t.notReadDetail }}
+  <div v-if="!view" class="arcana-unread" role="status">
+    <p>{{ t.notRead }}</p><p>{{ t.notReadDetail }}</p>
   </div>
   <div v-else class="arcana-sheet">
     <!-- 每种圣牌只计一次成就进度，多出的牌计入可交换量。 -->
-    <section class="mg-panel arcana-stats" :aria-label="t.stats">
+    <Teleport :to="headTarget || 'body'" :disabled="!headTarget">
+    <section class="arcana-stats" :aria-label="t.stats">
       <div>
         <small>{{ t.kinds }}</small>
         <div><strong>{{ view.kinds }}</strong> <small>{{ t.kindsOf(ARCANA.length) }}</small></div>
-        <span class="arcana-meter" aria-hidden="true"><i :style="{ width: percent(view.kinds / ARCANA.length) }" /></span>
+        <div class="arcana-progress"><span class="arcana-meter" aria-hidden="true"><i :style="{ width: percent(ARCANA.length ? view.kinds / ARCANA.length : 0) }" /></span></div>
       </div>
       <div>
         <small>{{ t.copies }}</small>
         <div><strong>{{ formatNumber(view.copies) }}</strong> <small>{{ t.copiesUnit }}</small></div>
       </div>
-      <div>
+      <div :title="t.spareLine">
         <small>{{ t.spare }}</small>
         <div><strong>{{ formatNumber(view.copies - view.kinds) }}</strong> <small>{{ t.copiesUnit }}</small></div>
-        <small>{{ t.spareLine }}</small>
       </div>
-      <div>
+      <div :title="[tierHint, ARCANA_TIERS.map(t.tier).join(' · ')].join('\n')">
         <small>{{ t.achievement }}</small>
-        <div><strong>{{ reached }}</strong> <small>{{ t.tiersOf(ARCANA_TIERS.length) }} · {{ tierHint }}</small></div>
-        <div class="arcana-tiers">
+        <div><strong>{{ reached }}</strong> <small>{{ t.tiersOf(ARCANA_TIERS.length) }}</small></div>
+        <div class="arcana-progress arcana-tiers" aria-hidden="true">
           <div v-for="(tier, index) in ARCANA_TIERS" :key="tier" :class="{ reached: fills[index] === 1 }">
             <span class="arcana-meter" aria-hidden="true"><i :style="{ width: percent(fills[index]) }" /></span>
-            <small>{{ t.tier(tier) }}</small>
           </div>
         </div>
       </div>
     </section>
+    </Teleport>
 
     <!-- 牌背用于标识未持有，持有的圣牌悬停或键盘聚焦时可预览全图。 -->
     <div class="arcana-tools">
@@ -91,7 +91,7 @@
       <p v-if="view.capped">{{ t.boxCapped(view.capped) }}</p>
       <input ref="boxInput" :value="code" :aria-label="t.exportBox" readonly spellcheck="false" @focus="$event.target.select()">
       <small role="status">{{ copyMessage }}</small>
-      <!-- 弹窗保留单个交换入口，并说明打开交换站后的粘贴步骤。 -->
+      <!-- 提示链接会携带 Box 码及可用的 UID，交换站自动导入，剪贴板作为备用。 -->
       <div class="arcana-swap">
         <button type="button" class="mg-btn primary" :aria-label="t.openSwapLabel" :title="t.openSwapLabel"
           :aria-describedby="`${dialogId}-swap`" @click="openSwap({ fromDialog: true })">{{ t.copyAndOpenSwap }}</button>
@@ -108,12 +108,12 @@
 <script setup>
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import MoongazerIcon from './MoongazerIcon.vue'
-import { ARCANA, ARCANA_BACK, ARCANA_BACKGROUND, ARCANA_SWAP_URL, ARCANA_TIERS, boxCode, listedArcana, roman, tierFills } from './upstream/domain/arcana'
+import { ARCANA, ARCANA_BACK, ARCANA_BACKGROUND, ARCANA_TIERS, arcanaSwapUrl, boxCode, listedArcana, roman, tierFills } from './upstream/domain/arcana'
 import { text } from './upstream/i18n'
 import { formatNumber } from './upstream/lib/format'
 
 // 列表、成就阶梯和弹窗共用父页解析后的同一份持有记录。
-const props = defineProps({ view: Object, path: String })
+const props = defineProps({ view: Object, path: String, uid: [String, Number], headTarget: String })
 const t = text.arcanaPage
 const filter = ref('all')
 const rows = computed(() => props.view ? listedArcana(props.view, filter.value) : [])
@@ -180,7 +180,8 @@ function openSwap({ fromDialog = false } = {}) {
     // 剪贴板 API 缺失或同步抛错时提示手动复制，并继续打开交换站。
     updateCopyMessage(false)
   }
-  window.open(ARCANA_SWAP_URL, '_blank', 'noopener,noreferrer')
+  // 没有持有圣牌时仅打开首页，避免导入空 Box 覆盖交换站已有记录。
+  window.open(arcanaSwapUrl(props.view?.kinds > 0 ? value : null, props.uid), '_blank', 'noopener,noreferrer')
 }
 
 // 按指针位置轻微倾斜全图，触屏与减少动效模式仍可点击查看详情。
@@ -198,24 +199,29 @@ function untilt(event) {
 </script>
 
 <style scoped>
-/* 统计面板与档位进度使用望月主题变量，窄屏自动换行。 */
+/* 标题旁每格等宽等高，进度条固定贴底；独立使用时仍可在原位显示。 */
 .arcana-sheet { display:grid; gap:16px; min-width:0; font-variant-numeric:tabular-nums }
-.arcana-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:16px }
-.arcana-stats > div, .arcana-tiers > div { display:grid; gap:5px; align-content:start }
-.arcana-stats strong { font-size:20px }
+.arcana-stats { display:flex; flex-wrap:wrap; align-items:stretch; gap:10px }
+.arcana-stats > div { box-sizing:border-box; display:flex; flex-direction:column; gap:2px; width:150px; max-width:100%; padding:8px 12px; border:1px solid var(--mg-line); border-radius:12px; background:var(--mg-surface); font-variant-numeric:tabular-nums }
+.arcana-stats small { color:var(--mg-muted); font-size:12px }
+.arcana-stats strong { font-size:16px }
+.arcana-progress { margin-top:auto; padding-top:4px }
 .arcana-sheet small, .arcana-label .missing { color:var(--mg-muted) }
-.arcana-meter { display:block; height:6px; border-radius:6px; background:var(--mg-line); overflow:hidden }
+.arcana-meter { display:block; height:4px; border-radius:6px; background:var(--mg-line); overflow:hidden }
 .arcana-meter i { display:block; height:100%; border-radius:inherit; background:var(--mg-accent) }
 .arcana-tiers { display:grid; grid-template-columns:repeat(3,1fr); gap:4px }
 .reached .arcana-meter i { background:var(--mg-positive) }
 .arcana-sheet .reached small { color:var(--mg-positive) }
 .arcana-tools,.arcana-empty { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px }
+/* 未采集保留未知语义，以与上游一致的虚线空态说明读取方式。 */
+.arcana-unread { display:flex; flex-direction:column; align-items:center; gap:12px; padding:40px 16px; border:1px dashed var(--mg-line); border-radius:14px; text-align:center; color:var(--mg-muted); font-size:13px }
+.arcana-unread p { margin:0 }
 
-/* 网格为卡面预留固定位置，全图预览用覆盖层避免改变周围排版。 */
-.arcana-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,148px),1fr)); gap:16px 20px; padding:12px }
+/* 固定卡宽并逐行居中，末行数量不足时也与整行保持同一中心。 */
+.arcana-grid { display:flex; flex-wrap:wrap; justify-content:center; gap:16px 20px; padding:12px }
 .arcana-card {
   position:relative; display:grid; justify-items:center; align-content:start; gap:8px;
-  min-width:0; padding:8px 2px 10px; border:0; border-radius:12px; background:transparent;
+  box-sizing:border-box; flex:0 0 152px; max-width:100%; min-width:0; padding:8px 2px 10px; border:0; border-radius:12px; background:transparent;
   color:var(--mg-text); user-select:none;
 }
 .arcana-face { position:relative; display:block; width:min(120px,100%); aspect-ratio:120/310 }
@@ -238,7 +244,8 @@ function untilt(event) {
   .arcana-grid:has(.held:hover) .arcana-card:not(:hover) .arcana-face { opacity:.45 }
 }
 @media (max-width:480px) {
-  .arcana-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+  .arcana-grid { gap:12px }
+  .arcana-card { flex-basis:calc((100% - 12px)/2); max-width:152px }
   .arcana-face .arcana-art { width:125% }
 }
 

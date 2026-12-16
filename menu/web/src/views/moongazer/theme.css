@@ -101,7 +101,8 @@
 .mg-account > svg { width: 14px; height: 14px; color: var(--mg-muted); flex: none }
 .mg-connection { grid-column: 1/-1; display: grid; gap: 1px; border-top: 1px solid var(--mg-separator); padding-top: 6px; font-size: 12px }
 .mg-connection i { display: inline-block; height: 8px; width: 8px; border-radius: 50%; background: var(--mg-positive); box-shadow: 0 0 0 3px color-mix(in srgb,var(--mg-positive) 20%,transparent); margin-right: 4px }
-.mg-connection:has(.error) i { background: var(--mg-err) }
+/* 错误状态由现有子元素类标记，避免用 :has() 回查祖先。 */
+.mg-connection .error i { background: var(--mg-err); box-shadow: 0 0 0 3px color-mix(in srgb,var(--mg-err) 20%,transparent) }
 .mg-connection small { font-size: 11px }
 .mg .mg-account select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer }
 .mg-viewport { min-height: 0; min-width: 0; overflow: auto; scrollbar-color: var(--mg-thumb) transparent; scrollbar-width: thin }
@@ -121,6 +122,10 @@
   backdrop-filter: blur(18px) saturate(150%); box-shadow: var(--mg-shadow);
 }
 .mg-panel, .mg-notice { padding: 18px 20px }
+/* 玻璃面板内只保留浅色内框，不叠加背景模糊和投影。 */
+.mg :is(.mg-panel,.mg-notice,.mg-card) :is(.mg-panel,.mg-notice,.mg-card) {
+  border-radius: 12px; background: var(--mg-soft); backdrop-filter: none; box-shadow: var(--mg-inset);
+}
 .mg-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
 .mg-source, .mg-work, .mg-section { display: grid; align-content: start; gap: 16px; min-width: 0 }
 .mg-source input { flex: 1 1 240px }
@@ -132,16 +137,28 @@
 .mg-source .mg-save-error { color: var(--mg-err) }
 .mg-heading { display: grid; gap: 4px }
 .mg-heading small { font-variant-numeric: tabular-nums }
-.mg-toolbar, .mg-chips, .mg-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+/* 工具栏组间和换行间距为 12px；筛选胶囊组内保持 6px。 */
+.mg-toolbar, .mg-chips, .mg-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
+.mg-chips { gap: 12px 6px }
 .mg-toolbar label { display: inline-flex; align-items: center; gap: 5px; color: var(--mg-muted) }
 .mg-toolbar input[type=search] { flex: 1 1 160px; max-width: 320px }
 .mg-work select { max-width: 100% }
-.mg-btn, .mg-chip {
-  border: 1px solid var(--mg-line); border-radius: 9px; background: var(--mg-panel); color: var(--mg-text);
-  padding: 5px 12px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+/* 普通按钮 36px 高、横向内边距 14px；小按钮和分页为 32px、12px。 */
+.mg .mg-btn, .mg .mg-chip {
+  border: 1px solid var(--mg-line); border-radius: 9px; background: var(--mg-default); color: var(--mg-text);
+  padding: 5px 14px; min-height: 36px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
-.mg-chip { border-radius: 99px; color: var(--mg-muted) }
-.mg-btn:hover, .mg-chip:hover { border-color: var(--mg-accent) }
+.mg .mg-btn:is(.mg-btn-sm,.small), .mg .mg-pager .mg-btn {
+  min-height: 32px; border-radius: 8px; padding-inline: 12px;
+}
+.mg .mg-btn.inv-overflow-btn { min-height: 30px; border-radius: 8px; padding-inline: 12px }
+.mg .mg-chip { min-height: 32px; padding-inline: 12px; border-radius: 99px; color: var(--mg-muted); background: var(--mg-panel) }
+/* 纯图标按钮使用明确的类名，避免通过属性或标签关系扫描子树。 */
+.mg .mg-btn:is(.mg-icon-btn,.wish-icon-button) { width: 36px; padding: 0 }
+.mg .mg-main :is(.mg-icon-btn,.wish-icon-button) { padding: 0 }
+.mg .mg-btn:where(:enabled:hover), .mg .mg-chip:where(:enabled:hover), .mg summary.mg-btn:where(:hover) {
+  border-color: var(--mg-accent); background: var(--mg-default);
+}
 .mg .mg-btn.primary, .mg .mg-chip[aria-pressed=true] { color: var(--mg-on-accent); background: var(--mg-brand); border-color: var(--mg-brand) }
 .mg-pager { justify-content: center; margin: 8px 0 2px }
 .mg-cards { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,214px),1fr)); gap: 12px }
@@ -174,6 +191,45 @@ button.mg-card:hover { border-color: var(--mg-accent) }
 .mg-columns { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,285px),1fr)); gap: 16px; align-items: start }
 .mg-tag { color: var(--mg-accent); background: var(--mg-tint); border-radius: 6px; padding: 1px 6px; font-size: 11px }
 
+/* 账号同步块与面板内表格共用 12px 内框圆角，控件自身保留各尺寸圆角。 */
+.mg .mg-account, .mg :is(.mg-panel,.mg-notice,.mg-card) .mg-table-wrap { border-radius: 12px }
+.mg :is(.mg-panel,.mg-notice,.mg-card) .mg-table-wrap { background: var(--mg-soft); box-shadow: var(--mg-inset) }
+
+/* 页面和页签只移动最外层面板或无玻璃的叶块；容器不透明化、不模糊，保留背景光晕。 */
+@media(prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion=true]) .mg {
+    --mg-enter-ease: cubic-bezier(.22,1,.36,1); --mg-enter-duration: 480ms;
+  }
+  :root:not([data-reduce-motion=true]) .mg :is(button.mg-btn,summary.mg-btn,.mg-chip) {
+    transition: border-color 150ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
+  }
+  :root:not([data-reduce-motion=true]) .mg [data-tab-panel] { --mg-enter-duration: 300ms }
+  /* :has() 参数仅含类名；遍历到首层玻璃即停止，内嵌块随面板整体进场。 */
+  :root:not([data-reduce-motion=true]) .mg :is(
+    :is(.mg-main,[data-tab-panel]) > :is(.mg-panel,.mg-notice,.mg-card,:not(:has(.mg-panel,.mg-notice,.mg-card))),
+    :is(.mg-main,[data-tab-panel]) :not(.mg-panel,.mg-notice,.mg-card,.mg-panel *,.mg-notice *,.mg-card *):has(.mg-panel,.mg-notice,.mg-card) > :is(.mg-panel,.mg-notice,.mg-card,:not(:has(.mg-panel,.mg-notice,.mg-card)))
+  ):not(.mg-panel *,.mg-notice *,.mg-card *) {
+    transition-property: opacity, transform, scale, filter, border-color, background-color;
+    transition-duration: var(--mg-enter-duration), var(--mg-enter-duration), 160ms, 160ms, 150ms, 150ms;
+    transition-timing-function: var(--mg-enter-ease), var(--mg-enter-ease), ease-out, linear, ease-out, ease-out;
+    transition-delay: var(--mg-rise-delay,0ms), var(--mg-rise-delay,0ms), var(--mg-rise-delay,0ms), var(--mg-rise-delay,0ms), 0ms, 0ms;
+  }
+  .mg .mg-main > * > :nth-child(2) { --mg-rise-delay: 70ms }
+  .mg .mg-main > * > :nth-child(3) { --mg-rise-delay: 140ms }
+  .mg .mg-main > * > :nth-child(n + 4) { --mg-rise-delay: 210ms }
+  /* 使用起始样式兼容现有 v-if 页签；不为常驻容器添加循环动画或视图快照。 */
+  @starting-style {
+    :root:not([data-reduce-motion=true]) .mg :is(
+      :is(.mg-main,[data-tab-panel]) > :is(.mg-panel,.mg-notice,.mg-card,:not(:has(.mg-panel,.mg-notice,.mg-card))),
+      :is(.mg-main,[data-tab-panel]) :not(.mg-panel,.mg-notice,.mg-card,.mg-panel *,.mg-notice *,.mg-card *):has(.mg-panel,.mg-notice,.mg-card) > :is(.mg-panel,.mg-notice,.mg-card,:not(:has(.mg-panel,.mg-notice,.mg-card)))
+    ):not(.mg-panel *,.mg-notice *,.mg-card *,[data-moved],[data-moved] *) {
+      opacity: 0; transform: translateY(var(--page-shift,12px)); scale: .985; filter: blur(6px);
+    }
+  }
+}
+/* 应用主动关闭动效时，刷新图标也随系统的减弱动效设置保持静止。 */
+[data-reduce-motion=true] .mg .mg-spinning, .mg[data-reduce-motion=true] .mg-spinning { animation: none }
+
 /* 手机上的导航横向滚动，页面内容单独纵向滚动；顶部始终能触达仓库图标。 */
 @media(max-width: 760px) {
   .mg-titlebar { min-height: 42px }
@@ -193,7 +249,7 @@ button.mg-card:hover { border-color: var(--mg-accent) }
   .mg-tools::before, .mg-connection { display: none }
   .mg-tools .mg-side-link { width: 36px; height: 36px; justify-content: center; padding: 0 }
   .mg-tools .mg-side-link span { display: none }
-  .mg-account { grid-area: 1/1; display: flex; justify-self: start; max-width: 100%; padding: 3px 8px; gap: 6px; border-radius: 8px }
+  .mg-account { grid-area: 1/1; display: flex; justify-self: start; max-width: 100%; padding: 3px 8px; gap: 6px; border-radius: 12px }
   .mg-account > .mg-item-icon { width: 25px; height: 25px }
   .mg-account-info { display: flex; align-items: baseline; gap: 5px }
   .mg-main { padding: 16px 12px 24px; gap: 12px }

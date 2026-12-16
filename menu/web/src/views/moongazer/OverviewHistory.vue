@@ -15,6 +15,19 @@ const emit = defineEmits(['select'])
 const mode = ref('day')
 const range = ref(30)
 const hover = ref(null)
+// 分段选项使用单选语义和游走焦点，方向键环绕切换并清除旧图表游标。
+const modes = computed(() => Object.entries(text.trend.modes).map(([value, label]) => ({ value, label })))
+function pickMode(value) { mode.value = value; hover.value = null }
+function moveMode(event) {
+  const options = modes.value
+  const index = options.findIndex(option => option.value === mode.value)
+  const delta = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
+  if (!delta) return
+  event.preventDefault()
+  const next = options[(index + delta + options.length) % options.length]
+  pickMode(next.value)
+  event.currentTarget.querySelector(`[data-mode="${next.value}"]`)?.focus()
+}
 const series = computed(() => ['mora', 'primogems'].map(key => {
   const buckets = buildBuckets(props.snapshots, key, mode.value, range.value, props.now)
   const plot = buckets.length ? plotSeries(buckets) : null
@@ -74,7 +87,7 @@ const { data: timeline, error: timelineError } = useMoongazerData(props, 'batche
   <!-- 可切换的原石与摩拉阶梯图，触碰或悬停可查看单个区间的余额、变化。 -->
   <section class="mg-panel mg-section trend-card">
     <div class="history-header"><h3>{{ text.trend.title }}</h3><div class="chart-controls">
-      <div class="segmented" role="group" :aria-label="text.trend.granularity"><button type="button" v-for="(label, key) in text.trend.modes" :key="key" :aria-pressed="mode === key" @click="mode=key;hover=null">{{ label }}</button></div>
+      <div class="segmented" role="radiogroup" :aria-label="text.trend.granularity" :style="{ '--segments': modes.length, '--picked': modes.findIndex(option => option.value === mode) }" @keydown="moveMode"><span class="selection" aria-hidden="true"/><button type="button" role="radio" v-for="option in modes" :key="option.value" :data-mode="option.value" :aria-checked="mode === option.value" :tabindex="mode === option.value ? 0 : -1" @click="pickMode(option.value)">{{ option.label }}</button></div>
       <select v-if="mode === 'day' || mode === 'snapshot'" v-model="range" :aria-label="text.trend.range">
         <option v-for="days in [7, 30, 90, 'all']" :key="days" :value="days">{{ text.trend.ranges[days] }}</option>
       </select>
@@ -162,9 +175,12 @@ const { data: timeline, error: timelineError } = useMoongazerData(props, 'batche
 .history-header,.chart-controls,.series-head,.series-head > div,.series-head h4,.history-axis,.strip-title { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
 .history-header,.series-head,.history-axis,.strip-title { justify-content:space-between }
 .history-header h3,.series-head h4 { font-size:15px }
-.segmented { display:flex; flex-wrap:wrap; gap:2px; border-radius:9px; padding:3px; background:var(--mg-soft) }
-.segmented button { border:0; border-radius:6px; background:transparent; color:var(--mg-muted); line-height:1.4; padding:4px 8px; font-size:12px }
-.segmented button[aria-pressed=true] { color:var(--mg-text); background:var(--mg-panel); box-shadow:0 1px 3px #0002 }
+/* 等宽轨道使选中块随鼠标和键盘选择平滑移动，减少动态标签宽度造成的跳动。 */
+.segmented { position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(var(--segments),minmax(0,1fr)); border-radius:9px; padding:3px; background:var(--mg-soft) }
+.segmented .selection { position:absolute; z-index:-1; inset-block:3px; left:3px; width:calc((100% - 6px) / var(--segments)); border-radius:6px; background:var(--mg-field); box-shadow:var(--mg-shadow),inset 0 0 0 1px var(--mg-line); transform:translateX(calc(var(--picked) * 100%)); transition:transform .2s ease }
+.segmented button { border:0; border-radius:6px; background:transparent; color:var(--mg-muted); line-height:1.4; padding:5px 11px; font-size:13px }
+.segmented button[aria-checked=true] { color:var(--mg-text); font-weight:600 }
+@media(prefers-reduced-motion:reduce) { .segmented .selection { transition:none } }
 .chart-columns { display:flex; flex-wrap:wrap; gap:24px }
 .history-series { --series:var(--mg-primo,#1f72b8); min-width:0; flex:1 1 360px; display:flex; flex-direction:column; gap:10px }
 .history-series.mora { --series:var(--mg-mora,#9a6f12) }

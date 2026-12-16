@@ -15,6 +15,8 @@ import { SLOT_ICONS } from './upstream/domain/good'
 
 // 所有实例共用白名单，仅在缓存缺失时回退到望月使用的公开图标源。
 const publicIcons = new Map([
+  // 自定义目标、武器及未知素材共用游戏问号图标作为公开源兜底。
+  ['UI_ItemIcon_None', 'Bg/UI_ItemIcon_None.png'],
   // 旧版缓存缺少任务章节图标时，按望月的章节目录回退。
   ...QUESTS.map(({ icon }) => [icon, `ChapterIcon/${icon}.png`]),
   ...Object.values(WEAPON_TYPE_ICONS).map(name => [name, `GachaTypeIcon/${name}.png`]),

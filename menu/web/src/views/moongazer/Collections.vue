@@ -6,10 +6,11 @@
     <!-- 即使快照里没有旅闻，标题旁的机制说明仍然可读。 -->
     <div class="collect-title"><h1>{{ active?.title || '收集' }}</h1>
      <template v-if="part === 'anecdotes'"><AnecdoteHelp v-if="anecdotes" kind="lauma" :view="anecdotes" /><AnecdoteHelp kind="rules" /></template>
-    </div>
+     </div>
     <small>{{ [pageSummary,takenAt && text.characters.snapshotAt(formatDateTime(takenAt)),!part && text.collection.hint].filter(Boolean).join(' · ') }}</small>
    </div>
-   <div v-if="part==='achievements' && achievements" class="ach-totals"><div class="mg-panel"><small>{{ a.todo }}</small><b>{{ a.todoValue(achievements.total-achievements.done) }}</b></div><div class="mg-panel"><small>{{ a.primogemsLeft }}</small><b>{{ formatNumber(achievements.primogems.total-achievements.primogems.earned) }}</b></div></div>
+   <!-- 挂载点先于子页渲染，成就和圣牌将紧凑统计传送到标题旁。 -->
+   <div :id="headId" class="collect-head-stats" />
   </header>
    <!-- 导航卡显示图标、完成量和进度，新旧快照各自标示读取状态。 -->
   <div v-if="!part" class="collect-sheets"><button class="mg-card mg-sheet" v-for="sheet in sheets" :key="sheet.id" @click="open(sheet.id)">
@@ -17,14 +18,15 @@
     <MoongazerIcon v-if="sheet.id === 'arcana'" :name="ARCANA_BACK" :alt="sheet.title" :path="path" class="arcana-symbol" glyph />
     <component v-else :is="symbols[sheet.id]" />
    </span>{{ sheet.title }}<RightOutlined /></span>
-   <template v-if="sheet.view"><span class="sheet-status"><span><b>{{ formatNumber(sheet.done) }}</b> / {{ formatNumber(sheet.total) }}</span><small>{{ text.collection.percent(sheet.done,sheet.total) }}</small></span>
-    <span class="collect-meter"><i :style="{width:text.collection.percent(sheet.done,sheet.total)}"></i></span><small>{{ sheet.id === 'achievements' ? text.collection.achievementsLeft(achievements.primogems.total-achievements.primogems.earned) : sheet.summary }}</small></template>
+   <template v-if="sheet.view"><span v-if="sheet.done != null" class="sheet-status"><span><b>{{ formatNumber(sheet.done) }}</b> / {{ formatNumber(sheet.total) }}</span><small>{{ text.collection.percent(sheet.done,sheet.total) }}</small></span>
+    <span v-if="sheet.done != null" class="collect-meter"><i :style="{width:text.collection.percent(sheet.done,sheet.total)}"></i></span><small>{{ sheet.id === 'achievements' ? text.collection.achievementsLeft(achievements.primogems.total-achievements.primogems.earned) : sheet.summary }}</small></template>
    <small v-else>未读取到</small>
   </button></div>
-   <ArcanaSheet v-else-if="part === 'arcana'" :view="arcana" :path="path" />
+   <ArcanaSheet v-else-if="part === 'arcana'" :view="arcana" :path="path" :uid="account.player?.uid" :head-target="`#${headId}`" />
+   <FurnishingCodex v-else-if="part === 'codex'" :view="codex" :path="path" />
    <QuestSheet v-else-if="part === 'quests'" :view="quests" :path="path" />
   <p v-else-if="!active?.view" class="mg-notice">此快照未读取到{{ active?.title }}。</p>
-  <AchievementSheet v-else-if="part === 'achievements'" :view="achievements" :path="path" />
+  <AchievementSheet v-else-if="part === 'achievements'" :view="achievements" :path="path" :head-target="`#${headId}`" />
   <template v-else>
    <p v-if="part === 'furnishings' && !furnishing.bag" class="mg-notice">{{ f.noBag }}</p><p v-if="part === 'crystals' && !crystals.realmRead" class="mg-notice">{{ s.realmNote }}</p>
    <p v-if="part === 'anecdotes' && anecdotes.newer" class="mg-notice">{{ text.collection.newer(anecdotes.newer) }}</p>
@@ -38,7 +40,7 @@
     <!-- 各地区按同一快照计数，保留未解锁地区的查看入口。 -->
     <div v-else-if="part === 'anecdotes'" class="mg-chips story-areas" role="group" :aria-label="n.areas">
      <button v-for="area in storyAreas" :key="area.id ?? 'all'" type="button" class="mg-chip" :aria-pressed="group === area.id" :class="{ locked: area.locked && group !== area.id }" @click="pickStoryArea(area.id)">
-      {{ area.name }} <small>{{ formatNumber(area.done) }}/{{ formatNumber(area.total) }}</small>
+      {{ area.name }} <small v-if="area.id !== null">{{ formatNumber(area.done) }}/{{ formatNumber(area.total) }}</small>
      </button>
     </div>
     <div v-else-if="groupChoices.length" class="mg-chips" aria-label="分类"><button class="mg-chip" :aria-pressed="group===null" @click="group=null">全部</button><button class="mg-chip" v-for="[id,label] in groupChoices" :key="id" :aria-pressed="group===id" @click="group=id">{{ label }}</button></div>
@@ -78,8 +80,10 @@
  </section>
 </template>
 <script setup>
-import { computed, ref, watch } from 'vue'
-import { Trophy, BookOpen, ScrollText, Armchair, Disc3, CookingPot, ChevronRight as RightOutlined, ChevronLeft as LeftOutlined } from '@lucide/vue'
+import { computed, ref, useId, watch } from 'vue'
+import { Trophy, BookOpen, ScrollText, Armchair, Sofa, Disc3, CookingPot, ChevronRight as RightOutlined, ChevronLeft as LeftOutlined } from '@lucide/vue'
+import FurnishingCodex from './FurnishingCodex.vue'
+import { BLUEPRINT_TOTAL, codexView } from './upstream/domain/furnishingCodex'
 import QuestSheet from './QuestSheet.vue'
 import { QUEST_KINDS, questView } from './upstream/domain/quests'
 import AchievementSheet from './AchievementSheet.vue'
@@ -99,6 +103,9 @@ import { lookup } from './upstream/domain/names'
 
 // 是否采集到与值为零有不同意义，沿用望月对各收集项的判断与进度计算。
 const props = defineProps({ account:Object, path:String, takenAt:Number })
+// 实例级安全标识避免多页共存时传送至其他标题。
+const headId = `collect-head-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+const codex = computed(() => codexView(props.account))
 const achievements = computed(() => props.account.achievements && achievementView(props.account.achievements))
 const anecdotes = computed(() => anecdoteView(props.account))
 const furnishing = computed(() => props.account.collections?.furnishingSets && furnishingView(props.account))
@@ -132,7 +139,9 @@ const sheets = computed(() => {
     {id:'crystals',title:s.title,view:discs,done:discs.placed+discs.bag,total:SPINCRYSTALS.length,summary:text.collection.spincrystalLine(discs.realmRead ? discs.placed : '未读取到',discs.bag)},
     {id:'cooking',title:c.title,view:food,done:food?.learned,total:RECIPES.length,summary:food && text.collection.cookingLine(food.mastered,food.specialsHad == null ? '未读取到' : food.specialsHad+' / '+SPECIAL_DISHES)},
     {id:'arcana',title:text.arcanaPage.title,view:cards,done:cards?.kinds,total:ARCANA.length,summary:cards && text.collection.arcanaLine(cards.copies,cards.copies-cards.kinds)},
-  ]
+    {id:'codex',title:text.furnishingCodexPage.title,view:codex.value,done:codex.value?.learned,total:BLUEPRINT_TOTAL,summary:codex.value && text.collection.codexLine(codex.value.held == null ? '未读取到' : formatNumber(codex.value.held))},
+  // 与上游一致，能获取原石的入口优先，纯图鉴随后。
+  ].sort((left,right) => ['achievements','furnishings','anecdotes','quests','arcana','crystals','cooking','codex'].indexOf(left.id) - ['achievements','furnishings','anecdotes','quests','arcana','crystals','cooking','codex'].indexOf(right.id))
 })
 const part = ref(''), group = ref(null), status = ref(''), query = ref('')
 const onlyTodo = ref(true), onlyHidden = ref(false), chosenChar = ref(null), furnMode = ref('sets'), page = ref(1)
@@ -140,6 +149,7 @@ const specials = ref(true)
 const active = computed(() => sheets.value.find(sheet => sheet.id === part.value))
 // 入口描述关注账号进度，进入某个收集分类后的副标题使用该分类的图鉴总数。
 const pageSummary = computed(() => {
+  if (part.value === 'achievements' || part.value === 'arcana') return ''
   if (!active.value?.view) return ''
   // 明细按图鉴原始条数显示，邀约结局另列。
   if (part.value === 'quests') {
@@ -153,7 +163,6 @@ const pageSummary = computed(() => {
   }
   if (part.value === 'cooking') return c.summary(RECIPES.length,SPECIAL_DISHES)
   if (part.value === 'crystals') return s.summary(SPINCRYSTALS.length)
-  if (part.value === 'arcana') return text.arcanaPage.summary(arcana.value.kinds, ARCANA.length, arcana.value.copies)
   if (part.value === 'furnishings') {
     const outdoor = FURNISHING_SETS.filter(set => set.outdoor).length
     return f.summary(FURNISHING_SETS.length,FURNISHING_SETS.length-outdoor,outdoor)
@@ -257,7 +266,7 @@ watch([part,group,status,query,chosenChar,onlyTodo,onlyHidden,furnMode,specials]
 // 自动刷新后若末页消失，回到最后一个仍有数据的页面。
 watch(pages, count => { page.value = Math.min(page.value, count) })
 
-const symbols={achievements:Trophy,anecdotes:BookOpen,quests:ScrollText,furnishings:Armchair,crystals:Disc3,cooking:CookingPot}
+const symbols={achievements:Trophy,anecdotes:BookOpen,quests:ScrollText,furnishings:Armchair,codex:Sofa,crystals:Disc3,cooking:CookingPot}
 // 统计值直接从望月收集模型取出，保留未采集和数量为零的区别。
 const stats=computed(()=>{
  const story=anecdotes.value, furn=furnishing.value, discs=crystals.value, food=cooking.value
@@ -298,12 +307,17 @@ const storyGroups = computed(() => {
 <style scoped>
 /* 原版的入口图标、统计块、状态标签和进度条沿用同一套蓝色界面变量。 */
 .collect { max-width:1240px; width:100%; margin:auto; gap:16px }
-.collect-head,.collect-title,.stat-label,.ach-totals,.sheet-head,.sheet-status,.collect-tools,.story header,.furn summary,.collect-table summary { display:flex; align-items:center; gap:8px }
+.collect-head,.collect-title,.stat-label,.sheet-head,.sheet-status,.collect-tools,.story header,.furn summary,.collect-table summary { display:flex; align-items:center; gap:8px }
 .collect-title,.stat-label { flex-wrap:wrap }
 .collect-head,.collect-tools { flex-wrap:wrap; justify-content:space-between; gap:12px }
 .back-link { border:0; border-radius:7px; background:transparent; color:var(--mg-muted); padding:4px }
-.ach-totals .mg-panel { min-width:125px; padding:8px 12px; display:grid }
-.ach-totals b { font-size:16px; font-variant-numeric:tabular-nums }
+/* 空挂载点不占空间，窄屏统计可自然换行。 */
+.collect-head-stats:empty { display:none }
+.collect-head-stats { min-width:0; max-width:100% }
+/* 成就组件由另一任务维护，在收集页统一标题统计的等宽紧凑卡片外观。 */
+.collect-head-stats :deep(.ach-head-stats) { align-items:stretch; gap:10px }
+.collect-head-stats :deep(.ach-head-stats > div) { box-sizing:border-box; width:150px; max-width:100%; padding:8px 12px; border:1px solid var(--mg-line); border-radius:12px; background:var(--mg-surface) }
+.collect-head-stats :deep(.ach-head-stats small) { font-size:12px }
 .collect-sheets { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); gap:12px }
 .mg-sheet { display:grid; gap:10px; padding:14px 18px; border-radius:14px }
 .sheet-head { font-size:14px; font-weight:600 }
@@ -311,7 +325,6 @@ const storyGroups = computed(() => {
 .sheet-symbol svg { width:18px; height:18px }
 .sheet-symbol .arcana-symbol { width:18px; height:25px; color:var(--mg-accent); font-size:13px }
 .sheet-head > svg,.back-link svg,.furn summary > svg { width:13px; height:13px; vertical-align:middle; color:var(--mg-muted) }
-.ach-totals .mg-panel:last-child b { color:var(--mg-gold) }
 .sheet-status { justify-content:space-between; color:var(--mg-muted) }
 .sheet-status b { font-size:22px; color:var(--mg-text) }
 .collect-meter { display:block; width:100%; height:6px; background:var(--mg-line); border-radius:6px; overflow:hidden }
@@ -338,5 +351,5 @@ const storyGroups = computed(() => {
 .story header .mg-item-icon { width:34px; height:34px }.story header { padding-bottom:7px }
 .furn-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr)); align-items:start }
 .furn summary > span { flex:1 }.furn summary .mg-item-icon { flex:none }.furn summary small { display:block }.furn .mg-tag { display:inline-block; margin:8px 0 3px }
-@media(max-width:700px){.stories-layout { grid-template-columns:minmax(0,1fr) }.story-nav { display:flex; overflow:auto }.story-nav button { flex:none; min-width:48px }.story-nav .all-story { align-self:center }.ach-totals .mg-panel { min-width:100px }.collect-stats { grid-template-columns:repeat(2,minmax(0,1fr)) }}
+@media(max-width:700px){.stories-layout { grid-template-columns:minmax(0,1fr) }.story-nav { display:flex; overflow:auto }.story-nav button { flex:none; min-width:48px }.story-nav .all-story { align-self:center }.collect-stats { grid-template-columns:repeat(2,minmax(0,1fr)) }}
 </style>

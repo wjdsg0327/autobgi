@@ -32,7 +32,7 @@
             </select>
             <select v-if="key === 'status'" v-model="filters.status" :aria-label="label">
               <option value="all">{{ t.all }}</option>
-              <option v-for="status in statuses" :key="status" :value="status">{{ t.status[status] ?? t.statusNotRead }}</option>
+              <option v-for="status in statuses" :key="status" :value="status">{{ statusText(status) }}</option>
             </select>
           </th>
         </tr></thead>
@@ -50,14 +50,17 @@
                 <MoongazerIcon v-else :name="line.icon" :path="path" :alt="line.title" glyph />
                 <div class="quest-copy" v-if="!line.series">
                   <span v-if="line.act" class="act">{{ line.act }}</span>{{ line.title }}
-                  <small v-if="line.desc" :title="line.desc">{{ line.desc }}</small>
+                  <template v-if="line.desc">
+                    <small v-if="line.known || peeked.has(line.key)" :title="line.desc">{{ line.desc }}</small>
+                    <PeekButton v-if="!line.known" :shown="peeked.has(line.key)" :name="line.title" @toggle="togglePeek(line.key)" />
+                  </template>
                 </div>
                 <span v-if="!line.nested && filters.kind === 'all'" class="mg-tag">{{ t.kinds[line.kind] }}</span>
               </div>
             </td>
             <td>{{ cityNames.get(line.city) ?? '—' }}</td>
             <td>{{ line.total ? `${line.done} / ${line.total}` : line.kind === 'hangout' ? '—' : '' }}</td>
-            <td :class="line.passed ? 'passed' : line.status">{{ line.passed ? t.notChosen : t.status[line.status] ?? t.statusNotRead }}</td>
+            <td :class="line.passed ? 'passed' : line.status">{{ line.passed ? t.notChosen : statusText(line.status) }}</td>
           </tr>
           <tr v-if="!lines.length"><td colspan="4" class="empty">{{ t.noMatch }}</td></tr>
         </tbody>
@@ -70,15 +73,24 @@
 import { computed, reactive, watch } from 'vue'
 import { ChevronRight, Split } from '@lucide/vue'
 import MoongazerIcon from './MoongazerIcon.vue'
+import PeekButton from './PeekButton.vue'
 import { CITIES } from './upstream/domain/overviewData.js'
-import { QUEST_KINDS, questItems } from './upstream/domain/quests.js'
+import { QUEST_KINDS, questItems, summaryKnown } from './upstream/domain/quests.js'
 import { text } from './upstream/i18n'
 
 // 全部类型只合计有数据的分类，缺少邀约记录时仍提供筛选入口。
 const props = defineProps({ view: Object, path: String })
 const t = text.questPage
 const cityNames = new Map(CITIES.map(city => [city.id, city.name]))
-const statuses = ['todo', 'progress', 'done', 'unread']
+const statuses = ['todo', 'progress', 'done', 'missed', 'unread']
+// 新状态文案在公共翻译合入前安全回退；切换快照后重新隐藏主动展开的简介。
+const statusText = status => t.status[status] ?? (status === 'missed' ? '已错过' : t.statusNotRead)
+const peeked = reactive(new Set())
+function togglePeek(key) {
+  if (peeked.has(key)) peeked.delete(key)
+  else peeked.add(key)
+}
+watch(() => props.view, () => peeked.clear())
 const counts = computed(() => {
   const all = { done: 0, total: 0 }
   for (const count of Object.values(props.view.kinds)) {
@@ -121,8 +133,10 @@ function sortBy(key) {
 const items = computed(() => {
   const groups = questItems(props.view, filters)
   const value = values[sort.key]
-  if (!value) return groups
   return groups.sort((a, b) => {
+    // 任意排序方向都将错过组放在末尾。
+    const missed = Number(a.status === 'missed') - Number(b.status === 'missed')
+    if (missed || !value) return missed
     const x = value(a), y = value(b)
     if (x == null || y == null) return Number(x == null) - Number(y == null)
     const order = typeof x === 'string' ? x.localeCompare(y, 'zh-CN') : x - y
@@ -144,7 +158,7 @@ const lines = computed(() => {
     for (const { info, status, chosen, done, total } of item.rows) {
       result.push({
         ...info, key: `${info.kind}-${info.hangout ?? info.quests[0]}`, nested, status, done,
-        choice: false, series: undefined, passed: chosen === 'done' && status !== 'done',
+        choice: false, series: undefined, passed: chosen === 'done' && status !== 'done', known: summaryKnown({ status }),
         total: info.kind === 'hangout' || total > 1 ? total : 0,
       })
     }
@@ -180,5 +194,7 @@ const lines = computed(() => {
 .passed .quest-copy { text-decoration:line-through }
 .quest-table td.done { color:var(--mg-positive) }
 .quest-table td.progress { color:var(--mg-gold) }
+/* 错过项弱化显示，但保留可读文字和独立筛选状态。 */
+.quest-table td.missed { color:var(--mg-muted); font-style:italic }
 .quest-table td.empty { text-align:center; padding:24px }
 </style>

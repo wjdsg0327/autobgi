@@ -1,15 +1,18 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import MoongazerIcon from './MoongazerIcon.vue'
 import GoalEditor from './GoalEditor.vue'
 import { customGoalText, isCustomGoal, parseCustomGoals, replaceCustomGoal } from './customGoal'
-import { savePlanner } from './client'
+import { getData, preference, savePreference, savePlanner } from './client'
+import { groupAccounts, latestKept } from './upstream/domain/accounts'
+import { importPlan, matchGoals, planFileText, readPlanText } from './upstream/domain/planFile'
+import { moveGoal, moveGoals, removeGoals, setGoalsOff } from './upstream/domain/planEdits'
 import { wielderKey } from './upstream/domain/builds'
 import { unknownSlot } from './upstream/domain/customCharacter'
 import { isConvertCost } from './upstream/domain/convert'
 import { WEAPON_TYPES, WEAPON_TYPE_ICONS } from './upstream/domain/elements'
 import { characterData, lookup, materialData, weaponData } from './upstream/domain/names'
-import { characterFrom, goalName, isWeaponGoal, materialTotals, planCards, splitMora, weaponPlanned } from './upstream/domain/plan'
+import { characterFrom, goalName, isWeaponGoal, materialTotals, planCards, splitMora, weaponPlanned, withClaims } from './upstream/domain/plan'
 import { characterTarget, weaponTarget } from './upstream/domain/planDefaults'
 import { characterCaps, defaultOrder, domainDay, expUnit, isExp, plannableKeys, plannerBag, START, TALENTS, weaponCaps } from './upstream/domain/planner'
 import { parsePlan } from './upstream/domain/savedPlan'
@@ -19,9 +22,12 @@ import { planner as labels } from './upstream/i18n/zh/planner'
 import { formatAmount, formatDateTime, formatMonthDay, formatNumber, formatTime } from './upstream/lib/format'
 
 // 客户端按目标顺序分配同一批材料，再应用合成或允许的转换；快照切换后重新计算。
-const props = defineProps({ data: Object, uid: [Number, String], account: Object, path: String, snapshot: Object })
-const emit = defineEmits(['saved'])
-const plan = computed(() => parsePlan(props.data))
+const props = defineProps({ data: Object, uid: [Number, String], account: Object, path: String, snapshot: Object, preselect: [String, Object], locateGoal: String })
+const emit = defineEmits(['saved', 'handled'])
+// 本地保存结果立即接管，避免保存后的刷新间隙覆盖连续操作。
+const savedPlan = shallowRef(null)
+watch(() => props.data, () => { savedPlan.value = null })
+const plan = computed(() => savedPlan.value ?? parsePlan(props.data))
 const cards = computed(() => props.account ? planCards(plan.value, props.account, plannerBag(props.account.materials)) : [])
 const totals = computed(() => materialTotals(cards.value))
 const totalRows = computed(() => [...totals.value.values()].map(lineView))
@@ -52,17 +58,38 @@ const pasteInput = ref(null)
 const reading = ref(false)
 let clipboardSession = 0
 let copyTimer
-// 新增目标进入编辑器后可整组撤回，同时移除随角色添加的装备武器。
-const addedGoalIds = ref([])
+// 新增目标仅保存在弹窗草稿中，取消无需写入数据库。
+const addingGoals = shallowRef([])
+const compact = ref(preference('planner.compact') === 'true')
+watch(compact, value => savePreference('planner.compact', String(value)))
+const selecting = ref(false)
+const selectedIds = ref(new Set())
+const batchAdding = ref(false)
+const pickedOptions = ref(new Map())
+const fileInput = ref(null)
+const importFile = shallowRef(null)
+const importOverwrite = ref(false)
+const importSettings = ref(false)
+const importCounts = computed(() => {
+  const matches = importFile.value && props.account ? matchGoals(plan.value, props.account, importFile.value.goals) : []
+  const known = matches.filter(m => m.planned !== undefined).length
+  return { known, added: matches.length - known }
+})
+const draggingGoal = ref(-1)
+const flashId = ref('')
+// 数据和背包可能晚于定位请求到达，保留待定位目标直到节点真实存在。
+const pendingLocateId = ref('')
 const pickerInput = ref(null)
 let pickerRequest
+let handledPreselect
 const now = ref(Date.now())
 let timer
 onMounted(() => { timer = setInterval(() => { now.value = Date.now() }, 60_000) })
-onBeforeUnmount(() => { clearInterval(timer); clearTimeout(copyTimer); clipboardSession++; pickerRequest?.abort() })
+onBeforeUnmount(() => { pendingLocateId.value = ''; clearInterval(timer); clearTimeout(copyTimer); clipboardSession++; pickerRequest?.abort() })
 // 切换账号或数据源时取消旧保存，避免把角色写入另一个规划。
 watch([() => props.uid, () => props.path], () => {
   pickerRequest?.abort()
+  pickerSaving.value = false
   clipboardSession++
   reading.value = false
   copiedId.value = ''
@@ -74,7 +101,16 @@ watch([() => props.uid, () => props.path], () => {
   planError.value = ''
   deleteConfirmId.value = ''
   editingGoalId.value = ''
-  addedGoalIds.value = []
+  savedPlan.value = null
+  addingGoals.value = []
+  selectedIds.value = new Set()
+  selecting.value = false
+  pickedOptions.value = new Map()
+  importFile.value = null
+  handledPreselect = undefined
+  batchAdding.value = false
+  flashId.value = ''
+  pendingLocateId.value = props.locateGoal || ''
 })
 // 今日材料与周几的高亮均按游戏日重置；米粒状图标下只显示需求或缺口。
 const day = computed(() => domainDay(now.value))
@@ -82,7 +118,9 @@ const farm = computed(() => farmToday(totals.value, day.value).map(lineView))
 const shownRows = computed(() => totalRows.value.filter(row => !onlyMissing.value || row.need > row.have || row.converted > 0 || unknownSlot(row.key) || isConvertCost(row.key)))
 // 只有选中账号的背包已就绪才展示计算时间，摘要快照也可以浏览保存的目标名称。
 const subtitle = computed(() => props.account && props.snapshot && labels.subtitle(props.snapshot.live ? labels.live : formatDateTime(props.snapshot.takenAt), plan.value.goals.length, plan.value.goals.filter(g => g.off).length))
-const editingCard = computed(() => editingGoalId.value ? cards.value.find(card => card.goal.id === editingGoalId.value) : undefined)
+const editingCard = computed(() => addingGoals.value.length && props.account
+  ? planCards({ ...plan.value, goals: [addingGoals.value[0]] }, props.account, plannerBag(props.account.materials))[0]
+  : editingGoalId.value ? cards.value.find(card => card.goal.id === editingGoalId.value) : undefined)
 
 // 经验折算成最高档经验书或矿，需求向上取整、可用数量向下取整，与客户端相同。
 function lineView(line) {
@@ -122,6 +160,14 @@ function stageText(card) {
   const from = card.from.stage
   const to = isWeaponGoal(card.goal) ? card.goal.to : card.goal.to.stage
   return 'Lv.' + from.level + '（突破 ' + from.phase + '） → Lv.' + to.level + '（突破 ' + to.phase + '）'
+}
+// 紧凑卡片保留拥有、停用和材料状态，材料齐备时不显示“缺零种”。
+function statusText(card) {
+  if (card.off) return labels.status.off
+  if (card.done) return labels.status.done
+  if (labels.tags[card.standing]) return labels.tags[card.standing]
+  const missing = card.lines.filter(line => line.need > line.have).length
+  return missing ? labels.status.short(missing) : labels.status.complete
 }
 
 // 列出客户端筛出的下一步培养动作；突破同时给出等级上限，避免和直接升级混淆。
@@ -177,7 +223,7 @@ const allWeaponOptions = computed(() => {
     const holder = own.location ? lookup('characters', own.location).name : '未装备'
     const planned = weaponPlanned(plan.value, props.account, pick)
     options.push({
-      id: `own-${index}`, key: own.key, name: data.name || own.key, icon: data.icon, rarity: data.rarity || 0,
+      id: own.guid ? `guid-${own.guid}` : `own-${index}`, key: own.key, name: data.name || own.key, icon: data.icon, rarity: data.rarity || 0,
       weapon: data.type || '', level: own.level || 1, ascension: own.ascension || 0, owned: true, planned, wielder: own.location || '', guid: own.guid,
       copy, refinement: own.refinement || 1, holder,
       maxed: own.level >= (weaponCaps(data.rarity || 5).at(-1) || 90),
@@ -217,6 +263,7 @@ function goalId() {
 // 打开角色或武器筛选弹窗时重置上一次搜索并把焦点放到搜索框。
 function openPicker(kind = 'character', draft = null) {
   replacing.value = draft
+  if (draft) batchAdding.value = false
   pickerKind.value = kind
   pickerQuery.value = ''
   pickerElement.value = ''
@@ -228,6 +275,7 @@ function openPicker(kind = 'character', draft = null) {
   pickerWithWeapon.value = true
   pickerError.value = ''
   planError.value = ''
+  pickedOptions.value = new Map()
   pickerOpen.value = true
   nextTick(() => pickerInput.value?.focus())
 }
@@ -240,8 +288,8 @@ function closePicker() {
   pickerError.value = ''
 }
 
-// 角色选中后立即保存，目标算法与望月客户端保持一致。
-async function addCharacter(option) {
+// 角色先生成独立草稿，装备武器由最终确认时的复选框决定。
+function characterGoals(option) {
   if (pickerSaving.value || !props.account || !props.uid || !props.path) return
   const [from] = characterFrom(props.account, option.key)
   const goal = {
@@ -251,11 +299,9 @@ async function addCharacter(option) {
     to: characterTarget(plan.value.defaults, from, defaultOrder(option.key), characterCaps()),
   }
   // 望月默认把角色当前装备、尚未规划的武器一并加入，旅行者共用装备栏。
-  const ownWeapon = pickerWithWeapon.value
-    ? allWeaponOptions.value.find(option => option.owned && option.wielder === wielderKey(goal.key) && !option.planned)
-    : undefined
+  const ownWeapon = allWeaponOptions.value.find(option => option.owned && option.wielder === wielderKey(goal.key) && !option.planned)
   const added = [goal, ...(ownWeapon ? [weaponGoal(ownWeapon, false)] : [])]
-  return addGoals(added)
+  return added
 }
 
 // 武器目标保留实际 guid、装备者和副本序号，使无 guid 的导出数据也能被望月正确识别。
@@ -272,12 +318,11 @@ function weaponGoal(option, boost = pickerBoost.value) {
   }
 }
 
-// 所有新增目标共用同一组撤回编号，保存成功后编辑首项目标。
-async function addGoals(added) {
-  if (!await savePlanGoals([...plan.value.goals, ...added], '新增规划失败')) return
+// 选择目标仅打开草稿编辑器，主卡片区仍使用已保存规划。
+function addGoals(added) {
   closePicker()
-  addedGoalIds.value = added.map(item => item.id)
-  editingGoalId.value = added[0].id
+  addingGoals.value = added
+  editingGoalId.value = ''
 }
 
 // 自定义目标从初始阶段套用当前账号的默认培养设置。
@@ -291,7 +336,15 @@ function addCustom() {
 
 // 替换时只更新原位置，关闭选择器则返回原编辑草稿。
 async function addOption(option) {
-  if (!replacing.value) return pickerKind.value === 'weapon' ? addGoals([weaponGoal(option)]) : addCharacter(option)
+  if (!replacing.value && batchAdding.value) {
+    const key = option.id || option.key
+    const picked = new Map(pickedOptions.value)
+    if (picked.has(key)) picked.delete(key)
+    else picked.set(key, option)
+    pickedOptions.value = picked
+    return
+  }
+  if (!replacing.value) return addGoals(pickerKind.value === 'weapon' ? [weaponGoal(option)] : characterGoals(option))
   const goal = replaceCustomGoal(props.account, replacing.value, option)
   const goals = plan.value.goals.map(item => item.id === goal.id ? goal : item)
   if (await savePlanGoals(goals, '替换规划目标失败')) {
@@ -323,6 +376,16 @@ function closePaste() {
   planError.value = ''
 }
 async function importGoals(source) {
+  const standard = readPlanText(source)
+  if (typeof standard !== 'string') {
+    importFile.value = standard
+    importOverwrite.value = false
+    importSettings.value = false
+    pasteOpen.value = false
+    return
+  }
+  // 非标准文本仍兼容旧自定义目标；标准文件错误直接显示明确原因。
+  if (standard !== 'notPlan') { planError.value = labels.file.problems[standard]; return }
   let added
   try {
     added = parseCustomGoals(source).map(goal => ({ ...goal, id: goalId() }))
@@ -353,7 +416,7 @@ async function pasteGoals() {
 }
 
 // 规划卡片的停用和删除与添加共用同一个原子保存请求，切换账号时不会落到旧数据库。
-async function savePlanGoals(goals, message) {
+async function savePlanGoals(goals, message, document = plannerDocument(goals)) {
   if (pickerSaving.value || !props.account || !props.uid || !props.path) return false
   pickerSaving.value = true
   pickerError.value = ''
@@ -362,8 +425,9 @@ async function savePlanGoals(goals, message) {
   const request = new AbortController()
   pickerRequest = request
   try {
-    await savePlanner(Number(props.uid), props.path, plannerDocument(goals), { signal: request.signal })
+    await savePlanner(Number(props.uid), props.path, { ...document, version: 1 }, { signal: request.signal })
     if (request.signal.aborted) return false
+    savedPlan.value = document
     emit('saved')
     return true
   } catch (error) {
@@ -372,30 +436,32 @@ async function savePlanGoals(goals, message) {
     return false
   } finally {
     if (pickerRequest === request) pickerRequest = null
-    pickerSaving.value = false
+    if (!request.signal.aborted) pickerSaving.value = false
   }
 }
 
 // 编辑器完成后替换目标对象，保留旅行者和武器实例的全部识别字段。
 async function saveEditedGoal(goal) {
-  const goals = plan.value.goals.map(item => item.id === goal.id ? goal : item)
+  // 历史卡片可能带临时认领信息；编辑旧目标时保持原有实例标识。
+  const original = plan.value.goals.find(item => item.id === goal.id)
+  if (original?.kind === 'weapon') goal = { ...goal, guid: original.guid, wielder: original.wielder, copy: original.copy }
+  const added = addingGoals.value.length ? [goal, ...(pickerWithWeapon.value ? addingGoals.value.slice(1) : [])] : []
+  const goals = added.length ? [...plan.value.goals, ...added] : plan.value.goals.map(item => item.id === goal.id ? goal : item)
   if (await savePlanGoals(goals, '保存规划目标失败')) {
     editingGoalId.value = ''
-    addedGoalIds.value = []
+    addingGoals.value = []
   }
 }
 
-// 新增编辑的取消需要写回撤回结果，失败时保留编辑器供用户重试。
-async function cancelAddedGoals() {
-  const ids = new Set(addedGoalIds.value)
-  if (await savePlanGoals(plan.value.goals.filter(goal => !ids.has(goal.id)), '撤回新增规划失败')) {
-    editingGoalId.value = ''
-    addedGoalIds.value = []
-  }
+// 关闭和取消统一丢弃草稿，不产生撤回保存请求。
+function closeEditor() {
+  if (pickerSaving.value) return
+  editingGoalId.value = ''
+  addingGoals.value = []
 }
 
 function editGoal(goal) {
-  addedGoalIds.value = []
+  addingGoals.value = []
   planError.value = ''
   editingGoalId.value = goal.id
 }
@@ -417,6 +483,137 @@ function deleteGoal(goal) {
   savePlanGoals(plan.value.goals.filter(item => item.id !== goal.id), '删除规划目标失败')
   deleteConfirmId.value = ''
 }
+
+// 批量添加沿用默认培养值，并按实例去重随同装备的武器。
+async function addPicked() {
+  const added = []
+  for (const option of pickedOptions.value.values()) {
+    const goals = pickerKind.value === 'weapon' ? [weaponGoal(option)] : characterGoals(option)
+    for (const goal of (pickerWithWeapon.value ? goals : goals.slice(0, 1))) {
+      const duplicate = goal.kind === 'weapon' && added.some(g => g.kind === 'weapon' && g.key === goal.key && g.guid === goal.guid && g.wielder === goal.wielder && g.copy === goal.copy)
+      if (!duplicate) added.push(goal)
+    }
+  }
+  if (added.length && await savePlanGoals([...plan.value.goals, ...added], '批量添加失败')) closePicker()
+}
+
+// 选择集合采用替换更新，列表刷新后剔除已删除的编号。
+function selectGoal(id) {
+  const ids = new Set(selectedIds.value)
+  if (ids.has(id)) ids.delete(id)
+  else ids.add(id)
+  selectedIds.value = ids
+}
+watch(() => plan.value.goals, goals => {
+  selectedIds.value = new Set([...selectedIds.value].filter(id => goals.some(goal => goal.id === id)))
+})
+async function batchEdit(action) {
+  if (!selectedIds.value.size || pickerSaving.value) return
+  if (action === 'remove' && !window.confirm(labels.select.removeTitle(selectedIds.value.size) + '\n' + labels.select.removeBody)) return
+  const next = action === 'remove' ? removeGoals(plan.value, selectedIds.value)
+    : ['first', 'last'].includes(action) ? moveGoals(plan.value, selectedIds.value, action)
+      : setGoalsOff(plan.value, selectedIds.value, action === 'off')
+  if (await savePlanGoals(next.goals, '批量操作失败', next)) selectedIds.value = new Set()
+}
+
+// 拖拽柄和方向键共用顺序更新，选择模式下由复选框替代。
+function reorder(from, to) {
+  draggingGoal.value = -1
+  const next = moveGoal(plan.value, from, to)
+  if (next !== plan.value) savePlanGoals(next.goals, '调整顺序失败', next)
+}
+
+// 浏览器文件读取带会话保护，账号切换后忽略尚未完成的读取。
+async function readFile(event) {
+  const file = event.target.files?.[0]
+  event.target.value = ''
+  if (!file) return
+  const session = clipboardSession
+  try {
+    const source = await file.text()
+    if (session !== clipboardSession) return
+    const parsed = readPlanText(source)
+    if (typeof parsed === 'string') { planError.value = labels.file.problems[parsed]; return }
+    importFile.value = parsed
+    importOverwrite.value = false
+    importSettings.value = false
+  } catch { if (session === clipboardSession) planError.value = labels.file.importFailed }
+}
+function exportFile() {
+  try {
+    const url = URL.createObjectURL(new Blob([planFileText(plan.value, props.account)], { type: 'application/json' }))
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `moongazer-plan-${props.uid}.json`
+    anchor.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  } catch { planError.value = labels.file.exportFailed }
+}
+async function confirmImport() {
+  const next = importPlan(plan.value, props.account, importFile.value, { overwrite: importOverwrite.value, settings: importSettings.value })
+  if (await savePlanGoals(next.goals, labels.file.importFailed, next)) importFile.value = null
+}
+
+// Task H 可通过预选角色键或公开方法进入草稿；已有目标只滚动定位。
+async function locate(id) {
+  pendingLocateId.value = id
+  if (!id || props.data == null || !cards.value.some(card => card.goal.id === id)) return
+  await nextTick()
+  // 等待期间可能切换账号或收到新请求，旧定位不得清空新参数。
+  if (pendingLocateId.value !== id) return
+  const node = document.getElementById(`plan-goal-${id}`)
+  if (!node) return
+  flashId.value = id
+  node.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  node.focus({ preventScroll: true })
+  pendingLocateId.value = ''
+  if (props.locateGoal === id) emit('handled', id)
+}
+function preselectGoal(value) {
+  if (!props.account || pickerSaving.value || !value) return
+  const key = typeof value === 'string' ? value : value.key
+  const kind = typeof value === 'string' ? 'character' : value.kind || 'character'
+  const existing = plan.value.goals.find(goal => goal.kind === kind && goal.key === key)
+  if (existing) { locate(existing.id); emit('handled', value); return }
+  const option = kind === 'weapon' ? allWeaponOptions.value.find(item => item.key === key && !item.planned)
+    : plannableKeys('character').includes(key) ? { key } : undefined
+  if (!option) return
+  pickerWithWeapon.value = true
+  batchAdding.value = false
+  addGoals(kind === 'weapon' ? [weaponGoal(option, false)] : characterGoals(option))
+  emit('handled', value)
+}
+watch([() => props.preselect, () => props.account, () => props.data], () => {
+  if (!props.preselect || props.preselect === handledPreselect || !props.account || props.data == null) return
+  handledPreselect = props.preselect
+  preselectGoal(props.preselect)
+}, { immediate: true })
+watch(() => props.locateGoal, id => { if (id) locate(id) }, { immediate: true })
+// 卡片计算完成后再补定位；成功清空待办，后续数据刷新不重复滚动。
+watch([() => props.data, cards], () => {
+  if (pendingLocateId.value) locate(pendingLocateId.value)
+}, { flush: 'post' })
+defineExpose({ preselectGoal, locate, openPicker })
+
+// 负数 ID 是服务端合成的当前快照，同样必须匹配最新有原文的行及内容哈希。
+// 从列表重新归属 UID，避免把摘要行或旧原文误判为可持久化的最新背包。
+watch([() => props.account, () => props.snapshot, () => props.data, () => props.uid, () => props.path], async (_, __, cleanup) => {
+  const request = new AbortController()
+  cleanup(() => request.abort())
+  if (!props.account || !props.snapshot?.hasRaw || !props.uid || !props.path || props.data == null) return
+  const candidate = withClaims(plan.value, props.account)
+  if (candidate === plan.value) return
+  const shown = props.snapshot
+  const base = plan.value
+  try {
+    const rows = await getData('snapshots', {}, request.signal)
+    if (request.signal.aborted || !Array.isArray(rows) || pickerSaving.value || plan.value !== base) return
+    const group = groupAccounts(rows, []).find(group => String(group.uid) === String(props.uid))
+    const newest = group && latestKept(group)
+    if (!newest || newest.id !== shown.id || newest.contentHash !== shown.contentHash || newest.takenAt !== shown.takenAt) return
+    await savePlanGoals(candidate.goals, '保存武器绑定失败', candidate)
+  } catch { /* 列表暂时不可用时保留临时显示，下次快照刷新再尝试绑定。 */ }
+}, { immediate: true })
 </script>
 
 <template>
@@ -424,12 +621,38 @@ function deleteGoal(goal) {
   <div class="mg-section plan-page">
     <header class="plan-header" :inert="reading"><div><h1>{{ labels.title }}</h1><small v-if="subtitle">{{ subtitle }}</small></div>
       <div v-if="account" class="plan-actions">
+        <input ref="fileInput" hidden type="file" accept=".json,application/json" @change="readFile">
+        <button class="mg-btn" type="button" :aria-pressed="compact" @click="compact = !compact">{{ compact ? labels.views.cards : labels.views.compact }}</button>
+        <button class="mg-btn" type="button" :aria-pressed="selecting" @click="selecting = !selecting; selectedIds = new Set()">{{ labels.select.start }}</button>
+        <button class="mg-btn" type="button" :disabled="pickerSaving" @click="fileInput?.click()">{{ labels.file.import }}</button>
+        <button class="mg-btn" type="button" @click="exportFile">{{ labels.file.export }}</button>
         <button class="mg-btn" :aria-expanded="showSettings" @click="showSettings = !showSettings"><span aria-hidden="true">⚙</span> {{ labels.settings }}</button>
         <button class="mg-btn" type="button" :disabled="pickerSaving || reading" @click="pasteGoals">{{ reading ? '读取中…' : '粘贴' }}</button>
         <button class="client-goal primary" type="button" :disabled="pickerSaving" @click="openPicker('character')">＋ {{ labels.addCharacter }}</button>
         <button class="client-goal primary" type="button" :disabled="pickerSaving" @click="openPicker('weapon')">＋ {{ labels.addWeapon }}</button>
       </div>
     </header>
+    <!-- 吸顶管理栏保留窄屏换行，批量删除需要明确确认。 -->
+    <nav v-if="selecting && account" class="plan-selection mg-panel" :aria-label="labels.select.bar">
+      <strong role="status">{{ labels.select.count(selectedIds.size) }}</strong>
+      <button class="mg-btn" @click="selectedIds = new Set(plan.goals.map(goal => goal.id))">{{ labels.select.all }}</button>
+      <button class="mg-btn" @click="selectedIds = new Set()">{{ labels.select.none }}</button>
+      <button v-for="action in ['first','last','on','off','remove']" :key="action" class="mg-btn" :disabled="pickerSaving || !selectedIds.size" @click="batchEdit(action)">{{ labels.select[action] }}</button>
+      <button class="mg-btn" @click="batchAdding = true; openPicker('character')">批量添加</button>
+      <button class="mg-btn" @click="selecting = false; selectedIds = new Set()">{{ labels.select.done }}</button>
+    </nav>
+    <!-- 标准文件先预览新增、重复和跳过数量，再一次性写入目标与可选设置。 -->
+    <div v-if="importFile" class="planner-picker-backdrop" @click.self="!pickerSaving && (importFile = null)">
+      <section class="mg-panel paste-panel" role="dialog" aria-modal="true" aria-label="导入规划" @keydown.esc="!pickerSaving && (importFile = null)">
+        <h2>{{ labels.file.import }}</h2>
+        <p>{{ labels.file.added }}：{{ importCounts.added }} · {{ labels.file.known }}：{{ importCounts.known }} · {{ labels.file.skipped }}：{{ importFile.skipped }}</p>
+        <small v-if="importFile.skipped">{{ labels.file.skippedDetail }}</small>
+        <label><input v-model="importOverwrite" type="checkbox" :disabled="pickerSaving"> {{ labels.file.overwrite }}</label>
+        <label v-if="importFile.settings"><input v-model="importSettings" type="checkbox" :disabled="pickerSaving"> {{ labels.file.withSettings }}</label>
+        <p v-if="planError" role="alert">{{ planError }}</p>
+        <div class="plan-actions"><button class="mg-btn" :disabled="pickerSaving" @click="importFile = null">取消</button><button class="mg-btn" :disabled="pickerSaving || (!importCounts.added && !(importOverwrite && importCounts.known) && !importSettings)" @click="confirmImport">{{ labels.file.confirm }}</button></div>
+      </section>
+    </div>
     <!-- 浏览器拒绝读取时，手动粘贴只在本次弹窗中保留。 -->
     <div v-if="pasteOpen" class="planner-picker-backdrop" @click.self="closePaste">
       <section class="mg-panel paste-panel" role="dialog" aria-modal="true" aria-label="粘贴自定义目标" @keydown.esc="closePaste">
@@ -451,7 +674,9 @@ function deleteGoal(goal) {
           <select v-if="pickerKind !== 'weapon'" v-model="pickerElement" aria-label="筛选元素"><option value="">全部元素</option><option v-for="(name, key) in elementNames" :key="key" :value="key">{{ name }}元素</option></select>
           <select v-model="pickerRarity" aria-label="筛选星级"><option value="">全部星级</option><option v-for="rarity in (pickerKind === 'weapon' ? [5,4,3,2,1] : [5,4])" :key="rarity" :value="String(rarity)">{{ rarity }} 星</option></select>
           <!-- 添加角色或武器时，在星级筛选右侧显示自定义入口。 -->
-          <button v-if="!replacing" type="button" class="mg-btn planner-picker-custom" :disabled="pickerSaving" @click="addCustom">＋ {{ labels.addCustom[pickerKind] }}</button>
+           <button v-if="!replacing && !batchAdding" type="button" class="mg-btn planner-picker-custom" :disabled="pickerSaving" @click="addCustom">＋ {{ labels.addCustom[pickerKind] }}</button>
+           <label v-if="!replacing" class="planner-boost"><input v-model="batchAdding" type="checkbox" @change="pickedOptions = new Map()"> 批量添加</label>
+           <select v-if="batchAdding" v-model="pickerKind" aria-label="目标类型" @change="pickedOptions = new Map()"><option value="character">角色</option><option value="weapon">武器</option></select>
           <!-- 角色和武器使用同一组类型筛选，按钮同时保留文字和选中状态。 -->
           <div class="mg-chips planner-weapon-filter" role="group" aria-label="筛选武器类型">
             <button type="button" class="mg-chip" :aria-pressed="pickerWeaponType === ''" @click="pickerWeaponType = ''">全部类型</button>
@@ -467,12 +692,14 @@ function deleteGoal(goal) {
         </div>
         <p v-if="pickerError" class="planner-picker-error" role="alert">{{ pickerError }}</p>
         <div class="planner-picker-list">
-          <button v-for="option in (pickerKind === 'weapon' ? weaponOptions : characterOptions)" :key="option.id || option.key" type="button" class="planner-character-option" :disabled="pickerSaving" @click="addOption(option)">
+          <button v-for="option in (pickerKind === 'weapon' ? weaponOptions : characterOptions)" :key="option.id || option.key" type="button" class="planner-character-option" :aria-pressed="batchAdding ? pickedOptions.has(option.id || option.key) : undefined" :disabled="pickerSaving" @click="addOption(option)">
+            <span v-if="batchAdding" aria-hidden="true">{{ pickedOptions.has(option.id || option.key) ? '☑' : '☐' }}</span>
             <MoongazerIcon :name="option.icon" :alt="option.name" :path="path" :rarity="option.rarity" :element="option.element" />
             <span><strong>{{ option.name }}</strong><small>{{ pickerKind === 'weapon' ? (option.owned ? `已拥有 · Lv.${option.level} · 精炼${option.refinement} · ${option.holder}` : '未拥有') : (option.standing === 'owned' ? `已拥有 · Lv.${option.level}` : option.standing === 'otherElement' ? `其他元素 · Lv.${option.level}` : '未拥有') }} · {{ option.rarity }} 星</small></span>
           </button>
           <p v-if="!(pickerKind === 'weapon' ? weaponOptions : characterOptions).length" class="mg-muted">没有符合条件的可添加{{ pickerKind === 'weapon' ? '武器' : '角色' }}。</p>
         </div>
+        <button v-if="batchAdding" type="button" class="mg-btn" :disabled="pickerSaving || !pickedOptions.size" @click="addPicked">添加 {{ pickedOptions.size }} 个目标</button>
       </section>
     </div>
     <section v-if="account && showSettings" class="mg-panel plan-box"><h2>规划设定</h2>
@@ -493,11 +720,11 @@ function deleteGoal(goal) {
           </div>
         </section>
         <section class="mg-panel plan-box"><h2>{{ labels.today(day.weekday) }}</h2>
-          <ol class="week-strip" aria-hidden="true"><li v-for="(weekday, index) in labels.weekdays" :key="weekday" :class="{ current: index === day.weekday }">{{ weekday }}</li></ol>
-          <small>{{ day.allOpen !== undefined ? labels.firstWeek(formatMonthDay(day.allOpen) + ' ' + formatTime(day.allOpen)) : day.weekday === 6 ? labels.sunday : farm.length ? labels.todayHint : labels.todayNone }}</small>
+          <p v-if="day.allOpen !== undefined" :title="labels.abundanceUntil(formatMonthDay(day.allOpen) + ' ' + formatTime(day.allOpen))">{{ labels.allOpen }}<br><small>{{ labels.abundance }} · {{ labels.until(formatMonthDay(day.allOpen) + ' ' + formatTime(day.allOpen)) }}</small></p>
+          <ol v-else class="week-strip" aria-hidden="true"><li v-for="(weekday, index) in labels.weekdays" :key="weekday" :class="{ current: index === day.weekday }">{{ weekday }}</li></ol>
+          <small v-if="day.allOpen === undefined">{{ day.weekday === 6 ? labels.sunday : farm.length ? labels.todayHint : labels.todayNone }}</small>
           <div v-if="farm.length" class="plan-items"><span v-for="row in farm" :key="row.key" class="mat" :title="row.name + ' · ' + row.caption">
             <MoongazerIcon :name="row.icon" :path="path" :alt="row.name" :data-rarity="row.quality" /><em>{{ row.caption }}</em></span></div>
-          <small class="event-note">{{ labels.abundance }}</small>
         </section>
         <section class="mg-panel plan-box"><div class="box-head"><h2>{{ labels.summary }}</h2><label><input v-model="onlyMissing" type="checkbox"> {{ labels.onlyShort }}</label></div>
           <small v-if="!shownRows.length">{{ labels.summaryEmpty }}</small>
@@ -505,16 +732,19 @@ function deleteGoal(goal) {
             <MoongazerIcon :name="row.icon" :path="path" :alt="row.name" :data-rarity="row.quality" /><em :class="{ met: row.have >= row.need }">{{ row.caption }}</em></span></div>
         </section>
       </aside>
-      <div class="plan-goals">
+      <div v-memo="[cards, plan, selecting, selectedIds, compact, pickerSaving, copiedId, deleteConfirmId, flashId, path]" class="plan-goals" :class="{ 'is-compact': compact }">
         <template v-if="!account"><p class="mg-notice">当前账号暂无可用的背包数据，无法计算材料缺口。</p>
           <article v-for="goal in plan.goals" :key="goal.id" class="mg-card">{{ goalName(goal) }}</article>
         </template>
         <section v-else-if="!plan.goals.length" class="mg-panel plan-box empty-goals"><h2>{{ labels.empty }}</h2><small>点击上方“添加角色”或“添加武器”即可创建培养目标。</small></section>
-        <article v-for="card in cards" :key="card.goal.id" class="mg-panel plan-box goal-card" :class="{ 'is-off': card.off }">
-          <div class="box-head goal-header"><div class="goal-title"><strong>{{ goalName(card.goal) }}</strong><small>{{ card.off ? '已停用' : card.done ? '已达成' : '' }}</small></div>
+        <article v-for="(card, index) in cards" :id="`plan-goal-${card.goal.id}`" :key="card.goal.id" tabindex="-1" class="mg-panel plan-box goal-card" :class="{ 'is-off': card.off, 'is-flash': flashId === card.goal.id }" @dragover.prevent @drop.prevent="draggingGoal >= 0 && reorder(draggingGoal, index)">
+          <div class="box-head goal-header">
+            <input v-if="selecting" type="checkbox" :checked="selectedIds.has(card.goal.id)" :aria-label="labels.select.goal(goalName(card.goal))" @change="selectGoal(card.goal.id)">
+            <button v-else type="button" class="goal-action goal-grip" :disabled="pickerSaving" draggable="true" :aria-label="labels.dragLabel(goalName(card.goal))" @dragstart="draggingGoal = index" @dragend="draggingGoal = -1" @keydown.up.prevent="reorder(index, index - 1)" @keydown.down.prevent="reorder(index, index + 1)">⠿</button>
+            <div class="goal-title"><strong>{{ goalName(card.goal) }}</strong><small>{{ statusText(card) }}</small></div>
             <div class="goal-actions">
               <button v-if="isCustomGoal(card.goal)" type="button" class="goal-action" @click="copyGoal(card.goal)">{{ copiedId === card.goal.id ? '已复制' : '复制' }}</button>
-              <button type="button" class="goal-action" :disabled="pickerSaving" @click="editGoal(card.goal)">编辑</button>
+              <button type="button" class="goal-action" :title="isCustomGoal(card.goal) ? labels.editCustom : labels.edit" :aria-label="isCustomGoal(card.goal) ? labels.editCustomLabel(goalName(card.goal)) : labels.editLabel(goalName(card.goal))" :disabled="pickerSaving" @click="editGoal(card.goal)">修改</button>
               <button type="button" class="goal-action" :disabled="pickerSaving" @click="toggleGoal(card.goal)">{{ card.off ? '启用' : '停用' }}</button>
               <template v-if="deleteConfirmId === card.goal.id">
                 <span class="goal-delete-ask">确定删除？</span><button type="button" class="goal-action danger" :disabled="pickerSaving" @click="deleteGoal(card.goal)">确定</button><button type="button" class="goal-action" :disabled="pickerSaving" @click="deleteConfirmId = ''">取消</button>
@@ -526,13 +756,13 @@ function deleteGoal(goal) {
             <div><small>等级</small><b :title="stageText(card)">{{ card.from.stage.level }} → {{ (isWeaponGoal(card.goal) ? card.goal.to : card.goal.to.stage).level }}</b></div>
             <template v-if="!isWeaponGoal(card.goal)"><div v-for="key in ['auto','skill','burst']" :key="key"><small>{{ labels.talents[key] }}</small><b>{{ card.from.talents[key] }} → {{ card.goal.to.talents[key] || '—' }}</b></div></template>
           </div>
-          <template v-for="group in materialGroups(card)" :key="group.label">
+          <template v-for="group in (compact ? [] : materialGroups(card))" :key="group.label">
             <div class="goal-materials"><small>{{ group.label }}</small><div class="plan-items">
               <span v-for="row in group.lines.map(lineView)" :key="row.key" class="mat" :title="row.name + ' · ' + row.owned + ' / ' + row.wanted">
                 <MoongazerIcon :name="row.icon" :path="path" :alt="row.name" :data-rarity="row.quality" /><span v-if="row.made" class="recipe-mark">合</span><em :class="{ met: row.have >= row.need }">{{ row.caption }}</em></span>
             </div></div>
           </template>
-          <details v-if="card.lines.length"><summary>所需材料 · {{ card.lines.length }} 种</summary>
+          <details v-if="!compact && card.lines.length"><summary>所需材料 · {{ card.lines.length }} 种</summary>
             <div v-for="row in card.lines.map(lineView)" :key="row.key" class="mg-kv"><span>{{ row.name }}</span><span>{{ row.owned }} / {{ row.wanted }}<small v-if="row.need > row.have"> · 缺 {{ row.missing }}</small></span></div>
           </details>
         </article>
@@ -549,17 +779,31 @@ function deleteGoal(goal) {
       :card="editingCard"
       :path="path"
       :saving="pickerSaving"
-      :cancellable="addedGoalIds[0] === editingGoalId"
+      :adding="addingGoals.length > 0"
       :error="planError"
-      @close="editingGoalId = ''"
-      @cancel="cancelAddedGoals"
+      @close="closeEditor"
       @replace="openPicker(isWeaponGoal($event) ? 'weapon' : 'character', $event)"
       @save="saveEditedGoal"
-    />
+    >
+      <label v-if="addingGoals.length > 1" class="planner-boost"><input v-model="pickerWithWeapon" type="checkbox"> 同时添加装备的武器</label>
+    </GoalEditor>
   </div>
 </template>
 
 <style scoped>
+/* 吸顶工具栏、紧凑网格和离屏渲染遵循上游规划页的布局规则。 */
+.plan-selection { position:sticky; top:8px; z-index:5; display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:12px; border-radius:16px }
+.plan-goals { transition:padding .2s ease }
+.plan-goals.is-compact { grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr)); gap:10px }
+.is-compact .goal-card { padding:12px; gap:8px }
+.is-compact .goal-stats .mg-item-icon { width:40px; height:40px }
+.is-compact .goal-stats b { font-size:13px }
+.goal-card { content-visibility:auto; contain-intrinsic-size:auto 280px; overflow-clip-margin:4px; scroll-margin-top:90px }
+.is-compact .goal-card { contain-intrinsic-size:auto 150px }
+.goal-card.is-flash { outline:2px solid var(--mg-accent) }
+.planner-character-option { content-visibility:auto; contain-intrinsic-size:auto 60px; overflow-clip-margin:4px }
+.planner-character-option[aria-pressed=true] { border-color:var(--mg-accent); background:var(--mg-accent-soft,var(--mg-soft)) }
+.goal-grip { cursor:grab }
 /* 手动粘贴沿用选择器的遮罩和面板配色。 */
 .paste-panel { display:grid; gap:12px; width:min(480px,100%); background:var(--mg-panel) }
 .paste-panel textarea { resize:vertical; min-width:0; border:1px solid var(--mg-line); border-radius:8px; padding:10px; background:var(--mg-soft); color:inherit }
@@ -589,7 +833,7 @@ function deleteGoal(goal) {
 .planner-picker-error { color:var(--mg-err,#ac5248); margin:0 }.planner-picker-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); min-height:0; flex:1; gap:8px; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; padding:2px }
 .planner-character-option { width:100%; border:1px solid var(--mg-line); border-radius:10px; padding:8px; background:var(--mg-soft); color:inherit; text-align:left; cursor:pointer }.planner-character-option:hover,.planner-character-option:focus-visible { border-color:var(--mg-accent) }.planner-character-option .mg-item-icon { width:42px; height:42px; flex:none }.planner-character-option span { display:grid; min-width:0; gap:2px }.planner-character-option strong,.planner-character-option small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .plan-box h2 { font-size:15px }.empty-goals { grid-column:1/-1; gap:2px; align-self:start }.plan-actions .client-goal,.plan-actions .mg-btn { display:inline-flex; align-items:center; border:1px solid var(--mg-line); min-height:32px; border-radius:8px; padding:4px 11px; background:var(--mg-panel); font-size:13px; color:inherit }
-.goal-header { align-items:flex-start }.goal-title { display:flex; min-width:0; align-items:center; gap:8px }.goal-title strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }.goal-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:4px }.goal-action { border:1px solid var(--mg-line); border-radius:6px; padding:3px 7px; background:var(--mg-soft); color:inherit; cursor:pointer; font-size:11px }.goal-action:hover,.goal-action:focus-visible { border-color:var(--mg-accent) }.goal-action:disabled { cursor:wait; opacity:.6 }.goal-action.danger:hover,.goal-action.danger:focus-visible { border-color:var(--mg-err,#ac5248); color:var(--mg-err,#ac5248) }.goal-delete-ask { font-size:11px; color:var(--mg-err,#ac5248) }
+.goal-header { align-items:flex-start }.goal-title { display:flex; flex:1 1 110px; flex-wrap:wrap; min-width:0; align-items:center; gap:8px }.goal-title strong { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }.goal-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:4px }.goal-action { border:1px solid var(--mg-line); border-radius:6px; padding:3px 7px; background:var(--mg-soft); color:inherit; cursor:pointer; font-size:11px }.goal-action:hover,.goal-action:focus-visible { border-color:var(--mg-accent) }.goal-action:disabled { cursor:wait; opacity:.6 }.goal-action.danger:hover,.goal-action.danger:focus-visible { border-color:var(--mg-err,#ac5248); color:var(--mg-err,#ac5248) }.goal-delete-ask { font-size:11px; color:var(--mg-err,#ac5248) }
 .goal-card.is-off { opacity:.52 }
 .plan-actions .client-goal.primary { background:var(--mg-accent); color:var(--mg-panel) }
 .box-head label,.week-strip { font-size:12px }.week-strip { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin:0; padding:0; list-style:none; text-align:center; color:var(--mg-muted) }

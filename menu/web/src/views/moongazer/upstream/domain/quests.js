@@ -24,8 +24,10 @@ export function questView(account) {
     // 章节中有已接取或已完成的主任务即视为开始。
     const done = info.quests.filter(id => finished.has(id)).length
     const total = info.quests.length
-    const started = done > 0 || info.quests.some(id => activeQuests?.has(id))
-    return { info, status: done === total ? 'done' : started ? 'progress' : 'todo', done, total }
+    const accepted = info.quests.some(id => activeQuests?.has(id))
+    // 截止任务完成后，已接取任务仅在明确会被移除时判为错过；完成状态始终优先。
+    const missed = info.missedAfter !== undefined && finished.has(info.missedAfter) && (info.missedActive || !accepted)
+    return { info, status: done === total ? 'done' : missed ? 'missed' : done > 0 || accepted ? 'progress' : 'todo', done, total }
   })
 
   // 完成任一分支即可完成整组，优先级高于进行中的分支。
@@ -38,7 +40,8 @@ export function questView(account) {
   }
   for (const members of choices.values()) {
     const states = members.map(row => row.status)
-    const chosen = states.includes('done') ? 'done' : states.includes('progress') ? 'progress' : 'todo'
+    const chosen = states.includes('done') ? 'done' : states.includes('progress') ? 'progress'
+      : states.every(state => state === 'missed') ? 'missed' : 'todo'
     for (const row of members) row.chosen = chosen
   }
 
@@ -46,13 +49,17 @@ export function questView(account) {
   const kinds = {}
   for (const kind of QUEST_KINDS) {
     if (kind === 'hangout' && !hangoutEndings) continue
-    const counted = rows.filter(({ info }) => info.kind === kind && (!info.choice || info.choice === info.quests[0]))
+    const counted = rows.filter(row => row.info.kind === kind && statusOf(row) !== 'missed' &&
+      (!row.info.choice || row.info.choice === row.info.quests[0]))
     kinds[kind] = { done: counted.filter(row => statusOf(row) === 'done').length, total: counted.length }
   }
   return { rows, kinds, endings: hangouts }
 }
 
-// 搜索覆盖系列、章节、标题和描述，允许单独查看未读取的邀约。
+// 简介仅在任务自身已开始或完成时公开，互斥组完成不会解锁未选分支的简介。
+export const summaryKnown = row => row.status === 'done' || row.status === 'progress'
+
+// 搜索覆盖系列、章节、标题和已公开的描述，允许单独查看未读取的邀约。
 export function listedQuests(view, { kind, city, status, query }) {
   const q = query.trim().toLowerCase()
   return view.rows.filter(row => {
@@ -60,7 +67,7 @@ export function listedQuests(view, { kind, city, status, query }) {
     return (kind === 'all' || info.kind === kind) &&
       (city === 'all' || String(info.city ?? 'other') === city) &&
       (status === 'all' || (statusOf(row) ?? 'unread') === status) &&
-      (!q || [info.series, info.act, info.title, info.desc].some(value => value?.toLowerCase().includes(q)))
+      (!q || [info.series, info.act, info.title, summaryKnown(row) ? info.desc : undefined].some(value => value?.toLowerCase().includes(q)))
   })
 }
 
@@ -102,10 +109,14 @@ export function questItems(view, filters) {
       continue
     }
     // 系列按已完成的章节数统计，任一章节未读取则整组状态未知。
-    const completed = all.filter(m => m.status === 'done').length
-    const state = all.some(m => !m.status) ? undefined : completed === all.length ? 'done'
-      : all.some(m => m.status !== 'todo') ? 'progress' : 'todo'
-    items.set(key, { ...group, series, status: state, done: completed, total: all.length })
+    const available = all.filter(m => m.status !== 'missed')
+    const completed = available.filter(m => m.status === 'done').length
+    // 系列分母同样排除错过项；全部错过时保留独立状态供排序与展示。
+    const state = !available.length ? 'missed' : available.some(m => !m.status) ? undefined : completed === available.length ? 'done'
+      : available.some(m => m.status === 'progress' || m.status === 'done') ? 'progress' : 'todo'
+    items.set(key, { ...group, series, status: state, done: completed, total: available.length })
   }
-  return [...items.values()]
+  // 默认顺序保持稳定，错过组及组内错过条目均置后。
+  return [...items.values()].map(item => ({ ...item, rows: [...item.rows].sort((a, b) => Number(a.status === 'missed') - Number(b.status === 'missed')) }))
+    .sort((a, b) => Number(a.status === 'missed') - Number(b.status === 'missed'))
 }

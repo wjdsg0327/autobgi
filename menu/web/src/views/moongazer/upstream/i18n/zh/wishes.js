@@ -9,9 +9,18 @@ export const wishes = {
     subtitle: (name, count, from, to)=>`${name} · ${n(count)} 条 · ${from} 至 ${to}`,
     views: {
         records: "祈愿记录",
-        predict: "祈愿预测",
+        summary: "祈愿总结",
         banners: "往期卡池",
-        history: "卡池历史"
+        history: "卡池历史",
+        predict: "祈愿预测"
+    },
+    // 总结按图鉴类别及星级展示账号实际抽到的物品。
+    summary: {
+        subtitle: "祈愿记录中的角色与武器及获取次数",
+        kinds: { characters: "角色", weapons: "武器" },
+        group: (count, total)=>`${n(count)} 种 · 共 ${n(total)} 件`,
+        total: (count)=>`共抽到 ${n(count)} 次`,
+        empty: "祈愿记录中暂无此类物品。"
     },
     viewLabel: "祈愿",
     noAccount: "请先导入或同步账号数据。祈愿记录按账号保存，望月需要先识别此账号。",
@@ -301,7 +310,7 @@ export const wishes = {
         percent: (share)=>share >= 0.9995 ? "100%" : share < 0.001 ? "< 0.1%" : `${(share * 100).toFixed(1)}%`
     },
     banners: {
-        subtitle: "每一期卡池的 UP，以及在该期抽了多少、出了什么",
+        subtitle: "各期卡池的 UP 内容及当期祈愿结果",
         filters: {
             all: "全部",
             character: "角色活动",
@@ -319,6 +328,9 @@ export const wishes = {
         },
         pulls: (count)=>`${n(count)}`,
         fours: (count)=>`四星 ${count}`,
+        // 四星聚合提示同时说明数量和当期 UP 身份。
+        four: (name, count, up)=>`${name} × ${n(count)}${up ? "（当期 UP）" : ""}`,
+        featured: (fives, fours)=>`UP 五星 ${fives} · UP 四星 ${fours}`,
         carried: (count)=>`已垫 ${count} 带到下期`,
         noFive: "未出五星",
         notPulled: "本期未抽",
@@ -329,7 +341,7 @@ export const wishes = {
         version: (version)=>`${version} 版本`
     },
     history: {
-        subtitle: "每个角色和武器在哪些版本 UP 过，已经多久没有复刻",
+        subtitle: "各角色与武器的历次 UP 版本及未复刻时长",
         kinds: {
             characters: "角色",
             weapons: "武器"

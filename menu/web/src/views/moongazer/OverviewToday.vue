@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { CheckOutlined, GiftOutlined } from '@ant-design/icons-vue'
+import { DoorOpen } from '@lucide/vue'
 import MoongazerIcon from './MoongazerIcon.vue'
 import ReminderSettings from './ReminderSettings.vue'
 import { text } from './upstream/i18n'
@@ -10,6 +11,7 @@ import { ELEMENT_ICONS } from './upstream/domain/elements'
 import { lookup } from './upstream/domain/names'
 import { challengeRows } from './upstream/features/overview/challengeRows'
 import { formatDateTime, formatMonthDay, formatNumber, formatTime } from './upstream/lib/format'
+import { domainDay } from './upstream/domain/planner'
 
 // 日常和挑战共同使用所选快照的服务器时间，卡片中的倒计时随当前时间推进。
 const props = defineProps({ account:Object, snapshot:Object, now:Number, path:String, uid:Number, reminders:Object, reminderError:String })
@@ -22,6 +24,8 @@ const characters = keys => keys.map(key => ({ key, ...lookup('characters', key) 
 // 提醒跟随账号分组，缺少独立 UID 的历史快照也使用同一份设置。
 const cardBell = computed(() => ({ uid:props.uid, path:props.path, settings:props.reminders, error:props.reminderError }))
 const percent = value => Math.min(100, Math.max(0, value * 100)) + '%'
+// 与规划页共用祈愿首周的「盛材移涌」结束边界；以游戏日历日而非本地时区计算。
+const abundanceEnd = computed(() => domainDay(props.now).allOpen)
 
 // 每种日常都有独立的状态图形。缺失字段单独标记为未读取，真实零值照常显示。
 const dailyRows = computed(() => {
@@ -120,6 +124,11 @@ const challenges = computed(() => challengeRows(props.account,props.snapshot.tak
         </div>
       </article>
     </section>
+    <!-- 全开放提示与规划页共享文案和结束时刻，活动结束后自动隐藏。 -->
+    <section v-if="abundanceEnd !== undefined" class="mg-panel today-card abundance-card" :title="text.planner.abundanceUntil(dateTime(abundanceEnd))">
+      <h3><DoorOpen :size="20" aria-hidden="true"/> {{ text.planner.allOpen }}</h3>
+      <small>{{ text.planner.abundance }} · {{ text.planner.until(dateTime(abundanceEnd)) }}</small>
+    </section>
   </div>
 </template>
 
@@ -127,6 +136,8 @@ const challenges = computed(() => challengeRows(props.account,props.snapshot.tak
 /* 与客户端同宽断点和卡片内边距。子网格使日常各行共享同一数值列。 */
 .today-pair { display:flex; flex-wrap:wrap; gap:16px; align-items:stretch }
 .today-pair .today-card { flex:1 1 380px; display:flex; flex-direction:column; gap:0; align-content:normal; min-width:0; padding:14px 18px 8px; border-radius:16px }
+.abundance-card { flex-basis:100% !important; gap:8px !important; background:var(--mg-field) !important; border:1px solid var(--mg-field-line) }
+.abundance-card h3 { display:flex; align-items:center; gap:8px; color:var(--mg-accent) }
 .today-card header { display:flex; align-items:center; flex-wrap:wrap; min-height:42px; gap:8px; padding-bottom:6px }
 .today-card header h3 { margin-right:auto; font-size:15px }
 .today-card small,.muted,.daily-label { color:var(--mg-muted) }
