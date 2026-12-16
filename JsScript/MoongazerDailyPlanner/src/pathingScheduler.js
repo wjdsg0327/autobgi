@@ -78,156 +78,138 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
         return list;
     }
 
-    // 每个目标重新筛选尚未调用的路线，空关键词不能匹配所有文件。
-    for (const target of targets) {
-        let currentTarget = target;
-        if (latestTargetsMap !== null) {
-            if (latestTargetsMap.size === 0) {
-                return stats;
-            }
-            const refreshed = target.materialKey != null ? latestTargetsMap.get(String(target.materialKey)) : null;
-            if (!refreshed) {
-                const totalNeed = Number(target.need) || 0;
-                if (totalNeed > 0) {
-                    log.info("当前进度：{name}（{have}/{need}），已满足需求，跳过", target.materialName, totalNeed, totalNeed);
-                } else {
-                    log.info("材料 {name} 已满足需求，跳过", target.materialName);
-                }
-                continue;
-            }
-            currentTarget = refreshed;
-        }
-        if (Number(currentTarget.need) > 0) {
-            log.info("当前进度：{name}（{have}/{need}）", currentTarget.materialName, Number(currentTarget.have) || 0, Number(currentTarget.need));
-        }
-
-        // 每个目标独立累计路线结果，最终只记录实际运行过路线或没有匹配路线的目标。
-        const detail = {
-            materialKey: currentTarget.materialKey,
-            materialName: currentTarget.materialName,
-            owners: Array.isArray(currentTarget.owners) ? currentTarget.owners.slice() : [],
-            ranRoutes: 0,
-            succeeded: 0,
-            failed: 0,
-            unconfirmed: 0,
-            skippedCooling: 0,
-            unmatched: 0
-        };
-        function recordTargetDetail() {
-            if (detail.ranRoutes > 0 || detail.unmatched > 0) {
-                stats.details.push(detail);
-            }
-        }
-
-        const keywords = [currentTarget.materialName, ...(currentTarget.aliases || [])]
-            .filter(keyword => typeof keyword === "string" && keyword.trim() !== "");
-        let candidates = collectCandidates(files, keywords);
-        let fromRepo = false;
-
-        if (candidates.length === 0 && repoFallback && repoFallback.enabled) {
-            const repoPool = await getRepoFiles();
-            candidates = collectCandidates(repoPool, keywords);
-            fromRepo = candidates.length > 0;
-        }
-
-        if (candidates.length === 0) {
-            stats.unmatched += 1;
-            detail.unmatched += 1;
-            log.warn("未找到材料 {materialName} 对应的本地或仓库路线", currentTarget.materialName);
-            recordTargetDetail();
-            continue;
-        }
-
-        // 配额按实际调用次数计算；每条路线前检查取消、截止时间及跨目标去重。
-        for (const { relPath, normalizedPath } of candidates) {
-            if (ct?.isCancellationRequested || !(Date.now() < deadlineMs)
-                || (maxRoutes > 0 && stats.executed + stats.failed + stats.unconfirmed >= maxRoutes)) {
-                recordTargetDetail();
-                return stats;
-            }
-            if (executedPaths.has(normalizedPath)) {
-                continue;
-            }
-
-            // 冷却同时兼容原始路径、正斜杠路径和文件名，跳过的路线不占调用配额。
-            const fileName = normalizedPath.slice(normalizedPath.lastIndexOf("/") + 1);
-            if (coolingSet?.has(relPath) || coolingSet?.has(normalizedPath) || coolingSet?.has(fileName)
-                || cooldownStore?.isOnCooldown(normalizedPath, mode)) {
-                stats.skippedCooling += 1;
-                detail.skippedCooling += 1;
-                continue;
-            }
-
-            if (fromRepo) {
-                if (typeof repoFallback.subscribeRepoFile !== "function") {
-                    continue;
-                }
-                const installed = await repoFallback.subscribeRepoFile(relPath);
-                if (!installed) {
-                    continue;
-                }
-                stats.installedFromRepo += 1;
-                files.push(relPath);
-            }
-
-            // 调用前登记路径，明确的布尔结果才计成功或失败，其他返回值均记未确认。
-            executedPaths.add(normalizedPath);
-            stats.attemptedPaths.push(normalizedPath);
-            let res;
-            try {
-                res = await pathingScript.runFileFromUser(relPath);
-            } catch (error) {
-                res = false;
-                log.warn("路线 {path} 执行异常，按失败记录：{reason}", relPath, String(error && error.message || error));
-            }
-            detail.ranRoutes += 1;
-            // 明确失败的路线不写入长期冷却，保留后续重试机会。
-            if (!(res === false || res?.success === false)) {
-                cooldownStore?.markExecuted(normalizedPath, mode);
-            }
-            if (res === true || res?.success === true) {
-                stats.executed += 1;
-                detail.succeeded += 1;
-            } else if (res === false || res?.success === false) {
-                stats.failed += 1;
-                detail.failed += 1;
-            } else {
-                stats.unconfirmed += 1;
-                detail.unconfirmed += 1;
-            }
-            await sleep(300);
-
-            // 每条路线结束后核对当前材料；已满足时立即停止当前材料，无后续目标则直接结束。
-            if (typeof refreshPlan === "function" && currentTarget.materialKey != null) {
-                let latest = null;
-                try {
-                    latest = await refreshPlan();
-                } catch (error) {
-                    log.warn("刷新路线材料需求失败，将继续当前目标路线：{reason}", String(error && error.message || error));
-                }
-                if (latest) {
-                    latestTargetsMap = buildTargetsMap(latest);
-                    const updated = latestTargetsMap.get(String(currentTarget.materialKey));
-                    if (updated) {
-                        currentTarget = updated;
-                        log.info("当前进度：{name}（{have}/{need}）", currentTarget.materialName, Number(updated.have) || 0, Number(updated.need) || 0);
+    // 每个目标独立保存路线游标，按轮次公平分配实际执行配额。
+    const targetStates = targets.map(target => ({
+        currentTarget: target,
+        detail: null,
+        initialized: false,
+        candidates: [],
+        fromRepo: false,
+        cursor: 0,
+        done: false
+    }));
+    const batchLimit = targets.length > 1 && maxRoutes > 0
+        ? Math.max(1, Math.min(3, Math.floor(maxRoutes / targets.length) || 1))
+        : Infinity;
+    let active = true;
+    while (active) {
+        active = false;
+        for (const state of targetStates) {
+            if (state.done) continue;
+            active = true;
+            let { currentTarget } = state;
+            if (latestTargetsMap !== null) {
+                const refreshed = currentTarget.materialKey != null ? latestTargetsMap.get(String(currentTarget.materialKey)) : null;
+                if (!refreshed) {
+                    const totalNeed = Number(currentTarget.need) || 0;
+                    if (totalNeed > 0) {
+                        log.info("当前进度：{name}（{have}/{need}），已满足需求，跳过", currentTarget.materialName, totalNeed, totalNeed);
                     } else {
-                        const totalNeed = Number(currentTarget.need) || 0;
-                        if (totalNeed > 0) {
-                            log.info("当前进度：{name}（{have}/{need}），已满足需求", currentTarget.materialName, totalNeed, totalNeed);
+                        log.info("材料 {name} 已满足需求，跳过", currentTarget.materialName);
+                    }
+                    state.done = true;
+                    continue;
+                }
+                currentTarget = refreshed;
+                state.currentTarget = refreshed;
+            }
+            if (!state.initialized) {
+                if (Number(currentTarget.need) > 0) {
+                    log.info("当前进度：{name}（{have}/{need}）", currentTarget.materialName, Number(currentTarget.have) || 0, Number(currentTarget.need));
+                }
+                state.detail = { materialKey: currentTarget.materialKey, materialName: currentTarget.materialName, owners: Array.isArray(currentTarget.owners) ? currentTarget.owners.slice() : [], ranRoutes: 0, succeeded: 0, failed: 0, unconfirmed: 0, skippedCooling: 0, unmatched: 0 };
+                const keywords = [currentTarget.materialName, ...(currentTarget.aliases || [])].filter(keyword => typeof keyword === "string" && keyword.trim() !== "");
+                state.candidates = collectCandidates(files, keywords);
+                if (state.candidates.length === 0 && repoFallback && repoFallback.enabled) {
+                    state.candidates = collectCandidates(await getRepoFiles(), keywords);
+                    state.fromRepo = state.candidates.length > 0;
+                }
+                state.initialized = true;
+                if (state.candidates.length === 0) {
+                    stats.unmatched += 1;
+                    state.detail.unmatched += 1;
+                    log.warn("未找到材料 {materialName} 对应的本地或仓库路线", currentTarget.materialName);
+                    state.done = true;
+                    continue;
+                }
+            }
+            let ranThisRound = 0;
+            while (state.cursor < state.candidates.length && ranThisRound < batchLimit) {
+                if (ct?.isCancellationRequested || !(Date.now() < deadlineMs)
+                    || (maxRoutes > 0 && stats.executed + stats.failed + stats.unconfirmed >= maxRoutes)) {
+                    for (const item of targetStates) item.done = true;
+                    active = false;
+                    break;
+                }
+                const { relPath, normalizedPath } = state.candidates[state.cursor++];
+                if (executedPaths.has(normalizedPath)) continue;
+                const fileName = normalizedPath.slice(normalizedPath.lastIndexOf("/") + 1);
+                if (coolingSet?.has(relPath) || coolingSet?.has(normalizedPath) || coolingSet?.has(fileName)
+                    || cooldownStore?.isOnCooldown(normalizedPath, mode)) {
+                    stats.skippedCooling += 1;
+                    state.detail.skippedCooling += 1;
+                    continue;
+                }
+                if (state.fromRepo) {
+                    if (typeof repoFallback.subscribeRepoFile !== "function") continue;
+                    const installed = await repoFallback.subscribeRepoFile(relPath);
+                    if (!installed) continue;
+                    stats.installedFromRepo += 1;
+                    files.push(relPath);
+                }
+                executedPaths.add(normalizedPath);
+                stats.attemptedPaths.push(normalizedPath);
+                let res;
+                try {
+                    res = await pathingScript.runFileFromUser(relPath);
+                } catch (error) {
+                    res = false;
+                    log.warn("路线 {path} 执行异常，按失败记录：{reason}", relPath, String(error && error.message || error));
+                }
+                state.detail.ranRoutes += 1;
+                ranThisRound += 1;
+                if (!(res === false || res?.success === false)) cooldownStore?.markExecuted(normalizedPath, mode);
+                if (res === true || res?.success === true) {
+                    stats.executed += 1;
+                    state.detail.succeeded += 1;
+                } else if (res === false || res?.success === false) {
+                    stats.failed += 1;
+                    state.detail.failed += 1;
+                } else {
+                    stats.unconfirmed += 1;
+                    state.detail.unconfirmed += 1;
+                }
+                await sleep(300);
+                if (typeof refreshPlan === "function" && currentTarget.materialKey != null) {
+                    let latest = null;
+                    try {
+                        latest = await refreshPlan();
+                    } catch (error) {
+                        log.warn("刷新路线材料需求失败，将继续当前目标路线：{reason}", String(error && error.message || error));
+                    }
+                    if (latest) {
+                        latestTargetsMap = buildTargetsMap(latest);
+                        const updated = latestTargetsMap.get(String(currentTarget.materialKey));
+                        if (updated) {
+                            state.currentTarget = updated;
+                            log.info("当前进度：{name}（{have}/{need}）", updated.materialName, Number(updated.have) || 0, Number(updated.need) || 0);
                         } else {
-                            log.info("材料 {name} 已满足需求", currentTarget.materialName);
+                            const totalNeed = Number(currentTarget.need) || 0;
+                            if (totalNeed > 0) log.info("当前进度：{name}（{have}/{need}），已满足需求", currentTarget.materialName, totalNeed, totalNeed);
+                            else log.info("材料 {name} 已满足需求", currentTarget.materialName);
+                            state.done = true;
+                            break;
                         }
-                        if (latestTargetsMap.size === 0) {
-                            recordTargetDetail();
-                            return stats;
-                        }
-                        break;
                     }
                 }
             }
+            if (state.cursor >= state.candidates.length) state.done = true;
+            if (!active) break;
         }
-        recordTargetDetail();
+    }
+    // 按原目标顺序统一收集明细，确保每个目标只出现一次。
+    for (const state of targetStates) {
+        if (state.detail && (state.detail.ranRoutes > 0 || state.detail.unmatched > 0)) stats.details.push(state.detail);
     }
     return stats;
 }
