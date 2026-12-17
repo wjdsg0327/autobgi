@@ -60,6 +60,100 @@ func (r *Runtime) Update(ctx context.Context) error {
 	return nil
 }
 
+// StartUpdate 异步启动原神更新，不弹出原生进度窗口。
+func (r *Runtime) StartUpdate() (genshinservice.Task, error) {
+	// 正式更新运行中时拒绝重复请求；运行中的预下载由 Start 负责抢占。
+	current := r.service.Status()
+	if (current.Status == "pending" || current.Status == "running") && current.Action != genshinservice.ActionPreload {
+		return genshinservice.Task{}, genshinservice.ErrBusy
+	}
+	req := r.defaults()
+	if r.logf != nil {
+		r.logf("原神异步更新配置: gameDir=%q gameExe=%q region=%q", req.GameDir, req.GameExe, req.Region)
+	}
+	// 更新前用限时只读预检判断是否确有更新或恢复任务。
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	check, checkErr := (genshinservice.GoEngine{}).Check(ctx, req)
+	cancel()
+	if r.logf != nil {
+		if checkErr != nil {
+			r.logf("原神异步更新预检失败: error=%v", checkErr)
+		} else {
+			r.logf("原神异步更新预检: currentVersion=%q targetVersion=%q canUpdate=%t recoveryRequired=%t", check.CurrentVersion, check.TargetVersion, check.CanUpdate, check.RecoveryRequired)
+		}
+	}
+	if checkErr != nil {
+		return genshinservice.Task{}, fmt.Errorf("检查原神版本失败: %w", checkErr)
+	}
+	if !check.CanUpdate && !check.RecoveryRequired {
+		version := check.CurrentVersion
+		if version == "" {
+			version = check.TargetVersion
+		}
+		return genshinservice.Task{Progress: genshinservice.Progress{TargetVersion: check.TargetVersion, Message: fmt.Sprintf("当前原神已是最新版本（%s），无需更新", version)}}, nil
+	}
+	task, err := r.service.Start(req)
+	if r.logf != nil {
+		if err != nil {
+			r.logf("原神异步更新启动失败: status=%q targetVersion=%q error=%v", task.Status, task.TargetVersion, err)
+		} else {
+			r.logf("原神异步更新已启动: taskID=%q status=%q targetVersion=%q", task.ID, task.Status, task.TargetVersion)
+		}
+	}
+	return task, err
+}
+
+// StartPreload 异步启动原神预下载。
+func (r *Runtime) StartPreload() (genshinservice.Task, error) {
+	// 预下载不能与其他活动任务并发启动。
+	current := r.service.Status()
+	if current.Status != "idle" && current.Status != "completed" && current.Status != "failed" && current.Status != "cancelled" {
+		return genshinservice.Task{}, genshinservice.ErrBusy
+	}
+	req := r.defaults()
+	if r.logf != nil {
+		r.logf("原神预下载配置: gameDir=%q gameExe=%q region=%q", req.GameDir, req.GameExe, req.Region)
+	}
+	// 预下载前进行限时只读预检，避免无可用内容时启动任务。
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	check, checkErr := (genshinservice.GoEngine{}).Check(ctx, req)
+	cancel()
+	if r.logf != nil {
+		if checkErr != nil {
+			r.logf("原神预下载预检失败: error=%v", checkErr)
+		} else {
+			r.logf("原神预下载预检: available=%t completed=%t version=%q error=%q", check.PreDownloadAvailable, check.PreDownloadCompleted, check.PreDownloadVersion, check.PreDownloadError)
+		}
+	}
+	if checkErr != nil {
+		return genshinservice.Task{}, fmt.Errorf("检查原神版本失败: %w", checkErr)
+	}
+	if check.PreDownloadError != "" {
+		return genshinservice.Task{}, fmt.Errorf("检查预下载失败: %s", check.PreDownloadError)
+	}
+	if !check.PreDownloadAvailable {
+		return genshinservice.Task{Progress: genshinservice.Progress{Message: "当前没有可用的原神预下载"}}, nil
+	}
+	if check.PreDownloadCompleted {
+		ver := check.PreDownloadVersion
+		return genshinservice.Task{Progress: genshinservice.Progress{TargetVersion: ver, Message: fmt.Sprintf("原神预下载（%s）已完成，无需重复下载", ver)}}, nil
+	}
+	task, err := r.service.StartPreload(req)
+	if r.logf != nil {
+		if err != nil {
+			r.logf("原神预下载启动失败: status=%q targetVersion=%q error=%v", task.Status, task.TargetVersion, err)
+		} else {
+			r.logf("原神预下载已启动: taskID=%q status=%q targetVersion=%q", task.ID, task.Status, task.TargetVersion)
+		}
+	}
+	return task, err
+}
+
+// TaskStatus 返回当前原神更新任务状态。
+func (r *Runtime) TaskStatus() genshinservice.Task {
+	return r.service.Status()
+}
+
 // VersionUpdateParam 表示四种规范参数，更新与关机均须显式启用。
 type VersionUpdateParam struct {
 	Date     time.Time

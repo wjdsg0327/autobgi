@@ -180,6 +180,10 @@ func BotCommand(command string) string { // 统一处理即时命令和严格格
 
 func fixedBotCommandHandlers() map[string]func() string { // 构造普通固定命令注册表，仅在调用处理函数时才执行动作。
 	return map[string]func() string{ // 命令识别和执行共用同一份无参数命令注册表。
+		"更新原神":   func() string { return startGenshinUpdateTask(false) },
+		"预下载原神":  func() string { return startGenshinUpdateTask(true) },
+		"原神下载进度": queryGenshinUpdateStatus,
+		"原神更新进度": queryGenshinUpdateStatus,
 		"联机上线": func() string {
 			abgiSSE.OnStart()
 			return "上线成功"
@@ -332,6 +336,7 @@ func fixedBotCommandHandlers() map[string]func() string { // 构造普通固定�
 		},
 		"帮助": func() string {
 			cmd := "联机上线"
+			cmd += "\n更新原神\n预下载原神\n原神下载进度\n原神更新进度"
 			cmd += "\n"
 			cmd += "联机下线"
 			cmd += "\n"
