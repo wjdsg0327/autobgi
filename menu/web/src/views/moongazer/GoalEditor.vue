@@ -192,13 +192,14 @@ function finish() {
         </div>
         <div class="slot-grid">
           <button v-for="slot in (weapon ? WEAPON_SLOTS : SLOTS)" :key="slot" type="button" :aria-expanded="activeSlot === slot" @click="activeSlot = activeSlot === slot ? '' : slot">
-            <MoongazerIcon v-if="draft.slots[slot]" :name="materialData(draft.slots[slot]).icon" :path="path" />
+            <!-- 未选择的自定义槽位沿用未知材料的游戏问号图标，保持与已选槽位相同的图标占位。 -->
+            <MoongazerIcon :name="draft.slots[slot] ? materialData(draft.slots[slot]).icon : 'UI_ItemIcon_None'" :path="path" />
             <span><small>{{ slotNames[slot] }}</small>{{ draft.slots[slot] ? materialData(draft.slots[slot]).name : labels.unknown }}</span>
           </button>
         </div>
         <!-- 未知选项会彻底清除该槽位，交由望月计算未知需求。 -->
         <div v-if="activeSlot" :key="activeSlot" class="slot-grid family-list" role="group" :aria-label="slotNames[activeSlot]">
-          <button type="button" :aria-pressed="!draft.slots[activeSlot]" @click="selectFamily()">{{ labels.unknown }}（清空）</button>
+          <button type="button" :aria-pressed="!draft.slots[activeSlot]" @click="selectFamily()"><MoongazerIcon name="UI_ItemIcon_None" :path="path" />{{ labels.unknown }}（清空）</button>
           <button v-for="key in families" :key="key" type="button" :aria-pressed="draft.slots[activeSlot] === key" @click="selectFamily(key)">
             <MoongazerIcon :name="materialData(key).icon" :path="path" />{{ materialData(key).name }}
           </button>

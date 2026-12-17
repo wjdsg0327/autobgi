@@ -33,6 +33,9 @@ const props = defineProps({ snapshot: Object, snapshots: Array, latest: Boolean,
 const emit = defineEmits(['select', 'navigate'])
 const account = computed(() => props.account)
 const stats = computed(() => account.value ? accountStats(account.value) : {})
+// 名片尚未加载时保持常规文字配色，加载完成后再切换到名片遮罩样式。
+const namecardReady = ref(false)
+watch([() => props.account?.player?.uid, () => props.account?.player?.nameCard], () => { namecardReady.value = false }, { flush: 'sync' })
 // 原版身份卡按两列展示六项账号数据，姓名、头像和名片由同一份快照决定。
 // 账号资料使用客户端对应的六个图标，保留两栏中的原始顺序。
 const statColumns = [[['ar', Compass], ['wl', Mountain], ['achievements', Trophy]], [['maxFriendship', Heart], ['abyss', Layers], ['birthday', Cake]]]
@@ -132,8 +135,8 @@ const collection = computed(() => {
     <!-- 登录来源与摘要在历史原文过期时仍有意义。 -->
     <header class="overview-heading"><div class="mg-heading"><h1>{{ text.overview.title }}</h1><small>{{ source }}</small></div><slot name="snapshot" /></header>
     <section v-if="account" class="mg-panel identity-panel">
-      <div class="identity">
-        <MoongazerIcon v-if="account.player?.nameCard" class="namecard-art" :name="nameCardPicture(account.player.nameCard)" :path="path"/>
+      <div class="identity" :class="{ 'on-art': Boolean(account.player?.nameCard) && namecardReady }">
+        <MoongazerIcon v-if="account.player?.nameCard" :key="account.player.nameCard" class="namecard-art" :name="nameCardPicture(account.player.nameCard)" :path="path" @ready="namecardReady = Boolean(account.player?.nameCard) && $event"/>
         <div class="portrait"><MoongazerIcon class="portrait-face" :name="profilePictureIcon(account.player?.profilePicture)" :path="path" :alt="account.player?.nickname"/>
           <MoongazerIcon v-if="account.player?.profileFrame && profileFrameIcon(account.player.profileFrame)" class="portrait-frame" :name="profileFrameIcon(account.player.profileFrame)" :path="path"/></div>
         <div class="identity-text"><strong>{{ account.player?.nickname || text.number.missing }}</strong><span v-if="account.player?.signature">{{ account.player.signature }}</span>
@@ -212,16 +215,16 @@ const collection = computed(() => {
 .identity :deep(.namecard-art) { position:absolute; inset:0; z-index:-2; width:100%; height:100%; border:0; border-radius:0; background:none }
 .identity :deep(.namecard-art img) { width:100%; height:100%; object-fit:cover }
 .identity :deep(.namecard-art > span),.portrait :deep(.portrait-frame > span) { display:none }
-.identity:has(.namecard-art img)::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,rgb(10 15 30 / .62),rgb(10 15 30 / .35) 55%,rgb(10 15 30 / .1)) }
+.identity.on-art::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,rgb(10 15 30 / .62),rgb(10 15 30 / .35) 55%,rgb(10 15 30 / .1)) }
 .portrait { width:80px; height:80px; flex:none; position:relative; display:grid; place-items:center }
 .portrait :deep(.portrait-face) { width:80px; height:80px; border:2px solid var(--mg-line); border-radius:50%; background:var(--mg-soft); color:var(--mg-muted); font-size:30px; overflow:hidden }
 .portrait :deep(.portrait-face img) { width:100%; height:100%; object-fit:cover }
 .portrait :deep(.portrait-frame) { position:absolute; inset:0; width:100%; height:100%; background:none; border:0 }
 .identity-text { min-width:0; display:grid; gap:4px; font-size:13px; overflow-wrap:anywhere }
 .identity-text strong { font-size:22px; line-height:1.3 }
-.identity:has(.namecard-art img) .identity-text { color:rgb(255 255 255 / .8); text-shadow:0 1px 2px rgb(0 0 0 / .35) }
-.identity:has(.namecard-art img) .identity-text strong { color:white }
-.identity:has(.namecard-art img) .identity-text small { color:inherit }
+.identity.on-art .identity-text { color:rgb(255 255 255 / .8); text-shadow:0 1px 2px rgb(0 0 0 / .35) }
+.identity.on-art .identity-text strong { color:white }
+.identity.on-art .identity-text small { color:inherit }
 .eye { display:inline-flex; align-items:center; background:none; border:0; vertical-align:middle; color:inherit; padding:3px 5px }
 .account-stats { flex:2 1 520px; min-width:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
 .account-stats dl,.ov-values > div { background:var(--mg-soft); border-radius:12px; padding:8px 14px; min-width:0 }

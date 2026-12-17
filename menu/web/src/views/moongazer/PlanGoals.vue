@@ -155,6 +155,8 @@ function goalIcon(goal) {
   if (goal.kind === 'character' || goal.kind === 'weapon') {
     return lookup(goal.kind === 'character' ? 'characters' : 'weapons', goal.key).icon
   }
+  // 自定义目标沿用望月客户端 Unknown 目标的游戏问号图标。
+  return 'UI_ItemIcon_None'
 }
 function stageText(card) {
   const from = card.from.stage

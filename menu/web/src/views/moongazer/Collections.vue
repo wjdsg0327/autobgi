@@ -316,7 +316,7 @@ const storyGroups = computed(() => {
 .collect-head-stats { min-width:0; max-width:100% }
 /* 成就组件由另一任务维护，在收集页统一标题统计的等宽紧凑卡片外观。 */
 .collect-head-stats :deep(.ach-head-stats) { align-items:stretch; gap:10px }
-.collect-head-stats :deep(.ach-head-stats > div) { box-sizing:border-box; width:150px; max-width:100%; padding:8px 12px; border:1px solid var(--mg-line); border-radius:12px; background:var(--mg-surface) }
+.collect-head-stats :deep(.ach-head-stats > div) { box-sizing:border-box; width:150px; max-width:100%; padding:8px 12px; border:1px solid var(--mg-line); border-radius:12px; background:var(--mg-surface,var(--mg-soft)) }
 .collect-head-stats :deep(.ach-head-stats small) { font-size:12px }
 .collect-sheets { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); gap:12px }
 .mg-sheet { display:grid; gap:10px; padding:14px 18px; border-radius:14px }

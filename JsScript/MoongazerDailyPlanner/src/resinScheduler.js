@@ -150,7 +150,8 @@ async function dispatchResinTask(task) {
         return await dispatcher.runAutoDomainTask(param);
     }
     if (task.type === "boss") {
-        const param = new AutoBossParam(task.name);
+        // 无参构造沿用宿主默认策略，首领名称通过独立属性设置。
+        const param = new AutoBossParam();
         param.bossName = task.name;
         param.specifyRunCount = true;
         param.runCount = task.count;

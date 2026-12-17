@@ -32,6 +32,8 @@
 }
 .mg select option { color: var(--mg-text); background: var(--mg-bg) }
 .mg input[type=checkbox] { accent-color: var(--mg-brand) }
+/* 目录等输入框校验失败时用红色边框提示，不使用 :has() 避免整页样式重算。 */
+.mg input[aria-invalid="true"], .mg input[data-invalid] { border-color: var(--mg-err); box-shadow: none }
 
 /* 标题栏在桌面保留窄行，遇到进程错误或窄屏时允许占用下一行。 */
 .mg-titlebar, .mg-side { background: var(--mg-panel); backdrop-filter: blur(18px) saturate(150%) }

@@ -79,18 +79,19 @@ var noticeHTTPClient = &http.Client{
 
 // noticeRegion 与望月一致，只通过 UID 前缀选择服务器，不向公告接口传真实 UID。
 func noticeRegion(uid int64) string {
-	if uid < 1_000_000_000 {
+	if uid > 0 {
 		switch uid / 100_000_000 {
 		case 6:
 			return "os_usa"
 		case 7:
 			return "os_euro"
-		case 8:
+		case 8, 18:
 			return "os_asia"
 		case 9:
 			return "os_cht"
 		}
 	}
+	// 九位 18… UID 前缀为 1，归国服；十位 18… 前缀为 18，归亚服。
 	return "cn_gf01"
 }
 

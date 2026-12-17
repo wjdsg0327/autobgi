@@ -46,6 +46,11 @@
             <template #icon><ReloadOutlined /></template>
             刷新
           </a-button>
+          <!-- 显示文字说明入口，便于快速找到使用指南。 -->
+          <a-button class="pink-btn ghost-btn" @click="helpVisible = true">
+            <template #icon><QuestionCircleOutlined /></template>
+            使用说明
+          </a-button>
           <a-button class="pink-btn ghost-btn" @click="openQueueManager">
             工坊队列管理
           </a-button>
@@ -75,26 +80,43 @@
               description="凯瑟琳工坊负责记录并启动本机的 BAT、VBS、Python 和 EXE 文件，适合把日常操作整理成一个按钮或一条自动化流程。"
           />
 
+          <!-- 按脚本配置、队列执行、退出码排错和状态联动组织指南。 -->
           <section class="help-section">
-            <h3>1. 管理单个脚本</h3>
-            <p>点击“新增脚本”，填写脚本昵称和本机绝对路径，保存后即可在列表中直接启动、编辑或删除。</p>
-            <p>脚本还可以配置启动参数、允许的成功退出码，以及队列执行方式。</p>
+            <h3>1. 新增与编辑脚本</h3>
+            <ul>
+              <li>点击“新增脚本”，填写脚本昵称和路径；保存后可在列表中启动、编辑或删除。脚本昵称不能以 <code>+</code> 开头。</li>
+              <li>仅支持本机已存在的 <code>.bat</code>、<code>.vbs</code>、<code>.py</code>、<code>.exe</code> 文件，须填写带盘符的绝对路径，例如 <code>C:\scripts\daily.bat</code>；不支持 UNC 网络路径或 <code>%环境变量%</code>。</li>
+              <li>启动参数按 Windows 命令行规则解析，包含空格的参数请使用英文双引号包裹，例如 <code>--name "每日任务 A"</code>。</li>
+            </ul>
           </section>
 
           <section class="help-section">
-            <h3>2. 按顺序运行多个脚本</h3>
-            <p>“临时工坊队列”用于临时选择多个脚本并按顺序运行；“工坊队列管理”可以把脚本顺序和间隔保存下来，之后重复运行。</p>
-            <p>队列默认等待当前程序退出后再继续，也可以将脚本设置为启动成功后立即进入下一项；每两项脚本之间还可以设置等待秒数。</p>
+            <h3>2. 队列执行方式与脚本间隔</h3>
+            <ul>
+              <li><strong>临时工坊队列：</strong>临时选择至少两个脚本运行；<strong>工坊队列管理：</strong>为队列命名并保存脚本顺序和间隔，方便重复运行及功能联动。两者均可在执行顺序列表中使用“上移”“下移”调整顺序。</li>
+              <li><strong>等待程序退出后继续（默认）：</strong>当前程序退出成功后再执行下一项；BetterGI 提权交接时会自动继续跟踪新实例，等待其关闭。</li>
+              <li><strong>程序启动后立即继续：</strong>启动成功后即可继续队列，适用于启动后持续运行、无需阻塞队列的 GUI 程序。</li>
+              <li><strong>脚本间隔（秒）：</strong>默认从上一个程序成功退出后开始计时；若该脚本选择“程序启动后立即继续”，则从启动成功后开始计时。倒计时结束后启动下一项，<code>0</code> 表示不延迟。</li>
+            </ul>
           </section>
 
           <section class="help-section">
-            <h3>3. 与其他功能联动</h3>
-            <p>保存的工坊队列可以在凯瑟琳值班表、日志关键词自动化和配置页的启动选项中选择，让脚本按定时、事件或启动条件自动执行。</p>
+            <h3>3. 退出码与常见问题</h3>
+            <p><strong>队列默认仅将退出码 <code>0</code> 视为成功。</strong>BetterGI 的提权交接码 <code>553</code> 会自动识别，无需手动填写。</p>
+            <ul>
+              <li><strong>为什么“杀进程”后队列停止？</strong><code>taskkill</code> 等命令在目标程序未运行时，可能返回退出码 <code>1</code> 或 <code>128</code>，队列会判定失败并停止。请先查看错误信息及脚本自身日志，确认是否属于正常结束。</li>
+              <li>若确认属于正常结束，可在对应脚本编辑页的<strong>允许的退出码</strong>中填入实际返回值，例如 <code>1</code>；多个值用英文逗号分隔，例如 <code>1,128</code>，最多允许 16 个额外退出码。</li>
+              <li>对于 BAT 脚本，也可在确认相关情况无需报错后，在脚本末尾加上 <code>exit /b 0</code>，明确返回成功。请避免把真正的执行错误一并忽略。</li>
+            </ul>
           </section>
 
           <section class="help-section">
-            <h3>4. 运行状态</h3>
-            <p>队列运行时会显示当前进度、正在执行的脚本和等待倒计时；出现异常时可以查看错误信息、重新查询状态或中止队列。</p>
+            <h3>4. 运行状态、控制与功能联动</h3>
+            <ul>
+              <li>队列运行时会显示当前进度、当前脚本及下一脚本倒计时；遇到异常可查看错误信息，运行中可点击“中止当前队列”。</li>
+              <li>状态暂不可查时，可点击“重新查询状态”恢复查询，或选择“结束追踪”。结束追踪仅停止页面跟踪，后台队列可能仍在运行。</li>
+              <li>已保存的工坊队列可在凯瑟琳值班表、日志关键词自动化及配置页启动选项中选择，按定时、事件或启动条件自动执行。</li>
+            </ul>
           </section>
 
           <a-button block class="pink-btn submit-btn help-close-button" @click="helpVisible = false">知道了</a-button>
@@ -807,9 +829,7 @@ const pollQueueStatus = async (kind, runId, generation) => {
   clearQueueTimer(kind)
   if (pageDisposed || queuePollState[kind].generation !== generation || !runId) return
   try {
-    const fetcher = kind === 'temporary'
-        ? apiMethods.getScriptManagementQueueStatus
-        : apiMethods.getScriptManagementSavedQueueStatus
+    const fetcher = apiMethods.getScriptManagementQueueStatus
     const res = await fetcher(runId)
     const statusData = res?.data ?? res
     if (!statusData || pageDisposed || queuePollState[kind].generation !== generation) return
@@ -886,7 +906,7 @@ const startQueue = async () => {
   queueSubmitting.value = true
   const generation = ++queuePollState.temporary.generation
   try {
-    const res = await apiMethods.startScriptManagementQueue({
+    const res = await apiMethods.queueScriptManagement({
       scriptIds: [...queueScriptIds.value],
       delaySeconds: Number(queueDelaySeconds.value)
     })
@@ -1040,7 +1060,7 @@ const abortSavedQueue = async () => {
   if (!runId) return
   queueAbortSubmitting.value = true
   try {
-    await apiMethods.abortScriptManagementSavedQueue(runId)
+    await apiMethods.abortScriptManagementQueue(runId)
     message.success('已发送中止指令')
     await pollQueueStatus('saved', runId, queuePollState.saved.generation)
   } catch (error) {
@@ -1313,6 +1333,13 @@ onUnmounted(() => {
   flex-wrap: wrap;
 }
 
+/* 长篇指南独立滚动，窄屏下路径和命令允许换行。 */
+.workshop-help {
+  max-height: 70vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
 .help-section {
   margin-top: 14px;
 }
@@ -1320,12 +1347,37 @@ onUnmounted(() => {
 .help-section h3 {
   margin-bottom: 4px;
   font-size: 15px;
+  color: var(--abgi-text, #3f1d2e);
 }
 
-.help-section p {
+.help-section p,
+.help-section ul {
   margin: 0 0 6px;
-  color: #4b5563;
+  color: var(--abgi-text-secondary, #4b5563);
   font-size: 13px;
+  line-height: 1.75;
+}
+
+/* 列表、重点和行内命令沿用粉色卡片主题，并兼容深色主题。 */
+.help-section ul {
+  padding-left: 20px;
+}
+
+.help-section li + li {
+  margin-top: 6px;
+}
+
+.help-section strong {
+  color: var(--abgi-text, #3f1d2e);
+}
+
+.help-section code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--abgi-accent-soft, #fdf2f8);
+  color: var(--abgi-accent-text, #9d174d);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: normal;
 }
 
 .help-close-button {

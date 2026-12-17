@@ -202,7 +202,7 @@ function untilt(event) {
 /* 标题旁每格等宽等高，进度条固定贴底；独立使用时仍可在原位显示。 */
 .arcana-sheet { display:grid; gap:16px; min-width:0; font-variant-numeric:tabular-nums }
 .arcana-stats { display:flex; flex-wrap:wrap; align-items:stretch; gap:10px }
-.arcana-stats > div { box-sizing:border-box; display:flex; flex-direction:column; gap:2px; width:150px; max-width:100%; padding:8px 12px; border:1px solid var(--mg-line); border-radius:12px; background:var(--mg-surface); font-variant-numeric:tabular-nums }
+.arcana-stats > div { box-sizing:border-box; display:flex; flex-direction:column; gap:2px; width:150px; max-width:100%; padding:8px 12px; border:1px solid var(--mg-line); border-radius:12px; background:var(--mg-surface,var(--mg-soft)); font-variant-numeric:tabular-nums }
 .arcana-stats small { color:var(--mg-muted); font-size:12px }
 .arcana-stats strong { font-size:16px }
 .arcana-progress { margin-top:auto; padding-top:4px }
@@ -242,6 +242,7 @@ function untilt(event) {
     transform:translateX(-50%) perspective(700px) rotateX(var(--arcana-rx,0deg)) rotateY(var(--arcana-ry,0deg)) scale(1.06);
   }
   .arcana-grid:has(.held:hover) .arcana-card:not(:hover) .arcana-face { opacity:.45 }
+  .arcana-grid:has(.arcana-card:focus-visible .held) .arcana-card:not(:focus-visible) .arcana-face { opacity:.45 }
 }
 @media (max-width:480px) {
   .arcana-grid { gap:12px }

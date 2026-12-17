@@ -24,9 +24,13 @@
   /* 次级按钮填色与胶囊、分页悬停共用淡蓝色，避免混入中性灰。 */
   --mg-default: #deebff;
   --mg-panel: rgb(255 255 255 / .55); --mg-side: var(--mg-panel); --mg-soft: rgb(22 104 220 / .06);
+  /* 次级面板（统计小块、图鉴下拉）沿用淡蓝底，与 --mg-soft 语义保持一致。 */
+  --mg-surface: var(--mg-soft);
   --mg-line: rgb(140 160 205 / .32); --mg-separator: rgb(110 130 180 / .18);
   --mg-field: #fff; --mg-field-line: #c9d4ea; --mg-positive: #187a4f; --mg-negative: #c53732;
   --mg-err: var(--mg-negative); --mg-gold: #7d5a0f; --mg-mora: #9a6f12; --mg-primo: #1f72b8;
+  /* 图鉴已学习/未学习的文字色直接复用成功色与金色。 */
+  --mg-ok: var(--mg-positive); --mg-warn: var(--mg-gold);
   --mg-glow-a: rgb(22 104 220 / .26); --mg-glow-b: rgb(130 100 230 / .22); --mg-thumb: rgb(84 104 145 / .32);
   --mg-shadow: inset 0 1px 0 rgb(255 255 255 / .95), 0 10px 30px rgb(40 60 110 / .1);
   --mg-inset: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 0 0 1px rgb(255 255 255 / .6);
@@ -36,9 +40,12 @@
   --mg-accent: #7fb2ff; --mg-tint: rgb(22 104 220 / .22);
   --mg-default: #2a3b62;
   --mg-panel: rgb(34 48 82 / .5); --mg-soft: rgb(170 195 245 / .1);
+  /* 暗色次级面板同样跟随淡色叠加层，避免统计小块失去底色。 */
+  --mg-surface: var(--mg-soft);
   --mg-line: rgb(160 185 235 / .22); --mg-separator: rgb(160 185 235 / .14);
   --mg-field: rgb(15 22 40 / .75); --mg-field-line: #3a4f7e; --mg-positive: #3fbf87; --mg-negative: #f9736c;
   --mg-gold: #e5c07b; --mg-mora: #b88a2e; --mg-primo: #3b8fd9;
+  --mg-ok: var(--mg-positive); --mg-warn: var(--mg-gold);
   --mg-glow-a: rgb(22 104 220 / .36); --mg-glow-b: rgb(120 80 220 / .28); --mg-thumb: rgb(147 162 195 / .24);
   --mg-shadow: inset 0 1px 0 rgb(255 255 255 / .07), 0 10px 30px rgb(5 10 25 / .25);
   --mg-inset: inset 0 1px 0 rgb(255 255 255 / .06);

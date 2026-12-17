@@ -1,7 +1,7 @@
 <template>
   <!-- 缓存里缺图时保留稳定占位，名称由卡片自身负责显示。 -->
-  <span ref="host" v-bind="$attrs" class="mg-item-icon mg-game-icon" :class="{ 'mg-glyph': glyph }" :data-rarity="rarity" :data-element="element" :data-icon-ready="imageLoaded && !imageFailed ? '' : undefined" :title="$attrs.title ?? alt" aria-hidden="true">
-    <img v-if="url" :key="url" :src="url" alt="" draggable="false" referrerpolicy="no-referrer" @load="imageLoaded = true" @error="onImageError" v-show="!imageFailed">
+  <span ref="host" v-bind="$attrs" class="mg-item-icon mg-game-icon" :class="{ 'mg-glyph': glyph }" :data-rarity="rarity" :data-element="element" :data-icon-ready="props.name && url && imageLoaded && !imageFailed ? '' : undefined" :title="$attrs.title ?? alt" aria-hidden="true">
+    <img v-if="url" :key="url" :src="url" alt="" draggable="false" referrerpolicy="no-referrer" @load="onImageLoad(url)" @error="onImageError" v-show="!imageFailed">
     <span v-if="!url || imageFailed">{{ alt?.trim()?.slice(0, 1) || '·' }}</span>
     <span v-if="element" class="element-badge"><MoongazerIcon :name="ELEMENT_ICONS[element]" :alt="text.game.elements[element]" :path="path" glyph /></span>
   </span>
@@ -28,7 +28,10 @@ const publicIcons = new Map([
 ])
 function fallbackIcon(name) {
   const resource = publicIcons.get(name)
-  return resource ? `https://static-tiny.snapgenshin.cn/${resource}` : ''
+  if (resource) return `https://static-tiny.snapgenshin.cn/${resource}`
+  // 动物图标按望月规则优先回退到 Yatta 的 monster 目录，名称和大小写原样保留。
+  if (name?.startsWith('UI_AnimalIcon_')) return `https://gi.yatta.moe/assets/UI/monster/${name}.png`
+  return ''
 }
 </script>
 
@@ -40,6 +43,7 @@ import { text } from './upstream/i18n'
 // 调用方指定的名片、头像和角标尺寸都绑定到实际图标容器。
 defineOptions({ inheritAttrs: false })
 const props = defineProps({ name: String, path: String, alt: String, rarity: Number, element: String, glyph: Boolean })
+const emit = defineEmits(['ready'])
 const host = ref(null)
 const visible = ref(false)
 const url = ref('')
@@ -47,6 +51,14 @@ const imageFailed = ref(false)
 // 圣牌全图加载完毕后才替换缩略图，两种图源都缺失时继续显示占位。
 const imageLoaded = ref(false)
 let observer
+
+// 向父组件同步图标是否已经成功加载，便于父组件仅通过类名控制展示状态。
+watch(() => Boolean(props.name && url.value && imageLoaded.value && !imageFailed.value), ready => emit('ready', ready), { immediate: true })
+
+// 只接受当前图源的加载事件，忽略切换名称或 URL 后迟到的旧事件。
+function onImageLoad(loadedUrl) {
+  if (loadedUrl && loadedUrl === url.value && props.name) imageLoaded.value = true
+}
 
 // 无法解码本地缓存时再尝试公开图标，避免同一 URL 重试。
 function onImageError() {

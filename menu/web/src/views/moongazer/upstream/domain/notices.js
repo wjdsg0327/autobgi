@@ -7,7 +7,7 @@ const LONGEST = 120 * DAY;
 const WISH_ORDER = [301, 400, 302, 500];
 // 未知账号默认国服，与上游提取 uidRegion 后的公告区服回退行为一致。
 function regionOf(uid) {
-  if (uid === null || uid >= 1e9)
+  if (uid == null || !Number.isSafeInteger(uid) || uid <= 0)
     return "cn_gf01";
   switch (Math.floor(uid / 1e8)) {
     case 6:
@@ -15,6 +15,8 @@ function regionOf(uid) {
     case 7:
       return "os_euro";
     case 8:
+      return "os_asia";
+    case 18:
       return "os_asia";
     case 9:
       return "os_cht";
