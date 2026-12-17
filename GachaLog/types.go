@@ -40,8 +40,35 @@ var (
 )
 
 type SyncRequest struct {
-	Source string `json:"source" binding:"required"`
-	URL    string `json:"url"`
+	Source    string `json:"source" binding:"required"`
+	URL       string `json:"url"`
+	AccountID string `json:"account_id"`
+	UID       string `json:"uid"`
+	Region    string `json:"region"`
+}
+
+// BatchSyncItem 记录批量同步中单个角色的执行结果。
+type BatchSyncItem struct {
+	AccountID   string `json:"account_id"`
+	AccountName string `json:"account_name"`
+	UID         string `json:"uid"`
+	Nickname    string `json:"nickname"`
+	Region      string `json:"region"`
+	Success     bool   `json:"success"`
+	Added       int    `json:"added"`
+	Total       int64  `json:"total"`
+	Partial     bool   `json:"partial"`
+	ErrorCode   string `json:"error_code,omitempty"`
+	Message     string `json:"message,omitempty"`
+}
+
+// BatchSyncResult 汇总全部目标角色的同步结果。
+type BatchSyncResult struct {
+	TotalTargets int             `json:"total_targets"`
+	SuccessCount int             `json:"success_count"`
+	FailedCount  int             `json:"failed_count"`
+	Added        int             `json:"added"`
+	Items        []BatchSyncItem `json:"items"`
 }
 
 type PoolSyncResult struct {

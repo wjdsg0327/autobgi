@@ -48,6 +48,10 @@
             <CloudSyncOutlined :spin="syncing" />
             <span>{{ syncing ? '同步中' : '同步' }}</span>
           </button>
+          <button type="button" class="sync-btn mys-sync-btn" :disabled="mysSyncing" @click="openMysSync">
+            <CloudSyncOutlined :spin="mysSyncing" />
+            <span>米游社同步</span>
+          </button>
         </div>
       </div>
     </header>
@@ -250,6 +254,44 @@
         <p>即使没有安装原神，已经保存到 archive.db 的 UID 也会在这里显示。</p>
       </section>
     </div>
+
+    <!-- 米游社直连同步弹窗：账户凭据只由服务端使用，页面仅展示可用状态与角色。 -->
+    <a-modal v-model:open="mysSyncOpen" title="米游社账户同步" width="min(760px, 96vw)" :footer="null" destroy-on-close>
+      <div class="mys-sync-toolbar">
+        <a-button type="primary" :disabled="!validMysRoleCount || mysSyncing" :loading="batchSyncing" @click="syncAllMysRoles">同步全部有效角色</a-button>
+        <a-button :loading="mysAccountsLoading" :disabled="mysSyncing" @click="loadMysAccounts">刷新账户列表</a-button>
+      </div>
+      <a-spin :spinning="mysAccountsLoading">
+        <a-empty v-if="!mysAccounts.length && !mysAccountsLoading" description="暂无米游社账户">
+          <a-button type="primary" @click="goMysAccounts">前往账户管理</a-button>
+        </a-empty>
+        <div v-else class="mys-account-list">
+          <article v-for="account in mysAccounts" :key="account.id" class="mys-account-card" :class="{ unavailable: !isMysAccountAvailable(account) }">
+            <div class="mys-account-heading">
+              <div><strong>{{ account.name || '米游社账户' }}</strong><span>账户 UID {{ account.uidMasked || '-' }}</span></div>
+              <a-tag :color="isMysAccountAvailable(account) ? 'green' : 'default'">{{ isMysAccountAvailable(account) ? '可直连同步' : '暂不可用' }}</a-tag>
+            </div>
+            <template v-if="isMysAccountAvailable(account)">
+              <div v-if="account.roles?.length" class="mys-role-list">
+                <div v-for="role in account.roles" :key="`${account.id}-${role.uid}-${role.region}`" class="mys-role-row">
+                  <span><strong>{{ role.nickname || '未命名角色' }}</strong><small>UID {{ role.uid }} · {{ role.regionName || role.region }}</small></span>
+                  <a-button type="primary" size="small" :loading="roleSyncingKey === `${account.id}:${role.uid}`" :disabled="mysSyncing" @click="syncMysRole(account, role)">同步</a-button>
+                </div>
+              </div>
+              <div v-else class="mys-no-roles">
+                <span>该 SK 账户暂无原神角色缓存，请刷新角色列表。</span>
+                <a-button size="small" :loading="roleRefreshing[account.id]" :disabled="mysSyncing" @click="refreshMysRoles(account)">刷新角色</a-button>
+              </div>
+            </template>
+            <div v-else class="mys-unavailable-note">
+              <span>{{ mysUnavailableReason(account) }}</span>
+              <a-button size="small" @click="goMysAccounts">前往账户管理</a-button>
+            </div>
+          </article>
+        </div>
+      </a-spin>
+      <a-alert v-if="mysSyncReport" class="mys-sync-report" :type="mysSyncReport.type" show-icon :message="mysSyncReport.title" :description="mysSyncReport.message" />
+    </a-modal>
   </main>
 </template>
 
@@ -324,6 +366,15 @@ const summary = ref({ five_stars: [], pools: [] })
 const statsSummary = ref({ five_stars: [] })
 const fourStarRecords = ref([])
 const notice = reactive({ type: 'info', title: '', message: '' })
+const mysSyncOpen = ref(false)
+const mysAccounts = ref([])
+const mysAccountsLoading = ref(false)
+const mysSyncing = ref(false)
+const batchSyncing = ref(false)
+const roleSyncingKey = ref('')
+const roleRefreshing = reactive({})
+const mysSyncReport = ref(null)
+const validMysRoleCount = computed(() => mysAccounts.value.filter(isMysAccountAvailable).reduce((count, account) => count + (account.roles?.length || 0), 0))
 
 const accountOptions = computed(() => accounts.value.map(account => ({
   value: account.uid,
@@ -445,6 +496,100 @@ watch(isDark, () => {
 
 function goHome() {
   router.push('/')
+}
+
+// 打开弹窗即从账户中心读取最新凭据状态与角色缓存。
+async function openMysSync() {
+  mysSyncOpen.value = true
+  mysSyncReport.value = null
+  await loadMysAccounts()
+}
+
+// credentialStatus 由账户中心后端统一计算；国际服即使凭据就绪也不支持祈愿直连。
+function isMysAccountAvailable(account) {
+  return account?.platform !== 'os' && account?.credentialStatus === 'ready'
+}
+
+// 将平台与凭据状态解释为明确的账户管理引导。
+function mysUnavailableReason(account) {
+  if (account?.platform === 'os') return '国际服 HoYoLAB 暂不支持直连同步。'
+  return account?.credentialStatus === 'cookie_only'
+    ? '仅保存 CK，缺少 SK，请前往账户管理扫码补充。'
+    : '账户凭据不可用或缺少 SK，请前往账户管理重新登录补充。'
+}
+
+// 拉取账户列表时保留服务端返回的角色缓存和 credentialStatus。
+async function loadMysAccounts() {
+  mysAccountsLoading.value = true
+  try {
+    const response = await apiMethods.getMysAccounts()
+    mysAccounts.value = response?.accounts || []
+  } catch (error) {
+    showError('读取米游社账户失败', error)
+  } finally {
+    mysAccountsLoading.value = false
+  }
+}
+
+// 角色为空时按约定刷新账户角色，并将返回结果合并回弹窗列表。
+async function refreshMysRoles(account) {
+  roleRefreshing[account.id] = true
+  try {
+    const response = await apiMethods.refreshMysAccountRoles(account.id)
+    account.roles = response?.roles || []
+    account.rolesError = ''
+    mysSyncReport.value = { type: 'success', title: '角色列表已刷新', message: `已读取 ${account.name || '账户'} 的 ${account.roles.length} 个原神角色。` }
+  } catch (error) {
+    showError('刷新角色失败', error)
+  } finally {
+    roleRefreshing[account.id] = false
+  }
+}
+
+// 单角色同步后刷新祈愿 UID，并优先选中新出现的角色 UID。
+async function syncMysRole(account, role) {
+  roleSyncingKey.value = `${account.id}:${role.uid}`
+  mysSyncing.value = true
+  try {
+    const response = await apiMethods.syncGacha({ source: 'mys', account_id: account.id, uid: role.uid, region: role.region })
+    const result = response?.data || response || {}
+    const added = Number(result.added) || 0
+    mysSyncReport.value = { type: result.partial ? 'warning' : 'success', title: result.partial ? '同步部分完成' : '同步完成', message: `UID ${role.uid}（${role.nickname || '未命名角色'}）新增 ${added} 条，当前共 ${Number(result.total) || 0} 条。${result.message ? ` ${result.message}` : ''}` }
+    await loadAccounts(accounts.value.some(item => item.uid === role.uid) ? selectedUid.value : role.uid)
+  } catch (error) {
+    showError('米游社直连同步失败', error)
+  } finally {
+    roleSyncingKey.value = ''
+    mysSyncing.value = false
+  }
+}
+
+// 批量结果逐 UID 展开成功/失败原因，随后刷新 UID 与当前页面统计。
+async function syncAllMysRoles() {
+  if (!validMysRoleCount.value || mysSyncing.value) return
+  batchSyncing.value = true
+  mysSyncing.value = true
+  try {
+    const response = await apiMethods.syncMysAllGacha()
+    const result = response?.data || response || {}
+    const items = result.items || []
+    const details = items.map(item => `${item.uid}: ${item.success ? `成功，新增 ${Number(item.added) || 0} 条${item.partial ? '（部分完成）' : ''}` : `失败${item.error_code ? `（${item.error_code}）` : ''}：${item.message || '未知原因'}`}`).join('；')
+    const failed = Number(result.failed_count) || 0
+    mysSyncReport.value = { type: failed ? 'warning' : 'success', title: '批量同步完成', message: `共 ${Number(result.total_targets) || items.length} 个角色，成功 ${Number(result.success_count) || 0} 个，失败 ${failed} 个，新增 ${Number(result.added) || 0} 条。${details ? ` 明细：${details}` : ''}` }
+    const newUid = items.find(item => item.success && Number(item.added) > 0)?.uid
+    await loadAccounts(newUid && !accounts.value.some(item => item.uid === selectedUid.value) ? newUid : selectedUid.value)
+  } catch (error) {
+    showError('批量直连同步失败', error)
+  } finally {
+    batchSyncing.value = false
+    mysSyncing.value = false
+  }
+}
+
+// 账户管理页是路由中已存在的 /MysAccounts。
+function goMysAccounts() {
+  mysSyncOpen.value = false
+  router.push('/MysAccounts')
 }
 
 async function loadAccounts(preferredUid) {
@@ -1019,7 +1164,8 @@ function clearNotice() {
 }
 
 .nav-btn,
-.sync-btn {
+.sync-btn,
+.mys-sync-btn {
   min-height: 40px;
   padding: 8px 14px;
   border-radius: 16px;
@@ -1056,6 +1202,8 @@ function clearNotice() {
   opacity: 0.65;
   cursor: not-allowed;
 }
+
+.mys-sync-btn { background: rgba(255, 245, 250, 0.82); color: #d81b60; }
 
 .toolbar-actions {
   display: flex;
@@ -1108,6 +1256,19 @@ function clearNotice() {
   border-radius: 18px !important;
   backdrop-filter: blur(12px);
 }
+
+/* 米游社选择弹窗延续祈愿页的玻璃卡片与粉色操作强调。 */
+.mys-sync-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.mys-account-list { display: grid; gap: 10px; max-height: min(58vh, 560px); overflow: auto; padding: 2px; }
+.mys-account-card { min-width: 0; padding: 14px; border: 1px solid rgba(255, 153, 204, .45); border-radius: 16px; background: rgba(255, 255, 255, .56); }
+.mys-account-card.unavailable { opacity: .66; filter: grayscale(.35); }
+.mys-account-heading, .mys-role-row, .mys-no-roles, .mys-unavailable-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mys-account-heading > div, .mys-role-row > span { display: grid; gap: 3px; min-width: 0; }
+.mys-account-heading span, .mys-role-row small, .mys-no-roles span, .mys-unavailable-note span { color: #9b6680; font-size: 12px; overflow-wrap: anywhere; }
+.mys-role-list { display: grid; gap: 7px; margin-top: 12px; }
+.mys-role-row { padding: 9px 10px; border-radius: 12px; background: rgba(255, 235, 245, .72); }
+.mys-no-roles, .mys-unavailable-note { flex-wrap: wrap; margin-top: 12px; padding: 10px; border-radius: 12px; background: rgba(255, 241, 184, .38); }
+.mys-sync-report { margin-top: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ==== 手动链接同步面板 ==== */
 .manual-card {
@@ -1751,6 +1912,8 @@ function clearNotice() {
     padding: 6px 14px;
   }
 
+  .mys-sync-btn { padding: 6px 10px; font-size: 11px; }
+
   .page-shell {
     width: 94%;
   }
@@ -1878,6 +2041,12 @@ html[data-theme="dark"]:has(.gacha-page) {
   --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
 }
 html[data-theme="dark"] .gacha-page { background: var(--abgi-bg-gradient); color: var(--abgi-text); }
+html[data-theme="dark"] .ant-modal:has(.mys-account-list) { color-scheme: dark; background: var(--abgi-surface); color: var(--abgi-text); }
+html[data-theme="dark"] .ant-modal:has(.mys-account-list) .ant-modal-content { background: var(--abgi-surface); color: var(--abgi-text); border: 1px solid var(--abgi-border); }
+html[data-theme="dark"] .ant-modal:has(.mys-account-list) :is(.ant-modal-title, .mys-account-card, .mys-role-row) { color: var(--abgi-text); }
+html[data-theme="dark"] .ant-modal:has(.mys-account-list) .mys-account-card { background: var(--abgi-surface-2); border-color: var(--abgi-border); }
+html[data-theme="dark"] .ant-modal:has(.mys-account-list) .mys-role-row { background: rgba(255,255,255,.06); }
+html[data-theme="dark"] .ant-modal:has(.mys-account-list) :is(.mys-account-heading span, .mys-role-row small, .mys-no-roles span, .mys-unavailable-note span) { color: var(--abgi-text-secondary); }
 html[data-theme="dark"] .gacha-page :is(.ambient-orb, .header-glow) { background: none; }
 html[data-theme="dark"] .gacha-page :is(.page-header, .header-bg, .glass-panel) { background: var(--abgi-surface); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border-color: var(--abgi-border); box-shadow: none; }
 html[data-theme="dark"] .gacha-page :is(.header-kicker, .manual-hint, .kpi-label, .kpi-time-text, .luck-sub, .luck-empty, .no-four-star, .empty-state p) { color: var(--abgi-text-secondary); }

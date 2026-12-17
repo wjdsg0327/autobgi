@@ -59,6 +59,8 @@ func registerTaskRoutes(needAuth *gin.RouterGroup, oneLongService *OneLong.OneLo
 	gachaController := needAuth.Group("/gacha")
 	{
 		gachaController.POST("/sync", GachaLog.Sync)
+		// 串行同步米游社账户中全部有效的原神角色。
+		gachaController.POST("/sync-mys-all", GachaLog.SyncMysAll)
 		gachaController.GET("/accounts", GachaLog.Accounts)
 		gachaController.GET("/summary", GachaLog.GetSummary)
 		gachaController.GET("/records", GachaLog.Records)

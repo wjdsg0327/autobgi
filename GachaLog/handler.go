@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"auto-bgi/MysSignIn"
 	"auto-bgi/autoLog"
 	"auto-bgi/models"
 
@@ -38,8 +39,22 @@ func Sync(c *gin.Context) {
 		} else {
 			wishURL, err = cleanWishURL(rawURL)
 		}
+	case "mys":
+		// 米游社来源通过账号和角色身份换取短期祈愿链接。
+		request.AccountID = strings.TrimSpace(request.AccountID)
+		request.UID = strings.TrimSpace(request.UID)
+		if request.AccountID == "" || request.UID == "" {
+			respondError(c, http.StatusBadRequest, "MYS_ACCOUNT_AND_UID_REQUIRED", "account_id 和 uid 不能为空")
+			return
+		}
+		manager, managerErr := MysSignIn.DefaultManager()
+		if managerErr != nil {
+			respondError(c, http.StatusServiceUnavailable, "MYS_MANAGER_UNAVAILABLE", "米游社账户管理模块尚未就绪")
+			return
+		}
+		wishURL, err = manager.ResolveGachaWishURL(c.Request.Context(), request.AccountID, request.UID, strings.TrimSpace(request.Region))
 	default:
-		respondError(c, http.StatusBadRequest, "INVALID_SOURCE", "source 仅支持 local 或 url")
+		respondError(c, http.StatusBadRequest, "INVALID_SOURCE", "source 仅支持 local、url 或 mys")
 		return
 	}
 	request.URL = ""
@@ -49,7 +64,10 @@ func Sync(c *gin.Context) {
 		return
 	}
 	var client gachaClient
-	if isHeyboxExportURL(wishURL) {
+	if request.Source == "mys" {
+		// 米游社管理器返回官方祈愿链接，直接使用分页客户端同步。
+		client, err = NewHTTPClient(wishURL)
+	} else if isHeyboxExportURL(wishURL) {
 		// 小黑盒链接直接下载 UIGF JSON，转换为与官方接口相同的客户端。
 		client, err = NewHeyboxClient(c.Request.Context(), wishURL)
 	} else {
