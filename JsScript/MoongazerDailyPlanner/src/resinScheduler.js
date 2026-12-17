@@ -63,7 +63,7 @@ function normalizeCombatStrategyPath(rawPath) {
 }
 
 // 从计划条目读取实际宿主参数；仅空队列生成兜底任务，不会用兜底替换失败任务。
-function describeTask(task, config) {
+function describeTask(task, config, plan) {
     if (!task || typeof task !== "object") {
         throw new Error("体力计划条目必须是对象");
     }
@@ -74,7 +74,10 @@ function describeTask(task, config) {
         if (!name) {
             throw new Error("秘境任务缺少 domainName");
         }
-        const defaultRounds = config.domainRoundNum !== undefined ? config.domainRoundNum : (config.domainRounds !== undefined ? config.domainRounds : 1);
+        // 自动轮数按每轮两个材料估算，无缺口的兜底秘境沿用零轮（刷至树脂耗尽）。
+        const defaultRounds = config.domainRoundNum === "auto"
+            ? (task.missing == null ? 0 : Math.max(1, Math.ceil(Number(task.missing) / 2)))
+            : (config.domainRoundNum !== undefined ? config.domainRoundNum : (config.domainRounds !== undefined ? config.domainRounds : 1));
         const partyName = String(task.partyName === undefined ? (config.combatPartyName || config.domainParty || "") : task.partyName).trim();
         const rawStrategy = normalizeCombatStrategyPath(task.combatStrategyPath || config.combatStrategyPath || "");
         const combatStrategyPath = partyName ? rawStrategy : "";
@@ -92,7 +95,10 @@ function describeTask(task, config) {
         if (!name) {
             throw new Error("Boss 任务缺少 bossName");
         }
-        const defaultRuns = config.bossRunCount !== undefined ? config.bossRunCount : (config.bossRuns !== undefined ? config.bossRuns : 1);
+        // 世界首领按每次保底两个材料估算，无缺口信息时保留单次回退。
+        const defaultRuns = config.bossRunCount === "auto"
+            ? (task.missing == null ? 1 : Math.max(1, Math.ceil(Number(task.missing) / 2)))
+            : (config.bossRunCount !== undefined ? config.bossRunCount : (config.bossRuns !== undefined ? config.bossRuns : 1));
         const partyName = String(task.partyName === undefined ? (config.combatPartyName || config.bossParty || "") : task.partyName).trim();
         const rawStrategy = normalizeCombatStrategyPath(task.combatStrategyPath || config.combatStrategyPath || "");
         const combatStrategyPath = partyName ? rawStrategy : "";
@@ -106,9 +112,11 @@ function describeTask(task, config) {
         };
     }
     if (type === "leyline" && task.fallback === true) {
+        // 智能选择优先采纳养成计划推荐，旧计划缺少推荐时默认藏金之花。
+        const leylineType = config.leylineType === "auto" ? (plan.recommendedLeyline || "藏金之花") : config.leylineType;
         return {
             type,
-            name: String(config.leylineType || "藏金之花").trim(),
+            name: String(leylineType || "藏金之花").trim(),
             count: readCount(config.leylineCount, 1),
             country: String(config.leylineCountry || "蒙德").trim(),
             partyName: String(config.leylineParty || config.domainParty || "").trim()
@@ -250,7 +258,7 @@ export async function runResinTasks(plan, config, ct, deadlineMs, refreshPlan, f
         }
         let task;
         try {
-            task = describeTask(plannedEntry, config);
+            task = describeTask(plannedEntry, config, plan);
         } catch (error) {
             recordTask(stats, attachPlannedMaterial({
                 type: String(queue[index] && queue[index].type || "invalid"),

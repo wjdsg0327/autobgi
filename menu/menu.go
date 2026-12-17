@@ -884,7 +884,9 @@ func StarGin() {
 		}
 		localBaseURL := "http://127.0.0.1" + listenPost
 		sourceDir := filepath.Join("JsScript", "MoongazerDailyPlanner")
-		if syncErr := moongazer.SyncBgiPlannerScript(syncCtx, sqlDB, config.Cfg.BetterGIAddress, sourceDir, localBaseURL, auth.User.Auth.APIKey, autoLog.Sugar.Infof); syncErr != nil {
+		// 在根模块读取完整秘境名称，保持原神模块与根模块之间的依赖方向。
+		domainOptions := bgiStatus.ReadOneDragonDomainNames()
+		if syncErr := moongazer.SyncBgiPlannerScript(syncCtx, sqlDB, config.Cfg.BetterGIAddress, sourceDir, localBaseURL, auth.User.Auth.APIKey, domainOptions, autoLog.Sugar.Infof); syncErr != nil {
 			autoLog.Sugar.Warnf("自动同步望月规划脚本配置失败: %v", syncErr)
 		}
 	}(post)

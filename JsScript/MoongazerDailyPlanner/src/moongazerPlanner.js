@@ -87,6 +87,7 @@ function indexAccountItems(goodExport) {
         }
         const talent = item.talent && typeof item.talent === "object" ? item.talent : {};
         charMap.set(item.key, {
+            level: Number(item.level) || 1,
             phase: Number(item.ascension) || 0,
             talents: {
                 auto: Number(talent.auto) || 1,
@@ -104,6 +105,8 @@ function indexAccountItems(goodExport) {
         }
         weapons.push({
             key: item.key,
+            level: Number(item.level) || 1,
+            rarity: Number(item.rarity) || 0,
             phase: Number(item.ascension) || 0,
             location: item.location || "",
             guid: typeof item.gi_guid === "string" ? item.gi_guid : (typeof item.guid === "string" ? item.guid : "")
@@ -179,7 +182,7 @@ function mapCustomCosts(goal, data, costs) {
 
 // 缺口和升级检查共用角色起点与成本表，自定义角色始终从初始状态起算。
 function resolveCharacterPlan(goal, data, indexed) {
-    const start = { phase: 0, talents: { auto: 1, skill: 1, burst: 1 } };
+    const start = { level: 1, phase: 0, talents: { auto: 1, skill: 1, burst: 1 } };
     if (goal.kind === "custom") {
         const talent = mapCustomCosts(goal, data, data.customCosts?.talent);
         return {
@@ -213,7 +216,31 @@ function addNeed(needMap, costObj) {
     }
 }
 
-// 计算单个目标的原始材料需求（仅材料，不含经验书与摩拉）。
+// 累计等级区间的经验及升级摩拉，经验以虚拟材料记录，不混入采集目标。
+function addLevelNeed(needMap, expTable, fromLevel, toLevel, kind) {
+    const from = Math.max(1, Number(fromLevel) || 1);
+    const to = Math.min(Number(toLevel) || 1, (expTable || []).length + 1);
+    let exp = 0;
+    for (let level = from; level < to; level++) {
+        exp += Number(expTable[level - 1]) || 0;
+    }
+    if (exp > 0) {
+        addNeed(needMap, { ["exp:" + kind]: exp, Mora: Math.ceil(exp * (kind === "character" ? 0.2 : 0.1)) });
+    }
+}
+
+// 精简资料未携带武器星级时，以整套突破摩拉费用匹配对应星级成本表。
+function resolveWeaponRarity(goal, data, current, ascTable) {
+    const rarity = goal.rarity || current?.rarity;
+    if (data.weaponExp?.[rarity]) return rarity;
+    return Object.keys(data.customWeaponCosts || {}).find(key => {
+        const costs = data.customWeaponCosts[key];
+        return ascTable?.length === costs.length
+            && costs.every((cost, index) => (cost.Mora || 0) === (ascTable[index]?.Mora || 0));
+    });
+}
+
+// 计算单个生效目标的材料、摩拉与角色或武器经验总需求。
 function computeGoalNeed(goal, data, indexed) {
     const needMap = new Map();
     if (!goal || typeof goal !== "object" || goal.off === true) {
@@ -226,6 +253,8 @@ function computeGoalNeed(goal, data, indexed) {
             return needMap;
         }
         const { current, ascTable, talentTables } = plan;
+        // 角色升级按账号当前等级起算，自定义角色从一级起算。
+        addLevelNeed(needMap, data.characterExp, current.level, goal.to.stage.level, "character");
         const toPhase = Number(goal.to.stage.phase) || 0;
         for (let phase = current.phase + 1; phase <= toPhase; phase++) {
             addNeed(needMap, ascTable && ascTable[phase - 1]);
@@ -247,6 +276,8 @@ function computeGoalNeed(goal, data, indexed) {
     // 自定义武器按星级选表，从阶段零累计到目标阶段。
     if (goal.kind === "customWeapon") {
         const ascTable = mapCustomCosts(goal, data, data.customWeaponCosts?.[goal.rarity]);
+        // 自定义武器按所选星级累计升级经验与摩拉。
+        addLevelNeed(needMap, data.weaponExp?.[goal.rarity], 1, goal.to?.level, "weapon");
         const toPhase = Number(goal.to?.phase) || 0;
         for (const cost of ascTable.slice(0, Math.max(0, toPhase))) {
             addNeed(needMap, cost);
@@ -261,6 +292,9 @@ function computeGoalNeed(goal, data, indexed) {
         }
         const current = findWeaponSnapshot(indexed.weapons, goal) || { phase: 0 };
         const ascTable = data.costs && data.costs[meta.ascension];
+        // 实际武器沿用已匹配副本的等级，按星级选择经验曲线。
+        const rarity = resolveWeaponRarity(goal, data, current, ascTable);
+        addLevelNeed(needMap, data.weaponExp?.[rarity], current.level, goal.to.level, "weapon");
         const toPhase = Number(goal.to.phase) || 0;
         for (let phase = current.phase + 1; phase <= toPhase; phase++) {
             addNeed(needMap, ascTable && ascTable[phase - 1]);
@@ -363,6 +397,8 @@ export function buildDailyPlan(goodExport, plannerDoc, nowMs = Date.now()) {
     // 按目标优先级顺序分配库存并记录每种缺口材料的累计缺口与去重归属。
     const missingMap = new Map();
     const totalNeedMap = new Map();
+    // 资源需求独立累计，避免被材料库存分配与合成过程影响。
+    const resourceNeed = new Map();
     goals.forEach((goal, priority) => {
         if (!goal || goal.off === true) {
             return;
@@ -372,6 +408,7 @@ export function buildDailyPlan(goodExport, plannerDoc, nowMs = Date.now()) {
         const afterDirect = [];
         for (const [key, amount] of needMap.entries()) {
             if (key === "Mora" || key.startsWith("exp:")) {
+                resourceNeed.set(key, (resourceNeed.get(key) || 0) + amount);
                 continue;
             }
             totalNeedMap.set(key, (totalNeedMap.get(key) || 0) + amount);
@@ -495,6 +532,21 @@ export function buildDailyPlan(goodExport, plannerDoc, nowMs = Date.now()) {
         }
     }
 
+    // 周一至周六优先刷取当日开放秘境；同类任务和周日仍沿用养成目标优先级。
+    if (weekday !== 0) {
+        resinQueue.sort((a, b) => Number(a.kind === "worldBoss") - Number(b.kind === "worldBoss"));
+    }
+
+    // 经验书和矿石分别折算，两个经验池不可互用；扣除库存后比较资源总缺口。
+    const characterExp = (bag.get("HerosWit") || 0) * 20000
+        + (bag.get("AdventurersExperience") || 0) * 5000 + (bag.get("WanderersAdvice") || 0) * 1000;
+    const weaponExp = (bag.get("MysticEnhancementOre") || 0) * 10000
+        + (bag.get("FineEnhancementOre") || 0) * 2000 + (bag.get("EnhancementOre") || 0) * 400;
+    const moraMissing = Math.max(0, (resourceNeed.get("Mora") || 0) - (bag.get("Mora") || 0));
+    const expMissing = Math.max(0, (resourceNeed.get("exp:character") || 0) - characterExp)
+        + Math.max(0, (resourceNeed.get("exp:weapon") || 0) - weaponExp);
+    const recommendedLeyline = expMissing > moraMissing ? "启示之花" : "藏金之花";
+
     const dayLabels = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
     const parts = [
         `${dayLabels[weekday]}规划：体力任务 ${resinQueue.length} 项`,
@@ -507,6 +559,7 @@ export function buildDailyPlan(goodExport, plannerDoc, nowMs = Date.now()) {
 
     return {
         weekday,
+        recommendedLeyline,
         resinQueue,
         gatherTargets,
         fightTargets,

@@ -28,12 +28,6 @@ function countText(stats) {
         + "，无路线 " + (stats.unmatched || 0);
 }
 
-// 将路线结果写入本轮共享集合，使采集和打怪阶段不会重复执行相同路线。
-function mergeAttemptedPaths(coolingSet, stats) {
-    if (!stats || !Array.isArray(stats.attemptedPaths)) return;
-    for (const path of stats.attemptedPaths) coolingSet.add(String(path));
-}
-
 // 将今日三类规划整理为适合 BetterGI 通知展示的简洁文案。
 function formatPlanNotification(plan) {
     const resinItems = (plan.resinQueue || []).map(item => {
@@ -184,9 +178,6 @@ export async function runDailyPlanner() {
     const config = loadConfig() || {};
     const ct = dispatcher.getLinkedCancellationToken();
     const deadlineMs = Date.now() + readRunMinutes(config) * 60 * 1000;
-    // 将本地持久化冷却与远端冷却合并，后续阶段继续共享同一集合。
-    const cooldownStore = loadRouteCooldownStore();
-    const coolingSet = new Set(cooldownStore.toSet());
     try {
         if (typeof RealtimeTimer === "function" && typeof dispatcher.addTimer === "function") {
             dispatcher.addTimer(new RealtimeTimer("AutoPick"));
@@ -205,6 +196,9 @@ export async function runDailyPlanner() {
             return { cancelled: ct.isCancellationRequested, timedOut: Date.now() >= deadlineMs };
         }
         const snapshot = client.pickSnapshot(snapshots, config.targetUid);
+        // 确定快照账号后再读取独立冷却文件，本轮尝试路径由两个阶段共享。
+        const cooldownStore = loadRouteCooldownStore(snapshot.uid);
+        const sessionAttemptedPaths = new Set();
         const goodExport = await client.fetchAccountExport(snapshot.id);
         const plannerDoc = await client.fetchPlanner(snapshot.uid);
         // 初始导出只用于收益基线，刷新缓存始终保存同一账号的最新导出与规划。
@@ -246,7 +240,9 @@ export async function runDailyPlanner() {
         log.info("ABGI每日规划内容：\n{plan}", planMessage);
         notification.send("ABGI每日规划开始\n" + planMessage);
         const localFiles = await client.fetchLocalPathingFiles();
-        const remoteCooling = await client.fetchCooldownRoutes();
+        // 远端接口仅提供采集冷却，与当前账号的本地采集记录合并。
+        const coolingSet = cooldownStore.toSet("gather");
+        const remoteCooling = await client.fetchCooldownRoutes(snapshot.uid);
         if (remoteCooling && typeof remoteCooling.forEach === "function") {
             remoteCooling.forEach(path => coolingSet.add(String(path)));
         }
@@ -260,11 +256,12 @@ export async function runDailyPlanner() {
             ? await runResinTasks(plan, config, ct, deadlineMs, refreshDailyPlan, fetchResinStatus)
             : null;
         const gather = config.enableGather !== false
-            ? await runPathingTasks(plan.gatherTargets || [], "gather", localFiles, coolingSet, config, ct, deadlineMs, repoFallback, refreshDailyPlan, cooldownStore)
+            ? await runPathingTasks(plan.gatherTargets || [], "gather", localFiles, coolingSet, config, ct, deadlineMs, repoFallback, refreshDailyPlan, cooldownStore, sessionAttemptedPaths)
             : null;
-        mergeAttemptedPaths(coolingSet, gather);
+        // 打怪仅合并本模式持久冷却与本轮尝试路径，避免受历史采集冷却影响。
+        const fightCoolingSet = new Set([...cooldownStore.toSet("fight"), ...sessionAttemptedPaths]);
         const fight = config.enableFight !== false
-            ? await runPathingTasks(plan.fightTargets || [], "fight", localFiles, coolingSet, config, ct, deadlineMs, repoFallback, refreshDailyPlan, cooldownStore)
+            ? await runPathingTasks(plan.fightTargets || [], "fight", localFiles, fightCoolingSet, config, ct, deadlineMs, repoFallback, refreshDailyPlan, cooldownStore, sessionAttemptedPaths)
             : null;
         // 完成后重新导出同一账号；临时取数失败时回退到最近缓存或初始基线。
         let finalExport;

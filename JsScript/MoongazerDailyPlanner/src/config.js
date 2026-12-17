@@ -70,6 +70,26 @@ function readInteger(source, name, minimum) {
     return number;
 }
 
+// 路线上限统一将不限量选项转为 -1，其他值沿用非负整数校验，非法值恢复默认上限。
+function readRouteLimit(source, name) {
+    const value = source[name];
+    const normalized = typeof value === "string" ? value.trim() : value;
+    if (["不限制", "不限制（全部采集）", "不限制（全部讨伐）", "all", "-1", -1].includes(normalized)) {
+        return -1;
+    }
+    try {
+        return readInteger(source, name, 0);
+    } catch (_) {
+        return DEFAULT_CONFIG[name];
+    }
+}
+
+// 自动估算保留内部标记，其余次数沿用数字字符串的整数校验。
+function readRunCount(source, name, minimum) {
+    const value = readText(source, name);
+    return value === "按缺口自动估算" || value === "auto" ? "auto" : readInteger(source, name, minimum);
+}
+
 // 地址限定为清单已声明的本机 HTTP 服务，删除末尾斜杠并检查端口，避免拼接出双斜杠。
 function readBaseUrl(source) {
     const value = readText(source, "abgiBaseUrl").replace(/\/+$/, "");
@@ -115,6 +135,9 @@ export function loadConfig() {
     const fallbackMode = FALLBACK_MODE_MAP[rawFallbackMode] || "";
     const rawFallbackDomain = readText(source, "fallbackDomainName");
     const fallbackDomainName = rawFallbackDomain === SENTINEL_NO_DOMAIN ? "" : rawFallbackDomain;
+    // 智能地脉使用内部自动标记，具体花种由当日计划推荐。
+    const rawLeylineType = readText(source, "leylineType");
+    const leylineType = rawLeylineType === "智能选择" ? "auto" : rawLeylineType;
 
     // 返回字段与配置界面一一对应，UID 保留为字符串，避免数字转换丢失账号标识。
     const config = {
@@ -128,14 +151,14 @@ export function loadConfig() {
         combatPartyName,
         gatherPartyName,
         combatStrategyPath,
-        domainRoundNum: readInteger(source, "domainRoundNum", 0),
-        bossRunCount: readInteger(source, "bossRunCount", 1),
+        domainRoundNum: readRunCount(source, "domainRoundNum", 0),
+        bossRunCount: readRunCount(source, "bossRunCount", 1),
         fallbackMode,
         fallbackDomainName,
         leylineCountry: readText(source, "leylineCountry"),
-        leylineType: readText(source, "leylineType"),
-        maxGatherRoutes: readInteger(source, "maxGatherRoutes", 0),
-        maxFightRoutes: readInteger(source, "maxFightRoutes", 0),
+        leylineType,
+        maxGatherRoutes: readRouteLimit(source, "maxGatherRoutes"),
+        maxFightRoutes: readRouteLimit(source, "maxFightRoutes"),
         maxRunMinutes: readInteger(source, "maxRunMinutes", 1)
     };
 
@@ -149,8 +172,8 @@ export function loadConfig() {
     if (config.fallbackMode === "domain" && config.fallbackDomainName === "") {
         throw new Error("选择“指定秘境”兜底模式时必须选择兜底秘境名称。");
     }
-    if (!["藏金之花", "启示之花"].includes(config.leylineType)) {
-        throw new Error("配置 leylineType 只能是藏金之花或启示之花。");
+    if (!["藏金之花", "启示之花", "auto"].includes(config.leylineType)) {
+        throw new Error("配置 leylineType 只能是藏金之花、启示之花或智能选择。");
     }
     return config;
 }

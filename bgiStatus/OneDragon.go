@@ -830,6 +830,16 @@ func readCombatStrategies() []string {
 	return result
 }
 
+// ReadOneDragonDomainNames 复用传送点与内置兜底秘境列表，供脚本配置同步使用。
+func ReadOneDragonDomainNames() []string {
+	domains := readDomains()
+	names := make([]string, 0, len(domains))
+	for _, domain := range domains {
+		names = append(names, domain.Name)
+	}
+	return names
+}
+
 func readDomains() []OneDragonDomainOption {
 	path := filepath.Join(config.Cfg.BetterGIAddress, "GameTask", "AutoTrackPath", "Assets", "tp.json")
 	data, err := os.ReadFile(path)

@@ -26,7 +26,7 @@ const (
 )
 
 // SyncBgiPlannerScript 在 ABGI 启动时将本机服务地址、密钥与可选项同步到 BetterGI 脚本及配置组。
-func SyncBgiPlannerScript(ctx context.Context, db *sql.DB, bgiRoot, sourceScriptDir, baseURL, apiKey string, logf func(string, ...any)) error {
+func SyncBgiPlannerScript(ctx context.Context, db *sql.DB, bgiRoot, sourceScriptDir, baseURL, apiKey string, domainOptions []string, logf func(string, ...any)) error {
 	baseURL = strings.TrimRight(strings.TrimSpace(baseURL), "/")
 	apiKey = strings.TrimSpace(apiKey)
 	bgiRoot = strings.TrimSpace(bgiRoot)
@@ -39,7 +39,7 @@ func SyncBgiPlannerScript(ctx context.Context, db *sql.DB, bgiRoot, sourceScript
 	if sourceScriptDir != "" {
 		sourceSettings := filepath.Join(sourceScriptDir, "settings.json")
 		if _, err := os.Stat(sourceSettings); err == nil {
-			if err := updatePlannerSettingsJSON(sourceSettings, baseURL, apiKey, uidOptions, strategyOptions, logf); err != nil {
+			if err := updatePlannerSettingsJSON(sourceSettings, baseURL, apiKey, uidOptions, strategyOptions, domainOptions, logf); err != nil {
 				errs = append(errs, err.Error())
 			}
 		}
@@ -78,7 +78,7 @@ func SyncBgiPlannerScript(ctx context.Context, db *sql.DB, bgiRoot, sourceScript
 				if _, err := os.Stat(targetSettings); err != nil {
 					continue
 				}
-				if err := updatePlannerSettingsJSON(targetSettings, baseURL, apiKey, uidOptions, strategyOptions, logf); err != nil {
+				if err := updatePlannerSettingsJSON(targetSettings, baseURL, apiKey, uidOptions, strategyOptions, domainOptions, logf); err != nil {
 					errs = append(errs, err.Error())
 				}
 			}
@@ -182,7 +182,7 @@ func collectAutoFightStrategies(bgiRoot string, logf func(string, ...any)) []str
 }
 
 // updatePlannerSettingsJSON 原地更新脚本 settings.json 的默认连接信息与动态下拉选项。
-func updatePlannerSettingsJSON(settingsPath, baseURL, apiKey string, uidOptions, strategyOptions []string, logf func(string, ...any)) error {
+func updatePlannerSettingsJSON(settingsPath, baseURL, apiKey string, uidOptions, strategyOptions, domainOptions []string, logf func(string, ...any)) error {
 	raw, err := os.ReadFile(settingsPath)
 	if err != nil {
 		return fmt.Errorf("读取脚本配置 %s 失败：%w", settingsPath, err)
@@ -216,6 +216,26 @@ func updatePlannerSettingsJSON(settingsPath, baseURL, apiKey string, uidOptions,
 		case "combatStrategyPath":
 			if !sameStringSlice(item["options"], strategyOptions) {
 				item["options"] = strategyOptions
+				changed = true
+			}
+		case "fallbackDomainName":
+			// 未提供秘境列表时保留原有选项，避免读取异常导致下拉框被清空。
+			if len(domainOptions) == 0 {
+				continue
+			}
+			// 固定选项始终置顶，所有类别的有效秘境名称按传入顺序去重追加。
+			options := []string{"不使用", "根据提升指南选择秘境"}
+			seen := map[string]bool{"不使用": true, "根据提升指南选择秘境": true}
+			for _, domainName := range domainOptions {
+				domainName = strings.TrimSpace(domainName)
+				if domainName == "" || seen[domainName] {
+					continue
+				}
+				seen[domainName] = true
+				options = append(options, domainName)
+			}
+			if !sameStringSlice(item["options"], options) {
+				item["options"] = options
 				changed = true
 			}
 		}

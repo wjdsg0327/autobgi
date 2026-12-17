@@ -15,10 +15,10 @@ function normalizePath(relPath) {
 }
 
 // 按模式恢复有效记录；文件缺失、读取失败或 JSON 损坏时安全使用空对象。
-function readStore() {
+function readStore(storePath) {
     const store = Object.create(null);
     try {
-        const parsed = JSON.parse(file.readTextSync(STORE_PATH));
+        const parsed = JSON.parse(file.readTextSync(storePath));
         if (!isObject(parsed)) {
             return store;
         }
@@ -53,8 +53,11 @@ function nextFightReset(nowMs) {
 }
 
 // 每次加载创建独立存储实例，同一路径的采集与讨伐冷却分别保存。
-export function loadRouteCooldownStore() {
-    const store = readStore();
+export function loadRouteCooldownStore(uid) {
+    // UID 仅保留文件名安全字符；未指定账号时兼容旧版共享文件。
+    const safeUid = uid == null ? "" : String(uid).trim().replace(/[^a-zA-Z0-9_-]/g, "");
+    const storePath = safeUid ? "local/route-cd-" + safeUid + ".json" : STORE_PATH;
+    const store = readStore(storePath);
     return {
         // 截止时刻等于当前时间即视为过期，仅查询指定模式下的记录。
         isOnCooldown(relPath, mode, nowMs = Date.now()) {
@@ -85,13 +88,14 @@ export function loadRouteCooldownStore() {
                 store[mode] = Object.create(null);
             }
             store[mode][path] = { expireAt };
-            file.writeTextSync(STORE_PATH, JSON.stringify(store, null, 2));
+            file.writeTextSync(storePath, JSON.stringify(store, null, 2));
         },
 
-        // 汇总全部模式下尚未过期的规范化路径，由 Set 自动去重。
-        toSet(nowMs = Date.now()) {
+        // 指定模式时仅导出该组冷却，省略模式才合并全部记录。
+        toSet(mode, nowMs = Date.now()) {
             const paths = new Set();
-            for (const records of Object.values(store)) {
+            const groups = mode === undefined ? Object.values(store) : [store[mode] || {}];
+            for (const records of groups) {
                 for (const [relPath, record] of Object.entries(records)) {
                     if (record.expireAt > nowMs) {
                         paths.add(relPath);

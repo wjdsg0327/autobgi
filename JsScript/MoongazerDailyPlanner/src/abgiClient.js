@@ -134,7 +134,7 @@ export function createAbgiClient(config) {
     }
 
     // 冷却查询是可选能力；未安装采集脚本、网络错误或响应异常均不阻塞主流程。
-    async function fetchCooldownRoutes() {
+    async function fetchCooldownRoutes(uid) {
         try {
             const accounts = unwrapData(await requestJson(
                 "/api/CD-Aware-AutoGather/ReadInfo?status=2", "读取采集路线冷却"
@@ -143,9 +143,15 @@ export function createAbgiClient(config) {
                 throw new Error("冷却接口未启用、无法读取记录或未返回账号数组");
             }
             const routes = new Set();
+            // 指定账号后严格匹配 UID，兼容后端不同版本的账号字段。
+            const targetUid = uid == null ? "" : String(uid).trim();
 
             // 实际结构为账号、记录文件、路线明细；CDExpired 为 false 表示尚未到期。
             for (const account of accounts) {
+                const accountUid = account?.uid ?? account?.UID ?? account?.id;
+                if (targetUid !== "" && String(accountUid ?? "").trim() !== targetUid) {
+                    continue;
+                }
                 const groups = Array.isArray(account?.CDAwareAutoGather) ? account.CDAwareAutoGather : [];
                 for (const group of groups) {
                     const details = Array.isArray(group?.Detail) ? group.Detail : [];
