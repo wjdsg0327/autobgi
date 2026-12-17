@@ -43,6 +43,9 @@ func initializeGenshinRuntime() {
 	TaskCron.SetVersionUpdateRunner(func() error {
 		return genshinRuntime.Update(context.Background())
 	})
+	TaskCron.SetGenshinPreloadRunner(func() (string, error) {
+		return genshinRuntime.Preload(context.Background())
+	})
 }
 
 // botGenshinStatus 转换服务任务快照为机器人展示结构。

@@ -6,9 +6,34 @@ import (
 	"auto-bgi/config"
 	"fmt"
 	"strings"
+	"sync"
 )
 
 const genshinUpdateTaskName = "更新原神"
+const genshinPreloadTaskName = "预下载原神"
+
+var genshinPreloadRunner struct {
+	sync.RWMutex
+	run func() (string, error)
+}
+
+// SetGenshinPreloadRunner 注入宿主提供的原神预下载服务。
+func SetGenshinPreloadRunner(run func() (string, error)) {
+	genshinPreloadRunner.Lock()
+	defer genshinPreloadRunner.Unlock()
+	genshinPreloadRunner.run = run
+}
+
+// runGenshinPreload 执行已注入的原神预下载服务。
+func runGenshinPreload() (string, error) {
+	genshinPreloadRunner.RLock()
+	run := genshinPreloadRunner.run
+	genshinPreloadRunner.RUnlock()
+	if run == nil {
+		return "", fmt.Errorf("原神预下载服务未初始化")
+	}
+	return run()
+}
 
 // genshinUpdateTaskOptions 保存更新原神任务的两个可选开关。
 type genshinUpdateTaskOptions struct {
@@ -34,20 +59,36 @@ func parseGenshinUpdateTaskOptions(data string) (genshinUpdateTaskOptions, error
 
 // runGenshinUpdateTask 执行正式更新，并在更新返回后按选项同步通知和关机。
 func runGenshinUpdateTask(data string) {
+	runGenshinTask(data, genshinUpdateTaskName, func() (string, error) {
+		err := runVersionUpdate()
+		return "", err
+	})
+}
+
+// runGenshinPreloadTask 执行原神预下载，并按选项同步通知和安排关机。
+func runGenshinPreloadTask(data string) {
+	runGenshinTask(data, genshinPreloadTaskName, runGenshinPreload)
+}
+
+// runGenshinTask 共用原神更新与预下载任务的参数解析、结果通知和关机处理。
+func runGenshinTask(data, taskName string, run func() (string, error)) {
 	options, err := parseGenshinUpdateTaskOptions(data)
 	if err != nil {
-		autoLog.Sugar.Errorf("定时任务启动：更新原神参数错误: %v", err)
+		autoLog.Sugar.Errorf("定时任务启动：%s参数错误: %v", taskName, err)
 		return
 	}
 
-	autoLog.Sugar.Infof("定时任务启动：更新原神-开始执行正式更新")
-	updateErr := runVersionUpdate()
-	message := "更新原神成功"
-	if updateErr != nil {
-		message = fmt.Sprintf("更新原神失败: %v", updateErr)
-		autoLog.Sugar.Errorf("定时任务启动：更新原神失败: %v", updateErr)
+	autoLog.Sugar.Infof("定时任务启动：%s-开始执行", taskName)
+	msg, runErr := run()
+	message := msg
+	if runErr != nil {
+		message = fmt.Sprintf("%s失败: %v", taskName, runErr)
+		autoLog.Sugar.Errorf("定时任务启动：%s失败: %v", taskName, runErr)
+	} else if message == "" {
+		message = taskName + "成功"
+		autoLog.Sugar.Infof("定时任务启动：%s成功", taskName)
 	} else {
-		autoLog.Sugar.Infof("定时任务启动：更新原神成功")
+		autoLog.Sugar.Infof("定时任务启动：%s完成: %s", taskName, message)
 	}
 
 	// 通知必须在关机前同步发送，确保结果消息先进入通知流程。
@@ -57,9 +98,9 @@ func runGenshinUpdateTask(data string) {
 	// 关机动作使用版本更新已有的受保护逻辑，并记录调度结果。
 	if options.shutdown {
 		if shutdownErr := versionUpdateShutdownFunc(); shutdownErr != nil {
-			autoLog.Sugar.Errorf("定时任务启动：更新原神关机失败: %v", shutdownErr)
+			autoLog.Sugar.Errorf("定时任务启动：%s关机失败: %v", taskName, shutdownErr)
 		} else {
-			autoLog.Sugar.Infof("定时任务启动：更新原神已安排 60 秒后关机")
+			autoLog.Sugar.Infof("定时任务启动：%s已安排 60 秒后关机", taskName)
 		}
 	}
 }

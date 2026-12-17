@@ -142,7 +142,7 @@ func validateMysSignInCronDataForSave(data string) error {
 
 func validateTaskCronDataForSave(name, data string) error {
 	// 更新原神只允许通知和关机两个开关，保存与立即执行使用同一套校验。
-	if name == genshinUpdateTaskName {
+	if name == genshinUpdateTaskName || name == genshinPreloadTaskName {
 		_, err := parseGenshinUpdateTaskOptions(data)
 		return err
 	}

@@ -735,6 +735,13 @@ var TaskCronParamMetas = map[string]TaskCronParamMeta{
 		ParamExample:     "通知 关机",
 		ParamTip:         "自动读取默认配置执行原神更新；可选择发送结果通知和完成后关机。",
 	},
+	// 预下载任务沿用原神更新任务的通知与关机选项。
+	genshinPreloadTaskName: {
+		ParamPlaceholder: "可选：通知 关机",
+		ParamFormat:      "[通知] [关机]",
+		ParamExample:     "通知 关机",
+		ParamTip:         "自动读取默认配置执行原神预下载；可选择发送结果通知和完成后关机。",
+	},
 	"检查画面变化": {
 		ParamPlaceholder: "可留空；需要连带执行命令时用 - 分隔",
 		ParamFormat:      "Bot 命令A-Bot 命令B",
@@ -1302,6 +1309,10 @@ func InitTaskCron() {
 	Task[genshinUpdateTaskName] = func(data string) {
 		autoLog.Sugar.Infof("定时任务启动：更新原神-现在时间:%s 参数:[%s]", time.Now().Format("15:04:05"), data)
 		runGenshinUpdateTask(data)
+	}
+	Task[genshinPreloadTaskName] = func(data string) {
+		autoLog.Sugar.Infof("定时任务启动：预下载原神-现在时间:%s 参数:[%s]", time.Now().Format("15:04:05"), data)
+		runGenshinPreloadTask(data)
 	}
 	Task["检查画面变化"] = func(data string) {
 		autoLog.Sugar.Infof("定时任务启动：检查画面变化-现在时间:%s 参数:[%s]", time.Now().Format("15:04:05"), data)

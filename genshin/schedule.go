@@ -60,6 +60,66 @@ func (r *Runtime) Update(ctx context.Context) error {
 	return nil
 }
 
+// Preload 同步等待本次原神预下载运行结束。
+func (r *Runtime) Preload(ctx context.Context) (string, error) {
+	req := r.defaults()
+	if r.logf != nil {
+		r.logf("原神值班表预下载配置: gameDir=%q gameExe=%q region=%q", req.GameDir, req.GameExe, req.Region)
+	}
+	// 预下载前执行限时只读预检，避免无可用内容时启动任务。
+	checkCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	check, checkErr := (genshinservice.GoEngine{}).Check(checkCtx, req)
+	cancel()
+	if r.logf != nil {
+		if checkErr != nil {
+			r.logf("原神值班表预下载预检失败: error=%v", checkErr)
+		} else {
+			r.logf("原神值班表预下载预检: available=%t completed=%t version=%q error=%q", check.PreDownloadAvailable, check.PreDownloadCompleted, check.PreDownloadVersion, check.PreDownloadError)
+		}
+	}
+	if checkErr != nil {
+		return "", fmt.Errorf("检查原神版本失败: %w", checkErr)
+	}
+	if check.PreDownloadError != "" {
+		return "", fmt.Errorf("检查预下载失败: %s", check.PreDownloadError)
+	}
+	if !check.PreDownloadAvailable {
+		return "当前没有可用的原神预下载", nil
+	}
+	if check.PreDownloadCompleted {
+		return fmt.Sprintf("原神预下载（%s）已完成，无需重复下载", check.PreDownloadVersion), nil
+	}
+	run, err := r.service.StartPreloadRun(req)
+	if err != nil {
+		if r.logf != nil {
+			r.logf("原神值班表预下载启动失败: error=%v", err)
+		}
+		return "", err
+	}
+	started := r.service.Status()
+	if r.logf != nil {
+		r.logf("原神值班表预下载已启动: runID=%q status=%q targetVersion=%q", run.ID, started.Status, started.TargetVersion)
+	}
+	result, err := run.Wait(ctx)
+	if err != nil {
+		if r.logf != nil {
+			waiting := r.service.Status()
+			r.logf("原神值班表预下载等待结束: runID=%q status=%q error=%v", run.ID, waiting.Status, err)
+		}
+		return "", err
+	}
+	if r.logf != nil {
+		r.logf("原神值班表预下载运行结束: runID=%q status=%q targetVersion=%q error=%q", run.ID, result.Status, result.TargetVersion, result.Error)
+	}
+	if result.ID != run.ID || result.Status != "completed" {
+		return "", fmt.Errorf("原神预下载未成功: runID=%s status=%s error=%s", run.ID, result.Status, result.Error)
+	}
+	if result.TargetVersion != "" {
+		return fmt.Sprintf("预下载原神（%s）成功", result.TargetVersion), nil
+	}
+	return "预下载原神成功", nil
+}
+
 // StartUpdate 异步启动原神更新，不弹出原生进度窗口。
 func (r *Runtime) StartUpdate() (genshinservice.Task, error) {
 	// 正式更新运行中时拒绝重复请求；运行中的预下载由 Start 负责抢占。

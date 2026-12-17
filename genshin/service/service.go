@@ -118,6 +118,12 @@ func (s *Service) StartRun(req Request) (*Run, error) {
 	return run, err
 }
 
+// StartPreloadRun 返回绑定本次预下载 runID 的运行句柄。
+func (s *Service) StartPreloadRun(req Request) (*Run, error) {
+	_, run, err := s.start(req, SourceManual, ActionPreload)
+	return run, err
+}
+
 // StartScheduledRun 复用相同引擎和互斥保护，仅标记值班表来源供界面自动展示。
 func (s *Service) StartScheduledRun(req Request) (*Run, error) {
 	_, run, err := s.start(req, SourceSchedule, ActionUpdate)
