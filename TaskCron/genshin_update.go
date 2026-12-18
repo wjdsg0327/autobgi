@@ -4,13 +4,51 @@ import (
 	"auto-bgi/Notice"
 	"auto-bgi/autoLog"
 	"auto-bgi/config"
+	"auto-bgi/genshin/maintenance"
 	"fmt"
+	"os/exec"
 	"strings"
 	"sync"
 )
 
 const genshinUpdateTaskName = "更新原神"
 const genshinPreloadTaskName = "预下载原神"
+
+// genshinUpdateShutdownFunc 提供受维护保护的关机流程，供原神更新与预下载复用。
+var genshinUpdateShutdownFunc = func() error {
+	release, permitErr := maintenance.AcquirePowerAction()
+	if permitErr != nil {
+		return permitErr
+	}
+	defer release()
+
+	cmd := exec.Command("shutdown", "/s", "/t", "60")
+	return maintenance.SchedulePowerAction(cmd.Run)
+}
+
+// 原神更新服务由宿主注入，正式更新任务与预下载以外的更新流程仍复用该入口。
+var versionUpdateRunner struct {
+	sync.RWMutex
+	run func() error
+}
+
+// SetVersionUpdateRunner 接入宿主已注册的原神更新服务，保持现有初始化调用兼容。
+func SetVersionUpdateRunner(run func() error) {
+	versionUpdateRunner.Lock()
+	defer versionUpdateRunner.Unlock()
+	versionUpdateRunner.run = run
+}
+
+// runVersionUpdate 等待绑定本次运行的结果；未装配时明确失败。
+func runVersionUpdate() error {
+	versionUpdateRunner.RLock()
+	run := versionUpdateRunner.run
+	versionUpdateRunner.RUnlock()
+	if run == nil {
+		return fmt.Errorf("原神更新服务未初始化")
+	}
+	return run()
+}
 
 var genshinPreloadRunner struct {
 	sync.RWMutex
@@ -95,9 +133,9 @@ func runGenshinTask(data, taskName string, run func() (string, error)) {
 	if options.notify {
 		Notice.SentText(message, config.Cfg.Notice.Type)
 	}
-	// 关机动作使用版本更新已有的受保护逻辑，并记录调度结果。
+	// 关机动作使用共享的受保护逻辑，并记录调度结果。
 	if options.shutdown {
-		if shutdownErr := versionUpdateShutdownFunc(); shutdownErr != nil {
+		if shutdownErr := genshinUpdateShutdownFunc(); shutdownErr != nil {
 			autoLog.Sugar.Errorf("定时任务启动：%s关机失败: %v", taskName, shutdownErr)
 		} else {
 			autoLog.Sugar.Infof("定时任务启动：%s已安排 60 秒后关机", taskName)

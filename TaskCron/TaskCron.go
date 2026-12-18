@@ -49,17 +49,16 @@ type TaskManager struct {
 	db         *gorm.DB
 
 	// mu 保护任务索引、运行状态和停止流程，任务函数执行期间不会持有该锁。
-	mu               sync.RWMutex
-	opMu             sync.Mutex
-	versionAdvanceMu sync.Mutex // 串行化版本更新日期顺延，避免多个同名任务同时覆盖数据库参数。
-	ctx              context.Context
-	cancel           context.CancelFunc
-	started          bool
-	stopping         bool
-	stopDone         chan struct{} // 所有停止调用等待同一次资源释放完成。
-	running          map[uuid.UUID]struct{}
-	runStop          map[uuid.UUID]context.CancelFunc
-	runWg            sync.WaitGroup
+	mu       sync.RWMutex
+	opMu     sync.Mutex
+	ctx      context.Context
+	cancel   context.CancelFunc
+	started  bool
+	stopping bool
+	stopDone chan struct{} // 所有停止调用等待同一次资源释放完成。
+	running  map[uuid.UUID]struct{}
+	runStop  map[uuid.UUID]context.CancelFunc
+	runWg    sync.WaitGroup
 	// 所有监控排班共享一个本地桌面，定时和手动触发均在 mu 保护下登记当前操作者。
 	monitorTaskID int
 	monitorCancel context.CancelFunc
@@ -246,13 +245,6 @@ func (tm *TaskManager) executeTask(id uuid.UUID, fn func(string), data string) {
 			runSavedMonitor(runCtx, job, monitor.Run)
 		} else {
 			autoLog.Sugar.Infof("AI监控[%d] 本次跳过，另一轮监控仍在运行", job.ID)
-		}
-		return
-	}
-	// 版本任务读取数据库中的当前日期，避免顺延后继续使用旧闭包参数。
-	if job.Name == versionUpdateTaskName {
-		if err := tm.processVersionUpdateTask(id.String(), time.Now(), nil); err != nil {
-			autoLog.Sugar.Errorf("定时任务启动：版本更新失败: %v", err)
 		}
 		return
 	}
@@ -712,14 +704,6 @@ var TaskCronParamMetas = map[string]TaskCronParamMeta{
 		ParamFormat:      "一段自然语言提示词",
 		ParamExample:     "总结今天的运行状态，并给出异常提醒",
 		ParamTip:         "AI 回复会发送到 OneBot 通知。",
-	},
-	// 四种规范参数在保存和运行时均完整校验。
-	"版本更新": {
-		ParamRequired:    true,
-		ParamPlaceholder: "填写日期，可追加 更新、关机",
-		ParamFormat:      "YYYY-MM-DD [更新] [关机]",
-		ParamExample:     "2026-07-01 更新 关机",
-		ParamTip:         "当天正常关闭原神和 BGI；更新失败记录错误，仍执行所选关机。过去日期顺延 42 天，未来日期保持不变。",
 	},
 	// 更新原神不需要安装目录，更新服务会自动读取默认配置。
 	"更新原神": {
@@ -1284,16 +1268,6 @@ func InitTaskCron() {
 			return
 		}
 		Notice.SentText(conversation, "OneBot")
-	}
-	Task["版本更新"] = func(data string) {
-		autoLog.Sugar.Infof("定时任务启动：版本更新-现在时间:%s 参数:[%s]", time.Now().Format("15:04:05"), data)
-		if Tm == nil {
-			autoLog.Sugar.Errorf("定时任务启动：版本更新失败: TaskManager 未初始化")
-			return
-		}
-		if err := Tm.processVersionUpdateData(data, time.Now(), nil); err != nil {
-			autoLog.Sugar.Errorf("定时任务启动：版本更新失败: %v", err)
-		}
 	}
 	Task[genshinUpdateTaskName] = func(data string) {
 		autoLog.Sugar.Infof("定时任务启动：更新原神-现在时间:%s 参数:[%s]", time.Now().Format("15:04:05"), data)

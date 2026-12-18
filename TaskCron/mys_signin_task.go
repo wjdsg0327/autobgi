@@ -8,7 +8,6 @@ import (
 	"io"
 	"regexp"
 	"strings"
-	"time" // 版本任务在保存时按本地日期校验。
 
 	"auto-bgi/MysSignIn"
 	"auto-bgi/ScriptManagement" // 校验脚本队列定时任务使用的持久化配置。
@@ -144,11 +143,6 @@ func validateTaskCronDataForSave(name, data string) error {
 	// 更新原神只允许通知和关机两个开关，保存与立即执行使用同一套校验。
 	if name == genshinUpdateTaskName || name == genshinPreloadTaskName {
 		_, err := parseGenshinUpdateTaskOptions(data)
-		return err
-	}
-	// 版本任务保存与实际运行使用相同解析器，禁止默默丢弃额外字段。
-	if name == versionUpdateTaskName {
-		_, err := parseVersionUpdateParam(data, time.Local)
 		return err
 	}
 	if name == sessionActionTaskName {

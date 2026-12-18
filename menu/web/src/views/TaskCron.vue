@@ -182,30 +182,6 @@
                 <a-form-item :label="taskParamLabel" :required="selectedTaskMeta?.param_required">
                   <!-- 监控凭据单独编辑，通用参数输入框和示例不会接触密钥。 -->
                   <AiMonitorCronFields v-if="isAiMonitorTask" :draft="aiMonitorForm" :saved="savedAiMonitor" />
-                  <div v-else-if="isVersionUpdateTask" class="maa-cron-fields">
-                    <div class="maa-cron-field">
-                      <span class="maa-field-label">版本更新日期 <em>*</em></span>
-                      <a-date-picker
-                        v-model:value="versionUpdateForm.date"
-                        value-format="YYYY-MM-DD"
-                        format="YYYY-MM-DD"
-                        placeholder="选择版本更新日期"
-                        class="pink-input"
-                        @change="syncVersionUpdateData"
-                      />
-                    </div>
-                    <div class="maa-cron-field">
-                      <span class="maa-field-label">执行模式 <em>*</em></span>
-                      <a-select
-                        v-model:value="versionUpdateForm.mode"
-                        :options="versionUpdateModes"
-                        class="pink-input"
-                        @change="syncVersionUpdateData"
-                      />
-                    </div>
-                    <a-alert v-if="versionUpdateParseError" type="warning" show-icon :message="versionUpdateParseError" />
-                    <span class="maa-field-help">日期为任务生效日期，Cron 决定检查时间。到期先关闭原神和 BGI，再按选项更新，最后执行所选关机。更新失败会记录错误，不取消所选关机；日期按原规则顺延 42 天。</span>
-                  </div>
                   <div v-else-if="isGenshinUpdateTask" class="maa-cron-fields">
                     <a-checkbox v-model:checked="genshinUpdateForm.notify" @change="syncGenshinUpdateData">发送结果通知</a-checkbox>
                     <a-checkbox v-model:checked="genshinUpdateForm.shutdown" @change="syncGenshinUpdateData">完成后关机</a-checkbox>
@@ -623,7 +599,7 @@
                     allow-clear
                     class="pink-input"
                   />
-                  <div v-if="selectedTaskMeta && !isMaaPipelineTask && !isMysSignInTask && !isZzzTask && !isVersionUpdateTask && !isAutomationFlowTask && !isAiMonitorTask" class="param-guide"> <!-- 桌面分身任务沿用这里显示群文件下载和放置说明。 -->
+                  <div v-if="selectedTaskMeta && !isMaaPipelineTask && !isMysSignInTask && !isZzzTask && !isAutomationFlowTask && !isAiMonitorTask" class="param-guide"> <!-- 桌面分身任务沿用这里显示群文件下载和放置说明。 -->
                     <div class="param-guide-head">
                       <a-tag :color="selectedTaskMeta.param_required ? 'red' : 'green'" class="param-required-tag">
                         {{ selectedTaskMeta.param_required ? '必填' : '可留空' }}
@@ -872,7 +848,6 @@ import { apiMethods } from '@/utils/api'
 import { getTaskDisplayName } from '@/utils/workshopDisplay.mjs' // 统一展示工坊队列名称，保留原有任务标识。
 import ZzzRunOptions from '@/components/ZzzRunOptions.vue' // 复用绝区零运行选项组件。
 import { zzzDefaultOptions, zzzErrorMessage, zzzOneDragonApi, zzzOptionsError } from '@/utils/zzzOneDragonApi' // 复用已鉴权的绝区零配置接口。
-import { versionUpdateModes, versionUpdateDataError, parseVersionUpdateData, serializeVersionUpdateData } from '@/utils/versionUpdateCron.mjs'
 import { parseGenshinUpdateData, serializeGenshinUpdateData, formatGenshinUpdateDescription } from '@/utils/genshinUpdateCron.mjs'
 import { parseOBSActionData, serializeOBSActionData, validateOBSActionData } from '@/utils/obsAutomation.mjs'
 import { resolveEntry } from '@/utils/maa/maaPipeline'
@@ -1290,7 +1265,6 @@ const copyAiMonitorNotePrompt = async () => {
   }
 }
 
-const isVersionUpdateTask = computed(() => formState.name === '版本更新')
 const isGenshinUpdateTask = computed(() => formState.name === '更新原神')
 const genshinUpdateForm = reactive({ notify: false, shutdown: false })
 const genshinUpdateParseError = ref('')
@@ -1305,26 +1279,6 @@ const syncGenshinUpdateData = () => {
   genshinUpdateParseError.value = ''
   formState.data = serializeGenshinUpdateData(genshinUpdateForm)
 }
-const versionUpdateForm = reactive({ date: '', mode: '' })
-const versionUpdateParseError = ref('')
-const resetVersionUpdateForm = () => {
-  Object.assign(versionUpdateForm, { date: '', mode: '' })
-  versionUpdateParseError.value = ''
-}
-const applyVersionUpdateData = data => {
-  const parsed = parseVersionUpdateData(data)
-  Object.assign(versionUpdateForm, {
-    date: /^\d{4}-\d{2}-\d{2}$/.test(parsed.date) && !versionUpdateDataError(parsed.date) ? parsed.date : '',
-    mode: versionUpdateModes.some(item => item.value === parsed.mode) ? parsed.mode : ''
-  })
-  versionUpdateParseError.value = parsed.error
-}
-const syncVersionUpdateData = () => {
-  if (!isVersionUpdateTask.value) return
-  versionUpdateParseError.value = ''
-  formState.data = serializeVersionUpdateData(versionUpdateForm)
-}
-
 const isMaaPipelineTask = computed(() => isMaaPipelineName(formState.name))
 
 const isSessionActionTask = computed(() => formState.name === '启动会话程序')
@@ -2482,9 +2436,7 @@ const resetForm = () => {
 
 const startEdit = (record) => {
   resetAiMonitorForm(record.name === AI_MONITOR_TASK ? record.aiMonitor : null) // 编辑时密钥一律留空。
-  resetVersionUpdateForm()
   resetGenshinUpdateForm()
-  if (record.name === '版本更新') applyVersionUpdateData(record.data || '')
   if (record.name === '更新原神') applyGenshinUpdateData(record.data || '')
   resetZzzCronForm() // 切换编辑目标时取消旧绝区零账号请求。
   editingTaskId.value = record.id
@@ -2527,11 +2479,6 @@ const applyPreset = (spec) => {
 
 const applyParamExample = () => {
   if (isGenshinUpdateTask.value) { applyGenshinUpdateData(selectedTaskMeta.value?.param_example || ''); return }
-  if (isVersionUpdateTask.value) {
-    formState.data = selectedTaskMeta.value?.param_example || ''
-    applyVersionUpdateData(formState.data)
-    return
-  }
   if (isZzzTask.value) { applyZzzCronData(selectedTaskMeta.value?.param_example || ''); return } // 示例参数同步到专用选项控件。
   if (!selectedTaskMeta.value?.param_example) {
     return
@@ -2555,11 +2502,6 @@ const getTaskDataError = () => {
   }
   if (isAiMonitorTask.value) return aiMonitorDraftError(aiMonitorForm, savedAiMonitor.value) // 按当前任务校验独立模型配置。
   if (isAutomationFlowTask.value) return automationBindingError.value
-  if (isVersionUpdateTask.value) {
-    if (versionUpdateParseError.value) return versionUpdateParseError.value
-    syncVersionUpdateData()
-    return versionUpdateDataError(formState.data)
-  }
   if (isSessionActionTask.value) {
     if (sessionActionStatusLoaded.value && !sessionActionStatus.enabled) {
       return sessionActionStatus.reason || '会话程序功能当前不可用，请先完成会话程序配置'
@@ -2688,13 +2630,6 @@ const AtOnceRunTask = ({ name: type, data, id }) => {
     if (type === '更新原神') {
       const parsed = parseGenshinUpdateData(data)
       if (parsed.error) { message.warning(parsed.error); return }
-    }
-    if (type === '版本更新') {
-      const error = versionUpdateDataError(data)
-      if (error) {
-        message.warning(error)
-        return
-      }
     }
     // 立即运行前再次校验参数，避免旧任务或接口调用绕过表单限制。
     if (type === '清理bgi日志' && !/^[1-9]\d*$/.test(String(data || '').trim())) {
