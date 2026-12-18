@@ -100,7 +100,7 @@
           <article v-for="pool in pityOverview" :key="pool.pool" class="pool-pity-card">
             <div class="pool-pity-heading">
               <strong>{{ pool.label }}</strong>
-              <span v-if="pool.pool === 301" class="state-badge" :class="pool.guarantee === '大保底必UP' ? 'is-warning' : 'is-safe'">{{ pool.guarantee }}</span>
+              <span v-if="pool.pool === 301" class="state-badge" :class="pool.guarantee.includes('必出捕获明光') ? 'is-radiance' : pool.guarantee.startsWith('大保底') ? 'is-warning' : 'is-safe'">{{ pool.guarantee }}</span>
             </div>
             <div class="pool-pity-track" :class="pityClass({ pulls_since_last: pool.currentPity, gacha_type: pool.pool })" :style="{ '--pity-width': `${pool.progress}%` }">
               <span class="pity-fill" />
@@ -110,6 +110,15 @@
           </article>
         </section>
 
+        <!-- 中文注释：默认保留紧凑水位视图，按需展开统计指标与图表。 -->
+        <div class="analysis-toggle-wrap">
+          <button type="button" class="analysis-toggle" :aria-expanded="showAnalysis" @click="showAnalysis = !showAnalysis">
+            <span>{{ showAnalysis ? '收起详细分析' : '显示详细分析（指标 · 各池详情 · 出金分布）' }}</span>
+            <span class="analysis-toggle-arrow" :class="{ expanded: showAnalysis }" aria-hidden="true">⌄</span>
+          </button>
+        </div>
+
+        <template v-if="showAnalysis">
         <!-- 中文注释：六项核心指标始终采用全池摘要，避免切换筛选时总览口径跳变。 -->
         <section class="kpi-grid" aria-label="抽卡核心数据">
           <div class="glass-panel kpi-card is-blue">
@@ -160,7 +169,7 @@
                     <td>{{ pool.total }} 抽 / {{ pool.fiveCount }} 金</td>
                     <td>{{ pool.average ? `${pool.average.toFixed(1)} 抽` : '—' }}</td>
                     <td>{{ pool.currentPity == null ? '—' : `${pool.currentPity} / ${pool.ceiling}` }}</td>
-                    <td><span v-if="pool.pool === 301" class="state-badge" :class="pool.guarantee === '大保底必UP' ? 'is-warning' : 'is-safe'">{{ pool.guarantee }}</span><span v-else>{{ pool.guarantee }}</span></td>
+                    <td><span v-if="pool.pool === 301" class="state-badge" :class="pool.guarantee.includes('必出捕获明光') ? 'is-radiance' : pool.guarantee.startsWith('大保底') ? 'is-warning' : 'is-safe'">{{ pool.guarantee }}</span><span v-else>{{ pool.guarantee }}</span></td>
                     <td>{{ pool.outcomeSummary }}</td>
                     <td>{{ percent(pool.fiveCount, pool.total) }} <small>基础 0.6%</small></td>
                   </tr>
@@ -188,6 +197,7 @@
             </a-spin>
           </section>
         </section>
+        </template>
 
         <!-- 祈愿记录时间线网格 -->
         <a-spin :spinning="summaryLoading || fourStarsLoading">
@@ -204,7 +214,7 @@
                 <span>🌸 {{ yearOf(row.time) }} 年</span>
               </div>
 
-              <article class="wish-entry glass-panel" :class="{ 'is-pending': row.pending }">
+              <article class="wish-entry glass-panel" :class="row.pending ? 'is-pending' : `is-${luckBandKey(row.pulls_since_last)}`">
                 <div class="record-heading">
                   <div class="five-portrait" :class="{ pending: row.pending }" :title="row.pending ? row.name : `${row.name} · ${row.pool_name}`">
                     <!-- 中文注释：待出金保留状态字样，五星物品优先使用望月缓存头像。 -->
@@ -369,6 +379,8 @@ const selectedUid = ref()
 const selectedPool = ref(0)
 // 中文注释：默认以桌面多列卡片网格呈现更多五星详情。
 const viewMode = ref('grid')
+// 中文注释：详细统计默认收起，避免首屏信息过载。
+const showAnalysis = ref(false)
 const manualUrl = ref('')
 const manualPanels = ref([])
 const luckChartRef = ref()
@@ -426,13 +438,43 @@ const globalSummary = computed(() => {
 // 中文注释：角色池保底继承最近一金是否为常驻角色，统计歪卡与限定角色连续记录。
 const characterOutcomes = computed(() => {
   const fives = (statsSummary.value.five_stars || []).filter(item => [301, 400].includes(Number(item.gacha_type) || Number(item.pool)))
+  // 中文注释：合并角色活动祈愿后按时间正序重放状态，兼容接口返回顺序变化。
+  const chronologicalFives = [...fives].sort((left, right) => {
+    const timeCompare = String(left.time || '').localeCompare(String(right.time || ''))
+    return timeCompare || decimalIDCompare(left.gacha_id, right.gacha_id)
+  })
   let up = 0
   let miss = 0
   let latestOutcome = ''
   let streak = 0
   let streakType = ''
-  ;[...fives].reverse().forEach(item => {
+  let isGuaranteed = false
+  let radianceLosses = 0
+  const entryMap = new Map()
+  chronologicalFives.forEach(item => {
     const isStandard = standardCharacters.has(String(item.name || '').trim()) && String(item.item_type || '').includes('角色')
+    const postRadiance = String(item.time || '') >= '2024-08-28'
+    let bannerOutcome
+    let bannerOutcomeClass
+    if (isGuaranteed) {
+      bannerOutcome = '大保底'
+      bannerOutcomeClass = 'is-guaranteed'
+      isGuaranteed = false
+    } else if (isStandard) {
+      bannerOutcome = '歪'
+      bannerOutcomeClass = 'is-miss'
+      isGuaranteed = true
+      if (postRadiance) radianceLosses = Math.min(radianceLosses + 1, 3)
+    } else if (postRadiance && radianceLosses >= 3) {
+      bannerOutcome = '捕获明光'
+      bannerOutcomeClass = 'is-radiance'
+      radianceLosses = 0
+    } else {
+      bannerOutcome = '不歪'
+      bannerOutcomeClass = 'is-up'
+      if (postRadiance) radianceLosses = Math.max(radianceLosses - 1, 0)
+    }
+    entryMap.set(String(item.gacha_id), { bannerOutcome, bannerOutcomeClass })
     const outcome = isStandard ? 'miss' : 'up'
     if (isStandard) miss += 1
     else up += 1
@@ -440,9 +482,9 @@ const characterOutcomes = computed(() => {
     if (streakType === outcome) streak += 1
     else { streakType = outcome; streak = 1 }
   })
-  const latest = fives[0]
+  const latest = chronologicalFives[chronologicalFives.length - 1]
   const latestIsStandard = latest && standardCharacters.has(String(latest.name || '').trim()) && String(latest.item_type || '').includes('角色')
-  return { up, miss, total: up + miss, latestIsStandard: Boolean(latestIsStandard), latestOutcome, streak, streakType }
+  return { up, miss, total: up + miss, latestIsStandard: Boolean(latestIsStandard), isGuaranteed, latestOutcome, streak, streakType, radianceLosses, entryMap }
 })
 const characterWinRate = computed(() => characterOutcomes.value.total ? (characterOutcomes.value.up / characterOutcomes.value.total * 100).toFixed(1) : '—')
 const globalAverage = computed(() => luckStats.value.average)
@@ -452,7 +494,9 @@ const pityOverview = computed(() => [301, 302, 200, 500].map(pool => {
   const item = (summary.value.pools || []).find(entry => Number(entry.pool) === pool)
   const ceiling = pool === 302 ? 80 : 90
   const currentPity = item?.current_pity == null ? null : Number(item.current_pity) || 0
-  return { pool, label: poolLabel(pool), currentPity, ceiling, progress: currentPity == null ? 0 : Math.min(currentPity / ceiling * 100, 100), guarantee: pool === 301 && characterOutcomes.value.latestIsStandard ? '大保底必UP' : '小保底' }
+  const outcomes = characterOutcomes.value
+  const guarantee = pool !== 301 ? '' : outcomes.isGuaranteed ? `大保底必UP${outcomes.radianceLosses ? ` · 明光蓄力 ${outcomes.radianceLosses}/3` : ''}` : outcomes.radianceLosses >= 3 ? '必出捕获明光' : outcomes.radianceLosses ? `小保底 · 明光 ${outcomes.radianceLosses}/3` : '小保底'
+  return { pool, label: poolLabel(pool), currentPity, ceiling, progress: currentPity == null ? 0 : Math.min(currentPity / ceiling * 100, 100), guarantee }
 }))
 // 中文注释：对比表按池汇总出金抽数、歪率和最新连续记录。
 const poolAnalysis = computed(() => (summary.value.pools || []).filter(item => [301, 302, 200, 100, 500].includes(Number(item.pool))).map(item => {
@@ -464,7 +508,7 @@ const poolAnalysis = computed(() => (summary.value.pools || []).filter(item => [
   return {
     pool, label: poolLabel(pool), total: Number(item.total) || 0, fiveCount: Number(item.five_count) || fives.length,
     average: Number(item.average_five_interval) || (fives.length ? fives.reduce((sum, five) => sum + (Number(five.pulls_since_last) || 0), 0) / fives.length : 0),
-    currentPity, ceiling, guarantee: pool === 301 ? (characterOutcomes.value.latestIsStandard ? '大保底必UP' : '小保底') : pool === 100 ? '新手池' : `${currentPity ?? 0} / ${ceiling}`,
+    currentPity, ceiling, guarantee: pool === 301 ? (characterOutcomes.value.isGuaranteed ? `大保底必UP${characterOutcomes.value.radianceLosses ? ` · 明光蓄力 ${characterOutcomes.value.radianceLosses}/3` : ''}` : characterOutcomes.value.radianceLosses >= 3 ? '必出捕获明光' : characterOutcomes.value.radianceLosses ? `小保底 · 明光 ${characterOutcomes.value.radianceLosses}/3` : '小保底') : pool === 100 ? '新手池' : `${currentPity ?? 0} / ${ceiling}`,
     outcomeSummary: outcomes.total ? `${outcomes.missRate.toFixed(1)}% 歪 · 连不歪 ${outcomes.maxUpStreak} / 连歪 ${outcomes.maxMissStreak}` : '暂无记录'
   }
 }))
@@ -571,7 +615,17 @@ const wishRows = computed(() => {
   }))
 })
 
-watch(luckStats, () => {
+watch(showAnalysis, async visible => {
+  if (!visible) {
+    disposeLuckChart()
+    return
+  }
+  await nextTick()
+  if (luckStats.value.total) renderLuckChart()
+})
+
+watch(luckStats, async () => {
+  if (!showAnalysis.value) return
   if (!luckStats.value.total) {
     disposeLuckChart()
     return
@@ -877,6 +931,8 @@ function bannerOutcome(item, olderFive) {
   const isStandardCharacter = kind.includes('角色') && standardCharacters.has(name)
   const isStandardWeapon = kind.includes('武器') && standardWeapons.has(name)
   if (pool === 301) {
+    const mapped = characterOutcomes.value.entryMap.get(String(item.gacha_id))
+    if (mapped) return mapped
     if (isStandardCharacter) return { bannerOutcome: '歪', bannerOutcomeClass: 'is-miss' }
     const olderIsStandard = olderFive && String(olderFive.item_type || '').includes('角色') && standardCharacters.has(String(olderFive.name || '').trim())
     return olderIsStandard ? { bannerOutcome: '大保底', bannerOutcomeClass: 'is-guaranteed' } : { bannerOutcome: '不歪', bannerOutcomeClass: 'is-up' }
@@ -1435,6 +1491,11 @@ function clearNotice() {
 
 /* 中文注释：全池水位、核心指标和池别对比采用紧凑工作台排布。 */
 .pity-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 10px; margin-bottom: 10px; }
+.analysis-toggle-wrap { display: flex; justify-content: center; margin: 0 0 12px; }
+.analysis-toggle { display: inline-flex; align-items: center; gap: 9px; padding: 8px 16px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-secondary); background: var(--surface); font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; transition: color .2s ease, border-color .2s ease, background .2s ease; }
+.analysis-toggle:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.analysis-toggle-arrow { display: inline-block; font-size: 16px; line-height: 1; transition: transform .2s ease; }
+.analysis-toggle-arrow.expanded { transform: rotate(180deg); }
 .pool-pity-card { min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 .pool-pity-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; color: var(--text); font-size: 12px; }
 .pool-pity-track { position: relative; display: flex; align-items: baseline; gap: 4px; height: 30px; padding: 2px 8px; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); }
@@ -1446,6 +1507,7 @@ function clearNotice() {
 .state-badge, .outcome-badge { display: inline-flex; align-items: center; width: max-content; padding: 2px 7px; border: 1px solid var(--border); border-radius: 999px; font-size: 10px; font-weight: 800; white-space: nowrap; }
 .state-badge.is-warning, .outcome-badge.is-miss { color: #c2410c; border-color: rgba(234, 88, 12, .34); background: rgba(255, 237, 213, .9); }
 .state-badge.is-safe, .outcome-badge.is-up, .outcome-badge.is-guaranteed { color: #15803d; border-color: rgba(22, 163, 74, .3); background: rgba(220, 252, 231, .85); }
+.state-badge.is-radiance, .outcome-badge.is-radiance { color: #76520b; border-color: rgba(191, 151, 54, .65); background: linear-gradient(135deg, rgba(255, 239, 178, .95), rgba(230, 211, 255, .92)); box-shadow: 0 0 9px rgba(196, 157, 66, .28), inset 0 0 5px rgba(255, 255, 255, .55); }
 .outcome-badge.is-guaranteed { color: #1d4ed8; background: rgba(219, 234, 254, .9); }
 .outcome-badge.is-pool { color: var(--text-secondary); background: var(--surface-2); }
 .kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
@@ -1684,6 +1746,11 @@ function clearNotice() {
   border-style: dashed;
   border-color: rgba(255, 128, 171, 0.85);
 }
+.wish-entry.is-dog { border-color: rgba(191, 151, 54, .45); background: linear-gradient(135deg, rgba(255, 248, 222, .92), rgba(255, 255, 255, .86)); }
+.wish-entry.is-non { border-color: rgba(225, 112, 112, .42); background: linear-gradient(135deg, rgba(255, 235, 235, .92), rgba(255, 255, 255, .86)); }
+html[data-theme="dark"] .wish-entry.is-dog { border-color: rgba(218, 177, 74, .45); background: linear-gradient(135deg, rgba(111, 83, 28, .28), rgba(42, 39, 33, .72)); }
+html[data-theme="dark"] .wish-entry.is-non { border-color: rgba(221, 107, 107, .45); background: linear-gradient(135deg, rgba(110, 43, 48, .30), rgba(43, 35, 38, .74)); }
+html[data-theme="dark"] .state-badge.is-radiance, html[data-theme="dark"] .outcome-badge.is-radiance { color: #f4d989; border-color: rgba(224, 190, 104, .58); background: linear-gradient(135deg, rgba(110, 83, 31, .62), rgba(79, 58, 112, .62)); box-shadow: 0 0 10px rgba(224, 190, 104, .24), inset 0 0 6px rgba(231, 213, 255, .12); }
 
 .five-portrait,
 .four-portrait {
@@ -2093,4 +2160,9 @@ html[data-theme="dark"] .gacha-page .year-divider::after { background: var(--abg
 html[data-theme="dark"] .gacha-page .view-switch { background: var(--abgi-surface-2); border-color: var(--abgi-border); }
 html[data-theme="dark"] .gacha-page .view-switch button { color: var(--abgi-text-secondary); }
 html[data-theme="dark"] .gacha-page .view-switch button.active { background: var(--abgi-accent-soft); color: var(--abgi-accent-text); }
+/* 中文注释：非 scoped 主题覆盖确保深色模式下明光徽章与欧/非卡片保持清晰。 */
+html[data-theme="dark"] .gacha-page .wish-entry.is-dog { border-color: rgba(218, 177, 74, .45); background: linear-gradient(135deg, rgba(111, 83, 28, .28), rgba(42, 39, 33, .72)); }
+html[data-theme="dark"] .gacha-page .wish-entry.is-non { border-color: rgba(221, 107, 107, .45); background: linear-gradient(135deg, rgba(110, 43, 48, .30), rgba(43, 35, 38, .74)); }
+html[data-theme="dark"] .gacha-page .state-badge.is-radiance,
+html[data-theme="dark"] .gacha-page .outcome-badge.is-radiance { color: #f4d989; border-color: rgba(224, 190, 104, .58); background: linear-gradient(135deg, rgba(110, 83, 31, .62), rgba(79, 58, 112, .62)); box-shadow: 0 0 10px rgba(224, 190, 104, .24), inset 0 0 6px rgba(231, 213, 255, .12); }
 </style>
