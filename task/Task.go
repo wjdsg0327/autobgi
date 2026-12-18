@@ -442,17 +442,3 @@ func ClearRunCount() {
 	waitScheduledTaskShutdown(cronTab)
 
 }
-
-func StartOneDragonPlan(PlanName string) {
-	autoLog.Sugar.Infof("准备启动计划表：%s", PlanName)
-
-	// 延迟确保关闭完成
-	delay := 2 * time.Second
-	autoLog.Sugar.Infof("等待 %v 后启动...", delay)
-	time.Sleep(delay)
-
-	err := startBetterGIWithRetry([]string{"--startContinuousOneDragon", PlanName}, fmt.Sprintf("启动计划表 %s", PlanName), betterGIReadyCheckDelay, betterGIReadyTimeout)
-	if err != nil {
-		autoLog.Sugar.Errorf("启动计划表失败: %v", err)
-	}
-}

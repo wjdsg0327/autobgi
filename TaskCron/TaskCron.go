@@ -418,13 +418,6 @@ var TaskCronParamMetas = map[string]TaskCronParamMeta{
 		ParamExample:     "每日一条龙",
 		ParamTip:         "只填名称，不需要带 .json。",
 	},
-	"计划表(茶包)": {
-		ParamRequired:    true,
-		ParamPlaceholder: "填写计划表名称",
-		ParamFormat:      "计划表名称",
-		ParamExample:     "日常计划",
-		ParamTip:         "会按这个计划表启动一条龙计划。",
-	},
 	"配置组": {
 		ParamRequired:    true,
 		ParamPlaceholder: "多个配置组用空格隔开",
@@ -820,10 +813,6 @@ func InitTaskCron() {
 
 		// BetterGI 启动检查完成后再截图，确保截图反映启动后的状态。
 		go Notice.SendScreenshot()
-	}
-	Task["计划表(茶包)"] = func(data string) {
-		autoLog.Sugar.Infof("定时任务启动：计划表-现在时间:%s 参数:[%s]", time.Now().Format("15:04:05"), data)
-		taskOneLong.StartOneLongPlan(data)
 	}
 
 	Task["配置组"] = func(data string) {
