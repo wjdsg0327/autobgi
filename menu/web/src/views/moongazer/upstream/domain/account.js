@@ -187,6 +187,7 @@ function collections(raw) {
     const finished = list(quests?.finished);
     return {
         blueprintIds: ids(items?.blueprints),
+        formulas: ids(record(items?.crafting)?.crafting),
         furnishingSets: ids(items?.furnishingSets),
         companionRewards: ids(items?.companionRewards),
         spincrystals: ids(items?.spincrystals),

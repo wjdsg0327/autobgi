@@ -20,6 +20,15 @@ const collection = {
   cookingLine: (mastered, specials) => `熟练度已满 ${n(mastered)} · 特色料理 ${specials}`,
   arcanaLine: (copies, spare) => `共持有 ${n(copies)} 张 · 可交换 ${n(spare)} 张`
 };
+// 钓鱼兑换页统计、状态、列标题与筛选共用文案。
+const fishingPage = {
+  title: '钓鱼兑换', done: '已兑换', ready: '可兑换', items: '项', readyLine: count => `可兑换 ${n(count)} 项`,
+  notRead: '此快照未读取到钓鱼兑换记录。', someNotRead: count => `${n(count)} 项兑换状态未读取到，无法判断是否已兑换。`,
+  fish: '还需要的鱼', fishNote: '仅统计尚未兑换且状态可确认的项目。', allRegions: '全部地区', regions: '地区', anyRegion: '各地均有', search: '搜索兑换物或鱼类',
+  weapon: '武器', noMatch: '无符合条件的兑换项目', filters: { all: '全部', todo: '未兑换', ready: '鱼已足够', done: '已兑换' },
+  status: { done: '已兑换', ready: '可兑换', short: '缺少鱼', notRead: '未读取到' },
+  columns: { item: '兑换物', type: '类型', region: '地区', cost: '所需鱼类', status: '状态' }
+};
 // 望月 v0.6.6 任务卡片与明细共用的文案。
 const questPage = {
   shown: (shown, total) => `显示 ${shown} / ${total}`,
@@ -36,6 +45,8 @@ const questPage = {
   columns: { name: "名称", city: "地区", progress: "进度", status: "状态" },
   status: { done: "已完成", progress: "进行中", todo: "未完成", missed: "已错过" },
   statusNotRead: "未读取到",
+  searchVideo: title => `搜索原神 ${title}`,
+  achievements: (done, total) => `成就 ${done} / ${total}`,
   choice: "互斥任务，完成其中一个即可",
   notChosen: "未选择",
   noMatch: "无符合条件的任务",
@@ -393,6 +404,7 @@ const furnishingCodexPage = {
 };
 export {
   furnishingCodexPage,
+  fishingPage,
   achievementPage,
   anecdotePage,
   arcanaPage,

@@ -188,6 +188,15 @@ button.mg-card:hover { border-color: var(--mg-accent) }
 .mg .mg-table :is(th,td) { text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--mg-separator); padding: 8px 12px; vertical-align: middle; white-space: nowrap }
 .mg .mg-table th { background: var(--mg-soft); color: var(--mg-muted); font-size: 12px }
 .mg .mg-table tr:last-child td { border-bottom: 0 }
+/* 表头多选筛选器沿用望月玻璃面板与主题色，并保持紧凑尺寸。 */
+.column-filter { position:relative; display:inline-flex; vertical-align:middle }
+.column-filter-trigger { display:inline-grid; place-items:center; width:24px; height:24px; padding:0; border:0; border-radius:6px; color:var(--mg-muted); background:transparent }
+.column-filter-trigger svg { width:14px; height:14px }
+.column-filter-trigger:hover,.column-filter-trigger.active { color:var(--mg-accent) }
+.column-filter-popover { position:absolute; z-index:20; top:calc(100% + 6px); left:0; min-width:150px; padding:5px; border:1px solid var(--mg-line); border-radius:10px; background:var(--mg-panel); color:var(--mg-text); backdrop-filter:blur(18px) saturate(150%); box-shadow:var(--mg-shadow) }
+.column-filter-item { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:32px; padding:5px 9px; border:0; border-radius:6px; color:var(--mg-text); background:transparent; text-align:left; font-size:13px }
+.column-filter-item:hover,.column-filter-item:focus-visible { background:var(--mg-soft) }
+.column-filter-item svg { width:15px; height:15px; color:var(--mg-accent) }
 .mg-kv { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 5px 0 }
 .mg-kv > :first-child { color: var(--mg-muted) }
 .mg-columns { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,285px),1fr)); gap: 16px; align-items: start }

@@ -4,6 +4,18 @@ import { bannerOf, HARD_PITY, itemOf, RADIANCE_LIMIT } from './upstream/domain/w
 import { LOSE } from './upstream/domain/wishOdds'
 import { wishes as labels } from './upstream/i18n/zh/wishes'
 
+// 五星记录统一只显示 UP 或捕获明光，歪的五星保留空心星但不显示文字。
+export function wishMark(tag) {
+  if (!tag || tag === 'lost') return undefined
+  return tag === 'radiance' ? 'radiance' : 'up'
+}
+
+// 标签文字与页面其它祈愿视图共用同一套映射。
+export function wishMarkLabel(tag) {
+  const mark = wishMark(tag)
+  return mark === 'radiance' ? '捕获明光' : mark === 'up' ? 'UP' : undefined
+}
+
 // 普通祈愿与颂愿分别查询图鉴，缺少图鉴时保留记录原名。
 export function wishItem(id, fallback = '') {
   const entry = itemOf(id)

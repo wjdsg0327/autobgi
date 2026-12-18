@@ -3,6 +3,7 @@
 // 复用望月客户端的原始展示规则，来源与许可见本目录 LICENSE。
 import { collection as data } from "./gameData.js";
 import { lookup } from "./names.js";
+import { fitsPicks } from '../lib/picks.js'
 export const RECIPE_TYPES = [
     "heal",
     "attack",
@@ -82,7 +83,7 @@ export function cookingView(account) {
 export function listedRecipes(view, type, filter, query = "", specials = true) {
     const q = query.trim().toLowerCase();
     return view.rows.filter(({ info, status })=>(type === null || info.type === type) &&
-        (filter === "all" || status === filter) &&
+        fitsPicks(Array.isArray(filter) ? filter : filter === 'all' ? [] : [filter], value => status === value) &&
         (q === "" || info.name.toLowerCase().includes(q) ||
             (specials && info.special !== undefined && lookup("materials", info.special.dish).name.toLowerCase().includes(q))));
 }

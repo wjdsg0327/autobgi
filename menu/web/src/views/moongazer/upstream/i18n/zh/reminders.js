@@ -60,7 +60,8 @@ export const reminders = {
         bosses: "仍有剩余次数时提醒",
         abyss: "未满星时提醒",
         theater: "未满星时提醒",
-        stygian: "未以难度 5 及以上全部通过时提醒",
+        // 两期空档没有结束提醒，旧快照不会被视为本期未挑战。
+        stygian: "本期已开放且未以难度 5 及以上全部通过时提醒",
         battlePass: "未完成时提醒",
         reputation: "未完成时提醒",
         shop: "未完成时提醒",

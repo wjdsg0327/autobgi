@@ -2,6 +2,8 @@
 // Copyright (c) 2026 Capybara_sea
 // 移植望月 v0.6.6 的任务图鉴、快照进度与分组规则。
 import { collection } from './gameData.js'
+import { fitsPicks } from '../lib/picks.js'
+import { achievementView } from './achievements.js'
 
 export const QUEST_KINDS = ['archon', 'story', 'world', 'hangout']
 export const QUESTS = collection.quests.filter(q => QUEST_KINDS.includes(q.kind))
@@ -13,6 +15,7 @@ export function questView(account) {
   const finished = account.collections?.quests
   if (!finished) return undefined
   const { activeQuests, hangoutEndings, hangouts } = account.collections
+  const achievementState = account.achievements && achievementView(account.achievements)
   const rows = QUESTS.map(info => {
     // 邀约按已领取结局统计，缺少整份邀约数据时状态未知。
     if (info.kind === 'hangout') {
@@ -26,11 +29,16 @@ export function questView(account) {
     const total = info.quests.length
     const accepted = info.quests.some(id => activeQuests?.has(id))
     // 截止任务完成后，已接取任务仅在明确会被移除时判为错过；完成状态始终优先。
-    const missed = info.missedAfter !== undefined && finished.has(info.missedAfter) && (info.missedActive || !accepted)
-    return { info, status: done === total ? 'done' : missed ? 'missed' : done > 0 || accepted ? 'progress' : 'todo', done, total }
+    const passed = (info.missedAfter !== undefined && finished.has(info.missedAfter)) || (info.missedWith && account.weapons.some(weapon => weapon.key === info.missedWith))
+    const missed = passed && (info.missedActive || !accepted)
+    const parts = info.parts?.map((name, index) => ({ id: info.quests[index] ?? 0, name, status: finished.has(info.quests[index]) ? 'done' : activeQuests?.has(info.quests[index]) ? 'progress' : 'todo' }))
+    const levels = new Map(account.characters.map(character => [character.key, character.level]))
+    const needsMet = info.needs?.characters && levels.size ? (info.needs.any ? info.needs.characters.some(key => (levels.get(key) ?? 0) >= (info.needs.level ?? 1)) : info.needs.characters.every(key => (levels.get(key) ?? 0) >= (info.needs.level ?? 1))) : undefined
+    const achievements = info.achievements?.flatMap(id => { const found = achievementState?.series.flatMap(series => series.rows).find(item => item.info.id === id); return found ? [{ info: found.info, done: found.done }] : [] })
+    return { info, status: done === total ? 'done' : missed ? 'missed' : done > 0 || accepted ? 'progress' : 'todo', done, total, parts, needsMet, achievements: achievements?.length ? achievements : undefined }
   })
 
-  // 完成任一分支即可完成整组，优先级高于进行中的分支。
+  // 完成任一分支即可完成整组，进行中其次；其他分支统一为待办，避免组徽章与明细冲突。
   const choices = new Map()
   for (const row of rows) {
     const id = row.info.choice
@@ -41,7 +49,7 @@ export function questView(account) {
   for (const members of choices.values()) {
     const states = members.map(row => row.status)
     const chosen = states.includes('done') ? 'done' : states.includes('progress') ? 'progress'
-      : states.every(state => state === 'missed') ? 'missed' : 'todo'
+    : 'todo'
     for (const row of members) row.chosen = chosen
   }
 
@@ -65,9 +73,9 @@ export function listedQuests(view, { kind, city, status, query }) {
   return view.rows.filter(row => {
     const { info } = row
     return (kind === 'all' || info.kind === kind) &&
-      (city === 'all' || String(info.city ?? 'other') === city) &&
-      (status === 'all' || (statusOf(row) ?? 'unread') === status) &&
-      (!q || [info.series, info.act, info.title, summaryKnown(row) ? info.desc : undefined].some(value => value?.toLowerCase().includes(q)))
+      fitsPicks(Array.isArray(city) ? city : city === 'all' ? [] : [city], value => String(info.city ?? 'other') === value) &&
+      fitsPicks(Array.isArray(status) ? status : status === 'all' ? [] : [status], value => (statusOf(row) ?? 'unread') === value) &&
+      (!q || [info.series, info.act, info.title, ...(info.parts ?? []), summaryKnown(row) ? info.desc : undefined].some(value => value?.toLowerCase().includes(q)))
   })
 }
 
@@ -78,45 +86,48 @@ function groupKey({ choice, series, kind }) {
 }
 
 export function questItems(view, filters) {
-  // 分组进度和共同地区始终来自完整图鉴，筛选仅影响显示的子项。
+  // 系列进度和共同地区始终来自完整图鉴，筛选仅影响显示的子项；互斥组沿用上游的独立聚合。
   const members = new Map()
   for (const row of view.rows) {
-    const key = groupKey(row.info)
-    if (!key) continue
+    if (!row.info.series) continue
+    const key = `${row.info.kind}:${row.info.series}`
     if (!members.has(key)) members.set(key, [])
     members.get(key).push(row)
   }
   const items = new Map()
   for (const row of listedQuests(view, filters)) {
-    const { info, status, done, total } = row
-    const { kind, city, series } = info
-    const key = groupKey(info) ?? `${kind}-${info.hangout ?? info.quests[0]}`
-    const all = members.get(key)
-    if (!all) {
-      items.set(key, { key, kind, rows: [row], city, status, done, total })
+    const { info } = row
+    if (info.choice) {
+      const key = `choice-${info.choice}`
+      const item = items.get(key)
+      if (item) item.rows.push(row)
+      else {
+        const all = view.rows.filter(member => member.info.choice === info.choice)
+        const cities = new Set(all.map(member => member.info.city))
+        items.set(key, { key, kind: info.kind, choice: true, rows: [row], ...(cities.size === 1 ? { city: info.city } : {}), status: row.chosen, done: 0, total: 0 })
+      }
       continue
     }
-    // 保持首个命中条目的顺序，后续命中追加到同一组。
+    const key = info.series ? `${info.kind}:${info.series}` : `${info.kind}-${info.hangout ?? info.quests[0]}`
+    const all = info.series ? members.get(key) : undefined
+    if (!all) {
+      items.set(key, { key, kind: info.kind, rows: [row], city: info.city, status: row.status, done: row.done, total: row.total })
+      continue
+    }
     const item = items.get(key)
     if (item) {
       item.rows.push(row)
       continue
     }
-    const group = { key, kind, rows: [row] }
-    if (all.every(m => m.info.city === city)) group.city = city
-    if (info.choice) {
-      items.set(key, { ...group, choice: true, status: row.chosen, done: 0, total: 0 })
-      continue
-    }
+    const cities = new Set(all.map(member => member.info.city))
     // 系列按已完成的章节数统计，任一章节未读取则整组状态未知。
-    const available = all.filter(m => m.status !== 'missed')
-    const completed = available.filter(m => m.status === 'done').length
+    const counted = all.filter(member => member.status !== 'missed')
+    const completed = counted.filter(member => member.status === 'done').length
     // 系列分母同样排除错过项；全部错过时保留独立状态供排序与展示。
-    const state = !available.length ? 'missed' : available.some(m => !m.status) ? undefined : completed === available.length ? 'done'
-      : available.some(m => m.status === 'progress' || m.status === 'done') ? 'progress' : 'todo'
-    items.set(key, { ...group, series, status: state, done: completed, total: available.length })
+    const state = counted.some(member => !member.status) ? undefined : counted.length === 0 ? 'missed'
+      : completed === counted.length ? 'done' : counted.some(member => member.status !== 'todo') ? 'progress' : 'todo'
+    items.set(key, { key, kind: info.kind, series: info.series, rows: [row], ...(cities.size === 1 ? { city: all[0]?.info.city } : {}), status: state, done: completed, total: counted.length })
   }
-  // 默认顺序保持稳定，错过组及组内错过条目均置后。
-  return [...items.values()].map(item => ({ ...item, rows: [...item.rows].sort((a, b) => Number(a.status === 'missed') - Number(b.status === 'missed')) }))
-    .sort((a, b) => Number(a.status === 'missed') - Number(b.status === 'missed'))
+  // 保持上游图鉴顺序，组内任务按原顺序展示。
+  return [...items.values()]
 }

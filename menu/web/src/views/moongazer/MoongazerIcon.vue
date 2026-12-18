@@ -1,8 +1,9 @@
 <template>
   <!-- 缓存里缺图时保留稳定占位，名称由卡片自身负责显示。 -->
   <span ref="host" v-bind="$attrs" class="mg-item-icon mg-game-icon" :class="{ 'mg-glyph': glyph }" :data-rarity="rarity" :data-element="element" :data-icon-ready="props.name && url && imageLoaded && !imageFailed ? '' : undefined" :title="$attrs.title ?? alt" aria-hidden="true">
-    <img v-if="url" :key="url" :src="url" alt="" draggable="false" referrerpolicy="no-referrer" @load="onImageLoad(url)" @error="onImageError" v-show="!imageFailed">
+    <img v-if="url" :key="url" :src="url" alt="" draggable="false" referrerpolicy="no-referrer" @load="onImageLoad(url)" @error="onImageError" v-show="!imageFailed && !elementStyle">
     <span v-if="!url || imageFailed">{{ alt?.trim()?.slice(0, 1) || '·' }}</span>
+    <span v-if="elementStyle" class="element-icon" :style="elementStyle" aria-hidden="true"><span /></span>
     <span v-if="element" class="element-badge"><MoongazerIcon :name="ELEMENT_ICONS[element]" :alt="text.game.elements[element]" :path="path" glyph /></span>
   </span>
 </template>
@@ -15,6 +16,7 @@ import { SLOT_ICONS } from './upstream/domain/good'
 
 // 所有实例共用白名单，仅在缓存缺失时回退到望月使用的公开图标源。
 const publicIcons = new Map([
+  ...Object.values(ELEMENT_ICONS).map(name => [name, `IconElement/${name}.png`]),
   // 自定义目标、武器及未知素材共用游戏问号图标作为公开源兜底。
   ['UI_ItemIcon_None', 'Bg/UI_ItemIcon_None.png'],
   // 旧版缓存缺少任务章节图标时，按望月的章节目录回退。
@@ -29,6 +31,7 @@ const publicIcons = new Map([
 function fallbackIcon(name) {
   const resource = publicIcons.get(name)
   if (resource) return `https://static-tiny.snapgenshin.cn/${resource}`
+  if (name?.startsWith('UI_MonsterIcon_')) return `https://static-tiny.snapgenshin.cn/MonsterIcon/${name}.png`
   // 动物图标按望月规则优先回退到 Yatta 的 monster 目录，名称和大小写原样保留。
   if (name?.startsWith('UI_AnimalIcon_')) return `https://gi.yatta.moe/assets/UI/monster/${name}.png`
   return ''
@@ -36,8 +39,8 @@ function fallbackIcon(name) {
 </script>
 
 <script setup>
-import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
-import { ELEMENT_ICONS } from './upstream/domain/elements'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { ELEMENT_ICONS, ELEMENT_FIT, isElement } from './upstream/domain/elements'
 import { text } from './upstream/i18n'
 
 // 调用方指定的名片、头像和角标尺寸都绑定到实际图标容器。
@@ -50,6 +53,13 @@ const url = ref('')
 const imageFailed = ref(false)
 // 圣牌全图加载完毕后才替换缩略图，两种图源都缺失时继续显示占位。
 const imageLoaded = ref(false)
+// 元素 glyph 仅在图片解码后以 blob URL 绘制 mask，避免跨域资源限制。
+const elementStyle = computed(() => {
+  const key = props.element && isElement(props.element) ? props.element : Object.keys(ELEMENT_ICONS).find(item => ELEMENT_ICONS[item] === props.name)
+  if (!key || !props.glyph || !url.value || !imageLoaded.value || imageFailed.value) return null
+  const fit = ELEMENT_FIT[key]
+  return { '--icon': `url("${url.value}")`, '--color': `var(--el-${key}-glyph)`, '--glow': `var(--el-${key}-glow)`, '--edge': `var(--el-${key}-edge)`, '--size': `${fit.scale * 100}%`, '--x': `${(fit.x / fit.scale - .5) * 100}%`, '--y': `${(fit.y / fit.scale - .5) * 100}%` }
+})
 let observer
 
 // 向父组件同步图标是否已经成功加载，便于父组件仅通过类名控制展示状态。
@@ -133,5 +143,8 @@ watch(() => [visible.value, props.path, props.name], async ([shown, path, name],
 .element-badge { position:absolute; right:-4px; bottom:-4px; width:var(--badge-size,22px); height:var(--badge-size,22px); display:grid; place-items:center; background:var(--mg-bg); border-radius:50% }
 .mg-glyph { background:transparent; border:0; border-radius:0; box-shadow:none; color:var(--mg-muted); overflow:visible }
 .mg-glyph > img { filter:drop-shadow(0 0 .8px #435872) }
+.mg-glyph > .element-icon { position:absolute; inset:0; background:radial-gradient(circle closest-side,rgb(var(--glow) / .81) 30%,rgb(var(--glow) / .65) 45%,rgb(var(--glow) / .37) 65%,transparent 95%) }
+.mg-glyph > .element-icon > span { position:absolute; inset:0; filter:drop-shadow(0 0 .4px rgb(var(--edge))) drop-shadow(0 0 1px rgb(var(--edge) / .45)) }
+.mg-glyph > .element-icon > span::before { content:""; position:absolute; left:50%; top:50%; width:var(--size); height:var(--size); translate:var(--x) var(--y); background:var(--color); mask:var(--icon) center / contain no-repeat }
 .element-badge .mg-game-icon { width:65%; height:65%; font-size:8px }
 </style>

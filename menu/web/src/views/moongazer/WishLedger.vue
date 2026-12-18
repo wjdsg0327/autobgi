@@ -1,17 +1,18 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Settings2, TableProperties, X } from '@lucide/vue'
+import { Share2, Settings2, TableProperties, X } from '@lucide/vue'
 import MoongazerIcon from './MoongazerIcon.vue'
 import PoolDeck from './PoolDeck.vue'
 import PullTip from './PullTip.vue'
-import { buildWishCards, emptyPoolNames, wishItem as item } from './wishCards'
+import { buildWishCards, emptyPoolNames, wishItem as item, wishMark, wishMarkLabel } from './wishCards'
 import { characterData, lookup, weaponData } from './upstream/domain/names'
-import { bannerOf, bannerPulls, compareIds, featuredHistory, HARD_PITY, itemOf, POOLS, poolOf, pullsByPool, summarize, VERSIONS, wishInventory } from './upstream/domain/wishes'
+import { bannerOf, bannerPulls, compareIds, featuredHistory, HARD_PITY, itemOf, liveWishes, mergeWishRecords, POOLS, poolOf, pullsByPool, summarize, VERSIONS, wishInventory, WAITING_LAST_CALL, WAITING_STALE } from './upstream/domain/wishes'
 import { summarizeUgc, ugcItem, ugcPoolOf } from './upstream/domain/ugcWishes'
 import { budgetWishes, wishBudget } from './upstream/domain/wishBudget'
 import { chanceWithin, characterArrivals, meanWishes, refundPerWish, weaponArrivals } from './upstream/domain/wishOdds'
 import { wishes as labels } from './upstream/i18n/zh/wishes'
 import { formatDate, formatDateTime, formatNumber } from './upstream/lib/format'
+import ShareDialog from './ShareDialog.vue'
 
 const props = defineProps({ data: Object, uid: [Number, String], account: Object, path: String, snapshot: Object })
 const mode = ref('records')
@@ -36,6 +37,7 @@ const recordsDialog = ref(null)
 const views = ['records', 'summary', 'banners', 'history', 'predict']
 const summaryKind = ref('characters')
 const summaryItem = ref(null)
+const shareOpen = ref(false)
 
 // 卡池显示偏好只保存在浏览器，受限环境仍可在当前会话切换。
 function displayPreference(key) {
@@ -53,16 +55,26 @@ const hideNovice = displayPreference('hide-novice')
 // 新版祈愿表仅保存物品编号，从本地图鉴补星级；旧库有效的星级始终优先，0 表示未知。
 function itemRank(id) {
   const entry = itemOf(id)
-  if (!entry) return null
+  if (!entry) return 0
   const data = entry.kind === 'characters' ? characterData(entry.key) : weaponData(entry.key)
-  return data.rarity ?? null
+  return data?.rarity ?? 0
 }
 
 // 原始祈愿编号以字符串比较，双角色池合计保底；明细按抽取顺序倒排。
-const records = computed(() => (props.data?.records || []).map(([id, gachaType, itemId, rank, time, name]) =>
-  ({ id: String(id), gachaType, itemId, rank: rank > 0 ? Number(rank) : itemRank(itemId), time, name }))
-  .sort((a, b) => compareIds(a.id, b.id)))
-const hasUnknownRanks = computed(() => records.value.some(record => record.rank == null))
+const records = computed(() => {
+  const radiance = new Set((props.data?.radiance || []).map(String))
+  const formal = (props.data?.records || []).map(([id, gachaType, itemId, rank, time, name]) =>
+    ({ id: String(id), gachaType, itemId, rank: rank > 0 ? Number(rank) : itemRank(itemId), time, name, radiance: radiance.has(String(id)) }))
+  return mergeWishRecords(formal, liveWishes(props.data?.live || [], props.data?.radiance || []).map(record => ({ ...record, rank: itemRank(record.itemId) })))
+})
+const liveRecords = computed(() => records.value.filter(record => record.live))
+const staleLive = computed(() => {
+  const now = Date.now()
+  const rows = liveRecords.value.filter(record => now - record.time >= WAITING_STALE && now - record.time < 180 * 86400000)
+  if (!rows.length) return null
+  return { count: rows.length, days: Math.floor((now - Math.min(...rows.map(row => row.time))) / 86400000), lastCall: rows.some(row => now - row.time >= WAITING_LAST_CALL) }
+})
+const hasUnknownRanks = computed(() => records.value.some(record => !record.rank))
 // 千星奇域表的时间列位于星级之前，旧数据库没有此表时按空记录处理。
 const ugcRecords = computed(() => (props.data?.ugc || []).map(([id, op, itemId, time, rank, name]) =>
   ({ id: String(id), op, itemId, time, rank: rank > 0 ? Number(rank) : ugcItem(itemId)?.rank ?? 0, name }))
@@ -127,7 +139,7 @@ const recordSource = computed(() => poolFilter.value ? recordGroups.value[poolFi
 const recordScope = computed(() => labels.full.sub(accountName.value, recordPools.value[poolFilter.value] ?? labels.full.allScope, recordSource.value.length))
 const recordRows = computed(() => {
   return recordSource.value.filter(r => (!rankFilter.value || r.rank === rankFilter.value) && (summaryItem.value === null || (r.op === undefined && r.itemId === summaryItem.value)))
-    .sort((a, b) => b.time - a.time || compareIds(b.id, a.id))
+     .sort((a, b) => b.time - a.time || Number(a.live) - Number(b.live) || (a.live ? a.place - b.place : compareIds(b.id, a.id)))
     .map(r => ({ ...r, display: r.op === undefined ? item(r.itemId, r.name) : ugcItem(r.itemId) ?? { name: r.name || String(r.itemId) } }))
     .filter(r => !query.value || r.display.name.includes(query.value.trim()))
 })
@@ -225,7 +237,10 @@ const prediction = computed(() => {
     </header>
     <!-- 未收录物品的星级会影响出货和保底统计，提示仅出现在使用这些统计的视图。 -->
     <p v-if="(mode === 'records' || mode === 'predict') && hasUnknownRanks" class="mg-notice">部分祈愿物品的星级未知，保底统计与预测可能有偏差。</p>
-    <p v-if="mode === 'records' && hasUnknownUgcRanks" class="mg-notice">部分千星奇域物品的星级未知，颂愿保底统计可能有偏差。</p>
+      <p v-if="mode === 'records' && hasUnknownUgcRanks" class="mg-notice">部分千星奇域物品的星级未知，颂愿保底统计可能有偏差。</p>
+     <p v-if="mode === 'records' && staleLive" class="mg-notice wish-stale-notice" role="status">
+       {{ staleLive.lastCall ? labels.share.staleLastCall : labels.share.staleTitle(staleLive.count, staleLive.days) }} {{ labels.share.staleDetail }}
+     </p>
     <!-- 空库没有可归属的记录或预测预算，卡池历史仍可直接查阅。 -->
     <p v-if="!uid && (mode === 'records' || mode === 'predict')" class="mg-notice">{{ snapshot ? '此快照没有记录 UID，无法读取该账号的祈愿记录。' : '暂无祈愿记录。在望月客户端同步账号或导入祈愿记录后，这里会自动更新。' }}</p>
     <template v-else-if="mode === 'records' || mode === 'summary'">
@@ -260,9 +275,12 @@ const prediction = computed(() => {
       <PoolDeck v-else :cards="cards" :path="path" @full="openRecords">
         <template #tools>
           <div class="wish-deck-tools">
-            <button type="button" class="mg-btn wish-icon-button" :aria-label="labels.full.title" :title="labels.full.title" @click="openRecords()">
+             <button type="button" class="mg-btn wish-icon-button" :aria-label="labels.full.title" :title="labels.full.title" @click="openRecords()">
               <TableProperties :size="17" aria-hidden="true" />
-            </button>
+             </button>
+             <button type="button" class="mg-btn wish-icon-button wish-share-button" :aria-label="labels.share.button" :title="labels.share.button" @click="shareOpen = true">
+               <Share2 :size="17" aria-hidden="true" /><span>{{ labels.share.button }}</span>
+             </button>
             <details class="wish-display-settings">
               <summary class="mg-btn wish-icon-button" :aria-label="labels.display.button" :title="labels.display.button"><Settings2 :size="17" aria-hidden="true" /></summary>
               <section class="mg-panel">
@@ -277,6 +295,7 @@ const prediction = computed(() => {
           </div>
         </template>
       </PoolDeck>
+      <ShareDialog v-if="shareOpen" :cards="cards" :uid="uid" :nickname="accountName" :path="path" @close="shareOpen = false" />
       <dialog v-if="records.length || ugcRecords.length" ref="recordsDialog" class="wish-records-dialog" :aria-label="labels.full.title" @click.self="recordsDialog.close()">
         <div class="wish-records-content">
           <header><div><h2>{{ labels.full.title }}</h2><small>{{ recordScope }}</small></div>
@@ -292,7 +311,7 @@ const prediction = computed(() => {
             <thead><tr><th>{{ labels.full.columns.time }}</th><th>{{ labels.full.columns.item }}</th><th>星级</th><th>{{ labels.full.columns.pity }}</th><th>{{ labels.full.columns.banner }}</th></tr></thead>
             <tbody><tr v-for="row in rows" :key="`${row.pool}-${row.id}`"><td>{{ formatDateTime(row.time) }}</td>
               <td><div class="wish-record-item"><MoongazerIcon :path="path" :name="row.display.icon" :alt="row.display.name" :rarity="row.rank ?? undefined" />
-                <span>{{ row.display.name }}</span><small v-if="row.tag" class="wish-head-tag" :data-tone="row.tag">{{ labels.tags[row.tag] }}</small></div></td>
+                  <span>{{ row.display.name }}</span><small v-if="wishMark(row.tag)" class="wish-head-tag" :data-tone="wishMark(row.tag)">{{ wishMarkLabel(row.tag) }}</small></div></td>
               <td>{{ labels.card.rank(row.rank ?? 0) }}</td><td>{{ row.pity || '—' }}</td><td>{{ (row.op === undefined ? bannerOf(row)?.name : undefined) ?? recordPools[row.pool] }}</td>
             </tr></tbody>
           </table></div>
@@ -365,7 +384,7 @@ const prediction = computed(() => {
             <div v-if="entry.pulls" class="banner-results"><div class="wish-banner-pulls">
               <PullTip v-for="pull in entry.fives" :key="pull.id" :name="item(pull.itemId, pull.name).name" :time="pull.time" :description="labels.calc.pulls(pull.pity)">
                 <MoongazerIcon :path="path" :name="item(pull.itemId, pull.name).icon" :alt="item(pull.itemId, pull.name).name" :rarity="pull.rank" />
-                <span>{{ item(pull.itemId, pull.name).name }} · {{ pull.pity }}<small v-if="pull.tag" class="wish-head-tag" :data-tone="pull.tag">{{ labels.tags[pull.tag] }}</small></span>
+                 <span>{{ item(pull.itemId, pull.name).name }} · {{ pull.pity }}<small v-if="wishMark(pull.tag)" class="wish-head-tag" :data-tone="wishMark(pull.tag)">{{ wishMarkLabel(pull.tag) }}</small></span>
               </PullTip>
               <small v-if="!entry.fives.length">{{ entry.carried ? labels.banners.carried(entry.carried) : labels.banners.noFive }}</small>
             </div><div v-if="entry.fourItems.length" class="banner-four-items"><PullTip v-for="four in entry.fourItems" :key="four.itemId" :name="labels.banners.four(item(four.itemId, four.name).name, four.count, four.up)" :class="{ 'is-up': four.up }">
@@ -422,6 +441,7 @@ const prediction = computed(() => {
 .client-action { align-self:flex-start; margin-top:auto; display:inline-flex; align-items:center; gap:7px; background:var(--mg-accent); color:var(--mg-panel); padding:6px 12px; border-radius:7px }
 /* 显示偏好位于牌组工具栏，完整记录采用独立滚动的原生弹窗。 */
 .wish-deck-tools { display:flex; align-items:center; gap:5px }
+.wish-share-button { gap:5px; width:auto; padding-inline:8px }
 .wish-display-settings { position:relative }
 .wish-display-settings summary { list-style:none; cursor:pointer }
 .wish-display-settings summary::-webkit-details-marker { display:none }
@@ -496,4 +516,5 @@ const prediction = computed(() => {
 @media(max-width:1100px) { .banner-results { grid-column:1 / -1 }.banner-group { grid-template-columns:minmax(140px,1fr) max-content max-content } }
 @media(max-width:760px) { .wish-page.is-predict { grid-template-columns:minmax(0,1fr) }.banner-group { grid-template-columns:minmax(0,1fr) max-content }.banner-up { grid-column:1 / -1; grid-row:2 }.banner-count { grid-column:2; grid-row:1 }.banner-name { grid-column:1; grid-row:1 } }
 @media(max-width:720px) { .wish-heading { flex-wrap:wrap }.wish-tabs button { padding:5px 8px } }
+@media(max-width:620px) { .wish-share-button span { display:none } .wish-share-button { width:32px; padding-inline:0 } }
 </style>

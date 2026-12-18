@@ -24,7 +24,7 @@ func main() {
 	var data map[string]any
 	read("overview", &data)
 	out := map[string]any{}
-	for _, key := range []string{"realmRates", "theater", "stygian", "stygianBegins"} {
+	for _, key := range []string{"realmRates", "theater", "stygian"} {
 		out[key] = data[key]
 	}
 	var activities struct {

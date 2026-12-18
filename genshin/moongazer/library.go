@@ -52,7 +52,9 @@ func (items wishNames) itemID(kind, name string) int64 {
 
 // WishRecords 每行依次为祈愿 ID 字符串、卡池、物品编号、旧库星级、时间和原始名称。
 type WishRecords struct {
-	Records [][]any `json:"records"`
+	Records  [][]any  `json:"records"`
+	Live     [][]any  `json:"live"`
+	Radiance []string `json:"radiance"`
 	// 千星奇域记录沿用望月的六元组格式，与普通祈愿分开统计保底。
 	UGC      [][]any `json:"ugc"`
 	ReadAt   *int64  `json:"readAt"`
@@ -61,7 +63,7 @@ type WishRecords struct {
 
 // Wishes 按客户端的顺序读取指定 UID 的所有祈愿；旧数据库尚无祈愿表时返回空列表。
 func (s *Store) Wishes(ctx context.Context, uid int64) (WishRecords, error) {
-	result := WishRecords{Records: make([][]any, 0), UGC: make([][]any, 0)}
+	result := WishRecords{Records: make([][]any, 0), Live: make([][]any, 0), Radiance: make([]string, 0), UGC: make([][]any, 0)}
 	// 同一只读事务内取得祈愿明细和最后同步时间，避免客户端同步中途读到不同版本。
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
@@ -73,6 +75,14 @@ func (s *Store) Wishes(ctx context.Context, uid int64) (WishRecords, error) {
 		return result, err
 	}
 	result.UGC, err = s.ugcWishRows(ctx, tx, uid)
+	if err != nil {
+		return result, err
+	}
+	result.Radiance, err = s.radianceWishIDs(ctx, tx, uid)
+	if err != nil {
+		return result, err
+	}
+	result.Live, err = s.liveWishRows(ctx, tx, uid)
 	if err != nil {
 		return result, err
 	}
@@ -117,7 +127,7 @@ func (s *Store) wishRows(ctx context.Context, tx *sql.Tx, uid int64) ([][]any, e
 	}
 	// 新版客户端由图鉴确定星级。保留六元组中的位置，用 JSON null 交给页面按物品编号匹配。
 	query := fmt.Sprintf(`SELECT CAST(id AS TEXT), gacha_type, coalesce(%s,0), %s, time, coalesce(%s,''), coalesce(%s,'')
-		FROM wishes WHERE uid = ? ORDER BY id`, wishes.columnOr("", "item_id", "NULL"), wishes.columnOr("", "rank", "NULL"),
+		FROM wishes WHERE uid = ? ORDER BY time, id`, wishes.columnOr("", "item_id", "NULL"), wishes.columnOr("", "rank", "NULL"),
 		wishes.columnOr("", "name", "NULL"), wishes.columnOr("", "item_type", "NULL"))
 	rows, err := tx.QueryContext(ctx, query, uid)
 	if err != nil {
@@ -146,6 +156,57 @@ func (s *Store) wishRows(ctx context.Context, tx *sql.Tx, uid int64) ([][]any, e
 		return result, err
 	}
 	return result, nil
+}
+
+// radianceWishIDs 读取被游戏标记为捕获辉光的正式祈愿 ID。
+func (s *Store) radianceWishIDs(ctx context.Context, tx *sql.Tx, uid int64) ([]string, error) {
+	result := make([]string, 0)
+	columns := s.tables["wishes"]
+	if columns == nil || !columns["radiance"] {
+		return result, nil
+	}
+	if err := columns.require("wishes", "uid", "id", "time"); err != nil {
+		return result, err
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT CAST(id AS TEXT) FROM wishes WHERE uid=? AND radiance != 0 ORDER BY time, id`, uid)
+	if err != nil {
+		return result, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return result, err
+		}
+		result = append(result, id)
+	}
+	return result, rows.Err()
+}
+
+// liveWishRows 读取新库尚未对应正式记录的实时祈愿；旧库没有此表时返回空列表。
+func (s *Store) liveWishRows(ctx context.Context, tx *sql.Tx, uid int64) ([][]any, error) {
+	result := make([][]any, 0)
+	columns := s.tables["live_wishes"]
+	if columns == nil {
+		return result, nil
+	}
+	if err := columns.require("live_wishes", "uid", "time", "gacha_type", "place", "item_id", "radiance"); err != nil {
+		return result, err
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT gacha_type, item_id, time, place, radiance FROM live_wishes WHERE uid=? ORDER BY time, gacha_type, place`, uid)
+	if err != nil {
+		return result, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var pool, item, at, place int64
+		var radiance bool
+		if err := rows.Scan(&pool, &item, &at, &place, &radiance); err != nil {
+			return result, err
+		}
+		result = append(result, []any{pool, item, at, place, radiance})
+	}
+	return result, rows.Err()
 }
 
 // Planner 读取该账号已保存的养成计划，未设置时将空计划表示为 JSON null。

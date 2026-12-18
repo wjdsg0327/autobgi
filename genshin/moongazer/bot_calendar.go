@@ -73,12 +73,18 @@ func (d *botCatalog) calendar(raw botSnapshot, notices []Notice, now int64) []st
 	}
 	add("幻想真境剧诗", start, end)
 
-	// 图鉴优先确定当前幽境赛季，超出图鉴范围时使用活动原文。
-	var begin, finish int64
-	for season, seconds := range d.StygianBegins {
-		until := d.Stygian[season] * 1000
-		if seconds*1000 <= now && now < until && seconds*1000 > begin {
-			begin, finish = seconds*1000, until
+	// 由每期的原始边界推导实战截止与下一期开启，空档期展示下一期。
+	var begin, finish, opens int64
+	var next botStygianSeason
+	for _, season := range d.Stygian {
+		start := season.Begin * 1000
+		end := (season.End+1)*1000 - (8*24+6)*botHour - 1000
+		nextStart := (season.End + 1) * 1000
+		if start <= now && now < end && start > begin {
+			begin, finish = start, end
+		}
+		if nextStart > now && (opens == 0 || nextStart < opens) {
+			opens, next = nextStart, season
 		}
 	}
 	for key, value := range raw.Events {
@@ -91,7 +97,10 @@ func (d *botCatalog) calendar(raw botSnapshot, notices []Notice, now int64) []st
 		}
 		name := d.Events[id]
 		if name == "-" {
-			if finish == 0 || (begin > now && a < begin) {
+			if a <= now && now < b {
+				begin, finish = a, b
+			}
+			if finish == 0 && opens == 0 || (finish == 0 && a < opens) {
 				begin, finish = a, b
 			}
 			continue
@@ -107,6 +116,8 @@ func (d *botCatalog) calendar(raw botSnapshot, notices []Notice, now int64) []st
 		if begin <= now {
 			add("幽境危战·爆发期", begin, min(finish, botDayStart(botGameDay(begin)+10)))
 		}
+	} else if opens > now {
+		items = append(items, item{"幽境危战·" + next.Name, opens, true})
 	}
 
 	// 公告只补充未收录的活动，已有活动的起止时间以快照和图鉴为准。

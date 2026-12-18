@@ -3,6 +3,7 @@
 // 移植望月 9d045d1：全量摆设分类、图纸进度与背包数量，来源与许可见上级 LICENSE。
 import { collection as data } from './gameData.js'
 import { FURNISHINGS, hasBlueprint } from './furnishing.js'
+import { fitsPicks } from '../lib/picks.js'
 
 // 类型名称去重，主类型决定分类，允许同一摆设同时用于室内与室外。
 const types = data.furnishingTypes
@@ -60,13 +61,14 @@ export function codexView(account) {
 // 所有条件取交集；搜索仅匹配名称，双场景摆设同时出现在两种位置中。
 export function listedCodex(view, filters) {
   const { category, place, rarity, origin, blueprint } = filters
+  const picks = (value, allValue) => Array.isArray(value) ? value : value === allValue ? [] : [value]
   const query = filters.query.trim().toLowerCase()
   return view.rows.filter(row =>
     (category === null || row.category === category) &&
-    (place === 'all' || row[place]) &&
-    (rarity === 0 || row.info.rarity === rarity) &&
-    (origin === 'all' || row.origin === origin) &&
-    (blueprint === 'all' || row.blueprint === blueprint) &&
+    fitsPicks(picks(place, 'all'), value => row[value]) &&
+    fitsPicks(picks(rarity, 0), value => row.info.rarity === value) &&
+    fitsPicks(picks(origin, 'all'), value => row.origin === value) &&
+    fitsPicks(picks(blueprint, 'all'), value => row.blueprint === value) &&
     (query === '' || row.info.name.toLowerCase().includes(query)),
   )
 }

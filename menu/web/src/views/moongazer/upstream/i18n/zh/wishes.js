@@ -195,6 +195,26 @@ export const wishes = {
         lost: "歪",
         radiance: "捕获明光"
     },
+    share: {
+        button: "分享",
+        title: "分享祈愿记录",
+        preview: "祈愿记录分享图预览",
+        pools: "卡池与视图",
+        nickname: "显示昵称",
+        uid: "显示 UID",
+        logo: "显示望月标志",
+        recent: (count)=>`仅显示最近 ${count} 个五星`,
+        light: "浅色",
+        dark: "深色",
+        save: "保存图片",
+        cancel: "取消",
+        loading: "正在生成预览…",
+        none: "请至少选择一个卡池",
+        fileName: (date)=>`祈愿记录_${date}.png`,
+        staleTitle: (count, days)=>`有 ${n(count)} 条实时记录已等待 ${n(days)} 天`,
+        staleDetail: "请开启自动读取，并在游戏中打开祈愿历史记录以同步正式记录。",
+        staleLastCall: "部分实时记录即将超过游戏可读取期限，请尽快打开游戏祈愿历史记录。"
+    },
     tagNotes: {
         won: "小保底未歪",
         guaranteed: "歪了之后必出的 UP",

@@ -50,9 +50,11 @@ import { formatDateTime, formatNumber } from './upstream/lib/format'
 import { text } from './upstream/i18n'
 
 // 标题与快照时间归父页管理，headTarget 仅接收标题旁统计容器的选择器。
-const props=defineProps({ view:Object,path:String,headTarget:String })
+const props=defineProps({ view:Object,path:String,headTarget:String,initialQuery:String })
+const emit=defineEmits(['query-consumed'])
 const t=text.achievementPage
-const state=ref('all'), goal=ref(null), version=ref(null), query=ref(''), sort=ref('game'), hiddenShown=ref(false), limit=ref(48), more=ref(null)
+const state=ref('all'), goal=ref(null), version=ref(null), query=ref(props.initialQuery ?? ''), sort=ref('game'), hiddenShown=ref(false), limit=ref(48), more=ref(null)
+watch(() => props.initialQuery, value => { if (value) { query.value=value; emit('query-consumed') } })
 // 清除筛选同时恢复版本、分类、状态、搜索和隐藏项，排序保持用户选择。
 const filtered=computed(()=>state.value!=='all' || goal.value!==null || version.value!==null || query.value!=='' || hiddenShown.value)
 function reset() {

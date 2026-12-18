@@ -9,6 +9,8 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const RESIN_EVERY = 8 * MINUTE;
 export const RESIN_CAP = 200;
+// 周本每周最多三次减半，导出文件中的挑战次数不能扩大优惠上限。
+export const WEEKLY_DISCOUNTS = 3;
 export function ratio(part, whole) {
     return whole > 0 ? part / whole : 0;
 }
@@ -73,7 +75,10 @@ export function currentCommissions(commissions, takenAt, now) {
 }
 export function currentBosses({ left, limit }, takenAt, now) {
     const reset = lastWeeklyReset(now) > takenAt;
-    const remaining = reset ? limit : left;
+    const savedLimit = limit;
+    limit = Math.min(WEEKLY_DISCOUNTS, Math.max(0, limit));
+    // 异常大上限表示本周优惠已用尽；跨周按校正后的上限恢复。
+    const remaining = reset ? limit : savedLimit > WEEKLY_DISCOUNTS ? 0 : Math.min(limit, Math.max(0, left));
     return {
         left: remaining,
         limit,

@@ -9,12 +9,12 @@ import { isRecord } from '../lib/backend/shared.js';
 const newId = () => globalThis.crypto?.randomUUID?.() || `plan-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const wielderOf = (account, goal) => findWeapon(account, goal)?.location ?? goal.wielder;
 
-// 导出前临时认领武器，以保留当前装备者；不写回账号绑定。
+// 导出前临时认领武器，以保留当前装备者；标准设置包含树脂来源，不写回账号绑定。
 export function planFileText(plan, account, app = 'ABGI', at = new Date()) {
-  const { focus, defaults, convert = [] } = plan;
+  const { focus, defaults, convert = [], resinSkips = [] } = plan;
   return JSON.stringify({
     format: 'moongazer-plan', version: 1, app, exportedAt: at.toISOString(),
-    settings: { focus, defaults, convert },
+    settings: { focus, defaults, convert, resinSkips },
     goals: claimWeapons(plan.goals, account).map(goal => goal.kind === 'weapon'
       ? { ...goal, id: undefined, guid: undefined, copy: undefined, wielder: wielderOf(account, goal) }
       : { ...goal, id: undefined }),
@@ -37,9 +37,10 @@ export function readPlanText(text) {
     if (goal.kind === 'character') characters.add(goal.key);
     goals.push(goal);
   }
-  const { focus, defaults, convert } = parsePlan(value.settings);
+  // 设置统一交由持久化模型读取，包含树脂来源和历史键名兼容。
+  const { focus, defaults, convert, resinSkips } = parsePlan(value.settings);
   return { goals, skipped: value.goals.length - goals.length,
-    settings: isRecord(value.settings) ? { focus, defaults, convert } : undefined };
+    settings: isRecord(value.settings) ? { focus, defaults, convert, resinSkips } : undefined };
 }
 
 // 先全局匹配装备者，再分配等级最高的空余副本，每个实例和旧目标最多使用一次。

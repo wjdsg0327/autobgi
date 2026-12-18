@@ -6,7 +6,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } f
 import { Clock } from '@lucide/vue'
 import MoongazerIcon from './MoongazerIcon.vue'
 import PullTip from './PullTip.vue'
-import { wishRuns } from './wishCards'
+import { wishMark, wishMarkLabel, wishRuns } from './wishCards'
 import { luckOf } from './upstream/domain/wishes'
 import { wishes as labels } from './upstream/i18n/zh/wishes'
 import { formatDateTime, formatNumber } from './upstream/lib/format'
@@ -150,7 +150,7 @@ onBeforeUnmount(() => {
           <Clock v-else :size="16" class="wish-seq-clock" aria-hidden="true" />
           <span class="wish-seq-name" :class="{ 'mg-muted': !lane.terminal }" :title="lane.name">{{ lane.name }}</span>
           <small v-if="lane.start === 0" class="wish-seq-edge">{{ a.archiveEdge }}</small>
-          <small v-if="lane.terminal?.tag === 'lost'" class="wish-seq-lost">{{ labels.tags.lost }}</small>
+            <small v-if="wishMark(lane.terminal?.tag)" class="wish-head-tag" :data-tone="wishMark(lane.terminal?.tag)">{{ wishMarkLabel(lane.terminal?.tag) }}</small>
           <span class="wish-seq-count" :data-luck="lane.terminal ? luckOf(lane.length, card.of) : undefined">{{ formatNumber(lane.length) }} <small>{{ labels.row.pulls }}</small></span>
         </div>
         <!-- 零抽的区段仅显示基线，非空轨道可聚焦和逐抽查看。 -->

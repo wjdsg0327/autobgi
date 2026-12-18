@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 )
 
 // 望月快照的可选字段按类型读取，避免把未读取的时间当成已经就绪。
@@ -27,6 +28,9 @@ const (
 	botDay        = 24 * botHour
 	botWeek       = 7 * botDay
 )
+
+// 周本减半奖励的游戏固定上限。
+const weeklyDiscounts int64 = 3
 
 // 北京时间凌晨四点对应 UTC 前一天二十点。平移后可直接用 UTC 日历求游戏日和月初。
 func botGameDay(at int64) int64   { return (at + 4*botHour) / botDay }
@@ -124,13 +128,23 @@ func (p *botPending) daily(raw botSnapshot) {
 	}
 	if b := t.obj("weeklyBosses"); b != nil && p.due("bosses", p.week+botWeek, botDay) {
 		left, limit := b.count("left"), b.count("limit")
-		// 旧快照缺少 used 时，left 字段实际保存已用次数。
-		if _, ok := b.integer("used"); !ok {
+		_, hasUsed := b.integer("used")
+		if hasUsed {
+			// 已有 used 字段的快照中，超出减半次数的 limit 表示已打第四个及以上周本。
+			if limit > weeklyDiscounts {
+				left, limit = 0, weeklyDiscounts
+			}
+		} else {
+			// 旧快照缺少 used 时，先限制上限，且 left 字段实际保存已用次数。
+			if limit > weeklyDiscounts {
+				limit = weeklyDiscounts
+			}
 			left = limit - left
 		}
 		if p.taken < p.week {
 			left = limit
 		}
+		left = max(0, left)
 		if left > 0 {
 			p.lines = append(p.lines, fmt.Sprintf("周本减半奖励剩余 %d 次", left))
 		}
@@ -219,12 +233,30 @@ func (p *botPending) challenges(raw botSnapshot) {
 		return
 	}
 	var season, end int64
-	for id, seconds := range p.Stygian {
-		if at := seconds * 1000; at > p.taken && (end == 0 || at < end) {
+	for id, period := range p.Stygian {
+		at := (period.End+1)*1000 - (8*24+6)*botHour - 1000
+		if at > p.taken && (end == 0 || at < end) {
 			season, end = id, at
 		}
 	}
-	if !p.due("stygian", end, 2*botDay) || p.StygianBegins[season]*1000 > p.now {
+	if end == 0 {
+		return
+	}
+	period := p.Stygian[season]
+	begin := period.Begin * 1000
+	// 活动原文提供有效期间时，以游戏实际活动时间决定提醒窗口。
+	for key, value := range raw.Events {
+		id, err := strconv.ParseInt(key, 10, 64)
+		event := botRecord(value)
+		a, hasA := event.ms("start")
+		b, hasB := event.ms("end")
+		if err == nil && p.Events[id] == "-" && hasA && hasB && a < b && a <= p.now && p.now < b {
+			begin, end = a, b
+			break
+		}
+	}
+	// 间歇期不沿用上一期未完成记录。
+	if begin > p.now || end <= p.now || !p.due("stygian", end, 2*botDay) {
 		return
 	}
 	for _, entry := range records {

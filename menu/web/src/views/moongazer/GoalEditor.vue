@@ -5,14 +5,15 @@ import { isCustomGoal } from './customGoal'
 import { SLOTS, familyOptions } from './upstream/domain/customCharacter'
 import { CUSTOM_WEAPON_RARITIES, WEAPON_SLOTS, weaponFamilyOptions } from './upstream/domain/customWeapon'
 import { WEAPON_TYPES, WEAPON_TYPE_ICONS } from './upstream/domain/elements'
-import { materialData, weaponData } from './upstream/domain/names'
-import { goalName, isWeaponGoal, talentOrder } from './upstream/domain/plan'
-import { compareStages, stages, TALENTS, talentCap, talentPhase, weaponCaps } from './upstream/domain/planner'
+import { materialData, materialTypeName, weaponData } from './upstream/domain/names'
+import { goalName, isWeaponGoal, planCards, summaryGroup, talentOrder, MORA_EXP_GROUP, SPECIALTY_GROUP, WEEKLY_BOSS_GROUP, WORLD_BOSS_GROUP } from './upstream/domain/plan'
+import { compareStages, expUnit, plannerBag, stages, TALENTS, talentCap, talentPhase, weaponCaps } from './upstream/domain/planner'
+import { estimateResin, resinBreakdown, resinEstimateLabel, resinTerms, sourceGroup } from './upstream/domain/resinEstimate'
 import { text } from './upstream/i18n'
 import { planner as labels } from './upstream/i18n/zh/planner'
 
 // 编辑器只修改当前卡片的副本，点击完成后由父页面一次性写入望月数据库。
-const props = defineProps({ card: Object, path: String, saving: Boolean, adding: Boolean, error: String })
+const props = defineProps({ card: Object, account: Object, plan: Object, takenAt: Number, now: Number, path: String, saving: Boolean, adding: Boolean, error: String })
 const emit = defineEmits(['close', 'save', 'replace'])
 const nameError = ref('')
 const activeSlot = ref('')
@@ -79,6 +80,41 @@ const talentOrderDraft = computed(() => draft.value && !isWeaponGoal(draft.value
 const talentBonus = computed(() => props.card?.bonus ?? {})
 // 自定义角色没有显式顺序时，望月显示默认顺序但不显示重要度编号。
 const rankedTalentOrder = computed(() => Boolean(draft.value && (draft.value.kind !== 'custom' || draft.value.order)))
+
+// 按当前草稿重算材料，旧目标沿用原顺序，新目标放在末尾，避免编辑时抢走前序库存。
+const previewCard = computed(() => {
+  if (!draft.value || !props.account || !props.plan) return props.card
+  const exists = props.plan.goals.some(goal => goal.id === draft.value.id)
+  const goals = exists ? props.plan.goals.map(goal => goal.id === draft.value.id ? draft.value : goal) : [...props.plan.goals, draft.value]
+  return planCards({ ...props.plan, goals }, props.account, plannerBag(props.account.materials)).find(card => card.goal.id === draft.value.id)
+})
+const estimateNow = computed(() => props.now ?? Date.now())
+const estimate = computed(() => estimateResin(previewCard.value?.lines ?? [], props.account
+  ? resinTerms(props.account, props.plan ?? {}, props.takenAt ?? estimateNow.value, estimateNow.value) : {}))
+const estimateGroups = computed(() => {
+  const groups = new Map()
+  for (const line of previewCard.value?.lines ?? []) {
+    const id = summaryGroup(line.key)
+    if (!groups.has(id)) groups.set(id, [])
+    groups.get(id).push(line)
+  }
+  const names = { [MORA_EXP_GROUP]: labels.moraExp, [SPECIALTY_GROUP]: labels.specialties, [WORLD_BOSS_GROUP]: labels.worldBoss, [WEEKLY_BOSS_GROUP]: labels.weeklyBoss }
+  return [...groups].map(([id, lines]) => {
+    const rows = estimate.value.rows.filter(row => sourceGroup(row.source) === id)
+    return { id, name: names[id] ?? (materialTypeName(id) || '其他材料'), lines, estimate: {
+      rows, resin: rows.reduce((sum, row) => sum + row.resin, 0), weeks: id === WEEKLY_BOSS_GROUP ? estimate.value.weeks : 0,
+    } }
+  })
+})
+
+// 单卡预览保持未抵扣当前树脂的口径，变化会随着等级、天赋和自定义材料即时更新。
+function estimateText(value) {
+  return resinEstimateLabel(value, estimateNow.value)
+}
+function materialCaption(line) {
+  const unit = expUnit(line.key)
+  return `${materialData(unit?.item ?? line.key).name} · ${Math.floor(line.have / (unit?.exp ?? 1))} / ${Math.ceil(line.need / (unit?.exp ?? 1))}`
+}
 
 function stageLabel(stage) {
   return stage.phase > 0 && stage.level === caps.value[stage.phase - 1] ? `${stage.level}★` : String(stage.level)
@@ -224,6 +260,14 @@ function finish() {
           </div></div>
         </section>
       </div>
+      <!-- 草稿材料汇总顶部和各来源标题显示树脂估算，说明支持悬浮与点击。 -->
+      <section v-if="account" class="editor-estimate">
+        <details class="editor-resin"><summary :title="resinBreakdown(estimate, estimateNow).join('\n')"><strong>{{ estimateText(estimate) }} ⓘ</strong></summary><p v-for="line in resinBreakdown(estimate, estimateNow)" :key="line">{{ line }}</p></details>
+        <section v-for="group in estimateGroups" :key="group.id" class="editor-material-group">
+          <header><h3>{{ group.name }}</h3><details v-if="group.estimate.rows.length" class="editor-resin"><summary :title="resinBreakdown(group.estimate, estimateNow).join('\n')">{{ estimateText(group.estimate) }} ⓘ</summary><p v-for="line in resinBreakdown(group.estimate, estimateNow)" :key="line">{{ line }}</p></details></header>
+          <div class="editor-material-lines"><span v-for="line in group.lines" :key="line.key">{{ materialCaption(line) }}</span></div>
+        </section>
+      </section>
       <!-- 详情页与规划页均可在草稿下附加随同装备武器的选项。 -->
       <div class="goal-editor-extra"><slot /></div>
       <footer class="goal-editor-foot">
@@ -236,6 +280,8 @@ function finish() {
 </template>
 
 <style scoped>
+/* 草稿估算保持与编辑器一致的边距，来源说明随折叠自然扩展。 */
+.editor-estimate { display:grid; gap:12px; padding:16px 20px; border-top:1px solid var(--mg-line); font-size:12px }.editor-resin { color:var(--mg-muted); min-width:0 }.editor-resin summary { cursor:pointer; list-style:none; overflow-wrap:anywhere }.editor-resin summary::-webkit-details-marker { display:none }.editor-resin summary:focus-visible { outline:2px solid var(--mg-accent); outline-offset:3px }.editor-resin p { margin:6px 0; line-height:1.6 }.editor-material-group { display:grid; gap:6px }.editor-material-group header { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px }.editor-material-group h3 { margin:0; font-size:12px }.editor-material-lines { display:flex; flex-wrap:wrap; gap:4px 12px; color:var(--mg-muted) }
 /* 附加选项与主设置采用一致的左右内边距。 */
 .goal-editor-extra { padding:0 20px 12px }.goal-editor-extra:empty { display:none }
 /* 槽位按可用宽度换行，长系列列表在编辑器内独立滚动。 */

@@ -7,7 +7,7 @@ import { CUSTOM_WEAPON_RARITIES, WEAPON_SLOTS, weaponFamilyOptions } from "./cus
 import { isWeaponType } from "./elements.js";
 import { names } from "./gameData.js";
 import {
-  EMPTY_PLAN,
+  EMPTY_PLAN as BASE_EMPTY_PLAN,
   FOCUSES,
   MORA_EXP_GROUP,
   SPECIALTY_GROUP,
@@ -15,6 +15,7 @@ import {
   WORLD_BOSS_GROUP
 } from "./plan.js";
 import { DEFAULTS } from "./planDefaults.js";
+import { parseResinSkips } from "./resinEstimate.js";
 import {
   characterCaps,
   compareStages,
@@ -24,6 +25,8 @@ import {
   weaponCaps
 } from "./planner.js";
 import { isOneOf, isRecord } from "../lib/backend/shared.js";
+// 在持久化模型中补齐树脂默认设置，不修改通用规划模块的共享对象。
+const EMPTY_PLAN = { ...BASE_EMPTY_PLAN, resinSkips: [] };
 const isLevel = (value, max) => typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= max;
 const isTalentGoal = (value) => value === 0 || isLevel(value, 10);
 const isPhase = (value) => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 6;
@@ -175,7 +178,9 @@ function parsePlan(value) {
   const focus = isOneOf(FOCUSES, value.focus) ? value.focus : EMPTY_PLAN.focus;
   const summaryOrder = parseSummaryOrder(value.summaryOrder);
   const convert = parseConvert(value.convert);
-  return { goals, focus, defaults: parseDefaults(value.defaults), summaryOrder, convert };
+  // 统一校验、去重并排序树脂来源；复数键优先，兼容历史单数键。
+  const resinSkips = parseResinSkips(value.resinSkips ?? value.resinSkip);
+  return { goals, focus, defaults: parseDefaults(value.defaults), summaryOrder, convert, resinSkips };
 }
 export {
   parseGoal,

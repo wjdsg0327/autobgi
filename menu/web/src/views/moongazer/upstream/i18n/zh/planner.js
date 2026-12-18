@@ -17,7 +17,32 @@ const GROUP_DAYS = [
     "周三/周六"
 ];
 export const planner = {
-    // 同步 v0.6.8 的批量管理、标准文件和卡片修改文案。
+    // 同步上游规划设置、已完成分栏与树脂估算文案，保留 ABGI 的账号提示。
+    bagAt: when => `背包 ${when}`,
+    goals: (goals, off) => `${n(goals)} 个目标${off > 0 ? `（${n(off)} 个已停用）` : ''}`,
+    manage: "管理",
+    completed: {
+        title: count => `已完成 ${n(count)} 个`,
+        all: "所有目标均已完成。", remove: "全部移除",
+        removeTitle: count => `删除已完成的 ${n(count)} 个目标？`
+    },
+    resin: {
+        title: "体力估算计入", domain: "秘境（天赋书、武器突破素材）",
+        countLabel: name => `体力估算计入${name}`,
+        countHint: "关闭的项目不计入体力和天数，其附带的摩拉也不抵扣所需摩拉。",
+        about: "~", unit: "体力",
+        days: (days, weeks) => days === 0 ? "当前体力已足够" : weeks === undefined ? `约 ${n(days)} 天` : `约 ${n(days)} 天（周本需 ${n(weeks)} 周）`,
+        shortDays: days => `${n(days)} 天`, runs: runs => `约 ${n(runs)} 次`,
+        cardNote: "未减去当前体力和浓缩树脂",
+        how: {
+            drops: worldLevel => worldLevel === undefined ? "按平均掉落估算，实际会有浮动。未读取到世界等级，按 9 级计算。" : `按世界等级 ${worldLevel} 的平均掉落估算，实际会有浮动。`,
+            days: "天数按每天恢复 180 体力计算，已减去当前体力和浓缩树脂；同一周本每周仅计一次。未考虑秘境开放日和双倍活动。",
+            excluded: "未计入：区域特产、怪物掉落、武器经验、元素宝石（随世界 Boss 掉落）、智识之冕和未知材料。",
+            cards: "次数取整、周本减半和附带的摩拉均按卡片分别计算，各卡片之和与总数可能略有出入。",
+            skipped: names => `已在规划设置中关闭：${names}。`,
+            items: (names, days) => `${names} 未计入，约抵 ${days} 天。`
+        }
+    },
     add: "添加",
     edit: "修改目标",
     editLabel: name => `修改目标：${name}`,
@@ -25,13 +50,14 @@ export const planner = {
     editCustomLabel: name => `修改目标和材料：${name}`,
     views: { cards: "大卡片", compact: "紧凑" },
     select: {
-        start: "批量管理", bar: "批量管理", goal: name => `选择 ${name}`,
+        start: "批量管理", startDetail: "移动、停用或删除多个目标", bar: "批量管理", goal: name => `选择 ${name}`,
         count: count => `已选 ${n(count)} 个`, all: "全选", none: "取消全选",
         first: "移到最前", last: "移到最后", off: "停用", on: "启用", remove: "删除",
         removeTitle: count => `删除所选的 ${n(count)} 个目标？`,
         removeBody: "删除后无法恢复。", done: "完成"
     },
     file: {
+        reveal: "打开所在文件夹",
         exportDetail: "保存为文件，可导入其他账号", exported: goals => `已导出 ${n(goals)} 个目标`,
         importDetail: "从望月导出的规划文件导入到当前账号",
         imported: (added, updated) => updated > 0 ? `已导入：新增 ${n(added)} 个目标，覆盖 ${n(updated)} 个` : `已导入：新增 ${n(added)} 个目标`,
@@ -46,8 +72,8 @@ export const planner = {
     title: "规划",
     subtitle: (time, goals, off)=>`背包 ${time} · ${n(goals)} 个目标${off > 0 ? `（${n(off)} 个已停用）` : ""} · 规划按账号分别保存`,
     live: "实时",
-    settings: "设定",
-    settingsLabel: "规划设定",
+    settings: "设置",
+    settingsLabel: "规划设置",
     focusLabel: "优先顺序",
     focus: {
         important: "按重要度",
@@ -85,6 +111,8 @@ export const planner = {
     empty: "暂无目标",
     emptyDetail: "点击上方的“添加角色”或“添加武器”。",
     tags: {
+        // 选择角色时展示基础天赋，命座额外等级由卡片另行处理。
+        talentLine: (auto, skill, burst) => `天赋 ${auto}/${skill}/${burst}`,
         unowned: "未拥有",
         otherElement: "其他元素",
         missing: "背包中未找到",
@@ -99,6 +127,10 @@ export const planner = {
     removeYes: "删除",
     cancel: "取消",
     expBoost: "活动武器经验 ×1.5",
+    pickMany: "多选",
+    onlyUnmaxed: "仅显示未满级",
+    onlyEquipped: "仅显示已装备",
+    withWeapon: "同时添加装备的武器",
     expBoostTag: "经验×1.5",
     expBoostTip: "活动期间该武器获得的经验 ×1.5：所需矿石按 ÷1.5 计算，升级所需摩拉相应减少",
     moraHalved: (name)=>`突破摩拉已按${name}的固有天赋减半`,
@@ -150,6 +182,13 @@ export const planner = {
         talent: "可升天赋",
         short: (kinds)=>`缺 ${n(kinds)} 种`
     },
+    // 紧凑卡片与大卡片使用相同的中文状态。
+    compactStatus: {
+        off: "已停用", done: "已达成", complete: "材料已齐", ascend: "可突破",
+        level: "可升级", talent: "可升天赋", short: kinds => `缺 ${n(kinds)} 种`
+    },
+    droppedBy: "掉落",
+    moreFaces: count => `+${n(count)}`,
     openToday: (what)=>`${what} 今天开放`,
     openOn: (what, group)=>`${what} ${GROUP_DAYS[group] ?? ""}`,
     books: "天赋书",

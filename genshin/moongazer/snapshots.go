@@ -133,7 +133,7 @@ func (s *Store) fallbackWishUID(ctx context.Context, snapshots []Snapshot) (*int
 // wishUIDs 合并普通祈愿与千星奇域账号，页面回退只需要首个，机器人允许切换全部账号。
 func (s *Store) wishUIDs(ctx context.Context, firstOnly bool) ([]int64, error) {
 	var queries []string
-	for _, table := range []string{"wishes", "ugc_wishes"} {
+	for _, table := range []string{"wishes", "ugc_wishes", "live_wishes"} {
 		columns := s.tables[table]
 		if columns == nil {
 			continue

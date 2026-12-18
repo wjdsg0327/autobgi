@@ -22,3 +22,16 @@ export function moveGoal(plan, from, to) {
   goals.splice(to, 0, goal);
   return { ...plan, goals };
 }
+
+// 显示索引映射回原规划，只移动指定目标，隐藏的已完成目标保持相对次序。
+export function moveShownGoal(plan, shown, from, to) {
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 || from >= shown.length || to >= shown.length) return plan;
+  const at = index => plan.goals.findIndex(goal => goal.id === shown[index]);
+  return moveGoal(plan, at(from), at(to));
+}
+
+// 确认弹窗开启后快照仍可能更新，仅删除确认集合中此刻依旧完成的目标。
+export function removeDone(plan, cards, asked) {
+  const ids = new Set(cards.filter(card => card.done && asked.has(card.goal.id)).map(card => card.goal.id));
+  return removeGoals(plan, ids);
+}

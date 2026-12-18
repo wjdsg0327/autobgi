@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
 // 复用望月客户端的原始展示规则，来源与许可见本目录 LICENSE。
-import { RESIN_CAP } from "./daily.js";
+import { RESIN_CAP, WEEKLY_DISCOUNTS } from "./daily.js";
 import { count, list, ms, num, record, str } from "./json.js";
 function weeklyBosses(raw) {
     const limit = count(raw.limit);
+    // 新导出可能记录全部挑战次数，超过三次时本周减半已经用尽。
+    if (limit > WEEKLY_DISCOUNTS) return { left: 0, limit: WEEKLY_DISCOUNTS };
     const left = num(raw.used) === undefined ? limit - count(raw.left) : count(raw.left);
     return {
         left: Math.max(0, left),

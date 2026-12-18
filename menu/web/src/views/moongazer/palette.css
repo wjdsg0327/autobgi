@@ -34,6 +34,14 @@
   --mg-glow-a: rgb(22 104 220 / .26); --mg-glow-b: rgb(130 100 230 / .22); --mg-thumb: rgb(84 104 145 / .32);
   --mg-shadow: inset 0 1px 0 rgb(255 255 255 / .95), 0 10px 30px rgb(40 60 110 / .1);
   --mg-inset: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 0 0 1px rgb(255 255 255 / .6);
+  /* 元素图标前景、光晕与轮廓颜色按游戏元素色校准。 */
+  --el-pyro-glyph:#ff795b; --el-pyro-glow:255 85 57; --el-pyro-edge:20 28 48;
+  --el-hydro-glyph:#5ab8ff; --el-hydro-glow:55 155 255; --el-hydro-edge:20 28 48;
+  --el-anemo-glyph:#66dfc2; --el-anemo-glow:47 179 154; --el-anemo-edge:20 28 48;
+  --el-electro-glyph:#c193ff; --el-electro-glow:155 106 224; --el-electro-edge:20 28 48;
+  --el-dendro-glyph:#9edb54; --el-dendro-glow:95 168 52; --el-dendro-edge:20 28 48;
+  --el-cryo-glyph:#9beaff; --el-cryo-glow:108 192 220; --el-cryo-edge:20 28 48;
+  --el-geo-glyph:#ffd166; --el-geo-glow:212 162 58; --el-geo-edge:20 28 48;
 }
 .mg.mg-dark, .bag-journal-page.mg-dark, body.bag-journal-dark {
   --mg-bg: #141c30; --mg-text: #e3e9f6; --mg-muted: #93a2c3;
@@ -49,4 +57,12 @@
   --mg-glow-a: rgb(22 104 220 / .36); --mg-glow-b: rgb(120 80 220 / .28); --mg-thumb: rgb(147 162 195 / .24);
   --mg-shadow: inset 0 1px 0 rgb(255 255 255 / .07), 0 10px 30px rgb(5 10 25 / .25);
   --mg-inset: inset 0 1px 0 rgb(255 255 255 / .06);
+  /* 暗色背景提高元素字形亮度，并以更深轮廓保持清晰边缘。 */
+  --el-pyro-glyph:#ff9278; --el-pyro-glow:255 85 57; --el-pyro-edge:10 15 28;
+  --el-hydro-glyph:#75c4ff; --el-hydro-glow:55 155 255; --el-hydro-edge:10 15 28;
+  --el-anemo-glyph:#7ce8ce; --el-anemo-glow:47 179 154; --el-anemo-edge:10 15 28;
+  --el-electro-glyph:#cba8ff; --el-electro-glow:155 106 224; --el-electro-edge:10 15 28;
+  --el-dendro-glyph:#b2e86d; --el-dendro-glow:95 168 52; --el-dendro-edge:10 15 28;
+  --el-cryo-glyph:#b0efff; --el-cryo-glow:108 192 220; --el-cryo-edge:10 15 28;
+  --el-geo-glyph:#ffdc83; --el-geo-glow:212 162 58; --el-geo-edge:10 15 28;
 }

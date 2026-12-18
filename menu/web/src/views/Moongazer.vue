@@ -45,6 +45,11 @@
         <section v-if="aboutOpen" class="mg-source mg-panel">
           <h2>关于望月</h2><p>此页读取本机望月数据库，展示账号快照与祈愿记录，并可保存规划中的角色目标。</p>
           <div class="mg-toolbar"><a href="https://github.com/Capybara-sea/moongazer" target="_blank" rel="noopener noreferrer">望月 GitHub 仓库</a><router-link to="/">返回 ABGI 首页</router-link></div>
+          <!-- 频道入口无需后端支持，手机扫码与外链均使用上游官方资源。 -->
+<!--          <section class="mg-channel"><h3>{{ text.about.channel }}</h3><p>{{ text.about.channelName }} <code>{{ text.about.channelNumber }}</code>{{ text.about.channelRest }}</p>-->
+<!--            <div class="mg-toolbar"><button type="button" class="mg-btn" @click="copyChannelNumber">{{ text.about.copyChannelNumber }}</button><button type="button" class="mg-btn" @click="channelDialog.showModal()">{{ text.about.showChannelQr }}</button><a class="mg-btn" href="https://pd.qq.com/s/0ed4duqwl5" target="_blank" rel="noopener noreferrer">{{ text.about.openChannel }}</a></div>-->
+<!--            <small v-if="channelStatus" role="status">{{ channelStatus }}</small>-->
+<!--          </section>-->
           <small><a :href="licenseURL" download="Moongazer-LICENSE.txt">开源许可</a> · <a :href="sourcesURL" download="Moongazer-数据来源.md">图鉴来源</a> · <a :href="fontLicenseURL" download="Sarasa-OFL.txt">字体许可</a> · <a :href="iconLicenseURL" download="Lucide-LICENSE.txt">图标许可</a></small>
         </section>
         <!-- 读取共享设置时只提示进度或重试；服务端确认未配置后才显示首次设置。 -->
@@ -90,6 +95,11 @@
         </div>
       </section>
     </div>
+    <!-- 原生模态对话框支持 Escape 和焦点回退，点击遮罩也能关闭。 -->
+    <dialog ref="channelDialog" class="mg-channel-dialog" aria-labelledby="mg-channel-title" @click="($event.target === channelDialog) && channelDialog.close()">
+      <h2 id="mg-channel-title">{{ text.about.channel }}</h2><img :src="channelQr" :alt="text.about.channelQrAlt"><p>{{ text.about.channelQrHint }}</p>
+      <form method="dialog"><button class="mg-btn" autofocus>{{ text.about.closeGroupQr }}</button></form>
+    </dialog>
   </main>
 </template>
 
@@ -99,6 +109,7 @@ import { GithubFilled } from '@ant-design/icons-vue'
 import { Backpack, ChevronRight, ClipboardList, Gem, House, Info, LayoutDashboard, Library, Moon, RefreshCw, Settings, Sparkles, Sun, Sword, Users } from '@lucide/vue'
 import { api } from '@/utils/api/client'
 import brand from './moongazer/icon.png'
+import { text } from './moongazer/upstream/i18n'
 import MoongazerIcon from './moongazer/MoongazerIcon.vue'
 import ProcessControls from './moongazer/ProcessControls.vue'
 import SnapshotPicker from './moongazer/SnapshotPicker.vue'
@@ -143,6 +154,15 @@ const detectedDir = ref('')
 const processControls = ref(null)
 const settingOpen = ref(false)
 const aboutOpen = ref(false)
+// 二维码使用上游 assets/community/qq-channel.svg 完整原文件的 Base64，含末尾换行，不改写路径。
+const channelDialog = ref(null)
+const channelStatus = ref('')
+const channelQr = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNyAzNyI+PHRpdGxlPlFRIGNoYW5uZWwgcGQ2ODQ5NDM2MDwvdGl0bGU+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGgzN3YzN2gtMzd6Ii8+PHBhdGggc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIiBzdHJva2U9IiMwMDAiIGQ9Ik00IDQuNWg3bTIgMGg0bTEgMGgybTEgMGgxbTQgMGg3bS0yOSAxaDFtNSAwaDFtNCAwaDFtMSAwaDFtMyAwaDFtMSAwaDFtMiAwaDFtNSAwaDFtLTI5IDFoMW0xIDBoM20xIDBoMW0xIDBoMW00IDBoMW0xIDBoMW0xIDBoMW00IDBoMW0xIDBoM20xIDBoMW0tMjkgMWgxbTEgMGgzbTEgMGgxbTkgMGgxbTEgMGgxbTMgMGgxbTEgMGgzbTEgMGgxbS0yOSAxaDFtMSAwaDNtMSAwaDFtMSAwaDJtMiAwaDFtMiAwaDJtMyAwaDFtMSAwaDFtMSAwaDNtMSAwaDFtLTI5IDFoMW01IDBoMW0xIDBoM20xIDBoMW00IDBoMW0xIDBoMm0xIDBoMW01IDBoMW0tMjkgMWg3bTEgMGgxbTEgMGgxbTEgMGgxbTEgMGgxbTEgMGgxbTEgMGgxbTEgMGgxbTEgMGg3bS0xOCAxaDFtMSAwaDFtMSAwaDRtMSAwaDFtLTIwIDFoMW0yIDBoMW0xIDBoMW0xIDBoMW0xIDBoMm0xIDBoMm0xIDBoMm0xIDBoMW0xIDBoMW0xIDBoMm0xIDBoMW0tMjcgMWgxbTEgMGgybTMgMGgxbTUgMGgybTMgMGgxbTMgMGgzbTIgMGgybS0yNCAxaDJtMiAwaDFtMyAwaDFtMiAwaDJtMiAwaDJtMyAwaDJtMSAwaDFtLTI4IDFoMW0xIDBoMW0xIDBoMW0zIDBoM20xIDBoMm0xIDBoM20xIDBoMm0zIDBoMW0xIDBoMm0tMjggMWgxbTEgMGgxbTIgMGgybTQgMGgxbTEgMGgybTEgMGgxbTEgMGgybTIgMGgxbTQgMGgxbS0yOSAxaDFtMSAwaDFtMiAwaDFtMiAwaDFtMSAwaDFtMSAwaDRtMSAwaDFtNCAwaDFtMSAwaDFtMSAwaDFtMSAwaDFtLTI4IDFoMW0xIDBoMm0xIDBoMW0yIDBoMW0xIDBoMW0xIDBoMW0xIDBoNG0zIDBoMW0xIDBoMW0yIDBoMm0tMjYgMWgxbTMgMGgybTEgMGgxbTIgMGgybTIgMGgxbTMgMGgzbTEgMGgxbTIgMGgxbS0yOCAxaDJtMyAwaDFtMiAwaDFtMSAwaDFtMSAwaDFtMyAwaDNtNyAwaDJtLTI5IDFoMm02IDBoMm0xIDBoMW0yIDBoMW0xIDBoMW00IDBoNm0xIDBoMW0tMjcgMWgxbTMgMGgybTEgMGg2bTEgMGgybTUgMGgxbTEgMGgybTEgMGgxbS0yNiAxaDNtMSAwaDFtMiAwaDNtMSAwaDFtMiAwaDJtMSAwaDFtMiAwaDFtMyAwaDFtLTI4IDFoMm0yIDBoNG0xIDBoM20xIDBoM20xIDBoOW0xIDBoMm0tMjEgMWgxbTIgMGgybTIgMGgybTEgMGgxbTEgMGgxbTMgMGgxbTEgMGgxbTEgMGgxbS0yOSAxaDdtMiAwaDJtMSAwaDRtMSAwaDRtMSAwaDFtMSAwaDFtMyAwaDFtLTI5IDFoMW01IDBoMW0yIDBoMW0xIDBoMW0xIDBoMm0xIDBoNW0zIDBoMm0tMjYgMWgxbTEgMGgzbTEgMGgxbTEgMGgzbTEgMGgxbTEgMGgxbTMgMGg3bTIgMGgybS0yOSAxaDFtMSAwaDNtMSAwaDFtMiAwaDFtMSAwaDFtNSAwaDJtNCAwaDFtMyAwaDFtLTI4IDFoMW0xIDBoM20xIDBoMW0zIDBoM20xIDBoM20xIDBoNG0zIDBoNG0tMjkgMWgxbTUgMGgxbTEgMGgzbTEgMGgxbTEgMGg0bTIgMGgxbTEgMGgybTMgMGgybS0yOSAxaDdtMiAwaDFtMSAwaDNtMyAwaDFtMiAwaDFtMyAwaDFtMiAwaDEiLz48L3N2Zz4K'
+// 剪贴板仅在安全上下文可用，失败时保留可手选的频道号并明确提示。
+async function copyChannelNumber() {
+  try { await navigator.clipboard.writeText(text.about.channelNumber); channelStatus.value = text.about.channelNumberCopied }
+  catch { channelStatus.value = text.about.channelCopyFailed }
+}
 const dataPath = computed(() => resolvedPath.value || configuredPath.value)
 const rows = shallowRef([])
 const names = ref({})
@@ -420,3 +440,12 @@ onBeforeUnmount(() => {
   nameRequest?.abort()
 })
 </script>
+
+<style scoped>
+/* 关于区和二维码只使用局部样式，沿用现有明暗主题变量。 */
+.mg-channel { margin-block:16px; display:grid; gap:8px }
+.mg-channel-dialog { width:min(360px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; padding:24px; border:1px solid var(--mg-line); border-radius:16px; background:var(--mg-panel); color:var(--mg-text); text-align:center }
+.mg-channel-dialog::backdrop { background:rgb(0 0 0 / .5) }
+.mg-channel-dialog img { display:block; width:240px; max-width:100%; margin:12px auto; image-rendering:pixelated }
+.mg-channel-dialog p { margin-block:12px }
+</style>

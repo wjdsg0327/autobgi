@@ -28,7 +28,7 @@ const rowsWithCurrent = computed(() => [{ name: a.currentInterval, pity: props.c
           <MoongazerIcon v-if="index" :name="row.icon" :alt="row.name" :rarity="row.rank" :path="path" />
           <Clock v-else :size="16" class="wish-bars-clock" aria-hidden="true" />
           <div class="wish-bars-detail">
-            <div class="wish-bars-name"><strong>{{ row.name }}</strong><small v-if="row.tag" class="wish-head-tag" :data-tone="row.tag">{{ labels.tags[row.tag] }}</small></div>
+            <div class="wish-bars-name"><strong>{{ row.name }}</strong><small v-if="row.tag === 'radiance' || row.tag === 'guaranteed' || row.tag === 'won'" class="wish-head-tag" :data-tone="row.tag">{{ labels.tags[row.tag] }}</small></div>
             <div class="wish-bars-track" aria-hidden="true"><i :style="{ transform: `scaleX(${Math.min(1, Math.max(0, row.pity / scale))})` }" /></div>
           </div>
           <span class="wish-bars-count">{{ total ? `${index === rows.length ? '≥' : ''}${formatNumber(row.pity)}` : '—' }}</span>

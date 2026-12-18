@@ -457,34 +457,272 @@
     }
   ],
   "stygian": {
-    "5269001": 1754445599,
-    "5269002": 1758074399,
-    "5269003": 1761703199,
-    "5269004": 1765331999,
-    "5269005": 1768960799,
-    "5269006": 1772589599,
-    "5269007": 1776218399,
-    "5269008": 1779847199,
-    "5269009": 1783475999,
-    "5269010": 1787104799,
-    "5269011": 1790733599,
-    "5269012": 1794362399,
-    "5269013": 1797991199
-  },
-  "stygianBegins": {
-    "5269001": 1750816800,
-    "5269002": 1754445600,
-    "5269003": 1758074400,
-    "5269004": 1761703200,
-    "5269005": 1765332000,
-    "5269006": 1768960800,
-    "5269007": 1772589600,
-    "5269008": 1776218400,
-    "5269009": 1779847200,
-    "5269010": 1783476000,
-    "5269011": 1787104800,
-    "5269012": 1790733600,
-    "5269013": 1794362400
+    "5269001": {
+      "begin": 1750816800,
+      "end": 1754445599,
+      "enemies": [
+        {
+          "icon": "UI_MonsterIcon_Narcissusborn_Normal_01",
+          "name": "水形幻人"
+        },
+        {
+          "icon": "UI_MonsterIcon_LavaTitan",
+          "name": "熔岩辉龙像"
+        },
+        {
+          "icon": "UI_MonsterIcon_DragonCollar",
+          "name": "秘源机兵统御械"
+        }
+      ],
+      "name": "驱侵之役"
+    },
+    "5269002": {
+      "begin": 1754445600,
+      "end": 1758074399,
+      "enemies": [
+        {
+          "icon": "UI_MonsterIcon_TheAbyss_Dendrite",
+          "name": "深邃摹结株"
+        },
+        {
+          "icon": "UI_MonsterIcon_Tortoise_Electric",
+          "name": "历经百战的玳龟"
+        },
+        {
+          "icon": "UI_MonsterIcon_Tenoyollotzin",
+          "name": "历经百战的皮皮潘偶像"
+        }
+      ],
+      "name": "劲烈之役"
+    },
+    "5269003": {
+      "begin": 1758074400,
+      "end": 1761703199,
+      "enemies": [
+        {
+          "icon": "UI_MonsterIcon_Gargoyle_Fafnir",
+          "name": "兆载永劫龙兽"
+        },
+        {
+          "icon": "UI_MonsterIcon_HermitCrab_Mature_Elite",
+          "name": "历经百战的岩居蟹"
+        },
+        {
+          "icon": "UI_MonsterIcon_Oprichnik_Male_Strong_LanceArquebus_Rodya",
+          "name": "历经百战的火刃突击队员"
+        }
+      ],
+      "name": "骇轰之役"
+    },
+    "5269004": {
+      "begin": 1761703200,
+      "end": 1765331999,
+      "enemies": [
+        {
+          "icon": "UI_MonsterIcon_HerraFrost",
+          "name": "霜夜巡天灵主"
+        },
+        {
+          "icon": "UI_MonsterIcon_WildHunt_Male_Sigurd",
+          "name": "历经百战的执灯人"
+        },
+        {
+          "icon": "UI_MonsterIcon_Fatuus_Escadron_Ice",
+          "name": "历经百战的霜役人"
+        }
+      ],
+      "name": "迅悍之役"
+    },
+    "5269005": {
+      "begin": 1765332000,
+      "end": 1768960799,
+      "enemies": [
+        {
+          "icon": "UI_MonsterIcon_Invoker_Archdeacon",
+          "name": "深罪浸礼者"
+        },
+        {
+          "icon": "UI_MonsterIcon_Natsaurus_Shamansaurus_Normal",
+          "name": "历经百战的暝视龙"
+        },
+        {
+          "icon": "UI_MonsterIcon_MachinaIustitia_Gravitas",
+          "name": "实验性场力发生装置"
+        }
+      ],
+      "name": "坠震之役"
+    },
+    "5269006": {
+      "begin": 1768960800,
+      "end": 1772589599,
+      "enemies": [
+        {
+          "icon": "UI_MonsterIcon_Lloigor_Primo",
+          "name": "深黯魇语之主"
+        },
+        {
+          "icon": "UI_MonsterIcon_Oprichnik_Male_Strong_LanceArquebus_Rodya",
+          "name": "历经百战的火刃突击队员"
+        },
+        {
+          "icon": "UI_MonsterIcon_HermitCrab_Primo",
+          "name": "铁甲熔火帝皇"
+        }
+      ],
+      "name": "除晦之役"
+    },
+    "5269007": {
+      "begin": 1772589600,
+      "end": 1776218399,
+      "enemies": [
+        {
+          "icon": "UI_MonsterIcon_Mandragora_Elite",
+          "name": "历经百战的十六倍曼陀草"
+        },
+        {
+          "icon": "UI_MonsterIcon_Gastrobot_01",
+          "name": "重拳出击鸭"
+        },
+        {
+          "icon": "UI_MonsterIcon_DragonCollar",
+          "name": "秘源机兵统御械"
+        }
+      ],
+      "name": "摧枯之役"
+    },
+    "5269008": {
+      "begin": 1776218400,
+      "end": 1779847199,
+      "enemies": [
+        {
+          "icon": "UI_MonsterIcon_Magbeast_Gecko",
+          "name": "蕴光月守宫"
+        },
+        {
+          "icon": "UI_MonsterIcon_TheAbyss_Dendrite",
+          "name": "深邃摹结株"
+        },
+        {
+          "icon": "UI_MonsterIcon_HerraFrost",
+          "name": "霜夜巡天灵主"
+        }
+      ],
+      "name": "断玉之役"
+    },
+    "5269009": {
+      "begin": 1779847200,
+      "end": 1783475999,
+      "enemies": [
+        {
+          "icon": "UI_MonsterIcon_Magbeast_Steppenwolf_02",
+          "name": "历经百战的凛狼"
+        },
+        {
+          "icon": "UI_MonsterIcon_Narcissusborn_Normal_01",
+          "name": "水形幻人"
+        },
+        {
+          "icon": "UI_MonsterIcon_Watcher_Primo_01",
+          "name": "开眼者"
+        }
+      ],
+      "name": "啸卷之役"
+    },
+    "5269010": {
+      "begin": 1783476000,
+      "end": 1787104799,
+      "enemies": [
+        {
+          "icon": "UI_MonsterIcon_Monitor_02",
+          "name": "先驱秘源统辖阵列之影"
+        },
+        {
+          "icon": "UI_MonsterIcon_Lloigor_Primo",
+          "name": "深黯魇语之主"
+        },
+        {
+          "icon": "UI_MonsterIcon_DragonClaw",
+          "name": "秘源机兵构型械"
+        }
+      ],
+      "name": "栗烈之役"
+    },
+    "5269011": {
+      "begin": 1787104800,
+      "end": 1790733599,
+      "enemies": [
+        {
+          "icon": "UI_MonsterIcon_Chimera_Manticore",
+          "name": "嵌合翼骏狮"
+        },
+        {
+          "icon": "UI_MonsterIcon_Fatuus_Escadron_Wind",
+          "name": "历经百战的风役人"
+        },
+        {
+          "icon": "UI_MonsterIcon_Gastrobot_01",
+          "name": "重拳出击鸭"
+        }
+      ],
+      "name": "星芒之役"
+    },
+    "5269012": {
+      "begin": 1790733600,
+      "end": 1794362399,
+      "enemies": [
+        {
+          "icon": "UI_MonsterIcon_Karzelek_Tsereteli_01",
+          "name": "历经百战的矮灵雕刻师"
+        },
+        {
+          "icon": "UI_MonsterIcon_DragonCollar",
+          "name": "秘源机兵统御械"
+        },
+        {
+          "icon": "UI_MonsterIcon_Snegurochka_Contessa_02",
+          "name": "游雪的护刃"
+        }
+      ],
+      "name": "烁煌之役"
+    },
+    "5269013": {
+      "begin": 1794362400,
+      "end": 1797991199,
+      "enemies": [
+        {
+          "icon": "UI_MonsterIcon_Volkodlak_Whale",
+          "name": "浪涛锚定者"
+        },
+        {
+          "icon": "UI_MonsterIcon_HermitCrab_Primo",
+          "name": "铁甲熔火帝皇"
+        },
+        {
+          "icon": "UI_MonsterIcon_Magbeast_Gecko",
+          "name": "蕴光月守宫"
+        }
+      ],
+      "name": "鲸波之役"
+    },
+    "5269014": {
+      "begin": 1797991200,
+      "end": 1801619999,
+      "enemies": [
+        {
+          "icon": "UI_MonsterIcon_Chimera_Starlutra",
+          "name": "嵌合海盘兽"
+        },
+        {
+          "icon": "UI_MonsterIcon_Snegurochka_Contessa_02",
+          "name": "游雪的护刃"
+        },
+        {
+          "icon": "UI_MonsterIcon_Magbeast_Steppenwolf_02",
+          "name": "历经百战的凛狼"
+        }
+      ],
+      "name": "霜锋之役"
+    }
   },
   "theater": {
     "1": 1682229599,

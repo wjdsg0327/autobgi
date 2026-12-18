@@ -6,7 +6,7 @@ import PullTip from './PullTip.vue'
 import RadianceBadge from './RadianceBadge.vue'
 import WishBars from './WishBars.vue'
 import WishSequence from './WishSequence.vue'
-import { rankedWishRows } from './wishCards'
+import { rankedWishRows, wishMark, wishMarkLabel } from './wishCards'
 import { luckOf } from './upstream/domain/wishes'
 import { wishes as labels } from './upstream/i18n/zh/wishes'
 import { formatDate, formatNumber } from './upstream/lib/format'
@@ -115,7 +115,7 @@ const ranked = computed(() => rankedWishRows(props.card, rank.value))
                 <MoongazerIcon :name="pull.icon" :alt="pull.name" :path="path" :rarity="pull.rank" />
                 <span class="wish-grid-name">{{ pull.name }}</span>
                 <b class="wish-grid-count" :data-rank="rank" :data-luck="rank === card.top ? luckOf(pull.pity, ranked.nominal) : undefined">{{ pull.pity }}</b>
-                <small v-if="card.event && rank === card.top && pull.tag" class="wish-head-tag" :data-tone="pull.tag">{{ labels.tags[pull.tag] }}</small>
+                  <small v-if="card.event && rank === card.top && wishMark(pull.tag)" class="wish-head-tag" :data-tone="wishMark(pull.tag)">{{ wishMarkLabel(pull.tag) }}</small>
               </PullTip>
             </li>
           </ul>

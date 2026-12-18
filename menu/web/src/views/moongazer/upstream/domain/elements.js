@@ -11,13 +11,19 @@ export const ELEMENTS = [
     "geo"
 ];
 export const ELEMENT_ICONS = {
-    pyro: "UI_Buff_Element_Fire",
-    hydro: "UI_Buff_Element_Water",
-    anemo: "UI_Buff_Element_Wind",
-    electro: "UI_Buff_Element_Electric",
-    dendro: "UI_Buff_Element_Grass",
-    cryo: "UI_Buff_Element_Ice",
-    geo: "UI_Buff_Element_Rock"
+    pyro: "UI_Icon_Element_Fire",
+    hydro: "UI_Icon_Element_Water",
+    anemo: "UI_Icon_Element_Wind",
+    electro: "UI_Icon_Element_Electric",
+    dendro: "UI_Icon_Element_Grass",
+    cryo: "UI_Icon_Element_Ice",
+    geo: "UI_Icon_Element_Rock"
+};
+// 元素字形的缩放与偏移校准，令游戏原图在方形图标框内视觉居中。
+export const ELEMENT_FIT = {
+    pyro: { scale: 1.125, x: -0.008, y: 0 }, hydro: { scale: 1.172, x: 0, y: 0 },
+    anemo: { scale: 1.164, x: 0, y: -0.02 }, electro: { scale: 1.172, x: 0, y: 0 },
+    dendro: { scale: 1.102, x: 0, y: 0.016 }, cryo: { scale: 1.094, x: -0.008, y: 0 }, geo: { scale: 1.18, x: 0, y: 0 }
 };
 export function isElement(value) {
     return ELEMENTS.some((element)=>element === value);

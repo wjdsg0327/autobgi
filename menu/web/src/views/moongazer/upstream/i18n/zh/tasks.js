@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Capybara_sea
-// 同步望月 v0.6.2 的展示和计算规则，来源与许可见上级 LICENSE。
+// 同步上游待办、体力规划及可升级面板文案，保留 ABGI 公告说明扩展。
 const tasks = {
   countdown: {
     days: (days, hours) => `${days} 天 ${hours} 小时`,
@@ -32,7 +32,7 @@ const tasks = {
     shop: "派蒙的小卖部",
     arRewards: "冒险等阶奖励"
   },
-  /** On hover over a row's name: what the task is. */
+   // 常驻任务名称悬浮时说明任务内容。
   standingTips: {
     battlePass: "完成纪行的每周任务，领取纪行经验（每周上限 10,000）。",
     reputation: "各地区声望每周的悬赏和委托任务，完成后积累声望经验。",
@@ -107,7 +107,7 @@ const tasks = {
 };
 const resinPlan = {
   title: "体力规划",
-  /** The header's note: the resin there is. */
+  // 标题中显示已读取的原粹树脂数量。
   original: (value, cap) => `原粹树脂 ${value}/${cap}`,
   originalNotRead: "原粹树脂 未读取到",
   item: (name, count) => `${name} ${count}`,
@@ -121,7 +121,7 @@ const resinPlan = {
     left: (time) => `剩余 ${time}`,
     modesLabel: "紊乱爆发期的树脂用法",
     modes: { all: "圣遗物", prestige: "1200 勋望" },
-    /** Under the time left: what the chosen way means for the rows below. */
+    // 剩余时间下方解释当前选择的树脂使用方式。
     notes: { all: "以下各项可暂缓", prestige: "目标 1200，平均每天 120" },
     all: "全部用于圣遗物：在幽境危战完成困难及以上难度的战斗后，于紊乱地脉花消耗树脂领取自选祝圣秘境的奖励。爆发期结束前，下方各项可暂缓。",
     prestige: "优先累计 1200 勋望：先在紊乱地脉花累计消耗 1200 树脂（整期 10 天，平均每天 120）领取启圣之尘，其余树脂按下方顺序使用。"
@@ -160,7 +160,7 @@ const upgrade = {
   levelCap: (level, cap) => `${level}/${cap}`,
   recipeKinds: { combine: "合成", convert: "转换" },
   times: (count) => `×${count}`,
-  /** Read out in place of the recipe's plus and arrow. */
+  // 为读屏说明合成配方的加号和箭头。
   and: "和",
   makes: "得到",
   none: "暂无可升级的目标"

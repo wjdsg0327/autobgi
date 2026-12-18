@@ -27,6 +27,9 @@ export const HARD_PITY = {
 export const RADIANCE_FROM = Date.UTC(2024, 7, 27, 22);
 export const RADIANCE_LIMIT = 3;
 export const RADIANCE_START = 1;
+export const WAITING_STALE = 7 * 86400000;
+export const WAITING_LAST_CALL = 150 * 86400000;
+export const HISTORY_KEPT = 180 * 86400000;
 
 // 5.0 起的明光计数为 1，触发后回到 1；小保底输赢分别加减一次。
 export function nextRadiance(count, tag) {
@@ -131,7 +134,12 @@ export function pullsByPool(records) {
                 // 非常驻五星视为 UP，兼容导入文件补填的统一时间与卡池实际时间不符。
                 const up = !isStandard(record.itemId) || !!bannerOf(record)?.up5.includes(record.itemId);
                 const counted = pool === "character" && record.time >= RADIANCE_FROM;
-                if (guaranteed[pool]) {
+                // 游戏明确返回的明光标记优先于本地推算。
+                if (record.radiance === true) {
+                    pull.tag = "radiance";
+                    guaranteed[pool] = false;
+                    if (counted) radiance = nextRadiance(radiance, pull.tag);
+                } else if (guaranteed[pool]) {
                     pull.tag = "guaranteed";
                     guaranteed[pool] = !up;
                 } else if (up) {
@@ -253,6 +261,29 @@ export function lastFeatured(itemId) {
 export function itemPulls(records, itemId) {
     return Object.values(pullsByPool(records)).flat().filter(pull => pull.itemId === itemId)
         .sort((a, b) => b.time - a.time || compareIds(b.id, a.id));
+}
+
+// 把后端的实时抽取转换为普通记录模型；实时记录没有可用于导出的正式编号。
+export function liveWishes(rows = [], radianceIds = []) {
+    const marked = new Set((radianceIds || []).map(String));
+    return rows.map(([gachaType, itemId, time, place, radiance]) => ({
+        id: `live:${gachaType}:${time}:${place}`,
+        gachaType: Number(gachaType),
+        itemId: Number(itemId),
+        rank: 0,
+        time: Number(time),
+        place: Number(place),
+        live: true,
+        radiance: Boolean(radiance),
+    }));
+}
+
+// 记录按时间合并，时间相同时正式记录先后及实时 place 保持十连顺序。
+export function mergeWishRecords(records, live = []) {
+    const formal = [...records].sort((a, b) => compareIds(a.id, b.id));
+    const waiting = [...live].sort((a, b) => a.time - b.time || a.place - b.place);
+    const merged = [...formal, ...waiting];
+    return merged.sort((a, b) => a.time - b.time || Number(a.live) - Number(b.live) || (a.live ? a.place - b.place : compareIds(a.id, b.id)));
 }
 
 // 总结按星级、数量排列，仅汇总可映射到对应图鉴的物品。

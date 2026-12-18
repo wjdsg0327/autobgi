@@ -27,8 +27,8 @@
           </button>
         </div>
         <div class="mg-toolbar">
-          <div class="mg-chips" role="group" :aria-label="t.placeLabel ?? '摆放位置'">
-            <button v-for="place in places" :key="place" type="button" class="mg-chip" :aria-pressed="filters.place === place" @click="filters.place = place">{{ placeLabel(place) }}</button>
+          <div class="mg-chips" role="group" :aria-label="t.placeLabel ?? '摆放位置'"><button type="button" class="mg-chip" :aria-pressed="filters.place.length===0" @click="filters.place=[]">{{ t.all ?? '全部' }}</button>
+            <button v-for="place in places" :key="place" type="button" class="mg-chip" :aria-pressed="filters.place.includes(place)" @click="filters.place = filters.place.includes(place) ? filters.place.filter(value => value !== place) : [...filters.place, place]">{{ placeLabel(place) }}</button>
           </div>
           <input v-model="filters.query" type="search" :aria-label="t.search ?? '搜索摆设'" :placeholder="t.search ?? '搜索摆设'">
           <small aria-live="polite">{{ (t.shown ?? ((shown, total) => `显示 ${shown} / ${total}`))(formatNumber(rows.length), formatNumber(CODEX.length)) }}</small>
@@ -38,12 +38,12 @@
       <div class="mg-panel codex-panel">
         <div class="codex-grid codex-columns" :class="{ 'with-bag': bag }">
           <div><button type="button" class="sort" @click="sortBy('name')">{{ t.columns?.item ?? '摆设' }} {{ arrow('name') }}</button>
-            <select v-model.number="filters.rarity" :aria-label="t.allRarities ?? '全部星级'"><option v-for="rarity in rarities" :key="rarity" :value="rarity">{{ rarity === 0 ? (t.allRarities ?? '全部星级') : `${rarity} 星` }}</option></select>
+            <ColumnFilter :label="t.allRarities ?? '全部星级'" :options="rarityOptions" :picks="filters.rarity" @update:picks="filters.rarity=$event" />
           </div>
-          <div><span>{{ t.columns?.origin ?? '获取' }}</span><select v-model="filters.origin" :aria-label="t.columns?.origin ?? '获取'"><option v-for="origin in origins" :key="origin" :value="origin">{{ originLabel(origin) }}</option></select></div>
+          <div><ColumnFilter :label="t.columns?.origin ?? '获取'" :options="originOptions" :picks="filters.origin" @update:picks="filters.origin=$event" /></div>
           <div v-if="bag" class="align-end"><button type="button" class="sort" @click="sortBy('have', true)">{{ t.columns?.have ?? '背包' }} {{ arrow('have') }}</button></div>
           <div class="align-end"><button type="button" class="sort" @click="sortBy('blueprint')">{{ t.columns?.status ?? '状态' }} {{ arrow('blueprint') }}</button>
-            <select v-model="filters.blueprint" :aria-label="t.columns?.status ?? '状态'"><option v-for="blueprint in blueprints" :key="blueprint" :value="blueprint">{{ blueprintLabel(blueprint) }}</option></select>
+             <ColumnFilter :label="t.columns?.status ?? '状态'" :options="blueprintOptions" :picks="filters.blueprint" @update:picks="filters.blueprint=$event" />
           </div>
         </div>
         <ul :aria-label="t.title ?? '摆设图鉴'">
@@ -83,6 +83,7 @@
 // 列表移植自望月 9d045d1；弹窗沿用 FurnishingDetail 的配方、来源与宝钱规则。
 import { computed, nextTick, onBeforeUnmount, ref, reactive, useId, watch } from 'vue'
 import MoongazerIcon from './MoongazerIcon.vue'
+import ColumnFilter from './components/ColumnFilter.vue'
 import { BLUEPRINT_TOTAL, CODEX, CODEX_CATEGORIES, codexView, listedCodex } from './upstream/domain/furnishingCodex'
 import { lookup } from './upstream/domain/names'
 import { text } from './upstream/i18n'
@@ -96,11 +97,14 @@ const current = computed(() => props.view ?? (props.account ? codexView(props.ac
 const bag = computed(() => current.value?.held !== undefined)
 const currency = lookup('materials', 'RealmCurrency')
 const number = value => value === undefined ? (text.snapshot?.notRead ?? '未读取到') : formatNumber(value)
-const places = ['all', 'indoor', 'outdoor']
+const places = ['indoor', 'outdoor']
 const origins = ['all', 'craft', 'tubby', 'other']
 const blueprints = ['all', 'learned', 'notLearned', 'none']
 const rarities = [0, 5, 4, 3, 2]
-const placeLabel = key => t.places?.[key] ?? ({ all: '全部', indoor: '室内', outdoor: '室外' }[key])
+const rarityOptions = computed(() => rarities.slice(1).map(value => ({ value, label: `${value} 星` })))
+const originOptions = computed(() => origins.slice(1).map(value => ({ value, label: originLabel(value) })))
+const blueprintOptions = computed(() => blueprints.slice(1).map(value => ({ value, label: blueprintLabel(value) })))
+const placeLabel = key => t.places?.[key] ?? ({ indoor: '室内', outdoor: '室外' }[key])
 const originLabel = key => t.origins?.[key] ?? ({ all: '全部', craft: '可制作', tubby: '壶灵出售', other: '其他' }[key])
 const blueprintLabel = key => t.blueprints?.[key] ?? ({ all: '全部', learned: '已学会图纸', notLearned: '未学会图纸', none: '无图纸', notRead: '图纸未读取到' }[key])
 
@@ -119,7 +123,7 @@ const sources = info => (f.sources ?? (items => items.join('、')))(info.source 
 const price = row => row.origin === 'craft' ? row.info.blueprintPrice : row.info.price
 
 // 筛选与排序保持独立，切换条件后恢复首批，名称搜索不扩展到来源。
-const initialFilters = () => ({ category: null, place: 'all', rarity: 0, origin: 'all', blueprint: 'all', query: '' })
+const initialFilters = () => ({ category: null, place: [], rarity: [], origin: [], blueprint: [], query: '' })
 const filters = reactive(initialFilters())
 const sort = ref(null)
 const order = ['learned', 'notLearned', 'notRead', 'none']

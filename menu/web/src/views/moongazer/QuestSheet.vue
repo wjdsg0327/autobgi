@@ -25,20 +25,13 @@
             <button class="sort" type="button" @click="sortBy(key)">{{ label }}
               <span aria-hidden="true">{{ sort.key === key ? (sort.desc ? '↓' : '↑') : '↕' }}</span>
             </button>
-            <select v-if="key === 'city'" v-model="filters.city" :aria-label="label">
-              <option value="all">{{ t.all }}</option>
-              <option v-for="city in CITIES" :key="city.id" :value="String(city.id)">{{ city.name }}</option>
-              <option value="other">{{ t.other }}</option>
-            </select>
-            <select v-if="key === 'status'" v-model="filters.status" :aria-label="label">
-              <option value="all">{{ t.all }}</option>
-              <option v-for="status in statuses" :key="status" :value="status">{{ statusText(status) }}</option>
-            </select>
+            <ColumnFilter v-if="key === 'city'" :label="label" :options="cityOptions" :picks="filters.city" @update:picks="filters.city=$event" />
+            <ColumnFilter v-if="key === 'status'" :label="label" :options="statusOptions" :picks="filters.status" @update:picks="filters.status=$event" />
           </th>
         </tr></thead>
         <tbody>
           <!-- 系列可折叠，互斥分支始终展开并标明未选择的任务。 -->
-          <tr v-for="line in lines" :key="line.key" :class="{ nested: line.nested, passed: line.passed, series: line.series }"
+          <template v-for="line in lines" :key="line.key"><tr :class="{ nested: line.nested, passed: line.passed, series: line.series }"
             @click="line.series && toggle(line.key)">
             <td>
               <div class="quest-name">
@@ -48,8 +41,9 @@
                   <MoongazerIcon :name="line.icon" :path="path" :alt="line.series" glyph />{{ line.series }}
                 </button>
                 <MoongazerIcon v-else :name="line.icon" :path="path" :alt="line.title" glyph />
-                <div class="quest-copy" v-if="!line.series">
-                  <span v-if="line.act" class="act">{{ line.act }}</span>{{ line.title }}
+                 <div class="quest-copy" v-if="!line.series">
+                   <span v-if="line.act" class="act">{{ line.act }}</span>{{ line.title }}
+                   <a v-if="line.status !== 'done'" class="video-search" :href="videoUrl(line.title)" target="_blank" rel="noopener noreferrer" :aria-label="t.searchVideo?.(line.title) ?? `在 B 站搜索原神 ${line.title}`">视频</a>
                   <template v-if="line.desc">
                     <small v-if="line.known || peeked.has(line.key)" :title="line.desc">{{ line.desc }}</small>
                     <PeekButton v-if="!line.known" :shown="peeked.has(line.key)" :name="line.title" @toggle="togglePeek(line.key)" />
@@ -60,8 +54,8 @@
             </td>
             <td>{{ cityNames.get(line.city) ?? '—' }}</td>
             <td>{{ line.total ? `${line.done} / ${line.total}` : line.kind === 'hangout' ? '—' : '' }}</td>
-            <td :class="line.passed ? 'passed' : line.status">{{ line.passed ? t.notChosen : statusText(line.status) }}</td>
-          </tr>
+             <td :class="line.passed ? 'passed' : line.status"><span>{{ line.passed ? t.notChosen : statusText(line.status) }}</span><button v-if="line.achievements?.length" type="button" class="achievement-link" :title="line.achievements.map(item => item.info.title).join('\n')" @click.stop="$emit('achievement-search', line.achievements[0].info.title)">{{ t.achievements(line.achievements.filter(item => item.done).length, line.achievements.length) }}</button></td>
+          </tr><tr v-if="line.info?.parts?.length"><td colspan="4"><button type="button" class="parts-toggle" @click="toggleParts(line.key)">{{ partsOpen.has(line.key) ? '收起子任务' : `子任务 ${line.done} / ${line.total}` }}</button><div v-if="partsOpen.has(line.key)" class="parts-list"><div v-for="part in line.parts" :key="part.id"><span>{{ part.name }}</span><small>{{ statusText(part.status) }}</small><a v-if="part.status !== 'done'" :href="videoUrl(part.name)" target="_blank" rel="noopener noreferrer">视频</a></div></div></td></tr></template>
           <tr v-if="!lines.length"><td colspan="4" class="empty">{{ t.noMatch }}</td></tr>
         </tbody>
       </table>
@@ -70,27 +64,34 @@
 </template>
 
 <script setup>
-import { computed, reactive, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { ChevronRight, Split } from '@lucide/vue'
 import MoongazerIcon from './MoongazerIcon.vue'
 import PeekButton from './PeekButton.vue'
+import ColumnFilter from './components/ColumnFilter.vue'
 import { CITIES } from './upstream/domain/overviewData.js'
 import { QUEST_KINDS, questItems, summaryKnown } from './upstream/domain/quests.js'
 import { text } from './upstream/i18n'
 
 // 全部类型只合计有数据的分类，缺少邀约记录时仍提供筛选入口。
 const props = defineProps({ view: Object, path: String })
+const emit = defineEmits(['achievement-search'])
 const t = text.questPage
 const cityNames = new Map(CITIES.map(city => [city.id, city.name]))
 const statuses = ['todo', 'progress', 'done', 'missed', 'unread']
 // 新状态文案在公共翻译合入前安全回退；切换快照后重新隐藏主动展开的简介。
 const statusText = status => t.status[status] ?? (status === 'missed' ? '已错过' : t.statusNotRead)
 const peeked = reactive(new Set())
+const partsOpen = reactive(new Set())
+// 构造 B 站搜索地址，主任务及未完成子任务复用同一规则。
+const videoUrl = keyword => `https://search.bilibili.com/all?keyword=${encodeURIComponent(`原神 ${keyword}`)}`
+// 搜索或快照变化后同步折叠展开状态。
+function toggleParts(key) { partsOpen.has(key) ? partsOpen.delete(key) : partsOpen.add(key) }
 function togglePeek(key) {
   if (peeked.has(key)) peeked.delete(key)
   else peeked.add(key)
 }
-watch(() => props.view, () => peeked.clear())
+watch(() => props.view, () => { peeked.clear(); partsOpen.clear() })
 const counts = computed(() => {
   const all = { done: 0, total: 0 }
   for (const count of Object.values(props.view.kinds)) {
@@ -101,12 +102,14 @@ const counts = computed(() => {
 })
 
 // 搜索自动展开匹配系列，退出搜索后恢复先前的展开状态。
-const defaults = { kind: 'all', city: 'all', status: 'all', query: '' }
+const defaults = { kind: 'all', city: [], status: [], query: '' }
+const cityOptions = [...CITIES.map(city => ({ value: String(city.id), label: city.name })), { value: 'other', label: t.other }]
+const statusOptions = statuses.filter(status => status !== 'unread').map(value => ({ value, label: statusText(value) }))
 const filters = reactive({ ...defaults })
-const filtered = computed(() => Object.keys(defaults).some(key => filters[key] !== defaults[key]))
+const filtered = computed(() => filters.kind !== 'all' || filters.city.length > 0 || filters.status.length > 0 || filters.query !== '')
 const expanded = reactive(new Set())
 const collapsedHits = reactive(new Set())
-watch(() => filters.query, () => collapsedHits.clear())
+watch(() => filters.query, () => { collapsedHits.clear(); const match = props.view?.rows.filter(row => row.info.parts?.some(name => name.toLowerCase().includes(filters.query.trim().toLowerCase()))); if (filters.query.trim()) for (const row of match ?? []) partsOpen.add(`${row.info.kind}-${row.info.hangout ?? row.info.quests[0]}`) })
 function toggle(key) {
   const keys = filters.query.trim() ? collapsedHits : expanded
   if (keys.has(key)) keys.delete(key)
@@ -135,7 +138,7 @@ const items = computed(() => {
   const value = values[sort.key]
   return groups.sort((a, b) => {
     // 任意排序方向都将错过组放在末尾。
-    const missed = Number(a.status === 'missed') - Number(b.status === 'missed')
+      const missed = Number(a.status === 'missed' || !a.status) - Number(b.status === 'missed' || !b.status)
     if (missed || !value) return missed
     const x = value(a), y = value(b)
     if (x == null || y == null) return Number(x == null) - Number(y == null)
@@ -155,10 +158,10 @@ const lines = computed(() => {
       result.push({ ...item, open, icon: item.rows[0].info.icon, title: t.choice })
       if (item.series && !open) continue
     }
-    for (const { info, status, chosen, done, total } of item.rows) {
+    for (const { info, status, chosen, done, total, parts, achievements, needsMet } of item.rows) {
       result.push({
         ...info, key: `${info.kind}-${info.hangout ?? info.quests[0]}`, nested, status, done,
-        choice: false, series: undefined, passed: chosen === 'done' && status !== 'done', known: summaryKnown({ status }),
+        parts, achievements, needsMet, choice: false, series: undefined, passed: chosen === 'done' && status !== 'done', known: summaryKnown({ status }),
         total: info.kind === 'hangout' || total > 1 ? total : 0,
       })
     }
@@ -176,7 +179,6 @@ const lines = computed(() => {
 .quest-table :is(th,td):nth-child(2) { width:155px }
 .quest-table :is(th,td):nth-child(3) { width:85px; text-align:right; font-variant-numeric:tabular-nums }
 .quest-table :is(th,td):nth-child(4) { width:165px; text-align:right }
-.quest-table select { padding:3px; margin-left:5px; font-size:12px; max-width:86px }
 .sort,.fold { border:0; background:transparent; padding:0; color:inherit; font:inherit }
 .sort:hover,.quest-table [aria-sort] .sort { color:var(--mg-accent) }
 .series { cursor:pointer }
@@ -197,4 +199,7 @@ const lines = computed(() => {
 /* 错过项弱化显示，但保留可读文字和独立筛选状态。 */
 .quest-table td.missed { color:var(--mg-muted); font-style:italic }
 .quest-table td.empty { text-align:center; padding:24px }
+.video-search,.achievement-link { margin-left:8px; border:1px solid var(--mg-line); border-radius:10px; padding:1px 6px; color:var(--mg-accent); font-size:11px }
+.parts-toggle { border:0; background:transparent; color:var(--mg-accent); padding:4px 0; font-size:12px }
+.parts-list { display:grid; gap:4px; padding:5px 0 5px 20px }.parts-list > div { display:flex; align-items:center; gap:10px; font-size:12px }.parts-list small { color:var(--mg-muted) }
 </style>

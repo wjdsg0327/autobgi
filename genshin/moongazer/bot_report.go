@@ -128,9 +128,24 @@ func BuildBotReportMarkdown(ctx context.Context, configDB *sql.DB, target string
 var botDataJSON []byte
 
 type botCatalog struct {
-	RealmRates                      []struct{ Comfort, PerHour int64 }
-	Theater, Stygian, StygianBegins map[int64]int64
-	Events                          map[int64]string
+	RealmRates []struct{ Comfort, PerHour int64 }
+	Theater    map[int64]int64
+	Stygian    map[int64]botStygianSeason
+	Events     map[int64]string
+}
+
+// botStygianSeason 对应新版 overview.json 中单期幽境危战数据。
+type botStygianSeason struct {
+	Begin   int64             `json:"begin"`
+	End     int64             `json:"end"`
+	Name    string            `json:"name"`
+	Enemies []botStygianEnemy `json:"enemies"`
+}
+
+// botStygianEnemy 保存日历所需的敌人名称和图标。
+type botStygianEnemy struct {
+	Name string `json:"name"`
+	Icon string `json:"icon"`
 }
 
 // 多次查询共享只读图鉴。

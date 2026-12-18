@@ -2,24 +2,27 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import MoongazerIcon from './MoongazerIcon.vue'
 import GoalEditor from './GoalEditor.vue'
+import DoneGoals from './DoneGoals.vue'
 import { customGoalText, isCustomGoal, parseCustomGoals, replaceCustomGoal } from './customGoal'
 import { getData, preference, savePreference, savePlanner } from './client'
 import { groupAccounts, latestKept } from './upstream/domain/accounts'
 import { importPlan, matchGoals, planFileText, readPlanText } from './upstream/domain/planFile'
-import { moveGoal, moveGoals, removeGoals, setGoalsOff } from './upstream/domain/planEdits'
+import { moveShownGoal, moveGoals, removeDone, removeGoals, setGoalsOff } from './upstream/domain/planEdits'
 import { wielderKey } from './upstream/domain/builds'
 import { unknownSlot } from './upstream/domain/customCharacter'
 import { isConvertCost } from './upstream/domain/convert'
 import { WEAPON_TYPES, WEAPON_TYPE_ICONS } from './upstream/domain/elements'
-import { characterData, lookup, materialData, weaponData } from './upstream/domain/names'
-import { characterFrom, goalName, isWeaponGoal, materialTotals, planCards, splitMora, weaponPlanned, withClaims } from './upstream/domain/plan'
+import { characterData, lookup, materialData, materialTypeName, weaponData } from './upstream/domain/names'
+import { characterFrom, goalName, isWeaponGoal, materialTotals, orderGroups, planCards, splitMora, summaryGroup, weaponPlanned, withClaims, MORA_EXP_GROUP, SPECIALTY_GROUP, WEEKLY_BOSS_GROUP, WORLD_BOSS_GROUP } from './upstream/domain/plan'
 import { characterTarget, weaponTarget } from './upstream/domain/planDefaults'
 import { characterCaps, defaultOrder, domainDay, expUnit, isExp, plannableKeys, plannerBag, START, TALENTS, weaponCaps } from './upstream/domain/planner'
 import { parsePlan } from './upstream/domain/savedPlan'
 import { farmToday, upgradeRows } from './upstream/domain/today'
+import { estimateResin, resinBreakdown, resinDays, resinEstimateLabel, resinHowLines, resinSourceIcon, resinStock, resinTerms, sourceGroup, RESIN_OPTIONS, RESIN_OPTION_NAMES } from './upstream/domain/resinEstimate'
 import { text } from './upstream/i18n'
 import { planner as labels } from './upstream/i18n/zh/planner'
 import { formatAmount, formatDateTime, formatMonthDay, formatNumber, formatTime } from './upstream/lib/format'
+import { useListGlide } from './upstream/lib/useListGlide'
 
 // 客户端按目标顺序分配同一批材料，再应用合成或允许的转换；快照切换后重新计算。
 const props = defineProps({ data: Object, uid: [Number, String], account: Object, path: String, snapshot: Object, preselect: [String, Object], locateGoal: String })
@@ -27,8 +30,12 @@ const emit = defineEmits(['saved', 'handled'])
 // 本地保存结果立即接管，避免保存后的刷新间隙覆盖连续操作。
 const savedPlan = shallowRef(null)
 watch(() => props.data, () => { savedPlan.value = null })
+// 树脂设置和历史键名均由公共模型解析，页面只保留最近一次保存结果。
 const plan = computed(() => savedPlan.value ?? parsePlan(props.data))
 const cards = computed(() => props.account ? planCards(plan.value, props.account, plannerBag(props.account.materials)) : [])
+const todo = computed(() => cards.value.filter(card => !card.done))
+const done = computed(() => cards.value.filter(card => card.done))
+const donePanel = ref(null)
 const totals = computed(() => materialTotals(cards.value))
 const totalRows = computed(() => [...totals.value.values()].map(lineView))
 const readyRows = computed(() => upgradeRows(cards.value))
@@ -83,6 +90,13 @@ const pickerInput = ref(null)
 let pickerRequest
 let handledPreselect
 const now = ref(Date.now())
+// 同一份估算供应总计与分组，单卡独立取整，当前树脂库存只从总天数扣除一次。
+const terms = computed(() => props.account ? resinTerms(props.account, plan.value, props.snapshot?.takenAt ?? now.value, now.value) : {})
+const estimate = computed(() => estimateResin(totals.value.values(), terms.value))
+const totalDays = computed(() => resinDays(estimate.value, now.value, props.account ? resinStock(props.account, now.value) : 0))
+const estimateHow = computed(() => props.account ? resinHowLines(props.account, plan.value) : [])
+const cardEstimates = computed(() => new Map(cards.value.map(card => [card.goal.id, estimateResin(card.lines, terms.value)])))
+const summaryPanel = useListGlide(() => [shownRows.value, farm.value, readyRows.value, estimate.value], { disabled: () => draggingGoal.value >= 0 })
 let timer
 onMounted(() => { timer = setInterval(() => { now.value = Date.now() }, 60_000) })
 onBeforeUnmount(() => { pendingLocateId.value = ''; clearInterval(timer); clearTimeout(copyTimer); clipboardSession++; pickerRequest?.abort() })
@@ -116,6 +130,22 @@ watch([() => props.uid, () => props.path], () => {
 const day = computed(() => domainDay(now.value))
 const farm = computed(() => farmToday(totals.value, day.value).map(lineView))
 const shownRows = computed(() => totalRows.value.filter(row => !onlyMissing.value || row.need > row.have || row.converted > 0 || unknownSlot(row.key) || isConvertCost(row.key)))
+// 汇总按材料来源分组；保留已保存分组次序，并让每个标题引用整体估算中的来源行。
+const summaryGroups = computed(() => {
+  const groups = new Map()
+  for (const row of shownRows.value) {
+    const id = summaryGroup(row.key)
+    if (!groups.has(id)) groups.set(id, [])
+    groups.get(id).push(row)
+  }
+  const names = { [MORA_EXP_GROUP]: labels.moraExp, [SPECIALTY_GROUP]: labels.specialties, [WORLD_BOSS_GROUP]: labels.worldBoss, [WEEKLY_BOSS_GROUP]: labels.weeklyBoss }
+  return orderGroups([...groups.keys()], plan.value.summaryOrder).map(id => {
+    const rows = estimate.value.rows.filter(row => sourceGroup(row.source) === id)
+    return { id, name: names[id] ?? (materialTypeName(id) || '其他材料'), lines: groups.get(id), estimate: {
+      rows, resin: rows.reduce((sum, row) => sum + row.resin, 0), weeks: id === WEEKLY_BOSS_GROUP ? estimate.value.weeks : 0,
+    } }
+  })
+})
 // 只有选中账号的背包已就绪才展示计算时间，摘要快照也可以浏览保存的目标名称。
 const subtitle = computed(() => props.account && props.snapshot && labels.subtitle(props.snapshot.live ? labels.live : formatDateTime(props.snapshot.takenAt), plan.value.goals.length, plan.value.goals.filter(g => g.off).length))
 const editingCard = computed(() => addingGoals.value.length && props.account
@@ -254,7 +284,20 @@ function plannerDocument(goals) {
   const next = { version: 1, goals, focus: plan.value.focus, defaults: plan.value.defaults }
   if (plan.value.summaryOrder) next.summaryOrder = plan.value.summaryOrder
   if (plan.value.convert) next.convert = plan.value.convert
+  next.resinSkips = plan.value.resinSkips
   return next
+}
+
+// 树脂设置与目标共用带取消保护的保存请求，读取与文件交换统一使用公共模型。
+async function setResinCount(option, on) {
+  const resinSkips = RESIN_OPTIONS.filter(key => key === option ? !on : plan.value.resinSkips?.includes(key))
+  const next = { ...plannerDocument(plan.value.goals), resinSkips }
+  await savePlanGoals(next.goals, labels.saveFailed, next)
+}
+
+// 分项说明可通过悬浮、键盘聚焦和点击展开，统一使用相同的自然恢复速度。
+function estimateText(value) {
+  return resinEstimateLabel(value, now.value)
 }
 
 // 优先使用浏览器原生 UUID，离线或旧浏览器使用带时间的本地备用编号。
@@ -521,8 +564,14 @@ async function batchEdit(action) {
 // 拖拽柄和方向键共用顺序更新，选择模式下由复选框替代。
 function reorder(from, to) {
   draggingGoal.value = -1
-  const next = moveGoal(plan.value, from, to)
+  const next = moveShownGoal(plan.value, todo.value.map(card => card.goal.id), from, to)
   if (next !== plan.value) savePlanGoals(next.goals, '调整顺序失败', next)
+}
+
+// 使用确认时的编号集合与最新卡片交集，快照变化后不误删重新变为未完成的目标。
+function removeCompleted(asked) {
+  const next = removeDone(plan.value, cards.value, asked)
+  if (next.goals.length !== plan.value.goals.length) savePlanGoals(next.goals, '移除已完成目标失败', next)
 }
 
 // 浏览器文件读取带会话保护，账号切换后忽略尚未完成的读取。
@@ -543,6 +592,7 @@ async function readFile(event) {
 }
 function exportFile() {
   try {
+    // 标准接口直接生成完整文件，避免页面二次改写设置或遮蔽浏览器 document。
     const url = URL.createObjectURL(new Blob([planFileText(plan.value, props.account)], { type: 'application/json' }))
     const anchor = document.createElement('a')
     anchor.href = url
@@ -560,7 +610,10 @@ async function confirmImport() {
 async function locate(id) {
   pendingLocateId.value = id
   if (!id || props.data == null || !cards.value.some(card => card.goal.id === id)) return
+  // 先展开已完成分栏，再等待 Vue 把目标节点显示出来后滚动。
+  if (done.value.some(card => card.goal.id === id)) donePanel.value?.expand()
   await nextTick()
+  if (done.value.some(card => card.goal.id === id)) { donePanel.value?.expand(); await nextTick() }
   // 等待期间可能切换账号或收到新请求，旧定位不得清空新参数。
   if (pendingLocateId.value !== id) return
   const node = document.getElementById(`plan-goal-${id}`)
@@ -704,42 +757,61 @@ watch([() => props.account, () => props.snapshot, () => props.data, () => props.
         <button v-if="batchAdding" type="button" class="mg-btn" :disabled="pickerSaving || !pickedOptions.size" @click="addPicked">添加 {{ pickedOptions.size }} 个目标</button>
       </section>
     </div>
-    <section v-if="account && showSettings" class="mg-panel plan-box"><h2>规划设定</h2>
+    <section v-if="account && showSettings" class="mg-panel plan-box"><h2>{{ labels.settingsLabel }}</h2>
       <p>{{ labels.focusLabel }} · {{ labels.focus[plan.focus] }}</p>
       <p>角色默认目标 Lv.{{ plan.defaults.character.stage.level }} · 武器默认目标 Lv.{{ plan.defaults.weapon.level }}</p>
+      <!-- 勾选表示计入估算，持久化只记录被跳过的来源。 -->
+      <fieldset class="resin-settings"><legend>{{ labels.resin.title }}</legend>
+        <label v-for="option in RESIN_OPTIONS" :key="option"><input type="checkbox" :checked="!plan.resinSkips?.includes(option)" :disabled="pickerSaving" :aria-label="labels.resin.countLabel(RESIN_OPTION_NAMES[option])" @change="setResinCount(option, $event.target.checked)"> {{ RESIN_OPTION_NAMES[option] }}</label>
+        <small>{{ labels.resin.countHint }}</small>
+      </fieldset>
     </section>
     <div class="plan-grid" :inert="reading">
       <p v-if="planError && !pasteOpen" class="mg-notice plan-error" role="alert">{{ planError }} <button class="mg-btn" type="button" @click="planError = ''">关闭</button></p>
       <!-- 没有背包时只展示保存的目标，避免把未知材料数量当成已计算的缺口。 -->
-      <aside v-if="account" class="plan-side">
-        <section v-if="cards.length" class="mg-panel plan-box"><h2>可升级</h2>
-          <p v-if="!readyRows.length" class="mg-muted">暂无可升级项目</p>
-          <div v-for="row in readyRows" :key="row.card.goal.id" class="upgrade-row">
+      <aside v-if="account" ref="summaryPanel" class="plan-side">
+        <section v-if="cards.length" data-glide class="mg-panel plan-box"><h2>可升级</h2>
+          <p v-if="!readyRows.length" data-glide class="mg-muted">暂无可升级项目</p>
+          <div v-for="row in readyRows" :key="row.card.goal.id" data-glide class="upgrade-row">
             <MoongazerIcon :name="goalIcon(row.card.goal)" :alt="goalName(row.card.goal)" :path="path" />
             <div><strong>{{ goalName(row.card.goal) }}</strong><p>{{ actionText(row.target) }}</p>
               <small v-for="recipe in row.recipes" :key="recipe.output[0]">{{ recipe.kind === 'combine' ? '先合成' : '先转换' }} · {{ recipe.inputs.map(recipeText).join(' + ') }} → {{ recipeText(recipe.output) }}</small>
             </div>
           </div>
         </section>
-        <section class="mg-panel plan-box"><h2>{{ labels.today(day.weekday) }}</h2>
-          <p v-if="day.allOpen !== undefined" :title="labels.abundanceUntil(formatMonthDay(day.allOpen) + ' ' + formatTime(day.allOpen))">{{ labels.allOpen }}<br><small>{{ labels.abundance }} · {{ labels.until(formatMonthDay(day.allOpen) + ' ' + formatTime(day.allOpen)) }}</small></p>
-          <ol v-else class="week-strip" aria-hidden="true"><li v-for="(weekday, index) in labels.weekdays" :key="weekday" :class="{ current: index === day.weekday }">{{ weekday }}</li></ol>
-          <small v-if="day.allOpen === undefined">{{ day.weekday === 6 ? labels.sunday : farm.length ? labels.todayHint : labels.todayNone }}</small>
-          <div v-if="farm.length" class="plan-items"><span v-for="row in farm" :key="row.key" class="mat" :title="row.name + ' · ' + row.caption">
+        <section data-glide class="mg-panel plan-box"><h2>{{ labels.today(day.weekday) }}</h2>
+          <p v-if="day.allOpen !== undefined" data-glide :title="labels.abundanceUntil(formatMonthDay(day.allOpen) + ' ' + formatTime(day.allOpen))">{{ labels.allOpen }}<br><small>{{ labels.abundance }} · {{ labels.until(formatMonthDay(day.allOpen) + ' ' + formatTime(day.allOpen)) }}</small></p>
+          <ol v-else data-glide class="week-strip" aria-hidden="true"><li v-for="(weekday, index) in labels.weekdays" :key="weekday" :class="{ current: index === day.weekday }">{{ weekday }}</li></ol>
+          <small v-if="day.allOpen === undefined" data-glide>{{ day.weekday === 6 ? labels.sunday : farm.length ? labels.todayHint : labels.todayNone }}</small>
+          <div v-if="farm.length" class="plan-items"><span v-for="row in farm" :key="row.key" data-glide class="mat" :title="row.name + ' · ' + row.caption">
             <MoongazerIcon :name="row.icon" :path="path" :alt="row.name" :data-rarity="row.quality" /><em>{{ row.caption }}</em></span></div>
         </section>
-        <section class="mg-panel plan-box"><div class="box-head"><h2>{{ labels.summary }}</h2><label><input v-model="onlyMissing" type="checkbox"> {{ labels.onlyShort }}</label></div>
-          <small v-if="!shownRows.length">{{ labels.summaryEmpty }}</small>
-          <div v-else class="plan-items"><span v-for="row in shownRows" :key="row.key" class="mat" :title="row.name + ' · ' + row.owned + ' / ' + row.wanted + ' · ' + row.goals.join('、')">
-            <MoongazerIcon :name="row.icon" :path="path" :alt="row.name" :data-rarity="row.quality" /><em :class="{ met: row.have >= row.need }">{{ row.caption }}</em></span></div>
+        <section data-glide class="mg-panel plan-box"><div class="box-head"><h2>{{ labels.summary }}</h2><label><input v-model="onlyMissing" type="checkbox"> {{ labels.onlyShort }}</label></div>
+          <!-- 原生 details 同时支持触屏点击、键盘展开和悬浮查看说明。 -->
+          <details v-if="estimate.rows.length" data-glide class="resin-detail resin-total">
+            <summary :title="estimateHow.join('\n')"><strong>约 {{ formatNumber(estimate.resin) }} {{ labels.resin.unit }}</strong><span>{{ labels.resin.days(totalDays.days, totalDays.weeks) }} ⓘ</span></summary>
+            <div class="resin-notes"><p v-for="line in estimateHow" :key="line">{{ line }}</p><p v-for="line in resinBreakdown(estimate, now).slice(0, -1)" :key="line">{{ line }}</p></div>
+          </details>
+          <small v-if="!shownRows.length" data-glide>{{ labels.summaryEmpty }}</small>
+          <section v-for="group in summaryGroups" :key="group.id" data-glide class="summary-group">
+            <header class="box-head"><h3>{{ group.name }}</h3>
+              <details v-if="group.estimate.rows.length" class="resin-detail">
+                <summary :title="resinBreakdown(group.estimate, now).join('\n')"><span v-for="row in group.estimate.rows" :key="row.source" class="resin-source-icon"><MoongazerIcon :name="resinSourceIcon(row.source)" :path="path" :alt="labels.resin.runs(row.runs)" /></span>{{ estimateText(group.estimate) }} ⓘ</summary>
+                <div class="resin-notes"><p v-for="line in resinBreakdown(group.estimate, now)" :key="line">{{ line }}</p></div>
+              </details>
+            </header>
+            <div class="plan-items"><span v-for="row in group.lines" :key="row.key" data-glide class="mat" :title="row.name + ' · ' + row.owned + ' / ' + row.wanted + ' · ' + row.goals.join('、')">
+              <MoongazerIcon :name="row.icon" :path="path" :alt="row.name" :data-rarity="row.quality" /><em :class="{ met: row.have >= row.need }">{{ row.caption }}</em></span></div>
+          </section>
         </section>
       </aside>
-      <div v-memo="[cards, plan, selecting, selectedIds, compact, pickerSaving, copiedId, deleteConfirmId, flashId, path]" class="plan-goals" :class="{ 'is-compact': compact }">
+      <div class="plan-goals" :class="{ 'is-compact': compact }">
         <template v-if="!account"><p class="mg-notice">当前账号暂无可用的背包数据，无法计算材料缺口。</p>
           <article v-for="goal in plan.goals" :key="goal.id" class="mg-card">{{ goalName(goal) }}</article>
         </template>
         <section v-else-if="!plan.goals.length" class="mg-panel plan-box empty-goals"><h2>{{ labels.empty }}</h2><small>点击上方“添加角色”或“添加武器”即可创建培养目标。</small></section>
-        <article v-for="(card, index) in cards" :id="`plan-goal-${card.goal.id}`" :key="card.goal.id" tabindex="-1" class="mg-panel plan-box goal-card" :class="{ 'is-off': card.off, 'is-flash': flashId === card.goal.id }" @dragover.prevent @drop.prevent="draggingGoal >= 0 && reorder(draggingGoal, index)">
+        <p v-else-if="cards.length && !todo.length" class="mg-notice all-completed">{{ labels.completed.all }}</p>
+        <article v-for="(card, index) in todo" :id="`plan-goal-${card.goal.id}`" :key="card.goal.id" tabindex="-1" class="mg-panel plan-box goal-card" :class="{ 'is-off': card.off, 'is-flash': flashId === card.goal.id }" @dragover.prevent @drop.prevent="draggingGoal >= 0 && reorder(draggingGoal, index)">
           <div class="box-head goal-header">
             <input v-if="selecting" type="checkbox" :checked="selectedIds.has(card.goal.id)" :aria-label="labels.select.goal(goalName(card.goal))" @change="selectGoal(card.goal.id)">
             <button v-else type="button" class="goal-action goal-grip" :disabled="pickerSaving" draggable="true" :aria-label="labels.dragLabel(goalName(card.goal))" @dragstart="draggingGoal = index" @dragend="draggingGoal = -1" @keydown.up.prevent="reorder(index, index - 1)" @keydown.down.prevent="reorder(index, index + 1)">⠿</button>
@@ -758,6 +830,10 @@ watch([() => props.account, () => props.snapshot, () => props.data, () => props.
             <div><small>等级</small><b :title="stageText(card)">{{ card.from.stage.level }} → {{ (isWeaponGoal(card.goal) ? card.goal.to : card.goal.to.stage).level }}</b></div>
             <template v-if="!isWeaponGoal(card.goal)"><div v-for="key in ['auto','skill','burst']" :key="key"><small>{{ labels.talents[key] }}</small><b>{{ card.from.talents[key] }} → {{ card.goal.to.talents[key] || '—' }}</b></div></template>
           </div>
+          <details class="resin-detail card-resin">
+            <summary :title="resinBreakdown(cardEstimates.get(card.goal.id), now).join('\n')">{{ estimateText(cardEstimates.get(card.goal.id)) }} ⓘ</summary>
+            <div class="resin-notes"><p v-for="line in resinBreakdown(cardEstimates.get(card.goal.id), now)" :key="line">{{ line }}</p></div>
+          </details>
           <template v-for="group in (compact ? [] : materialGroups(card))" :key="group.label">
             <div class="goal-materials"><small>{{ group.label }}</small><div class="plan-items">
               <span v-for="row in group.lines.map(lineView)" :key="row.key" class="mat" :title="row.name + ' · ' + row.owned + ' / ' + row.wanted">
@@ -768,6 +844,8 @@ watch([() => props.account, () => props.snapshot, () => props.data, () => props.
             <div v-for="row in card.lines.map(lineView)" :key="row.key" class="mg-kv"><span>{{ row.name }}</span><span>{{ row.owned }} / {{ row.wanted }}<small v-if="row.need > row.have"> · 缺 {{ row.missing }}</small></span></div>
           </details>
         </article>
+        <!-- 已完成卡片共用编辑入口，改高目标后自动回到未完成区。 -->
+        <DoneGoals ref="donePanel" :cards="done" :forced="!todo.length" :selecting="selecting" :selected-ids="selectedIds" :saving="pickerSaving" :flash-id="flashId" :path="path" :scope="`${uid}:${path}`" :goal-icon="goalIcon" @edit="editGoal" @select="selectGoal" @remove="removeCompleted" @toggle="toggleGoal" @copy="copyGoal" />
         <section v-if="totalRows.some(row => row.steps?.length || row.conversion)" class="mg-panel plan-box"><h2>先合成或转换</h2>
           <template v-for="row in totalRows" :key="row.key">
             <p v-for="step in row.steps" :key="step.to">{{ materialData(step.from).name }} × {{ step.count }} → {{ materialData(step.to).name }} × {{ step.made }}</p>
@@ -779,6 +857,10 @@ watch([() => props.account, () => props.snapshot, () => props.data, () => props.
     <GoalEditor
       v-show="!replacing"
       :card="editingCard"
+      :account="account"
+      :plan="plan"
+      :taken-at="snapshot?.takenAt"
+      :now="now"
       :path="path"
       :saving="pickerSaving"
       :adding="addingGoals.length > 0"
@@ -793,6 +875,11 @@ watch([() => props.account, () => props.snapshot, () => props.data, () => props.
 </template>
 
 <style scoped>
+/* 估算沿用主题变量；说明以原生折叠交互支持悬浮、点击与键盘。 */
+.resin-settings { display:grid; gap:8px; border:1px solid var(--mg-line); border-radius:10px; padding:12px }.resin-settings label { display:flex; align-items:center; gap:6px }.resin-settings small { color:var(--mg-muted) }
+.resin-detail { min-width:0; color:var(--mg-muted); font-size:12px }.resin-detail summary { cursor:pointer; list-style:none; overflow-wrap:anywhere }.resin-detail summary::-webkit-details-marker { display:none }.resin-detail summary:focus-visible { outline:2px solid var(--mg-accent); outline-offset:3px; border-radius:4px }.resin-total summary { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 10px }.resin-total strong { color:var(--mg-text,inherit); font-size:17px }.resin-notes { display:grid; gap:6px; padding:10px 0 2px; font-size:12px; line-height:1.6 }.resin-notes p { margin:0 }.summary-group { display:grid; gap:8px; min-width:0 }.summary-group h3 { margin:0; font-size:13px }.summary-group .resin-detail { flex:1 1 140px; text-align:right }.summary-group .resin-notes { text-align:left }.resin-source-icon { display:inline-flex; vertical-align:middle; margin-right:2px }.resin-source-icon :deep(.mg-item-icon) { width:20px; height:20px }.all-completed { grid-column:1/-1 }
+/* FLIP 定位以各级材料容器为参照，淡出克隆彻底移除列表标记。 */
+.plan-side,.plan-side [data-glide],.plan-side .plan-items { position:relative }.plan-side { box-sizing:border-box }.plan-side[data-gliding] { overflow:clip }.plan-side :deep([data-glide-ghost]),.plan-side :deep([data-glide-ghost] *) { list-style:none!important }.plan-side :deep([data-glide-ghost]::marker),.plan-side :deep([data-glide-ghost] *::marker) { content:'' }
 /* 吸顶工具栏、紧凑网格和离屏渲染遵循上游规划页的布局规则。 */
 .plan-selection { position:sticky; top:8px; z-index:5; display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:12px; border-radius:16px }
 .plan-goals { transition:padding .2s ease }

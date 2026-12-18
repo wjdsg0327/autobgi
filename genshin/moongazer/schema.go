@@ -16,7 +16,7 @@ func (s *Store) readSchema(ctx context.Context) error {
 	// 从元数据中只取列名，包含可由 SQLite 计算的生成列。
 	rows, err := s.db.QueryContext(ctx, `SELECT lower(t.name), lower(c.name) FROM sqlite_master t
 		CROSS JOIN pragma_table_xinfo(t.name) c
-		WHERE t.type='table' AND lower(t.name) IN ('snapshots','batches','wishes','ugc_wishes','settings')`)
+		WHERE t.type='table' AND lower(t.name) IN ('snapshots','batches','wishes','ugc_wishes','live_wishes','settings')`)
 	if err != nil {
 		return fmt.Errorf("无法读取望月数据库表结构：%w", err)
 	}

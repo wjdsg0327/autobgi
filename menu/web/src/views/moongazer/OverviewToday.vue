@@ -12,6 +12,9 @@ import { lookup } from './upstream/domain/names'
 import { challengeRows } from './upstream/features/overview/challengeRows'
 import { formatDateTime, formatMonthDay, formatNumber, formatTime } from './upstream/lib/format'
 import { domainDay } from './upstream/domain/planner'
+import { currentStygian } from './upstream/domain/challenges'
+import { STYGIAN_SEASONS } from './upstream/domain/overviewData'
+import { fightTime, stygianSummary, timeLeft } from './upstream/features/overview/challenges'
 
 // 日常和挑战共同使用所选快照的服务器时间，卡片中的倒计时随当前时间推进。
 const props = defineProps({ account:Object, snapshot:Object, now:Number, path:String, uid:Number, reminders:Object, reminderError:String })
@@ -71,7 +74,30 @@ const dailyRows = computed(() => {
 })
 
 // 进度指本赛季剩余时间。深渊祝福、剧诗演员及三队阵容保留客户端记录顺序。
-const challenges = computed(() => challengeRows(props.account,props.snapshot.takenAt,props.now).map(row => ({
+// 仅替换幽境行，继续复用其他挑战；按真实时间定位本期，旧快照不能冒充本期未挑战。
+function stygianRow() {
+  const records = props.account.endgame?.stygian
+  const period = currentStygian(records, STYGIAN_SEASONS, props.now, props.account.events)
+  const { begin, end, opens, season, enemies, record, cleared } = period
+  const row = { name:c.stygian, stygian:true, seasonName:season?.name, enemies, opens, start:begin, end, teams:[], facts:[] }
+  if (opens != null) {
+    const hours = Math.max(1, Math.floor((opens - props.now) / 3600000))
+    return { ...row, left:hours >= 24 ? c.opensInDays(Math.floor(hours / 24)) : c.opensInHours(hours), facts:[{ value:c.notOpen }] }
+  }
+  row.left = timeLeft(end, props.now)
+  if (!record) {
+    const stale = begin != null && props.snapshot.takenAt < begin
+    row.facts = [{ value:stale || !props.account.endgame ? text.snapshot.notRead : records ? c.notStarted : c.stygianMissing }]
+    return row
+  }
+  const { done, total, fastest, totalTime } = stygianSummary(record)
+  row.facts = [{ label:c.best, value:c.stygianDifficulty(record.difficulty), tip:c.stygianNote(done,total) }]
+  if (fastest != null) row.facts.push({ label:c.fastest, value:c.seconds(fastest) })
+  if (totalTime != null) row.facts.push({ label:c.totalTime, value:fightTime(totalTime) })
+  if (done < total) row.facts.push({ value:c.stygianNote(done,total) })
+  return { ...row, done:cleared, teams:record.fights.map(f=>f.team).filter(team=>team.length) }
+}
+const challenges = computed(() => challengeRows(props.account,props.snapshot.takenAt,props.now).map((row, i) => i === 2 ? stygianRow() : row).map(row => ({
   ...row, share:row.start != null && row.end > row.start ? (row.end-props.now)/(row.end-row.start) : null,
   groups:row.cast ? ['guests','openers'].map(key=>({key,members:characters(row.cast[key])})) : [],
   teams:row.teams.map(characters)
@@ -109,12 +135,16 @@ const challenges = computed(() => challengeRows(props.account,props.snapshot.tak
     <section class="mg-panel today-card challenge-card">
       <header><h3>{{ c.title }}</h3><small>{{ asOf }}</small><ReminderSettings card="challenges" v-bind="cardBell" @refresh="emit('refresh')"/></header>
       <article v-for="row in challenges" :key="row.name" class="challenge-line">
-        <div class="season"><b>{{ row.name }}</b><span v-if="row.share != null" class="bar"><i :style="{width:percent(row.share)}"/></span><small v-if="row.left" :title="row.end && c.endsAt(serverMonthDay(row.end))">{{ row.left }}</small></div>
+        <div class="season"><b>{{ row.name }}</b><span v-if="row.share != null" class="bar"><i :style="{width:percent(row.share)}"/></span><small v-if="row.left" :title="row.opens ? c.opensAt(dateTime(row.opens)) : row.end && c.endsAt(serverMonthDay(row.end))">{{ row.left }}</small></div>
+        <!-- 空档展示下一期素材，名称始终可读，不仅依赖头像悬停提示。 -->
+        <small v-if="row.seasonName">{{ row.opens ? c.nextSeason(row.seasonName) : row.seasonName }}</small>
+        <div v-if="row.enemies?.length" class="stygian-enemies"><span v-for="(enemy,i) in row.enemies" :key="i"><MoongazerIcon :name="enemy.icon" :alt="enemy.name" :path="path"/><small>{{ enemy.name }}</small></span></div>
+        <small v-if="row.opens">{{ c.opensAt(dateTime(row.opens)) }}</small>
         <div class="facts"><span v-for="fact in row.facts" :key="fact.label ?? fact.value" :title="fact.tip"><small v-if="fact.label">{{ fact.label }}</small><i v-if="fact.star" class="star">✦</i><b>{{ fact.value }}</b></span>
           <span v-if="row.acts" class="acts"><i v-for="(state,i) in row.acts" :key="i" :class="state" :title="c.actStates[state](i+1)">{{ state==='ahead' ? '' : '★' }}</i></span>
           <b v-if="row.done" class="cleared"><i class="done-badge"><CheckOutlined/></i>{{ c.done }}</b>
         </div>
-        <div v-if="row.blessing || row.cast || row.teams.length" class="cast">
+        <div v-if="row.blessing || row.cast || row.teams.length" class="cast" :class="{ 'stygian-teams':row.stygian }">
           <span v-if="row.blessing" class="blessing" :title="row.blessing.name+'\n'+row.blessing.text"><i>☾</i><span>{{ c.blessing }} · <b>{{ row.blessing.name }}</b></span></span>
           <template v-if="row.cast">
             <span class="cast-group"><small>{{ c.elements }}</small><MoongazerIcon v-for="element in row.cast.elements" :key="element" class="element-icon" :name="ELEMENT_ICONS[element]" :alt="text.game.elementLong(text.game.elements[element])" :path="path" glyph/></span>
@@ -184,6 +214,15 @@ const challenges = computed(() => challengeRows(props.account,props.snapshot.tak
 .cast-group :deep(.cast-face) { width:26px; height:26px; border-radius:50%; border:1px solid var(--mg-field-line); font-size:11px }
 .guests :deep(.cast-face) { border-color:var(--mg-gold); background:var(--mg-gold-bg,var(--mg-soft)) }
 .team + .team { border-left:1px solid var(--mg-line); padding-left:10px }
+/* 三队永远同排，各队均分可用宽度，窄卡以头像重叠代替换行。 */
+.stygian-teams { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+.stygian-teams .team { display:flex; flex-wrap:nowrap; min-width:0; gap:0; padding:0; border:0 }
+.stygian-teams .team :deep(.cast-face) { flex:0 1 26px; min-width:0; overflow:visible }
+.stygian-teams .team :deep(.cast-face img) { min-width:26px; border-radius:50%; background:var(--mg-panel) }
+.stygian-enemies { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+.stygian-enemies > span { display:flex; align-items:center; gap:5px; min-width:0 }
+.stygian-enemies :deep(.mg-game-icon) { width:32px; height:32px; flex:none }
+.stygian-enemies small { font-size:11px; overflow-wrap:anywhere }
 .blessing { gap:8px; color:var(--mg-muted); font-size:13px }.blessing b { color:var(--mg-text); font-weight:500 }
 .blessing i { display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:var(--mg-soft); border:1px solid var(--mg-line); color:var(--mg-accent); font-size:16px; font-style:normal }
 @media(max-width:540px) { .today-pair .today-card { padding:12px 12px 6px } .daily-grid { grid-template-columns:minmax(60px,max-content) minmax(0,1fr) auto; column-gap:7px } .inline-states,.expeditions { gap:4px } .daily-value small { white-space:normal } .season { gap:7px } .season b { width:auto } .cast-group { gap:3px } }

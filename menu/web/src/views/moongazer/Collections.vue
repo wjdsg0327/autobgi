@@ -23,10 +23,11 @@
    <small v-else>未读取到</small>
   </button></div>
    <ArcanaSheet v-else-if="part === 'arcana'" :view="arcana" :path="path" :uid="account.player?.uid" :head-target="`#${headId}`" />
-   <FurnishingCodex v-else-if="part === 'codex'" :view="codex" :path="path" />
-   <QuestSheet v-else-if="part === 'quests'" :view="quests" :path="path" />
+    <FurnishingCodex v-else-if="part === 'codex'" :view="codex" :path="path" />
+    <FishingSheet v-else-if="part === 'fishing'" :account="account" :path="path" :head-target="`#${headId}`" />
+    <QuestSheet v-else-if="part === 'quests'" :view="quests" :path="path" @achievement-search="openAchievementSearch" />
   <p v-else-if="!active?.view" class="mg-notice">此快照未读取到{{ active?.title }}。</p>
-  <AchievementSheet v-else-if="part === 'achievements'" :view="achievements" :path="path" :head-target="`#${headId}`" />
+   <AchievementSheet v-else-if="part === 'achievements'" :view="achievements" :path="path" :head-target="`#${headId}`" :initial-query="achievementQuery" @query-consumed="achievementQuery=''" />
   <template v-else>
    <p v-if="part === 'furnishings' && !furnishing.bag" class="mg-notice">{{ f.noBag }}</p><p v-if="part === 'crystals' && !crystals.realmRead" class="mg-notice">{{ s.realmNote }}</p>
    <p v-if="part === 'anecdotes' && anecdotes.newer" class="mg-notice">{{ text.collection.newer(anecdotes.newer) }}</p>
@@ -43,10 +44,9 @@
       {{ area.name }} <small v-if="area.id !== null">{{ formatNumber(area.done) }}/{{ formatNumber(area.total) }}</small>
      </button>
     </div>
-    <div v-else-if="groupChoices.length" class="mg-chips" aria-label="分类"><button class="mg-chip" :aria-pressed="group===null" @click="group=null">全部</button><button class="mg-chip" v-for="[id,label] in groupChoices" :key="id" :aria-pressed="group===id" @click="group=id">{{ label }}</button></div>
-    <div class="mg-toolbar"><input v-model="query" type="search" :aria-label="part === 'anecdotes' ? n.search : '搜索'+active.title" :placeholder="part === 'anecdotes' ? n.search : '搜索'+active.title">
+     <div v-else-if="groupChoices.length" class="mg-chips" aria-label="分类"><button class="mg-chip" :aria-pressed="group===null" @click="group=null">全部</button><button class="mg-chip" v-for="[id,label] in groupChoices" :key="id" :aria-pressed="group===id" @click="group=id">{{ label }}</button></div>
+     <div class="mg-toolbar"><input v-model="query" type="search" :aria-label="part === 'anecdotes' ? n.search : '搜索'+active.title" :placeholder="part === 'anecdotes' ? n.search : '搜索'+active.title">
      <label v-if="part==='cooking'"><input type="checkbox" v-model="specials">{{ c.showSpecials }}</label>
-     <label v-if="stateChoices.length && part!=='anecdotes'">{{ part==='cooking' ? c.filterLabel : '状态' }}<select v-model="status"><option value="">全部</option><option v-for="[id,name] in stateChoices" :key="id" :value="id">{{ name }}</option></select></label>
      <template v-if="part==='anecdotes'"><label><input v-model="onlyTodo" type="checkbox">{{ n.onlyTodo }}</label><label><input v-model="onlyHidden" type="checkbox">{{ n.onlyHidden }}</label></template>
     </div>
    </div>
@@ -57,10 +57,10 @@
        <MoongazerIcon :name="lookup('characters',g.character).icon" :alt="characterName(g.character)" :path="path" /><small>{{ characterName(g.character) }}</small><small>{{ g.done }} / {{ g.rows.filter(r=>r.status!=='absent').length }}</small>
       </button></nav>
     <p v-if="!filtered.length" class="mg-notice">{{ part === 'anecdotes' ? (storyEmptyDone ? n.none : n.noMatch) : '无符合条件的条目' }}</p>
-    <div v-else-if="part==='crystals' || part==='cooking'" class="mg-table-wrap"><table class="mg-table collect-table"><thead><tr><th v-for="label in (part==='cooking' ? c.columns : s.columns)" :key="label">{{ label }}</th></tr></thead><tbody>
+      <div v-else-if="part==='crystals' || part==='cooking'" class="mg-table-wrap"><table class="mg-table collect-table"><thead><tr><th v-for="(label,index) in (part==='cooking' ? c.columns : s.columns)" :key="label"><template v-if="index === (part==='cooking' ? 4 : 3)"><ColumnFilter :label="label" :options="pickOptions" :picks="status" @update:picks="status=$event" /></template><template v-else>{{ label }}</template></th></tr></thead><tbody>
        <template v-for="row in currentRows" :key="row.id"><tr>
         <template v-if="part==='crystals'"><td>{{ row.title }}</td><td>{{ row.song || '—' }}</td><td>{{ row.hint || row.region }}</td></template>
-        <template v-else><td><details><summary><MoongazerIcon :name="row.icon" :alt="row.title" :rarity="row.rarity" :path="path" /><b>{{ row.title }}</b></summary><p v-for="(line,i) in row.notes" :key="i">{{ line }}</p></details></td><td>{{ row.type }}</td><td>{{ row.level }}</td><td>{{ row.sources || '—' }}</td></template>
+        <template v-else><td><details><summary><MoongazerIcon :name="row.icon" :alt="row.title" :rarity="row.rarity" :path="path" /><b>{{ row.title }}</b></summary><p v-for="(line,i) in row.notes" :key="i">{{ line }}</p></details></td><td>{{ row.type }}</td><td>{{ row.level }}</td><td>{{ row.sources || '—' }}</td><td>{{ row.status }}</td></template>
         <td><span class="mg-tag">{{ row.status }}</span></td>
        </tr>
        <!-- 特色料理紧跟对应食谱，按游戏图鉴标示角色、烹饪方式以及是否获得。 -->
@@ -81,10 +81,11 @@
 </template>
 <script setup>
 import { computed, ref, useId, watch } from 'vue'
-import { Trophy, BookOpen, ScrollText, Armchair, Sofa, Disc3, CookingPot, ChevronRight as RightOutlined, ChevronLeft as LeftOutlined } from '@lucide/vue'
+import { Trophy, BookOpen, ScrollText, Armchair, Sofa, Disc3, CookingPot, Fish, ChevronRight as RightOutlined, ChevronLeft as LeftOutlined } from '@lucide/vue'
 import FurnishingCodex from './FurnishingCodex.vue'
 import { BLUEPRINT_TOTAL, codexView } from './upstream/domain/furnishingCodex'
 import QuestSheet from './QuestSheet.vue'
+import FishingSheet from './FishingSheet.vue'
 import { QUEST_KINDS, questView } from './upstream/domain/quests'
 import AchievementSheet from './AchievementSheet.vue'
 import AnecdoteEntry from './AnecdoteEntry.vue'
@@ -97,8 +98,10 @@ import { achievementView } from './upstream/domain/achievements'
 import { ARCANA, ARCANA_BACK, arcanaView } from './upstream/domain/arcana'
 import { ANECDOTE_AREAS, ANECDOTE_REWARD, anecdoteView, characterName, byCharacterIn, hasAnecdoteIn, emptyMeansDone, visibleRows as visibleAnecdotes } from './upstream/domain/anecdotes'
 import { FURNISHING_SETS, COMPANION_PRIMOGEMS, COMPANION_TOTAL, furnishingView, claimNeed, byCharacter } from './upstream/domain/furnishing'
-import { SPINCRYSTALS, SPINCRYSTAL_AREAS, spincrystalView } from './upstream/domain/spincrystals'
+import { SPINCRYSTALS, SPINCRYSTAL_AREAS, SPINCRYSTAL_STATUS, spincrystalView } from './upstream/domain/spincrystals'
 import { RECIPES, SPECIAL_DISHES, cookingView, listedRecipes } from './upstream/domain/cooking'
+import { fishingView } from './upstream/domain/fishing.js'
+import ColumnFilter from './components/ColumnFilter.vue'
 import { lookup } from './upstream/domain/names'
 
 // 是否采集到与值为零有不同意义，沿用望月对各收集项的判断与进度计算。
@@ -113,6 +116,7 @@ const furnishing = computed(() => props.account.collections?.furnishingSets && f
 const furnishingNeed = computed(() => furnishing.value && claimNeed(furnishing.value, props.account.materials))
 const crystals = computed(() => spincrystalView(props.account))
 const cooking = computed(() => cookingView(props.account))
+const fishing = computed(() => fishingView(props.account))
 const arcana = computed(() => arcanaView(props.account))
 // 卡片只汇总快照读取到的任务类型，互斥项已在领域层合并。
 const quests = computed(() => questView(props.account))
@@ -138,12 +142,14 @@ const sheets = computed(() => {
     {id:'furnishings',title:f.title,view:furn,done:furn?.learned,total:FURNISHING_SETS.length,summary:furn && text.collection.furnishingLine(furn.claimable * COMPANION_PRIMOGEMS)},
     {id:'crystals',title:s.title,view:discs,done:discs.placed+discs.bag,total:SPINCRYSTALS.length,summary:text.collection.spincrystalLine(discs.realmRead ? discs.placed : '未读取到',discs.bag)},
     {id:'cooking',title:c.title,view:food,done:food?.learned,total:RECIPES.length,summary:food && text.collection.cookingLine(food.mastered,food.specialsHad == null ? '未读取到' : food.specialsHad+' / '+SPECIAL_DISHES)},
+    {id:'fishing',title:text.fishingPage.title,view:fishing,done:fishing?.done,total:fishing?.rows.length,summary:fishing && text.fishingPage.readyLine(fishing.ready)},
     {id:'arcana',title:text.arcanaPage.title,view:cards,done:cards?.kinds,total:ARCANA.length,summary:cards && text.collection.arcanaLine(cards.copies,cards.copies-cards.kinds)},
     {id:'codex',title:text.furnishingCodexPage.title,view:codex.value,done:codex.value?.learned,total:BLUEPRINT_TOTAL,summary:codex.value && text.collection.codexLine(codex.value.held == null ? '未读取到' : formatNumber(codex.value.held))},
   // 与上游一致，能获取原石的入口优先，纯图鉴随后。
-  ].sort((left,right) => ['achievements','furnishings','anecdotes','quests','arcana','crystals','cooking','codex'].indexOf(left.id) - ['achievements','furnishings','anecdotes','quests','arcana','crystals','cooking','codex'].indexOf(right.id))
+  ].sort((left,right) => ['achievements','furnishings','anecdotes','quests','arcana','crystals','cooking','fishing','codex'].indexOf(left.id) - ['achievements','furnishings','anecdotes','quests','arcana','crystals','cooking','fishing','codex'].indexOf(right.id))
 })
-const part = ref(''), group = ref(null), status = ref(''), query = ref('')
+const part = ref(''), group = ref(null), status = ref([]), query = ref(''), achievementQuery = ref('')
+const pickOptions = computed(() => stateChoices.value.map(([value, label]) => ({ value, label })))
 const onlyTodo = ref(true), onlyHidden = ref(false), chosenChar = ref(null), furnMode = ref('sets'), page = ref(1)
 const specials = ref(true)
 const active = computed(() => sheets.value.find(sheet => sheet.id === part.value))
@@ -170,17 +176,19 @@ const pageSummary = computed(() => {
   return active.value.summary
 })
 function open(id) {
-  part.value = id; group.value = null; status.value = ''; query.value = ''
+  part.value = id; group.value = null; status.value = []; query.value = ''
   onlyHidden.value = false; onlyTodo.value = true; chosenChar.value = null; furnMode.value = 'sets'; page.value = 1
 }
+// 任务关联成就点击后切换至成就页并预填搜索词。
+function openAchievementSearch(keyword) { open('achievements'); achievementQuery.value = keyword }
 const groupChoices = computed(() => {
   if (part.value === 'cooking') return Object.entries(c.types)
   const list = {anecdotes:ANECDOTE_AREAS, crystals:SPINCRYSTAL_AREAS}[part.value] || []
   return list.map(entry => [entry.id, entry.name])
 })
 const stateChoices = computed(() => {
-  const choices = { anecdotes:n.status, crystals:s.status, cooking:c.status }
-  return Object.entries(choices[part.value] || {})
+  const choices = { anecdotes:Object.entries(n.status), crystals:SPINCRYSTAL_STATUS.map(key => [key,s.status[key]]), cooking:Object.entries(c.status) }
+  return choices[part.value] || []
 })
 const areaName = id => groupChoices.value.find(entry => entry[0] === id)?.[1] || ''
 const namedMaterial = key => lookup('materials',key).name
@@ -204,7 +212,7 @@ function pickStoryArea(id) {
   if (id !== null && chosenChar.value !== null && !hasAnecdoteIn(anecdotes.value.rows, chosenChar.value, id)) chosenChar.value = null
 }
 function cookingRows() {
-  return listedRecipes(cooking.value, group.value, status.value || 'all', query.value, specials.value).map(row => {
+  return listedRecipes(cooking.value, group.value, status.value, query.value, specials.value).map(row => {
     const i = row.info, special = i.special
     const sources = i.sources.map(src => src.kind === 'note' ? src.text : src.kind === 'reputation' ? c.source.reputation(src.city,src.level) : c.source.quest(c.questTypes[src.type],src.quest))
     const specialStatus = row.specialHad == null ? c.specialStatus.notRead : row.specialHad ? c.specialStatus.had : row.specialOwned ? c.specialStatus.notHad : c.specialStatus.notOwned
@@ -254,7 +262,7 @@ const filtered = computed(() => {
   // 料理的专属搜索在生成行时完成，避免被材料和获取途径再次筛选。
   if (part.value === 'cooking') return cookingRows()
   const rows = part.value === 'furnishings' ? furnishingRows() :
-    crystals.value.rows.filter(row => (!group.value || group.value === row.info.area) && (!status.value || status.value === row.status)).map(({info,status}) => ({
+     crystals.value.rows.filter(row => (!group.value || group.value === row.info.area) && (!status.value.length || status.value.includes(row.status))).map(({info,status}) => ({
       id:info.id,title:info.label,song:info.song,hint:info.hint,region:areaName(info.area),line:[info.song,areaName(info.area)].filter(Boolean).join(' · '),status:s.status[status],notes:[info.hint || '未读取到获取地点'],
     }))
   const q = query.value.trim().toLowerCase()
@@ -266,7 +274,7 @@ watch([part,group,status,query,chosenChar,onlyTodo,onlyHidden,furnMode,specials]
 // 自动刷新后若末页消失，回到最后一个仍有数据的页面。
 watch(pages, count => { page.value = Math.min(page.value, count) })
 
-const symbols={achievements:Trophy,anecdotes:BookOpen,quests:ScrollText,furnishings:Armchair,codex:Sofa,crystals:Disc3,cooking:CookingPot}
+const symbols={achievements:Trophy,anecdotes:BookOpen,quests:ScrollText,furnishings:Armchair,codex:Sofa,crystals:Disc3,cooking:CookingPot,fishing:Fish}
 // 统计值直接从望月收集模型取出，保留未采集和数量为零的区别。
 const stats=computed(()=>{
  const story=anecdotes.value, furn=furnishing.value, discs=crystals.value, food=cooking.value

@@ -72,6 +72,7 @@ import { InfoCircleOutlined, RightOutlined } from '@ant-design/icons-vue'
 import { useMoongazerData } from './client'
 import { activity } from './upstream/domain/activities'
 import { calendar } from './upstream/domain/calendar'
+import { nextStygianSeason, stygianSeasonAt } from './upstream/domain/overviewData'
 import { gameDate, nextDailyReset, nextWeeklyReset, serverMonthDay } from './upstream/domain/gameTime'
 import { EMPTY_TASKS, isPending, onTodo, parseTasksDoc, taskRows } from './upstream/domain/tasks'
 import { usage } from './upstream/domain/usage'
@@ -94,7 +95,18 @@ onMounted(() => { timer = window.setInterval(() => { now.value = Date.now() }, 1
 onBeforeUnmount(() => window.clearInterval(timer))
 const date = computed(() => gameDate(now.value))
 const played = computed(() => usage(props.snapshots, now.value))
-const schedule = computed(() => calendar(props.account, now.value))
+// 时间线使用统一的新赛季对象；空档补上下期，避免继续从旧 stygianBegins 读取。
+const schedule = computed(() => {
+  const result = calendar(props.account, now.value)
+  const season = stygianSeasonAt(now.value) ?? nextStygianSeason(now.value)
+  if (season && season.begin < result.version.end) {
+    const previous = result.items.find(item => item.kind === 'stygian')
+    const item = { key:'stygian', kind:'stygian', start:season.begin, end:season.end,
+      burst:previous?.start === season.begin ? previous.burst : undefined }
+    result.items = [...result.items.filter(item => item.kind !== 'stygian'), item]
+  }
+  return result
+})
 const version = computed(() => schedule.value.version)
 const resets = computed(() => [
   { label: home.dailyReset, at: nextDailyReset(now.value) },

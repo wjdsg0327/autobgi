@@ -2,7 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RightOutlined, CheckOutlined } from '@ant-design/icons-vue'
 import { Cake, Compass, Eye, EyeOff, Heart, Layers, Mountain, Trophy } from '@lucide/vue'
-import { useMoongazerData } from './client'
+import { getData, useMoongazerData } from './client'
+import { goodFile } from './upstream/domain/goodExport'
 import MoongazerIcon from './MoongazerIcon.vue'
 import OverviewHistory from './OverviewHistory.vue'
 import OverviewToday from './OverviewToday.vue'
@@ -31,6 +32,41 @@ import { formatDateTime, formatMonthDay, formatTime, formatNumber, maskUid } fro
 // 账号与快照均由外层选择，缺少原文的历史快照仍可查看当时的数量。
 const props = defineProps({ snapshot: Object, snapshots: Array, latest: Boolean, account: Object, path: String, uid: Number, revision: Number })
 const emit = defineEmits(['select', 'navigate'])
+// 导出锁定点击时的快照；切换账号或卸载时取消，避免慢响应下载成另一份数据。
+const exporting = ref(false)
+const exportStatus = ref('')
+const exportError = ref(false)
+const exportDisabled = computed(() => !props.snapshot ? text.overview.exportNoSnapshot : !props.snapshot.hasRaw ? text.overview.exportSummaryOnly : '')
+let exportRequest
+watch([() => props.path, () => props.uid, () => props.snapshot?.id], () => {
+  exportRequest?.abort(); exportRequest = null; exporting.value = false; exportStatus.value = ''
+})
+onBeforeUnmount(() => exportRequest?.abort())
+async function exportGood() {
+  if (exportDisabled.value || exporting.value) return
+  const snapshot = props.snapshot
+  const request = new AbortController()
+  exportRequest = request; exporting.value = true; exportStatus.value = ''; exportError.value = false
+  try {
+    const raw = await getData('export', { id:snapshot.id, path:props.path }, request.signal)
+    if (request.signal.aborted) return
+    if (!raw) throw Error(text.overview.exportSummaryOnly)
+    const file = goodFile(raw, 'Moongazer')
+    const url = URL.createObjectURL(new Blob([file.json], { type:'application/json;charset=utf-8' }))
+    const link = document.createElement('a')
+    const date = new Date(snapshot.takenAt)
+    const day = [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-')
+    link.href = url; link.download = `GOOD_${day}.json`
+    document.body.append(link); link.click(); link.remove()
+    // 浏览器接管下载后再回收地址，避免下载尚未开始就释放。
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    exportStatus.value = text.overview.exportSuccess(file.characters, file.weapons, file.artifacts)
+  } catch (error) {
+    if (!request.signal.aborted) { exportError.value = true; exportStatus.value = text.overview.exportFailed + '：' + (error.error || error.message) }
+  } finally {
+    if (exportRequest === request) { exportRequest = null; exporting.value = false }
+  }
+}
 const account = computed(() => props.account)
 const stats = computed(() => account.value ? accountStats(account.value) : {})
 // 名片尚未加载时保持常规文字配色，加载完成后再切换到名片遮罩样式。
@@ -131,9 +167,10 @@ const collection = computed(() => {
 </script>
 
 <template>
-  <div v-if="snapshot" class="mg-section overview-board">
+  <div class="mg-section overview-board">
     <!-- 登录来源与摘要在历史原文过期时仍有意义。 -->
-    <header class="overview-heading"><div class="mg-heading"><h1>{{ text.overview.title }}</h1><small>{{ source }}</small></div><slot name="snapshot" /></header>
+    <header class="overview-heading"><div class="mg-heading"><h1>{{ text.overview.title }}</h1><small>{{ source }}</small></div><div class="overview-actions"><slot name="snapshot" /><!-- 操作收在下拉菜单，窄屏不新增整排按钮。 --><a-dropdown :trigger="['click']"><button class="mg-btn" type="button">{{ text.overview.fileMenu }} ▾</button><template #overlay><a-menu><a-menu-item key="good" :disabled="!!exportDisabled || exporting" @click="exportGood"><span :title="exportDisabled || text.overview.exportHint">{{ exporting ? text.overview.exporting : text.overview.exportGood }}</span></a-menu-item><a-menu-item key="hint" disabled><small class="good-export-hint">{{ exportDisabled || text.overview.exportHint }}</small></a-menu-item></a-menu></template></a-dropdown></div></header>
+    <p v-if="exportStatus" :role="exportError ? 'alert' : 'status'">{{ exportStatus }}</p>
     <section v-if="account" class="mg-panel identity-panel">
       <div class="identity" :class="{ 'on-art': Boolean(account.player?.nameCard) && namecardReady }">
         <MoongazerIcon v-if="account.player?.nameCard" :key="account.player.nameCard" class="namecard-art" :name="nameCardPicture(account.player.nameCard)" :path="path" @ready="namecardReady = Boolean(account.player?.nameCard) && $event"/>
@@ -205,6 +242,9 @@ const collection = computed(() => {
 .overview-board { width:100%; max-width:1192px; margin-inline:auto; gap:18px; font-variant-numeric:tabular-nums }
 .overview-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px }
 .overview-heading .mg-heading { gap:0 }
+/* 文件操作与快照选择允许独立折行，菜单说明限制宽度。 */
+.overview-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; max-width:100% }
+.good-export-hint { display:block; white-space:normal; max-width:min(260px,70vw) }
 .overview-board h1 { font-size:20px; line-height:1.3 }
 .overview-board .mg-panel { border-radius:16px; padding:16px 18px }
 .overview-board .mg-columns { display:flex; flex-wrap:wrap; align-items:stretch; gap:16px }

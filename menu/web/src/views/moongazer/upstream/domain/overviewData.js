@@ -29,11 +29,20 @@ export function abyssBlessing(start) {
     const period = Object.keys(table.abyss).find((season)=>abyssStart(Number(season)) === start);
     return period === undefined ? undefined : table.abyssBlessings[period];
 }
-export const STYGIAN_SEASONS = Object.entries(table.stygian).map(([season, end])=>({
-        season: Number(season),
-        begin: toMs(table.stygianBegins[season]),
-        end: end * 1000
-    }));
+// 新表的结束秒是下期开启前一秒；旧数字表按固定的 42 天周期兜底，不再依赖旧开始表。
+export const STYGIAN_SEASONS = Object.entries(table.stygian).map(([season, raw])=>{
+    const data = typeof raw === "number" ? { begin: raw + 1 - 42 * 86400, end: raw } : raw;
+    const next = (data.end + 1) * 1000;
+    return { season: Number(season), name: data.name, begin: data.begin * 1000,
+        end: next - 198 * 3600 * 1000 - 1000, next, enemies: data.enemies ?? [] };
+}).sort((a, b)=>a.begin - b.begin);
+// 当前期严格限制开放区间，空档查询下期时仍能取得名称和敌人。
+export function stygianSeasonAt(at) {
+    return STYGIAN_SEASONS.find((season)=>season.begin <= at && at < season.end);
+}
+export function nextStygianSeason(at) {
+    return STYGIAN_SEASONS.find((season)=>season.begin > at);
+}
 export function abyssStart(season) {
     return toMs(table.abyss[String(season)]);
 }
