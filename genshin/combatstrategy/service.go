@@ -69,6 +69,11 @@ func (s *Service) GetCatalog() Catalog {
 	if s.Characters != nil {
 		characters = s.Characters()
 	}
+	betterGI := ""
+	if s.Roots != nil {
+		betterGI, _ = s.Roots()
+	}
+	characters = LoadCharacterCatalog(betterGI, characters)
 	// 养成目录按元素区分旅行者，但 TXT 执行器使用统一的无空格角色名称。
 	standardized := make([]Character, 0, len(characters))
 	seenCharacters := map[string]bool{}
@@ -80,33 +85,6 @@ func (s *Service) GetCatalog() Catalog {
 		}
 	}
 	characters = standardized
-	bgi, _ := s.Roots()
-	if bgi != "" {
-		if data, err := os.ReadFile(filepath.Join(bgi, "GameTask", "AutoFight", "Assets", "combat_avatar.json")); err == nil && len(data) < 2*1024*1024 {
-			var installed []struct {
-				Name  string   `json:"name"`
-				Alias []string `json:"alias"`
-			}
-			if json.Unmarshal(data, &installed) == nil {
-				for _, item := range installed {
-					if item.Name == "" || item.Name == "未知角色" {
-						continue
-					}
-					found := false
-					for index := range characters {
-						if characters[index].Name == item.Name {
-							characters[index].Aliases = item.Alias
-							found = true
-							break
-						}
-					}
-					if !found {
-						characters = append(characters, Character{item.Name, item.Alias})
-					}
-				}
-			}
-		}
-	}
 	snippets := BuiltinSnippets()
 	if s.Candidates != nil {
 		for _, candidate := range s.Candidates() {

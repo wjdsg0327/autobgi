@@ -14,10 +14,11 @@
     <div v-else-if="['seconds', 'positiveSeconds'].includes(definition.kind)" class="txt-action-parameters">
       <span>时长（秒）</span>
       <a-input-number size="small" string-mode :value="action.args[0] ?? null" :min="0" :max="2147483.647" :step="0.1" :placeholder="definition.min ? '必填' : '默认时长'" :status="error ? 'error' : undefined" :aria-label="`${label}时长（秒）`" @change="value => update(value == null || value === '' ? (definition.min ? [''] : []) : [String(value)])" />
+      <div class="txt-time-stepper" role="group" :aria-label="`${label}时长快捷微调`"><a-button size="small" type="text" @click.stop="nudgeSeconds(0, -0.1)">-0.1</a-button><a-button size="small" type="text" @click.stop="nudgeSeconds(0, 0.1)">+0.1</a-button></div>
     </div>
     <div v-else-if="definition.kind === 'walk'" class="txt-action-parameters">
       <a-select size="small" :value="action.args[0]" :options="directionOptions" :aria-label="`${label}行走方向`" @change="value => updateArgument(0, value)" />
-      <span>秒</span><a-input-number size="small" string-mode :value="action.args[1] ?? null" :min="0" :max="2147483.647" :step="0.1" placeholder="必填" :status="error ? 'error' : undefined" :aria-label="`${label}行走时长（秒）`" @change="value => updateArgument(1, value)" />
+      <span>秒</span><a-input-number size="small" string-mode :value="action.args[1] ?? null" :min="0" :max="2147483.647" :step="0.1" placeholder="必填" :status="error ? 'error' : undefined" :aria-label="`${label}行走时长（秒）`" @change="value => updateArgument(1, value)" /><div class="txt-time-stepper" role="group" :aria-label="`${label}行走时长快捷微调`"><a-button size="small" type="text" @click.stop="nudgeSeconds(1, -0.1)">-0.1</a-button><a-button size="small" type="text" @click.stop="nudgeSeconds(1, 0.1)">+0.1</a-button></div>
     </div>
     <div v-else-if="definition.kind === 'mouse'" class="txt-action-parameters">
       <span>鼠标键</span><a-select size="small" :value="action.args[0] || undefined" :options="mouseOptions" allow-clear placeholder="默认左键" :aria-label="`${label}鼠标键`" @change="value => update(value ? [value] : [])" />
@@ -54,6 +55,14 @@ function updateArgument(index, value) {
   args[index] = value == null ? '' : String(value)
   update(args)
 }
+// 快捷微调沿用参数校验规则，避免减到负数或把正数时长调成零。
+function nudgeSeconds(index, delta) {
+  const current = Number(props.action.args[index])
+  if (!Number.isFinite(current)) return
+  const minimum = definition.value.kind === 'seconds' ? 0 : 0.1
+  const value = Math.max(minimum, Number((current + delta).toFixed(3)))
+  updateArgument(index, value)
+}
 function changeMethod(method) {
   if (method === definition.value.method) return
   const action = props.catalog.actions.find(item => item.method === method)
@@ -67,15 +76,19 @@ function changeMethod(method) {
 .txt-action-fields { min-width: 0; display: grid; gap: 6px; flex: 1; }
 .txt-action-heading, .txt-action-parameters, .txt-action-parameters label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .txt-action-heading > .ant-select { flex: 1; min-width: 130px; max-width: 210px; }
-.txt-action-help, .txt-action-no-parameters { color: #9a8aa5; font-size: 11px; }
+.txt-action-help, .txt-action-no-parameters { color: #6f6478; font-size: 11px; }
 .txt-action-help { cursor: help; }
-.txt-action-fields code { font-size: 11px; color: #9a7f9e; overflow-wrap: anywhere; }
-.txt-action-parameters { font-size: 11px; color: #8c7897; }
+.txt-action-fields code { font-size: 12px; color: #67536f; overflow-wrap: anywhere; }
+.txt-action-parameters { font-size: 11px; color: #6f6478; }
 .txt-action-parameters .ant-input-number { width: 112px; max-width: 100%; }
 .txt-action-parameters .ant-select { min-width: 108px; max-width: 100%; }
 .txt-action-parameters :deep(.ant-checkbox-group) { display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .txt-action-parameters :deep(.ant-checkbox-wrapper) { margin: 0; font-size: 11px; }
-.txt-action-error { margin: 0; font-size: 11px; line-height: 1.5; color: #c35f69; }
+.txt-time-stepper { display: inline-flex; gap: 2px; }
+.txt-time-stepper :deep(.ant-btn) { min-height: 24px; padding-inline: 5px; color: #704c79; border: 1px solid #d5c3db; border-radius: 5px; }
+.txt-time-stepper :deep(.ant-btn:hover) { color: #493d52; border-color: #704c79; background: #f7eef9; }
+.txt-time-stepper :deep(.ant-btn:focus-visible) { outline: 2px solid #704c79; outline-offset: 2px; }
+.txt-action-error { margin: 0; font-size: 11px; line-height: 1.5; color: #a83e4b; }
 </style>
 
 <style>
@@ -94,6 +107,9 @@ html[data-theme="dark"] .txt-action-fields code {
 }
 html[data-theme="dark"] .txt-action-fields .txt-action-error {
   color: var(--abgi-danger) !important;
+}
+html[data-theme="dark"] .txt-action-fields .txt-time-stepper .ant-btn {
+  color: var(--abgi-accent-text) !important; border-color: var(--abgi-field-border) !important;
 }
 /* 动作参数字段沿用统一的深色输入层次。 */
 html[data-theme="dark"] .txt-action-fields :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector) {

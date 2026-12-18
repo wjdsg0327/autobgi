@@ -5,7 +5,10 @@ import (
 	"auto-bgi/characterDevelopment"
 	"auto-bgi/combatStrategy"
 	"auto-bgi/config"
+	"auto-bgi/genshin/moongazer"
+	"auto-bgi/models"
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -26,12 +29,27 @@ type generateRequest struct {
 	FileName       string   `json:"fileName"`
 }
 
-// Characters 返回可用于生成战斗策略的内置角色列表。
+// Characters 返回合并 BetterGI 动态角色资产和内置策略数量的角色目录。
 func Characters(c *gin.Context) {
+	characters := autoFightCharacterCatalog()
 	c.JSON(http.StatusOK, gin.H{
 		"status": "success",
-		"data":   characterDevelopment.DefaultAutoFightCharacterOptions(),
+		"data":   characters,
 	})
+}
+
+// MoongazerPanel 返回望月最新完整角色快照，未配置或暂无角色数据时仍返回可识别的空结果。
+func MoongazerPanel(c *gin.Context) {
+	var db *sql.DB
+	if models.DB != nil {
+		db, _ = models.DB.DB()
+	}
+	data, err := moongazer.LoadCombatPanelSnapshot(c.Request.Context(), db, c.Query("uid"))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"status": "ok", "data": data})
 }
 
 // UniversalJSON 返回覆盖 BetterGI 标准角色表的万能 JSON 战斗策略。
@@ -53,8 +71,15 @@ func UniversalJSON(c *gin.Context) {
 func Candidates(c *gin.Context) {
 	candidates, err := characterDevelopment.DefaultAutoFightCandidates(c.Query("name"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
-		return
+		name := strings.TrimSpace(c.Query("name"))
+		if _, exists := findAutoFightCharacter(name); !exists {
+			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
+			return
+		}
+		// 新角色暂时没有专属 TXT 候选时提供最小 E/Q 回退，保证动态目录角色仍可继续编辑。
+		candidates = []characterDevelopment.DefaultAutoFightCandidate{{
+			Index: 0, Actions: []string{"e", "q"}, Content: characterDevelopment.FormatDefaultAutoFightStrategyLine(name, []string{"e", "q"}),
+		}}
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "success", "data": candidates})
 }
@@ -175,7 +200,9 @@ func GenerateStrategyFileForCharacters(characterNames []string, rawContent strin
 	}
 	for _, name := range names {
 		if _, err := characterDevelopment.FindDefaultAutoFightCharacter(name); err != nil {
-			return "", "", err
+			if _, exists := findAutoFightCharacter(name); !exists {
+				return "", "", err
+			}
 		}
 	}
 

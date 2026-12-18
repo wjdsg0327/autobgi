@@ -24,8 +24,18 @@ type Action struct {
 
 // Character 保存标准角色名和 BetterGI 可识别的别名。
 type Character struct {
-	Name    string   `json:"name"`
-	Aliases []string `json:"aliases"`
+	Name           string   `json:"name"`                     // 保存 BetterGI 使用的官方角色名。
+	Aliases        []string `json:"aliases"`                  // 保存 BetterGI 可识别的角色别名。
+	ID             string   `json:"id,omitempty"`             // 保存战斗资产中的角色编号。
+	NameEn         string   `json:"nameEn,omitempty"`         // 保存战斗资产中的英文名称。
+	ElementalType  string   `json:"elementalType,omitempty"`  // 保存战斗资产中的元素类型。
+	Weapon         string   `json:"weapon,omitempty"`         // 保存战斗资产中的武器类型编号。
+	SkillCD        float64  `json:"skillCD,omitempty"`        // 保存 BetterGI 资产提供的点按战技冷却。
+	SkillHoldCD    float64  `json:"skillHoldCD,omitempty"`    // 保存 BetterGI 资产提供的长按战技冷却。
+	BurstCD        float64  `json:"burstCD,omitempty"`        // 保存 BetterGI 资产提供的元素爆发冷却。
+	NormalAttack   *bool    `json:"normalAttack,omitempty"`   // 保存资产是否标记普通攻击能力。
+	ElementalSkill *bool    `json:"elementalSkill,omitempty"` // 保存资产是否标记元素战技能力。
+	StrategyCount  int      `json:"strategyCount"`            // 合并项目已有的内置策略数量。
 }
 
 // Snippet 既表示只读内置连招，也表示可版本检查的主机收藏。

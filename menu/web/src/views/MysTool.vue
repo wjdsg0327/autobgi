@@ -642,15 +642,34 @@
 
     <!-- 两种策略工作区并列，首次打开 TXT；切换页签保留各自编辑状态。 -->
     <section v-show="activeWorkspace === 'strategy'" class="mys-workspace-view">
+      <StrategyContextBar
+        :mys-records="characterRecords"
+        :mys-loaded="characterLoaded"
+        :mys-loading="characterLoading"
+        :mys-error="characterError"
+        :mys-uid="characterRole?.game_uid || mysPanelSelection?.uid"
+        @update:context="strategyContext = $event"
+        @read-cache="loadCharacterInfo"
+        @go-panel="switchWorkspace('characters')"
+      />
       <a-tabs v-model:active-key="strategyFormat" :destroy-inactive-tab-pane="false">
         <a-tab-pane key="txt" tab="TXT 战斗策略">
-          <TxtCombatStrategyEditor v-if="strategyVisited" />
+          <TxtCombatStrategyEditor
+            v-if="strategyVisited"
+            :character-records="strategyContext.records"
+            :data-source="strategyContext.dataSource"
+            :moongazer-uid="strategyContext.moongazerUid"
+            @convert-to-json="handleTxtToJson"
+          />
         </a-tab-pane>
         <a-tab-pane key="json" tab="JSON 战斗策略">
           <JsonCombatStrategyEditor v-if="strategyVisited"
-            :character-records="characterRecords"
-            :character-loaded="characterLoaded"
-            :character-loading="characterLoading" />
+            :character-records="strategyContext.records"
+            :character-loaded="strategyContext.loaded"
+            :character-loading="strategyContext.loading"
+            :data-source="strategyContext.dataSource"
+            :moongazer-uid="strategyContext.moongazerUid"
+            :external-txt-draft="pendingTxtToJson" />
         </a-tab-pane>
       </a-tabs>
     </section>
@@ -1136,6 +1155,7 @@ import "./mysTool/cultivation-workbench.css"; // 只补充新增培养入口的�
 import "@/components/character-plan/workbench.css"; // 新增目标编辑器与弹窗沿用原页的粉色圆角主题。
 import JsonCombatStrategyEditor from "@/components/mys-tool/JsonCombatStrategyEditor.vue";
 import MysAccountRoleSelector from "@/components/mys-tool/MysAccountRoleSelector.vue";
+import StrategyContextBar from "@/components/mys-tool/StrategyContextBar.vue";
 import {
   normalizeAvatarDamageCalc,
   normalizeBackendArtifactScore,
@@ -1147,6 +1167,13 @@ const TxtCombatStrategyEditor = defineAsyncComponent(() => import("@/components/
 const strategyVisited = ref(false);
 const strategyFormat = ref((() => { try { return localStorage.getItem("abgi.strategy.format") === "json" ? "json" : "txt"; } catch { return "txt"; } })());
 watch(strategyFormat, (value) => { try { localStorage.setItem("abgi.strategy.format", value); } catch { /* 浏览器禁用存储时仍允许切换页签。 */ } });
+// 策略上下文独立于米游社角色面板，确保切换数据源不会改写原页面状态。
+const strategyContext = ref({ dataSource: "mys", moongazerUid: "", records: [], loaded: false, loading: false, error: "" });
+const pendingTxtToJson = ref(null);
+const handleTxtToJson = (draft) => {
+  pendingTxtToJson.value = draft ? { ...draft } : null;
+  strategyFormat.value = "json";
+};
 
 const activeWorkspace = ref("characters");
 watch(activeWorkspace, (value) => { if (value === "strategy") strategyVisited.value = true; }); // 工作区打开后保留草稿与撤销历史。
@@ -3405,19 +3432,19 @@ onUnmounted(() => {
   box-shadow: 0 10px 24px rgba(214, 51, 132, 0.08);
 }
 .strategy-preview-intro-kicker {
-  color: #b24c89;
+  color: #704c79;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
 .strategy-preview-intro h2 {
   margin: 4px 0;
-  color: #4d3155;
+  color: #3f3349;
   font-size: 20px;
 }
 .strategy-preview-intro p {
   margin: 0;
-  color: #896f8b;
+  color: #6f6478;
   font-size: 13px;
 }
 .strategy-preview-intro-badge {
@@ -3429,12 +3456,12 @@ onUnmounted(() => {
   border: 1px solid rgba(255, 174, 211, 0.8);
   border-radius: 12px;
   background: rgba(255, 237, 247, 0.8);
-  color: #9b5c82;
+  color: #704c79;
   font-size: 11px;
   text-align: right;
 }
 .strategy-preview-intro-badge strong {
-  color: #d63384;
+  color: #704c79;
   font-size: 13px;
 }
 .strategy-legacy-action {
@@ -3445,14 +3472,14 @@ onUnmounted(() => {
 .strategy-legacy-action :deep(.ant-btn) {
   border-color: rgba(255, 190, 220, 0.9);
   background: rgba(255, 255, 255, 0.76);
-  color: #8c3f6c;
+  color: #704c79;
   font-weight: 700;
   box-shadow: 0 6px 16px rgba(214, 51, 132, 0.08);
 }
 .strategy-legacy-action :deep(.ant-btn:hover) {
   border-color: #ff85c0;
   background: #fff0f6;
-  color: #d63384;
+  color: #704c79;
 }
 .glass-panel {
   border-radius: 24px;

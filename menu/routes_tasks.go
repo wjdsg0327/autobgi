@@ -81,6 +81,7 @@ func registerTaskRoutes(needAuth *gin.RouterGroup, oneLongService *OneLong.OneLo
 	autoFightStrategyController := needAuth.Group("/autoFightStrategy")
 	{
 		autoFightStrategyController.GET("/characters", AutoFightStrategyService.Characters)
+		autoFightStrategyController.GET("/moongazer-panel", AutoFightStrategyService.MoongazerPanel)
 		autoFightStrategyController.GET("/universal-json", AutoFightStrategyService.UniversalJSON)
 		autoFightStrategyController.GET("/candidates", AutoFightStrategyService.Candidates)
 		autoFightStrategyController.GET("/generated", AutoFightStrategyService.Generated)

@@ -10,7 +10,46 @@ const explain = (error) => error?.message || error?.msg || error?.error || '请�
 const unwrap = (response) => { if (response?.status !== 'success') throw new Error(explain(response)); return response.data }
 const confirm = (title, content) => new Promise((resolve) => Modal.confirm({ title, content, okText: '继续', cancelText: '取消', onOk: () => resolve(true), onCancel: () => resolve(false) }))
 
-export function useTxtStrategyEditor() {
+// 诊断项保留解析器的原始区间，确定性错误只附加可撤销的最小修复信息。
+function addDiagnosticFix(item, source, catalog) {
+  const from = Number(item?.from), to = Number(item?.to ?? from)
+  if (!Number.isInteger(from) || from < 0 || from > source.length) return item
+  const text = source.slice(from, Math.max(from, to))
+  const punctuation = text.search(/[，（）]/u)
+  if (punctuation >= 0) {
+    const value = text[punctuation]
+    return { ...item, fixType: 'punctuation', fixFrom: from + punctuation, fixTo: from + punctuation + 1, fixValue: { '，': ',', '（': '(', '）': ')' }[value], fixLabel: '改为英文标点' }
+  }
+  const methodMatch = text.match(/^([A-Za-z][A-Za-z0-9_]*)/u)
+  const method = methodMatch?.[1]
+  const definition = method && catalog.actions.find((action) => action.method !== method && action.method.toLowerCase() === method.toLowerCase())
+  if (definition) return { ...item, fixType: 'method-case', fixFrom: from, fixTo: from + method.length, fixValue: definition.method, fixLabel: '统一方法名' }
+  const emptyMatch = text.match(/^([A-Za-z][A-Za-z0-9_]*)\s*\(\s*\)$/u)
+  const emptyDefinition = emptyMatch && catalog.actions.find((action) => action.method === emptyMatch[1] && action.max === 0)
+  if (emptyDefinition) return { ...item, fixType: 'empty-parentheses', fixFrom: from, fixTo: from + text.length, fixValue: emptyDefinition.method, fixLabel: '移除空括号' }
+  return item
+}
+
+// 全角标点本身可被解析器兼容，但在 TXT 中统一为英文标点可避免跨工具复制时产生歧义。
+function findPunctuationDiagnostics(source, existing) {
+  const result = []
+  let offset = 0
+  for (const line of source.split('\n')) {
+    const commentAt = line.indexOf('//')
+    for (let index = 0; index < line.length; index++) {
+      const value = line[index]
+      if (!/[，（）]/u.test(value) || commentAt >= 0 && index >= commentAt) continue
+      const from = offset + index
+      if (existing.some((item) => Number(item.from) <= from && Number(item.to ?? item.from) > from)) continue
+      const prefix = source.slice(0, from)
+      result.push({ severity: 'error', message: '请使用英文标点，便于在不同编辑器中稳定解析', from, to: from + 1, line: prefix.split('\n').length, column: from - prefix.lastIndexOf('\n'), fixType: 'punctuation', fixFrom: from, fixTo: from + 1, fixValue: { '，': ',', '（': '(', '）': ')' }[value], fixLabel: '改为英文标点' })
+    }
+    offset += line.length + 1
+  }
+  return result
+}
+
+export function useTxtStrategyEditor(options = {}) {
   // 每个浏览器标签页使用独立草稿，避免另一页关闭或保存时删除当前页未保存的内容。
   let draftOwner = `${Date.now()}-${Math.random().toString(36).slice(2)}`
   try { draftOwner = sessionStorage.getItem(`${draftPrefix}.owner`) || draftOwner; sessionStorage.setItem(`${draftPrefix}.owner`, draftOwner) } catch { /* 禁用会话存储时仍保留本次页面的独立标识。 */ }
@@ -35,12 +74,34 @@ export function useTxtStrategyEditor() {
   const diagnostics = computed(() => {
     const result = [...parsed.value.diagnostics]
     for (const item of remoteDiagnostics.value) if (!result.some((existing) => existing.from === item.from && existing.severity === item.severity && existing.message === item.message)) result.push(item)
-    return result
+    const annotated = result.map((item) => addDiagnosticFix(item, content.value, catalog.value))
+    return [...annotated, ...findPunctuationDiagnostics(content.value, annotated)]
   })
   const errors = computed(() => diagnostics.value.filter((item) => item.severity === 'error'))
   const warnings = computed(() => diagnostics.value.filter((item) => item.severity === 'warning'))
   const visibleFiles = computed(() => files.value.filter((item) => item.path.toLowerCase().includes(fileSearch.value.toLowerCase())))
-  const characterOptions = computed(() => catalog.value.characters.map((item) => ({ label: item.name, value: item.name })))
+  // 当前数据源角色优先置顶，选项保留等级和命座摘要，其他角色仍来自完整动作目录。
+  const characterRecords = options.characterRecords || ref([])
+  const dataSource = options.dataSource || ref('mys')
+  const editorView = options.editorView || mobileView
+  const panelRecordBase = (record) => record?.base && typeof record.base === 'object' ? record.base : record || {}
+  const panelRecordName = (record) => String(panelRecordBase(record).name || record?.name || record?.characterName || record?.character_name || '').trim()
+  const panelRecordLevel = (record) => Number(panelRecordBase(record).level || record?.build?.level || record?.character?.level || 0) || 0
+  const panelRecordConstellation = (record) => Number(panelRecordBase(record).actived_constellation_num ?? panelRecordBase(record).constellation ?? record?.constellationLevel ?? record?.character?.constellation ?? 0) || 0
+  const characterOptions = computed(() => {
+    const owned = new Map()
+    for (const record of characterRecords.value || []) {
+      const name = panelRecordName(record)
+      if (!name || owned.has(name)) continue
+      const level = panelRecordLevel(record), constellation = panelRecordConstellation(record)
+      owned.set(name, { label: `${name} · Lv.${level || '-'} · ${constellation}命`, value: name, title: `${name}，等级 ${level || '未知'}，命座 ${constellation}` })
+    }
+    const rest = (catalog.value.characters || []).map((item) => ({ label: item.name, value: item.name })).filter((item) => !owned.has(item.value))
+    return [
+      ...(owned.size ? [{ label: `${dataSource.value === 'moongazer' ? '望月数据' : '当前数据源'} · 已拥有 ${owned.size}`, options: [...owned.values()] }] : []),
+      { label: '其他角色', options: rest },
+    ]
+  })
   const libraryItems = computed(() => {
     const items = libraryTab.value === 'personal' ? snippets.value : catalog.value.snippets.filter((item) => item.category === libraryTab.value)
     const keyword = librarySearch.value.toLowerCase()
@@ -210,8 +271,81 @@ export function useTxtStrategyEditor() {
     selectAction(index)
     change({ from: action.from, to: action.to, insert })
   }
-  function jumpTo(item) { mobileView.value = 'text'; code.value?.focusRange(item.from, item.to) }
+  function jumpTo(item) { editorView.value = 'text'; mobileView.value = 'text'; code.value?.focusRange(item.from, item.to) }
   function fixComment(item) { change(fixInlineComment(content.value, item.from)) }
+  // 常见的确定性语法修复都生成普通文本变更，因此可以沿用编辑器撤销历史。
+  function fixDiagnostic(item) {
+    if (!item?.fixType) return
+    if (item.fixType === 'punctuation') change({ from: item.fixFrom, to: item.fixTo, insert: item.fixValue })
+    if (item.fixType === 'method-case') change({ from: item.fixFrom, to: item.fixTo, insert: item.fixValue })
+    if (item.fixType === 'empty-parentheses') change({ from: item.fixFrom, to: item.fixTo, insert: item.fixValue })
+  }
+
+  // 将多处局部改动合并为一次事务，批量操作可以一次撤销并保留原始空白。
+  function applyEdits(edits) {
+    const list = edits.filter((item) => item && item.from <= item.to).sort((a, b) => a.from - b.from)
+    if (!list.length) return false
+    const first = list[0], last = list[list.length - 1]
+    let cursor = first.from, insert = ''
+    for (const item of list) {
+      if (item.from < cursor) return false
+      insert += content.value.slice(cursor, item.from) + item.insert
+      cursor = item.to
+    }
+    insert += content.value.slice(cursor, last.to)
+    change({ from: first.from, to: last.to, insert })
+    return true
+  }
+  function selectedIndexes() {
+    return [...new Set(checkedActions.value)].filter((index) => segment.value?.actions[index]).sort((a, b) => a - b)
+  }
+  function batchDuplicate() {
+    if (!segment.value?.valid) return
+    const indexes = selectedIndexes()
+    if (!indexes.length) return
+    applyEdits(indexes.map((index) => {
+      const action = segment.value.actions[index]
+      return { from: action.to, to: action.to, insert: `,${action.text}` }
+    }))
+    checkedActions.value = []
+  }
+  function batchDelete() {
+    if (!segment.value?.valid) return
+    const indexes = selectedIndexes()
+    if (!indexes.length) return
+    if (indexes.length === segment.value.actions.length) {
+      change(removeSegment(content.value, segment.value, parsed.value.segments))
+    } else {
+      const edits = []
+      let start = 0
+      while (start < indexes.length) {
+        let end = start
+        while (indexes[end + 1] === indexes[end] + 1) end++
+        const first = indexes[start], last = indexes[end]
+        if (first === 0) edits.push({ from: segment.value.actions[first].from, to: segment.value.actions[last + 1].from, insert: '' })
+        else edits.push({ from: segment.value.actions[first - 1].to, to: segment.value.actions[last].to, insert: '' })
+        start = end + 1
+      }
+      applyEdits(edits)
+    }
+    checkedActions.value = []; selectedAction.value = -1
+  }
+  function batchAdjustDuration(delta) {
+    if (!segment.value?.valid) return
+    const edits = []
+    for (const index of selectedIndexes()) {
+      const action = segment.value.actions[index]
+      const argumentIndex = action.definition?.kind === 'walk' ? 1 : ['seconds', 'positiveSeconds'].includes(action.definition?.kind) ? 0 : -1
+      const current = argumentIndex < 0 ? NaN : Number(action.args[argumentIndex])
+      if (!Number.isFinite(current)) continue
+      const minimum = ['positiveSeconds', 'walk'].includes(action.definition.kind) ? 0.1 : 0
+      const value = Math.max(minimum, Number((current + delta).toFixed(3)))
+      const args = [...action.args]; args[argumentIndex] = String(value)
+      edits.push({ from: action.from, to: action.to, insert: `${action.method}(${args.join(',')})` })
+    }
+    if (!edits.length) { message.info('所选动作没有可调整的时长参数'); return }
+    applyEdits(edits)
+  }
 
   // 连招插入前可修改每处时长及重复次数，展开后的结果仍是普通 TXT 指令。
   function openSnippet(item) {
@@ -284,5 +418,5 @@ export function useTxtStrategyEditor() {
   })
   onBeforeUnmount(() => { persistDraft(); disposed.value = true; validationRequest++; openRequest++; clearTimeout(validationTimer); clearTimeout(draftTimer); window.removeEventListener('beforeunload', beforeUnload) })
 
-  return { code, fileInput, content, path, owned, catalog, catalogReady, loading, busy, files, directories, listError, catalogError, snippetError, saveError, remoteError, recoverableDraft, fileSearch, librarySearch, libraryTab, mobileView, insertionMode, activeIndex, selectedAction, checkedActions, newCharacter, previewRound, roundInput, saveOpen, saveName, saveDirectory, saveMode, snippetOpen, snippetDraft, snippetRepeat, snippetTarget, favoriteOpen, favoriteDraft, favoriteBusy, parsed, segment, dirty, diagnostics, errors, warnings, visibleFiles, characterOptions, libraryItems, preview, snippetText, snippetDiagnostics, snippetTimings, newDocument, loadFiles, openFile, importFile, recoverDraft, discardDraft, prepareSave, submitSave, download, copy, selectSegment, selectAction, onSelection, appendSegment, remove, move, duplicate, updateRounds, addAction, updateAction, jumpTo, fixComment, openSnippet, setTiming, submitSnippet, refreshSnippets, favoriteSelection, editFavorite, saveFavorite, deleteFavorite, loadCatalog }
+  return { code, fileInput, content, path, owned, catalog, catalogReady, loading, busy, files, directories, listError, catalogError, snippetError, saveError, remoteError, recoverableDraft, fileSearch, librarySearch, libraryTab, mobileView, insertionMode, activeIndex, selectedAction, checkedActions, newCharacter, previewRound, roundInput, saveOpen, saveName, saveDirectory, saveMode, snippetOpen, snippetDraft, snippetRepeat, snippetTarget, favoriteOpen, favoriteDraft, favoriteBusy, parsed, segment, dirty, diagnostics, errors, warnings, visibleFiles, characterOptions, libraryItems, preview, snippetText, snippetDiagnostics, snippetTimings, newDocument, loadFiles, openFile, importFile, recoverDraft, discardDraft, prepareSave, submitSave, download, copy, selectSegment, selectAction, onSelection, appendSegment, remove, move, duplicate, updateRounds, addAction, updateAction, jumpTo, fixComment, fixDiagnostic, batchDuplicate, batchDelete, batchAdjustDuration, openSnippet, setTiming, submitSnippet, refreshSnippets, favoriteSelection, editFavorite, saveFavorite, deleteFavorite, loadCatalog }
 }

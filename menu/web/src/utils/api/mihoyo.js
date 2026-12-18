@@ -51,6 +51,8 @@ export const createMihoyoApi = (api) => ({
   refreshMysCharacterInfo: (params = {}) => api.post('/api/MysCharacterInfo/Refresh', null, { params, timeout: 180000 }),
   getAutoFightStrategyCharacters: () => api.get('/api/autoFightStrategy/characters'),
   getAutoFightStrategyCandidates: (name) => api.get('/api/autoFightStrategy/candidates', { params: { name } }),
+  // 策略工作台读取望月最新角色快照，UID 为空时由服务端返回可选账号列表。
+  getMoongazerStrategyPanel: (uid) => api.get('/api/autoFightStrategy/moongazer-panel', { params: uid ? { uid } : {} }),
   // TXT 工作区的文件和主机收藏接口与旧生成接口隔离。
   getTxtStrategyCatalog: () => api.get('/api/autoFightStrategy/txt/catalog'),
   getTxtStrategyFiles: () => api.get('/api/autoFightStrategy/txt/files'),
