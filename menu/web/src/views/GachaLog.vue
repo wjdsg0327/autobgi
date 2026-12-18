@@ -34,7 +34,7 @@
             @click="syncFromLocal"
           >
             <CloudSyncOutlined :spin="syncing" />
-            <span>{{ syncing ? '同步中' : '同步' }}</span>
+            <span>{{ syncing ? '同步中' : '本机同步' }}</span>
           </button>
           <button type="button" class="sync-btn mys-sync-btn" :disabled="mysSyncing" @click="openMysSync">
             <CloudSyncOutlined :spin="mysSyncing" />

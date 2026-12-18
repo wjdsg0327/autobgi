@@ -122,6 +122,10 @@ func (s *Service) syncPool(ctx context.Context, expectedUID string, client gacha
 	seen := make(map[string]struct{})
 	newRecords := make([]models.GachaRecord, 0)
 	endID := "0"
+	fullSync := false
+	if marker, ok := client.(fullSyncClient); ok {
+		fullSync = marker.IsFullSync()
+	}
 	for page := 1; page <= 5000; page++ {
 		items, responseRegion, fetchErr := client.Fetch(ctx, fetchQuery{Pool: pool, Page: page, Size: 20, EndID: endID})
 		if fetchErr != nil {
@@ -146,7 +150,7 @@ func (s *Service) syncPool(ctx context.Context, expectedUID string, client gacha
 				return 0, region, &gachaError{Kind: errorResponse, Stage: "fetch_records", Pool: pool, Cause: errors.New("invalid gacha id")}
 			}
 			lastID = id
-			if boundary != "0" && decimalIDCompare(id, boundary) <= 0 {
+			if !fullSync && boundary != "0" && decimalIDCompare(id, boundary) <= 0 {
 				stopAtBoundary = true
 				break
 			}
@@ -164,7 +168,7 @@ func (s *Service) syncPool(ctx context.Context, expectedUID string, client gacha
 		if stopAtBoundary || len(items) < 20 || lastID == "" {
 			break
 		}
-		if endID != "0" && decimalIDCompare(lastID, endID) >= 0 {
+		if !fullSync && endID != "0" && decimalIDCompare(lastID, endID) >= 0 {
 			break
 		}
 		endID = lastID

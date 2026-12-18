@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -231,7 +232,19 @@ func logKnownSyncError(source, stage string, err error) {
 		autoLog.Sugar.Infof("gacha sync source unavailable source=%s stage=%s kind=%s", source, stage, category)
 		return
 	}
+	if category == "unknown" {
+		// 未归类错误通常包含文件系统的具体原因；仅脱敏后写入日志，避免泄露 authkey 等查询参数。
+		autoLog.Sugar.Warnf("gacha sync error source=%s stage=%s kind=%s detail=%s", source, stage, category, sanitizeSyncError(err.Error()))
+		return
+	}
 	autoLog.Sugar.Warnf("gacha sync error source=%s stage=%s kind=%s", source, stage, category)
+}
+
+var sensitiveQueryValuePattern = regexp.MustCompile(`(?i)([?&](?:authkey|authkey_ver|sign|token|stoken|ltoken|cookie_token|login_ticket)=)[^&\s]+`)
+
+// sanitizeSyncError 只遮蔽错误文本中的敏感查询参数值，保留文件占用、权限不足等定位信息。
+func sanitizeSyncError(message string) string {
+	return sensitiveQueryValuePattern.ReplaceAllString(message, `${1}[REDACTED]`)
 }
 
 func respondError(c *gin.Context, status int, code, message string) {

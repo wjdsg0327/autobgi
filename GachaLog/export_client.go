@@ -128,6 +128,9 @@ func NewHeyboxClient(ctx context.Context, rawURL string) (gachaClient, error) {
 // Region 返回小黑盒导入记录的默认国服区域。
 func (c *heyboxClient) Region() string { return c.region }
 
+// IsFullSync 表示小黑盒文件是静态全量数据，不应使用在线接口的增量早停规则。
+func (c *heyboxClient) IsFullSync() bool { return true }
+
 // Fetch 按卡池和页码切分静态导出记录，复用现有增量同步流程。
 func (c *heyboxClient) Fetch(_ context.Context, request fetchQuery) ([]apiRecord, string, error) {
 	// 静态导出文件没有远端分页参数，仍按现有客户端约定修正分页边界。

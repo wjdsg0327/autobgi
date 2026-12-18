@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
   "name": "ABGI每日智能规划",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "bgi_version": "0.61.0",
   "description": "读取本机 ABGI 的望月养成规划，按配置安排树脂、采集与讨伐任务。",
   "main": "main.js",

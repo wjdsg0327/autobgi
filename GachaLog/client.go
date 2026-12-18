@@ -29,6 +29,11 @@ type gachaClient interface {
 	Region() string
 }
 
+// fullSyncClient 标记需要完整遍历静态导出内容的客户端。
+type fullSyncClient interface {
+	IsFullSync() bool
+}
+
 type HTTPClient struct {
 	baseURL *url.URL
 	query   url.Values
