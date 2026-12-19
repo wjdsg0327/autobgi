@@ -181,12 +181,59 @@ void props
 </style>
 
 <style>
-/* 深色主题覆盖工作台外框、顶栏、画布和按钮，避免浅色渐变透出。 */
-html[data-theme="dark"] .combat-strategy-workbench { color: var(--abgi-text); background: var(--abgi-surface) !important; border-color: var(--abgi-border) !important; box-shadow: var(--abgi-shadow) !important; }
-html[data-theme="dark"] .combat-workbench-toolbar { background: var(--abgi-surface-2) !important; border-color: var(--abgi-separator) !important; }
-html[data-theme="dark"] .combat-toolbar-title strong, html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn:not(.ant-btn-primary)) { color: var(--abgi-text) !important; }
-html[data-theme="dark"] .combat-toolbar-icon, html[data-theme="dark"] .combat-back-button, html[data-theme="dark"] .combat-toolbar-left :deep(.ant-btn-link) { color: var(--abgi-accent-text) !important; }
-html[data-theme="dark"] .combat-format-badge, html[data-theme="dark"] .combat-dirty-badge { background: var(--abgi-accent-soft) !important; color: var(--abgi-accent-text) !important; }
-html[data-theme="dark"] .combat-workbench-canvas { background: var(--abgi-bg) !important; }
-html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn-primary) { color: var(--abgi-text) !important; background: var(--abgi-accent) !important; border-color: var(--abgi-accent) !important; }
+/* 深色主题：使用通透提亮的灰蓝玻璃层级，避免纯黑底色压抑、层次糊在一起。 */
+html[data-theme="dark"] .combat-strategy-workbench {
+  color: #f3f5fa;
+  background: rgba(26, 29, 38, 0.82) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+}
+html[data-theme="dark"] .combat-workbench-toolbar {
+  background: rgba(38, 42, 54, 0.9) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+html[data-theme="dark"] .combat-toolbar-title strong,
+html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn:not(.ant-btn-primary)) {
+  color: #eef1f8 !important;
+}
+html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn:not(.ant-btn-primary)) {
+  background: rgba(58, 63, 80, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn:not(.ant-btn-primary):hover:not(:disabled)) {
+  background: rgba(74, 82, 104, 0.88) !important;
+  border-color: rgba(96, 165, 250, 0.65) !important;
+}
+html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn:disabled) {
+  color: rgba(203, 213, 225, 0.45) !important;
+  background: rgba(45, 49, 62, 0.45) !important;
+}
+html[data-theme="dark"] .combat-toolbar-icon,
+html[data-theme="dark"] .combat-back-button,
+html[data-theme="dark"] .combat-toolbar-left :deep(.ant-btn-link) {
+  color: #79b8ff !important;
+}
+html[data-theme="dark"] .combat-format-badge,
+html[data-theme="dark"] .combat-dirty-badge {
+  background: rgba(59, 130, 246, 0.22) !important;
+  color: #93c5fd !important;
+  border: 1px solid rgba(147, 197, 253, 0.28);
+}
+html[data-theme="dark"] .combat-dirty-badge {
+  background: rgba(245, 158, 11, 0.2) !important;
+  color: #fcd34d !important;
+  border-color: rgba(252, 211, 77, 0.28);
+}
+html[data-theme="dark"] .combat-workbench-canvas {
+  background: linear-gradient(145deg, rgba(28, 32, 43, 0.86), rgba(22, 25, 34, 0.92)) !important;
+}
+html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn-primary) {
+  color: #ffffff !important;
+  background: #2563eb !important;
+  border-color: #3b82f6 !important;
+}
+html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn-primary:hover) {
+  background: #3b82f6 !important;
+}
 </style>

@@ -343,7 +343,18 @@ html[data-theme="dark"] .txt-workspace .txt-diagnostics li.warning {
   color: var(--abgi-warning) !important;
 }
 html[data-theme="dark"] .txt-workspace .txt-panel {
-  background: var(--abgi-surface) !important; border-color: var(--abgi-border) !important; box-shadow: var(--abgi-shadow) !important; backdrop-filter: blur(20px) saturate(180%);
+  background: rgba(36, 40, 53, 0.86) !important; border-color: rgba(255, 255, 255, 0.15) !important; box-shadow: var(--abgi-shadow) !important; backdrop-filter: blur(20px) saturate(160%);
+}
+html[data-theme="dark"] .txt-workspace :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector) {
+  background: rgba(54, 60, 78, 0.86) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: #f3f5fa !important;
+}
+html[data-theme="dark"] .txt-workspace :is(.ant-input::placeholder, .ant-select-selection-placeholder) {
+  color: rgba(226, 232, 240, 0.65) !important;
+}
+html[data-theme="dark"] .txt-workspace :is(.txt-hint, .txt-panel-title > span, .txt-text-status) {
+  color: #c5cad8 !important;
 }
 /* 编辑器祖先不建立滤镜包含块，保留补全和诊断浮层原有的定位方式。 */
 html[data-theme="dark"] .txt-workspace .txt-panel:not(.txt-text) {

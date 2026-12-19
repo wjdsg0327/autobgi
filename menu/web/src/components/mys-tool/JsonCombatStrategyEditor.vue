@@ -3928,7 +3928,7 @@ defineExpose({
 
 /* 嵌入工作台去掉独立页面的外框留白，让外层统一容器掌控画布高度。 */
 .json-strategy-workbench--embedded { overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
-.json-strategy-workbench--embedded .json-strategy-layout { grid-template-columns: 252px minmax(440px, 1fr); min-height: 0; }
+.json-strategy-workbench--embedded .json-strategy-layout { grid-template-columns: 276px minmax(440px, 1fr); min-height: 0; }
 .json-strategy-workbench--embedded .json-strategy-embedded-tools { margin: 12px 0; }
 .json-strategy-embedded-tools { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 14px; border: 1px solid rgba(218, 183, 217, 0.9); border-radius: 12px; background: linear-gradient(120deg, #fcf4fd, #fff7fb); }
 .json-strategy-embedded-tool-copy { display: grid; min-width: 0; gap: 3px; }
@@ -6905,4 +6905,56 @@ html[data-theme="dark"] .json-strategy-embedded-drawer .ant-drawer-header,
 html[data-theme="dark"] .json-strategy-embedded-drawer .ant-drawer-body { background: var(--abgi-surface-solid) !important; color: var(--abgi-text) !important; border-color: var(--abgi-border) !important; }
 html[data-theme="dark"] .json-strategy-embedded-drawer .ant-drawer-title,
 html[data-theme="dark"] .json-strategy-embedded-drawer .ant-drawer-close { color: var(--abgi-text) !important; }
+/* 防止窄栏里视图切换和插入模板按钮横向挤压截断。 */
+.json-strategy-workbench .json-strategy-view-row { flex-wrap: wrap; }
+/* 电脑端暗色提亮：拉开左栏、卡片、输入框与次要文字层级，防止黑底压抑与占位符隐身。 */
+html[data-theme="dark"] .json-strategy-workbench--embedded .json-strategy-outline {
+  background: rgba(36, 40, 53, 0.88) !important;
+  border-right-color: rgba(255, 255, 255, 0.14) !important;
+}
+html[data-theme="dark"] .json-strategy-workbench--embedded .json-strategy-editor {
+  background: rgba(31, 35, 47, 0.86) !important;
+}
+html[data-theme="dark"] .json-strategy-workbench--embedded .json-strategy-embedded-tools,
+html[data-theme="dark"] .json-strategy-workbench--embedded .json-strategy-universal-preset,
+html[data-theme="dark"] .json-strategy-workbench--embedded .json-strategy-meta {
+  background: rgba(42, 47, 62, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+}
+html[data-theme="dark"] .json-strategy-workbench--embedded .json-strategy-action-item {
+  background: rgba(48, 54, 71, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+html[data-theme="dark"] .json-strategy-workbench--embedded .json-strategy-action-item--active {
+  background: rgba(37, 99, 235, 0.28) !important;
+  border-color: rgba(96, 165, 250, 0.8) !important;
+  color: #eff6ff !important;
+}
+html[data-theme="dark"] .json-strategy-workbench :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector) {
+  background: rgba(54, 60, 78, 0.86) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: #f3f5fa !important;
+}
+html[data-theme="dark"] .json-strategy-workbench :is(.ant-input::placeholder, .ant-select-selection-placeholder, textarea::placeholder) {
+  color: rgba(226, 232, 240, 0.65) !important;
+}
+html[data-theme="dark"] .json-strategy-workbench :is(.ant-select-arrow, .ant-input-clear-icon, .ant-input-prefix, .ant-input-suffix) {
+  color: rgba(226, 232, 240, 0.72) !important;
+}
+html[data-theme="dark"] .json-strategy-workbench :is(.json-strategy-section-head > span, .json-strategy-field > span, .json-strategy-switch-field > span, .json-strategy-action-copy em, .json-strategy-action-copy small, .json-strategy-action-reference small, .json-strategy-embedded-tool-copy span) {
+  color: #c5cad8 !important;
+}
+html[data-theme="dark"] .json-strategy-workbench :is(.json-strategy-preset, .json-strategy-library-action, .json-strategy-token, .json-strategy-command-chip, .json-strategy-view-row .ant-btn, .json-strategy-embedded-tool-actions .ant-btn) {
+  background: rgba(54, 60, 78, 0.82) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: #eef1f8 !important;
+}
+html[data-theme="dark"] .json-strategy-workbench .ant-segmented {
+  background: rgba(48, 53, 68, 0.9) !important;
+  color: #c5cad8 !important;
+}
+html[data-theme="dark"] .json-strategy-workbench .ant-segmented-item-selected {
+  background: #2563eb !important;
+  color: #ffffff !important;
+}
 </style>

@@ -23,6 +23,7 @@ const (
 	bgiPlannerLegacyDisplayName = "望月每日智能规划"
 	defaultAutoUIDOption        = "自动选择最新快照"
 	defaultCombatStrategyOpt    = "使用 BetterGI 默认策略"
+	defaultPlannerHTTPHash      = "http://127.0.0.1:*/*|http://localhost:*/*"
 )
 
 // SyncBgiPlannerScript 在 ABGI 启动时将本机服务地址、密钥与可选项同步到 BetterGI 脚本及配置组。
@@ -52,6 +53,7 @@ func SyncBgiPlannerScript(ctx context.Context, db *sql.DB, bgiRoot, sourceScript
 		return combineSyncErrors(errs)
 	}
 
+	httpHash := defaultPlannerHTTPHash
 	jsRoot, err := userpath.Path(bgiRoot, "JsScript")
 	if err != nil {
 		return fmt.Errorf("解析 BetterGI JS 脚本目录失败：%w", err)
@@ -71,8 +73,11 @@ func SyncBgiPlannerScript(ctx context.Context, db *sql.DB, bgiRoot, sourceScript
 		} else {
 			for _, targetDir := range targetDirs {
 				// 清单权限独立同步，避免缺少设置文件时跳过已安装脚本。
-				if err := syncPlannerManifestHTTP(filepath.Join(targetDir, "manifest.json"), baseURL, logf); err != nil {
+				allowedURLs, err := syncPlannerManifestHTTP(filepath.Join(targetDir, "manifest.json"), baseURL, logf)
+				if err != nil {
 					errs = append(errs, err.Error())
+				} else if len(allowedURLs) > 0 {
+					httpHash = strings.Join(allowedURLs, "|")
 				}
 				targetSettings := filepath.Join(targetDir, "settings.json")
 				if _, err := os.Stat(targetSettings); err != nil {
@@ -89,7 +94,8 @@ func SyncBgiPlannerScript(ctx context.Context, db *sql.DB, bgiRoot, sourceScript
 		}
 	}
 
-	if err := syncScriptGroupsPlannerAuth(bgiRoot, baseURL, apiKey, logf); err != nil {
+	// 未检测到规划脚本目录时仍同步配置组，并使用稳定的本机 HTTP 白名单哈希。
+	if err := syncScriptGroupsPlannerAuth(bgiRoot, baseURL, apiKey, httpHash, logf); err != nil {
 		errs = append(errs, err.Error())
 	}
 
@@ -260,39 +266,40 @@ func updatePlannerSettingsJSON(settingsPath, baseURL, apiKey string, uidOptions,
 	return nil
 }
 
-// syncPlannerManifestHTTP 为已安装脚本补充 HTTP 白名单，保留已有地址并去重。
-func syncPlannerManifestHTTP(manifestPath, baseURL string, logf func(string, ...any)) error {
+// syncPlannerManifestHTTP 为已安装脚本规范化 HTTP 白名单，并返回最终生效的地址。
+func syncPlannerManifestHTTP(manifestPath, baseURL string, logf func(string, ...any)) ([]string, error) {
 	raw, err := os.ReadFile(manifestPath)
 	if os.IsNotExist(err) {
-		return nil
+		return nil, nil
 	}
 	if err != nil {
-		return fmt.Errorf("读取脚本清单 %s 失败：%w", manifestPath, err)
+		return nil, fmt.Errorf("读取脚本清单 %s 失败：%w", manifestPath, err)
 	}
 	// 使用原始 JSON 字段保留未知配置及其数值精度。
 	var doc map[string]json.RawMessage
 	if err := json.Unmarshal(bytes.TrimPrefix(raw, []byte("\xef\xbb\xbf")), &doc); err != nil {
-		return fmt.Errorf("解析脚本清单 %s 失败：%w", manifestPath, err)
+		return nil, fmt.Errorf("解析脚本清单 %s 失败：%w", manifestPath, err)
 	}
 	if doc == nil {
-		return fmt.Errorf("脚本清单 %s 必须为 JSON 对象", manifestPath)
+		return nil, fmt.Errorf("脚本清单 %s 必须为 JSON 对象", manifestPath)
 	}
 	var allowedURLs []string
 	if value, exists := doc["http_allowed_urls"]; exists {
 		if err := json.Unmarshal(value, &allowedURLs); err != nil {
-			return fmt.Errorf("解析脚本 HTTP 白名单 %s 失败：%w", manifestPath, err)
+			return nil, fmt.Errorf("解析脚本 HTTP 白名单 %s 失败：%w", manifestPath, err)
 		}
 	}
 
-	// 本机地址沿用服务协议、端口及路径，仅将主机替换为 localhost。
+	// 本机通配地址始终固定保留，避免服务端口变化导致重复请求 HTTP 权限。
 	requiredURLs := []string{"http://127.0.0.1:*/*", "http://localhost:*/*"}
+	var extraURLs []string
 	if baseURL != "" {
 		parsedURL, err := url.Parse(baseURL)
 		if err != nil {
-			return fmt.Errorf("解析 ABGI 服务地址失败：%w", err)
+			return nil, fmt.Errorf("解析 ABGI 服务地址失败：%w", err)
 		}
 		if parsedURL.Hostname() == "" {
-			return fmt.Errorf("ABGI 服务地址缺少主机：%s", baseURL)
+			return nil, fmt.Errorf("ABGI 服务地址缺少主机：%s", baseURL)
 		}
 		localhostURL := *parsedURL
 		localhostURL.Host = "localhost"
@@ -300,11 +307,26 @@ func syncPlannerManifestHTTP(manifestPath, baseURL string, logf func(string, ...
 			localhostURL.Host += ":" + port
 		}
 		localhostBaseURL := localhostURL.String()
-		requiredURLs = append(requiredURLs, baseURL+"/*", localhostBaseURL+"/*")
+		// 本机带端口地址已经由通配地址覆盖；外部地址或无端口地址仍需单独授权。
+		hostname := strings.ToLower(parsedURL.Hostname())
+		if (hostname != "127.0.0.1" && hostname != "localhost") || parsedURL.Port() == "" {
+			extraURLs = append(extraURLs, baseURL+"/*", localhostBaseURL+"/*")
+		}
 	}
 	seen := make(map[string]struct{})
-	uniqueURLs := make([]string, 0, len(allowedURLs)+len(requiredURLs))
-	for _, address := range append(allowedURLs, requiredURLs...) {
+	uniqueURLs := make([]string, 0, len(allowedURLs)+len(requiredURLs)+len(extraURLs))
+	for _, address := range append(requiredURLs, allowedURLs...) {
+		// 清理旧版本生成的本机显式端口地址，保留用户手动添加的其他域名。
+		if isPlannerLocalPortURL(address) {
+			continue
+		}
+		if _, exists := seen[address]; exists {
+			continue
+		}
+		seen[address] = struct{}{}
+		uniqueURLs = append(uniqueURLs, address)
+	}
+	for _, address := range extraURLs {
 		if _, exists := seen[address]; exists {
 			continue
 		}
@@ -322,28 +344,41 @@ func syncPlannerManifestHTTP(manifestPath, baseURL string, logf func(string, ...
 		}
 	}
 	if !changed {
-		return nil
+		return uniqueURLs, nil
 	}
 	encodedURLs, err := json.Marshal(uniqueURLs)
 	if err != nil {
-		return fmt.Errorf("序列化脚本 HTTP 白名单 %s 失败：%w", manifestPath, err)
+		return nil, fmt.Errorf("序列化脚本 HTTP 白名单 %s 失败：%w", manifestPath, err)
 	}
 	doc["http_allowed_urls"] = encodedURLs
 	encoded, err := json.MarshalIndent(doc, "", "  ")
 	if err != nil {
-		return fmt.Errorf("序列化脚本清单 %s 失败：%w", manifestPath, err)
+		return nil, fmt.Errorf("序列化脚本清单 %s 失败：%w", manifestPath, err)
 	}
 	encoded = append(encoded, '\n')
 	if bytes.Equal(raw, encoded) {
-		return nil
+		return uniqueURLs, nil
 	}
 	if err := userpath.WriteFilePreserveHardlink(manifestPath, encoded, 0644); err != nil {
-		return err
+		return nil, err
 	}
 	if logf != nil {
 		logf("已更新 ABGI 每日智能规划脚本 HTTP 白名单：%s", manifestPath)
 	}
-	return nil
+	return uniqueURLs, nil
+}
+
+// isPlannerLocalPortURL 判断是否为需要清理的本机显式端口 HTTP 地址。
+func isPlannerLocalPortURL(address string) bool {
+	if address == "http://127.0.0.1:*/*" || address == "http://localhost:*/*" {
+		return false
+	}
+	parsedURL, err := url.Parse(address)
+	if err != nil || !strings.EqualFold(parsedURL.Scheme, "http") || parsedURL.Port() == "" {
+		return false
+	}
+	hostname := strings.ToLower(parsedURL.Hostname())
+	return hostname == "127.0.0.1" || hostname == "localhost"
 }
 
 // syncBetterGIJSHTTPPermissions 仅开启 BetterGI 配置中已有且为 false 的 JS HTTP 权限字段。
@@ -441,8 +476,8 @@ func findPlannerScriptDirs(jsRoot string) ([]string, error) {
 	return dirs, nil
 }
 
-// syncScriptGroupsPlannerAuth 同步已有 BetterGI 配置组中望月脚本的 ABGI 地址与密钥。
-func syncScriptGroupsPlannerAuth(bgiRoot, baseURL, apiKey string, logf func(string, ...any)) error {
+// syncScriptGroupsPlannerAuth 同步已有 BetterGI 配置组中望月脚本的 ABGI 地址、密钥与 HTTP 白名单哈希。
+func syncScriptGroupsPlannerAuth(bgiRoot, baseURL, apiKey, httpHash string, logf func(string, ...any)) error {
 	groupRoot, err := userpath.Path(bgiRoot, "ScriptGroup")
 	if err != nil {
 		return err
@@ -456,7 +491,7 @@ func syncScriptGroupsPlannerAuth(bgiRoot, baseURL, apiKey string, logf func(stri
 		if walkErr != nil || d.IsDir() || !strings.EqualFold(filepath.Ext(d.Name()), ".json") {
 			return nil
 		}
-		if err := updateSingleScriptGroupAuth(path, baseURL, apiKey, logf); err != nil {
+		if err := updateSingleScriptGroupAuth(path, baseURL, apiKey, httpHash, logf); err != nil {
 			errs = append(errs, err.Error())
 		}
 		return nil
@@ -470,7 +505,7 @@ func syncScriptGroupsPlannerAuth(bgiRoot, baseURL, apiKey string, logf func(stri
 }
 
 // updateSingleScriptGroupAuth 仅更新包含规划脚本的配置组，并保留原有 JSON 字段大小写风格。
-func updateSingleScriptGroupAuth(groupPath, baseURL, apiKey string, logf func(string, ...any)) error {
+func updateSingleScriptGroupAuth(groupPath, baseURL, apiKey, httpHash string, logf func(string, ...any)) error {
 	raw, err := os.ReadFile(groupPath)
 	if err != nil {
 		return fmt.Errorf("读取配置组 %s 失败：%w", groupPath, err)
@@ -520,6 +555,12 @@ func updateSingleScriptGroupAuth(groupPath, baseURL, apiKey string, logf func(st
 		curApiKey, _ := settingsObj["abgiApiKey"].(string)
 		if apiKey != "" && strings.TrimSpace(curApiKey) == "" {
 			settingsObj["abgiApiKey"] = apiKey
+			changed = true
+		}
+		curHTTPHashValue, httpHashKey, _ := mapValueWithStyle(project, "allowJsHTTPHash", "AllowJsHTTPHash")
+		curHTTPHash, _ := curHTTPHashValue.(string)
+		if curHTTPHash != httpHash {
+			project[httpHashKey] = httpHash
 			changed = true
 		}
 		if allowNotif, ok := project["allowJsNotification"].(bool); !ok || !allowNotif {
