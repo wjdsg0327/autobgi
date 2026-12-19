@@ -57,10 +57,10 @@
        <MoongazerIcon :name="lookup('characters',g.character).icon" :alt="characterName(g.character)" :path="path" /><small>{{ characterName(g.character) }}</small><small>{{ g.done }} / {{ g.rows.filter(r=>r.status!=='absent').length }}</small>
       </button></nav>
     <p v-if="!filtered.length" class="mg-notice">{{ part === 'anecdotes' ? (storyEmptyDone ? n.none : n.noMatch) : '无符合条件的条目' }}</p>
-      <div v-else-if="part==='crystals' || part==='cooking'" class="mg-table-wrap"><table class="mg-table collect-table"><thead><tr><th v-for="(label,index) in (part==='cooking' ? c.columns : s.columns)" :key="label"><template v-if="index === (part==='cooking' ? 4 : 3)"><ColumnFilter :label="label" :options="pickOptions" :picks="status" @update:picks="status=$event" /></template><template v-else>{{ label }}</template></th></tr></thead><tbody>
+       <div v-else-if="part==='crystals' || part==='cooking'" class="mg-table-wrap"><table class="mg-table collect-table"><thead><tr><th v-for="(label,key) in (part==='cooking' ? c.columns : s.columns)" :key="key"><template v-if="key === 'status'">{{ label }}<ColumnFilter :label="label" :options="pickOptions" :picks="status" @update:picks="status=$event" /></template><template v-else>{{ label }}</template></th></tr></thead><tbody>
        <template v-for="row in currentRows" :key="row.id"><tr>
         <template v-if="part==='crystals'"><td>{{ row.title }}</td><td>{{ row.song || '—' }}</td><td>{{ row.hint || row.region }}</td></template>
-        <template v-else><td><details><summary><MoongazerIcon :name="row.icon" :alt="row.title" :rarity="row.rarity" :path="path" /><b>{{ row.title }}</b></summary><p v-for="(line,i) in row.notes" :key="i">{{ line }}</p></details></td><td>{{ row.type }}</td><td>{{ row.level }}</td><td>{{ row.sources || '—' }}</td><td>{{ row.status }}</td></template>
+         <template v-else><td><details><summary><MoongazerIcon :name="row.icon" :alt="row.title" :rarity="row.rarity" :path="path" /><b>{{ row.title }}</b></summary><p v-for="(line,i) in row.notes" :key="i">{{ line }}</p></details></td><td>{{ row.type }}</td><td>{{ row.level }}</td><td>{{ row.sources || '—' }}</td></template>
         <td><span class="mg-tag">{{ row.status }}</span></td>
        </tr>
        <!-- 特色料理紧跟对应食谱，按游戏图鉴标示角色、烹饪方式以及是否获得。 -->
@@ -133,7 +133,7 @@ const questCard = computed(() => {
 })
 const a = text.achievementPage, n = text.anecdotePage, f = text.furnishingPage, s = text.spincrystalPage, c = text.cookingPage
 const sheets = computed(() => {
-  const ach = achievements.value, story = anecdotes.value, furn = furnishing.value, discs = crystals.value, food = cooking.value
+  const ach = achievements.value, story = anecdotes.value, furn = furnishing.value, discs = crystals.value, food = cooking.value, fish = fishing.value
   const cards = arcana.value
   return [
     {id:'achievements',title:a.title,view:ach,done:ach?.done,total:ach?.total,summary:ach && a.summary(ach.done,ach.total,ach.primogems.earned,ach.primogems.total)},
@@ -142,7 +142,7 @@ const sheets = computed(() => {
     {id:'furnishings',title:f.title,view:furn,done:furn?.learned,total:FURNISHING_SETS.length,summary:furn && text.collection.furnishingLine(furn.claimable * COMPANION_PRIMOGEMS)},
     {id:'crystals',title:s.title,view:discs,done:discs.placed+discs.bag,total:SPINCRYSTALS.length,summary:text.collection.spincrystalLine(discs.realmRead ? discs.placed : '未读取到',discs.bag)},
     {id:'cooking',title:c.title,view:food,done:food?.learned,total:RECIPES.length,summary:food && text.collection.cookingLine(food.mastered,food.specialsHad == null ? '未读取到' : food.specialsHad+' / '+SPECIAL_DISHES)},
-    {id:'fishing',title:text.fishingPage.title,view:fishing,done:fishing?.done,total:fishing?.rows.length,summary:fishing && text.fishingPage.readyLine(fishing.ready)},
+    {id:'fishing',title:text.fishingPage.title,view:fish,done:fish?.done,total:fish?.rows.length,summary:fish && text.fishingPage.readyLine(fish.ready)},
     {id:'arcana',title:text.arcanaPage.title,view:cards,done:cards?.kinds,total:ARCANA.length,summary:cards && text.collection.arcanaLine(cards.copies,cards.copies-cards.kinds)},
     {id:'codex',title:text.furnishingCodexPage.title,view:codex.value,done:codex.value?.learned,total:BLUEPRINT_TOTAL,summary:codex.value && text.collection.codexLine(codex.value.held == null ? '未读取到' : formatNumber(codex.value.held))},
   // 与上游一致，能获取原石的入口优先，纯图鉴随后。
