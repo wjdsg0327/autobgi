@@ -1565,7 +1565,7 @@ export default {
         tooltip: {
           show: false,
           // 保持提示默认隐藏，预设深色外观以兼容图表内的提示调用。
-          ...(this.isDark ? { backgroundColor: '#1c1c1e', borderColor: 'rgba(255, 255, 255, 0.14)', textStyle: { color: '#f5f5f7' } } : {})
+          ...(this.isDark ? { backgroundColor: '#111c2c', borderColor: 'rgba(255, 255, 255, 0.14)', textStyle: { color: '#f1f5f9' } } : {})
         },
         grid: { left: 20, right: 22, top: 52, bottom: 18, containLabel: true },
         xAxis: {
@@ -1574,11 +1574,11 @@ export default {
           data: labels,
           axisLine: { lineStyle: { color: this.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(53, 78, 103, 0.28)' } },
           axisTick: { show: false },
-          axisLabel: { color: this.isDark ? '#a1a1a6' : '#5d6f82', fontWeight: 700 }
+          axisLabel: { color: this.isDark ? '#94a3b8' : '#5d6f82', fontWeight: 700 }
         },
         yAxis: {
           type: 'value',
-          axisLabel: { color: this.isDark ? '#a1a1a6' : '#5d6f82', formatter: value => this.formatWanAmount(value) },
+          axisLabel: { color: this.isDark ? '#94a3b8' : '#5d6f82', formatter: value => this.formatWanAmount(value) },
           splitLine: { lineStyle: { color: this.isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(53, 78, 103, 0.14)', type: 'dashed' } }
         },
         series: [
@@ -1593,16 +1593,16 @@ export default {
               show: true,
               position: 'top',
               distance: 10,
-              color: this.isDark ? '#f5f5f7' : '#8c671d',
+              color: this.isDark ? '#f1f5f9' : '#8c671d',
               fontSize: 13,
               fontWeight: 800,
               formatter: params => this.formatWanAmount(params.value)
             },
-            itemStyle: { color: this.isDark ? '#ffb340' : '#c89634', borderColor: this.isDark ? '#1c1c1e' : '#f7fbfd', borderWidth: 2 },
+            itemStyle: { color: this.isDark ? '#ffb340' : '#c89634', borderColor: this.isDark ? '#111c2c' : '#f7fbfd', borderWidth: 2 },
             lineStyle: { width: 3, shadowColor: this.isDark ? 'transparent' : 'rgba(200, 150, 52, 0.24)', shadowBlur: 12 },
             areaStyle: {
               // 玻璃主题使用半透明蓝色填充，与玻璃面板保持一致。
-              color: this.isDark ? 'rgba(10, 132, 255, 0.2)' : new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              color: this.isDark ? 'rgba(37, 99, 235, 0.12)' : new echarts.graphic.LinearGradient(0, 0, 0, 1, [
                 { offset: 0, color: 'rgba(200, 150, 52, 0.25)' },
                 { offset: 1, color: 'rgba(82, 127, 165, 0.03)' }
               ])
@@ -5959,23 +5959,23 @@ html[data-theme="dark"] .mora-report-page,
 html[data-theme="dark"] .week-trend-dialog,
 html[data-theme="dark"] .week-trend-content,
 html[data-theme="dark"] .ant-popover:has(.elite-breakdown-list) {
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-surface-solid: #1c1c1e;
-  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: var(--abgi-bg);
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-solid: #0f1724;
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
   --abgi-field: var(--abgi-surface-2);
-  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
-  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-surface-hover: rgba(59, 130, 246, 0.14);
+  --abgi-border: rgba(148, 163, 184, 0.16);
   --abgi-field-border: var(--abgi-border);
   --abgi-separator: var(--abgi-border);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
-  --abgi-accent: #0a84ff;
-  --abgi-accent-text: #409cff;
-  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
-  --abgi-warning: #ff9f0a;
-  --abgi-danger: #ff6961;
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.12);
+  --abgi-warning: #fbbf24;
+  --abgi-danger: #f87171;
   --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
   color-scheme: dark;
 }
@@ -6010,7 +6010,7 @@ html[data-theme="dark"] .mora-report-page .main-income {
   color: var(--abgi-text);
   border-color: var(--abgi-border);
   background:
-    linear-gradient(120deg, rgba(28, 28, 30, 0.94) 0%, rgba(28, 28, 30, 0.72) 55%, rgba(11, 12, 16, 0.88) 100%),
+    linear-gradient(120deg, rgba(15, 23, 36, 0.96) 0%, rgba(15, 23, 36, 0.88) 55%, rgba(9, 15, 27, 0.88) 100%),
     url('@/assets/hu-tao-morale-card.webp') center 65% / cover no-repeat;
   box-shadow: inset 0 0 0 1px var(--abgi-border), var(--abgi-shadow);
 }

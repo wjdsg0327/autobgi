@@ -178,33 +178,38 @@ body.bag-journal-page .ant-message-error .anticon { color: var(--mg-negative) }
 }
 /* 玻璃浮层共用全局深色变量，弹出内容保持不透明以确保文字可读。 */
 html[data-theme="dark"] body.bag-journal-page :is(.bag-journal-dialog,.bag-select-popup,.bag-menu-popup,.bag-journal-tooltip,.ant-message-notice-content) {
-  --bag-overlay: var(--abgi-surface-solid, #1c1c1e);
-  --mg-bg: var(--abgi-bg, #0b0c10); --mg-panel: var(--abgi-surface, rgba(28, 28, 30, 0.72)); --mg-side: var(--abgi-surface, rgba(28, 28, 30, 0.72)); --mg-soft: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
-  --mg-text: var(--abgi-text, #f5f5f7); --mg-muted: var(--abgi-text-secondary, #a1a1a6);
-  --mg-line: var(--abgi-border, rgba(255, 255, 255, 0.14)); --mg-separator: var(--abgi-separator, rgba(255, 255, 255, 0.1)); --mg-field-line: var(--abgi-field-border, rgba(255, 255, 255, 0.16));
-  --mg-field: var(--abgi-field, rgba(44, 44, 46, 0.72)); --mg-brand: var(--abgi-accent, #0a84ff); --mg-accent: var(--abgi-accent-text, #409cff);
-  --mg-on-accent: var(--abgi-surface-solid, #1c1c1e); --mg-tint: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2));
-  --mg-positive: var(--abgi-success, #30d158); --mg-negative: var(--abgi-danger, #ff453a); --mg-gold: var(--abgi-warning, #ff9f0a);
-  --mg-glow-a: transparent; --mg-glow-b: transparent; --mg-thumb: var(--abgi-field-border, rgba(255, 255, 255, 0.16));
-  --mg-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)); --mg-inset: var(--abgi-glass-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.18));
-  color: var(--abgi-text, #f5f5f7);
+  /* 弹窗局部变量与 AI 推荐工作台的 Slate-Navy 色板一致。 */
+  --abgi-bg: #090f1b; --abgi-surface: rgba(15, 23, 36, 0.88); --abgi-surface-solid: #111c2c; --abgi-surface-2: rgba(15, 23, 42, 0.72); --abgi-surface-hover: rgba(37, 99, 235, 0.14);
+  --abgi-field: rgba(15, 23, 42, 0.72); --abgi-border: rgba(148, 163, 184, 0.16); --abgi-separator: rgba(148, 163, 184, 0.16); --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-text: #f1f5f9; --abgi-text-secondary: #94a3b8; --abgi-text-muted: #64748b; --abgi-accent: #3b82f6; --abgi-accent-text: #60a5fa; --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-success: #4ade80; --abgi-danger: #f87171; --abgi-warning: #fbbf24; --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
+  --bag-overlay: var(--abgi-surface-solid, #111c2c);
+  --mg-bg: var(--abgi-bg, #090f1b); --mg-panel: var(--abgi-surface, rgba(15, 23, 36, 0.88)); --mg-side: var(--abgi-surface, rgba(15, 23, 36, 0.88)); --mg-soft: var(--abgi-surface-2, rgba(15, 23, 42, 0.72));
+  --mg-text: var(--abgi-text, #f1f5f9); --mg-muted: var(--abgi-text-secondary, #94a3b8);
+  --mg-line: var(--abgi-border, rgba(148, 163, 184, 0.16)); --mg-separator: var(--abgi-separator, rgba(148, 163, 184, 0.16)); --mg-field-line: var(--abgi-field-border, rgba(148, 163, 184, 0.22));
+  --mg-field: var(--abgi-field, rgba(15, 23, 42, 0.72)); --mg-brand: var(--abgi-accent, #3b82f6); --mg-accent: var(--abgi-accent-text, #60a5fa);
+  --mg-on-accent: var(--abgi-surface-solid, #111c2c); --mg-tint: var(--abgi-accent-soft, rgba(37, 99, 235, 0.14));
+  --mg-positive: var(--abgi-success, #4ade80); --mg-negative: var(--abgi-danger, #f87171); --mg-gold: var(--abgi-warning, #fbbf24);
+  --mg-glow-a: transparent; --mg-glow-b: transparent; --mg-thumb: var(--abgi-field-border, rgba(148, 163, 184, 0.22));
+  --mg-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18)); --mg-inset: var(--abgi-glass-highlight, 0 12px 30px rgba(2, 8, 23, 0.18));
+  color: var(--abgi-text, #f1f5f9);
 }
 /* 弹窗与浮层使用实体深色底，内部卡片保留玻璃层次。 */
-html[data-theme="dark"] .bag-journal-dialog :is(.ant-modal-content,.ant-modal-header) { background: var(--abgi-surface-solid, #1c1c1e); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)); }
+html[data-theme="dark"] .bag-journal-dialog :is(.ant-modal-content,.ant-modal-header) { background: var(--abgi-surface-solid, #111c2c); border-color: var(--abgi-border, rgba(148, 163, 184, 0.16)); box-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18)); }
 html[data-theme="dark"] .bag-journal-dialog :is(.detail-kpi,.trend-summary-strip > div,.auto-monday-summary-item,.activity-notice-section,.overflow-role,.auto-monday-task) {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  background: var(--abgi-surface, rgba(28, 28, 30, 0.72)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
+  background: var(--abgi-surface, rgba(15, 23, 36, 0.88)); border-color: var(--abgi-border, rgba(148, 163, 184, 0.16)); backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18));
 }
-html[data-theme="dark"] .bag-journal-dialog :is(.mat-detail-chart-box,.mat-detail-history,.dialog-scope-switch,.empty-block,.ant-alert,.ant-tag) { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); }
-html[data-theme="dark"] .bag-journal-dialog :is(.ant-modal-title,.ant-modal-body,.ant-result-title,.ant-alert-message,.ant-alert-description,.ant-modal-confirm-title,.ant-modal-confirm-content) { color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] .bag-journal-dialog :is(.ant-input,.ant-input-affix-wrapper,.ant-select:not(.ant-select-customize-input) .ant-select-selector) { color: var(--abgi-text, #f5f5f7); background: var(--abgi-field, rgba(44, 44, 46, 0.72)); border-color: var(--abgi-field-border, rgba(255, 255, 255, 0.16)); box-shadow: none; }
+html[data-theme="dark"] .bag-journal-dialog :is(.mat-detail-chart-box,.mat-detail-history,.dialog-scope-switch,.empty-block,.ant-alert,.ant-tag) { background: var(--abgi-surface-2, rgba(15, 23, 42, 0.72)); border-color: var(--abgi-border, rgba(148, 163, 184, 0.16)); }
+html[data-theme="dark"] .bag-journal-dialog :is(.ant-modal-title,.ant-modal-body,.ant-result-title,.ant-alert-message,.ant-alert-description,.ant-modal-confirm-title,.ant-modal-confirm-content) { color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] .bag-journal-dialog :is(.ant-input,.ant-input-affix-wrapper,.ant-select:not(.ant-select-customize-input) .ant-select-selector) { color: var(--abgi-text, #f1f5f9); background: var(--abgi-field, rgba(15, 23, 42, 0.72)); border-color: var(--abgi-field-border, rgba(148, 163, 184, 0.22)); box-shadow: none; }
 html[data-theme="dark"] .bag-journal-dialog .ant-input-affix-wrapper .ant-input { background: transparent; }
 /* 按钮和视图切换以蓝色突出激活状态，普通悬停使用浅蓝覆盖层。 */
-html[data-theme="dark"] .bag-journal-dialog .ant-btn { color: var(--abgi-text, #f5f5f7); background: var(--abgi-surface, rgba(28, 28, 30, 0.72)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); box-shadow: none; }
-html[data-theme="dark"] .bag-journal-dialog :is(.ant-btn:hover:enabled,.dialog-scope-btn:hover:not(.active)) { color: var(--abgi-accent-text, #409cff); background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16)); border-color: var(--abgi-accent, #0a84ff); }
-html[data-theme="dark"] .bag-journal-dialog :is(.ant-btn-primary,.ant-btn-primary:hover:enabled) { color: #ffffff; background: var(--abgi-accent, #0a84ff); border-color: var(--abgi-accent, #0a84ff); }
-html[data-theme="dark"] .bag-journal-dialog .dialog-scope-btn.active { color: var(--abgi-accent-text, #409cff); background: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2)); border-color: var(--abgi-accent, #0a84ff); }
-html[data-theme="dark"] .bag-journal-dialog .ant-btn-dangerous { color: var(--abgi-danger, #ff453a); }
-html[data-theme="dark"] .bag-journal-dialog table :is(th,td) { color: var(--abgi-text, #f5f5f7); border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
-html[data-theme="dark"] .bag-journal-dialog table th { color: var(--abgi-text-secondary, #a1a1a6); background: var(--abgi-surface-solid, #1c1c1e); }
-html[data-theme="dark"] .bag-journal-dialog table .dialog-ledger-row:hover td { background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16)); }
+html[data-theme="dark"] .bag-journal-dialog .ant-btn { color: var(--abgi-text, #f1f5f9); background: var(--abgi-surface, rgba(15, 23, 36, 0.88)); border-color: var(--abgi-border, rgba(148, 163, 184, 0.16)); box-shadow: none; }
+html[data-theme="dark"] .bag-journal-dialog :is(.ant-btn:hover:enabled,.dialog-scope-btn:hover:not(.active)) { color: var(--abgi-accent-text, #60a5fa); background: var(--abgi-surface-hover, rgba(37, 99, 235, 0.14)); border-color: var(--abgi-accent, #3b82f6); }
+html[data-theme="dark"] .bag-journal-dialog :is(.ant-btn-primary,.ant-btn-primary:hover:enabled) { color: #ffffff; background: linear-gradient(135deg, #2563eb, #1d4ed8); border-color: #2563eb; }
+html[data-theme="dark"] .bag-journal-dialog .dialog-scope-btn.active { color: var(--abgi-accent-text, #60a5fa); background: var(--abgi-accent-soft, rgba(37, 99, 235, 0.14)); border-color: var(--abgi-accent, #3b82f6); }
+html[data-theme="dark"] .bag-journal-dialog .ant-btn-dangerous { color: var(--abgi-danger, #f87171); }
+html[data-theme="dark"] .bag-journal-dialog table :is(th,td) { color: var(--abgi-text, #f1f5f9); border-color: var(--abgi-separator, rgba(148, 163, 184, 0.16)); }
+html[data-theme="dark"] .bag-journal-dialog table th { color: var(--abgi-text-secondary, #94a3b8); background: var(--abgi-surface-solid, #111c2c); }
+html[data-theme="dark"] .bag-journal-dialog table .dialog-ledger-row:hover td { background: var(--abgi-surface-hover, rgba(37, 99, 235, 0.14)); }

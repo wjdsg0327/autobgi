@@ -143,18 +143,18 @@ export default {
 /* 全局深色玻璃优先于背包页的独立主题，数量与关注状态保持原有卡片结构。 */
 html[data-theme="dark"] .bag-page .mat-card {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  color: var(--abgi-text, #f5f5f7); background: var(--abgi-surface, rgba(28, 28, 30, 0.72)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
+  color: var(--abgi-text, #f1f5f9); background: var(--abgi-surface, rgba(15, 23, 36, 0.88)); border-color: var(--abgi-border, rgba(148, 163, 184, 0.16)); backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(148, 163, 184, 0.16), 0 12px 32px rgba(2, 8, 23, 0.30));
 }
 html[data-theme="dark"] .bag-page .mat-card:hover,
-html[data-theme="dark"] .bag-page .mat-card.is-expanded { border-color: var(--abgi-accent, #0a84ff); background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16)); }
-html[data-theme="dark"] .bag-page .mat-card:focus-visible { outline-color: var(--abgi-accent, #0a84ff); }
+html[data-theme="dark"] .bag-page .mat-card.is-expanded { border-color: var(--abgi-accent, #3b82f6); background: var(--abgi-surface-hover, rgba(37, 99, 235, 0.14)); }
+html[data-theme="dark"] .bag-page .mat-card:focus-visible { outline-color: var(--abgi-accent, #3b82f6); }
 html[data-theme="dark"] .bag-page .mat-card .mat-name,
-html[data-theme="dark"] .bag-page .mat-card .mat-amount b { color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] .bag-page .mat-card :is(.mat-source,.mat-amount span,.mat-change) { color: var(--abgi-text-secondary, #a1a1a6); }
-html[data-theme="dark"] .bag-page .mat-card .mat-amount { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); box-shadow: none; }
-html[data-theme="dark"] .bag-page .mat-card .mat-change b { color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] .bag-page .mat-card .mat-change .up { color: var(--abgi-success, #30d158); }
-html[data-theme="dark"] .bag-page .mat-card .mat-change .down { color: var(--abgi-danger, #ff453a); }
-html[data-theme="dark"] .bag-page .mat-card .mat-status { color: var(--abgi-accent-text, #409cff); background: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2)); }
-html[data-theme="dark"] .bag-page .mat-card .mat-status.blocked { color: var(--abgi-danger, #ff453a); background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); }
+html[data-theme="dark"] .bag-page .mat-card .mat-amount b { color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] .bag-page .mat-card :is(.mat-source,.mat-amount span,.mat-change) { color: var(--abgi-text-secondary, #94a3b8); }
+html[data-theme="dark"] .bag-page .mat-card .mat-amount { background: var(--abgi-surface-2, rgba(15, 23, 42, 0.72)); box-shadow: none; }
+html[data-theme="dark"] .bag-page .mat-card .mat-change b { color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] .bag-page .mat-card .mat-change .up { color: var(--abgi-success, #4ade80); }
+html[data-theme="dark"] .bag-page .mat-card .mat-change .down { color: var(--abgi-danger, #f87171); }
+html[data-theme="dark"] .bag-page .mat-card .mat-status { color: var(--abgi-accent-text, #60a5fa); background: var(--abgi-accent-soft, rgba(37, 99, 235, 0.14)); }
+html[data-theme="dark"] .bag-page .mat-card .mat-status.blocked { color: var(--abgi-danger, #f87171); background: var(--abgi-surface-2, rgba(15, 23, 42, 0.72)); }
 </style>

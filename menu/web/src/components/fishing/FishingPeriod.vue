@@ -30,14 +30,14 @@ const readyAt = computed(() => fishingTimestamp(props.slot.readyAt, props.timezo
 
 <style>
 /* 深色玻璃主题使用全局表面、文字和强调色。 */
-html[data-theme="dark"] .period-cell { color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] .period-cell small { color: var(--abgi-text-secondary, #a1a1a6); }
-html[data-theme="dark"] .period-cell .chip { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] .period-cell .chip-ready { color: var(--abgi-success, #30d158); }
-html[data-theme="dark"] .period-cell :is(.chip-cooling, .countdown) { color: var(--abgi-warning, #ff9f0a); }
-html[data-theme="dark"] .period-cell .chip-unrecorded { color: var(--abgi-text-secondary, #a1a1a6); }
+html[data-theme="dark"] .period-cell { color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] .period-cell small { color: var(--abgi-text-secondary, #94a3b8); }
+html[data-theme="dark"] .period-cell .chip { background: var(--abgi-surface-2, rgba(15, 23, 42, 0.72)); border-color: var(--abgi-border, rgba(148, 163, 184, 0.16)); color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] .period-cell .chip-ready { color: var(--abgi-success, #4ade80); }
+html[data-theme="dark"] .period-cell :is(.chip-cooling, .countdown) { color: var(--abgi-warning, #fbbf24); }
+html[data-theme="dark"] .period-cell .chip-unrecorded { color: var(--abgi-text-secondary, #94a3b8); }
 html[data-theme="dark"] .period-cell .chip-invalid { color: #ff375f; }
 
 /* 状态标签保留语义文字色，边框统一使用蓝色细线。 */
-html[data-theme="dark"] .period-cell .chip { border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); }
+html[data-theme="dark"] .period-cell .chip { border-color: var(--abgi-border, rgba(148, 163, 184, 0.16)); }
 </style>

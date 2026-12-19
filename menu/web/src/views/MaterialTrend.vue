@@ -225,9 +225,9 @@ const updateChart = (replaceOption = false) => {
   }
 
   // 随主题切换重新取色，深色下用亮蓝区分持平区间。
-  const riseColor = isDark.value ? '#ff6961' : '#ff4d4f'
-  const fallColor = isDark.value ? '#30d158' : '#52c41a'
-  const flatColor = isDark.value ? '#409cff' : '#ff4d4f'
+  const riseColor = isDark.value ? '#fca5a5' : '#ff4d4f'
+  const fallColor = isDark.value ? '#4ade80' : '#52c41a'
+  const flatColor = isDark.value ? '#60a5fa' : '#ff4d4f'
   const pointColors = valueSeries.map((value, index, arr) => {
     if (index === 0) {
       const next = arr[1]
@@ -261,12 +261,12 @@ const updateChart = (replaceOption = false) => {
   })
 
   chartInstance.setOption({
-    ...(isDark.value ? { textStyle: { color: '#f5f5f7' } } : {}),
+    ...(isDark.value ? { textStyle: { color: '#f1f5f9' } } : {}),
     tooltip: {
       trigger: 'axis',
       // 提示框不继承页面 CSS，深色主题下使用实体底色和亮色文字。
       ...(isDark.value ? {
-        backgroundColor: '#1c1c1e', borderColor: 'rgba(255, 255, 255, 0.14)', textStyle: { color: '#f5f5f7' }
+        backgroundColor: '#0f1724', borderColor: 'rgba(255, 255, 255, 0.14)', textStyle: { color: '#f1f5f9' }
       } : {}),
       axisPointer: {
         type: 'line'
@@ -295,7 +295,7 @@ const updateChart = (replaceOption = false) => {
         axisTick: { lineStyle: { color: 'rgba(255, 255, 255, 0.14)' } }
       } : {}),
       axisLabel: {
-        ...(isDark.value ? { color: '#a1a1a6' } : {}),
+        ...(isDark.value ? { color: '#94a3b8' } : {}),
         formatter(value) {
           return value.replace(' ', '\n')
         }
@@ -305,7 +305,7 @@ const updateChart = (replaceOption = false) => {
       type: 'value',
       ...(isDark.value ? { axisLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.14)' } } } : {}),
       axisLabel: {
-        ...(isDark.value ? { color: '#a1a1a6' } : {}),
+        ...(isDark.value ? { color: '#94a3b8' } : {}),
         formatter(value) {
           return numberFormatter.format(value)
         }
@@ -331,7 +331,7 @@ const updateChart = (replaceOption = false) => {
           color(params) {
             return pointColors[params.dataIndex] || flatColor
           },
-          borderColor: isDark.value ? '#1c1c1e' : '#fff',
+          borderColor: isDark.value ? '#0f1724' : '#fff',
           borderWidth: 2
         },
         z: 4
@@ -493,23 +493,23 @@ onBeforeUnmount(() => {
 <style>
 /* 趋势图与筛选器共用液态玻璃主题色板。 */
 html[data-theme="dark"] .material-trend-page {
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-surface-2: rgba(44, 44, 46, 0.78);
-  --abgi-field: var(--abgi-surface-2);
-  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
-  --abgi-border: rgba(255, 255, 255, 0.14);
-  --abgi-field-border: var(--abgi-border);
-  --abgi-separator: var(--abgi-border);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
-  --abgi-text-muted: #6e6e73;
-  --abgi-accent: #0a84ff;
-  --abgi-accent-text: #409cff;
-  --abgi-success: #30d158;
-  --abgi-danger: #ff6961;
-  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: linear-gradient(145deg, rgba(15, 23, 36, 0.94), rgba(11, 18, 30, 0.86));
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-field: rgba(15, 23, 42, 0.76);
+  --abgi-surface-hover: rgba(30, 41, 59, 0.58);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-separator: rgba(148, 163, 184, 0.16);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-text-muted: #64748b;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-success: #4ade80;
+  --abgi-danger: #f87171;
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
   color-scheme: dark;
 }
 html[data-theme="dark"] .material-trend-page { color: var(--abgi-text); background: var(--abgi-bg-gradient); }

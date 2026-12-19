@@ -1039,7 +1039,7 @@ async function renderChart() {
       left: index ? '75%' : '25%',
       top: '3%',
       textAlign: 'center',
-      textStyle: { color: isDark.value ? '#f5f5f7' : '#593a4a', fontSize: 15, fontWeight: 700 }
+      textStyle: { color: isDark.value ? '#f1f5f9' : '#593a4a', fontSize: 15, fontWeight: 700 }
     },
     {
       text: String(filteredPoints.value.length),
@@ -1048,8 +1048,8 @@ async function renderChart() {
       top: '42%',
       textAlign: 'center',
       itemGap: 5,
-      textStyle: { color: isDark.value ? '#0a84ff' : '#f45b8f', fontSize: 30, fontWeight: 800 },
-      subtextStyle: { color: isDark.value ? '#a1a1a6' : '#866374', fontSize: 12, fontWeight: 600 }
+      textStyle: { color: isDark.value ? '#3b82f6' : '#f45b8f', fontSize: 30, fontWeight: 800 },
+      subtextStyle: { color: isDark.value ? '#94a3b8' : '#866374', fontSize: 12, fontWeight: 600 }
     }
   ]);
   const series = periodSeries.value.map((period, index) => ({
@@ -1061,7 +1061,7 @@ async function renderChart() {
     stillShowZeroSum: false,
     label: { show: false },
     labelLine: { show: false },
-    itemStyle: { borderColor: isDark.value ? '#1c1c1e' : '#fff', borderWidth: 3, borderRadius: 6 },
+    itemStyle: { borderColor: isDark.value ? '#0f1724' : '#fff', borderWidth: 3, borderRadius: 6 },
     emphasis: { scaleSize: 5 },
     selectedMode: false
   }));
@@ -1072,9 +1072,9 @@ async function renderChart() {
         tooltip: {
           trigger: 'item',
           confine: true,
-          backgroundColor: isDark.value ? 'rgba(28, 28, 30, 0.94)' : 'rgba(255, 250, 253, 0.96)',
+          backgroundColor: isDark.value ? 'rgba(15, 23, 36, 0.94)' : 'rgba(255, 250, 253, 0.96)',
           borderColor: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.35)',
-          textStyle: { color: isDark.value ? '#f5f5f7' : '#36222c', fontSize: 12 },
+          textStyle: { color: isDark.value ? '#f1f5f9' : '#36222c', fontSize: 12 },
           formatter: '{a}<br/>{b}：{c} 个钓点（{d}%）'
         },
         title: titles,
@@ -1086,7 +1086,7 @@ async function renderChart() {
           itemWidth: 9,
           itemHeight: 9,
           itemGap: 20,
-          textStyle: { color: isDark.value ? '#f5f5f7' : '#593a4a', fontSize: 12, fontWeight: 600 }
+          textStyle: { color: isDark.value ? '#f1f5f9' : '#593a4a', fontSize: 12, fontWeight: 600 }
         },
         series
       },
@@ -2184,30 +2184,30 @@ p {
 /* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
 html[data-theme="dark"]:has(.fishing-page) {
   color-scheme: dark;
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
-    linear-gradient(160deg, #12141b, #0b0c10 72%);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-surface-solid: #1c1c1e;
-  --abgi-surface-2: rgba(44, 44, 46, 0.8);
-  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
-  --abgi-field: rgba(18, 18, 20, 0.78);
-  --abgi-field-border: rgba(255, 255, 255, 0.2);
-  --abgi-border: rgba(255, 255, 255, 0.14);
-  --abgi-border-strong: rgba(255, 255, 255, 0.26);
-  --abgi-separator: rgba(255, 255, 255, 0.1);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
-  --abgi-text-muted: #8e8e93;
-  --abgi-accent: #0a84ff;
-  --abgi-accent-text: #64b5ff;
-  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
-  --abgi-success: #30d158;
-  --abgi-warning: #ff9f0a;
-  --abgi-danger: #ff453a;
-  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
-  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: linear-gradient(145deg, rgba(15, 23, 36, 0.94), rgba(11, 18, 30, 0.86)),
+    linear-gradient(160deg, #0f1724, #090f1b 72%);
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-solid: #0f1724;
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-surface-hover: rgba(30, 41, 59, 0.58);
+  --abgi-field: rgba(15, 23, 42, 0.76);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-border-strong: rgba(148, 163, 184, 0.25);
+  --abgi-separator: rgba(148, 163, 184, 0.16);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-text-muted: #64748b;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-success: #4ade80;
+  --abgi-warning: #fbbf24;
+  --abgi-danger: #f87171;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(148, 163, 184, 0.16);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(2, 8, 23, 0.18);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(2, 8, 23, 0.30);
 }
 html[data-theme="dark"] .fishing-page {
   --pink: var(--abgi-accent-text);
@@ -2307,7 +2307,7 @@ html[data-theme="dark"] .fishing-page .fish-badge {
 
 html[data-theme="dark"] .fishing-page .pill-chip.pill-ok {
   background: var(--abgi-surface-2);
-  color: #30d158;
+  color: #4ade80;
   border-color: var(--abgi-border);
 }
 
@@ -2376,11 +2376,11 @@ html[data-theme="dark"] .fishing-page .plan-summary {
 }
 
 html[data-theme="dark"] .fishing-page .state-ok-text {
-  color: #30d158;
+  color: #4ade80;
 }
 
 html[data-theme="dark"] .fishing-page .state-warn-text {
-  color: #ff9f0a;
+  color: #fbbf24;
 }
 
 html[data-theme="dark"] .fishing-page .table-wrap {
@@ -2421,7 +2421,7 @@ html[data-theme="dark"] .fishing-page .mobile-point-card {
 }
 
 html[data-theme="dark"] .fishing-page .m-mini-btn.is-danger {
-  color: #ff6961;
+  color: #fca5a5;
   border-color: var(--abgi-border);
   background: var(--abgi-surface-2);
 }

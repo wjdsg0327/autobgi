@@ -1023,8 +1023,8 @@ async function renderLuckChart() {
 function createLuckChartOption(width) {
   const compact = width < 520
   // 默认主题沿用原配色，Apple 主题提高文字、网格和提示框对比度。
-  const chartText = isDark.value ? '#f5f5f7' : '#d81b60'
-  const chartMuted = isDark.value ? '#a1a1a6' : '#b54d7d'
+  const chartText = isDark.value ? '#f1f5f9' : '#d81b60'
+  const chartMuted = isDark.value ? '#94a3b8' : '#b54d7d'
   const rows = luckStats.value.rows
   const labelThreshold = compact ? 18 : 11
   return {
@@ -1033,13 +1033,13 @@ function createLuckChartOption(width) {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow', shadowStyle: { color: isDark.value ? 'rgba(10, 132, 255, 0.16)' : 'rgba(255, 102, 163, 0.08)' } },
-      backgroundColor: isDark.value ? 'rgba(28, 28, 30, 0.94)' : 'rgba(255, 248, 252, 0.96)',
+      backgroundColor: isDark.value ? 'rgba(15, 23, 36, 0.94)' : 'rgba(255, 248, 252, 0.96)',
       borderColor: isDark.value ? 'rgba(255, 255, 255, 0.14)' : '#e5e8ee',
-      textStyle: { color: isDark.value ? '#f5f5f7' : '#9c1c54', fontSize: 12 },
+      textStyle: { color: isDark.value ? '#f1f5f9' : '#9c1c54', fontSize: 12 },
       formatter(params) {
         const row = rows[params[0]?.dataIndex]
         if (!row) return ''
-        const lines = [`<b style="color:${isDark.value ? '#f5f5f7' : '#4263eb'}">${row.poolName}</b> · ${row.total} 金 · 平均 ${row.average.toFixed(1)} 抽`]
+        const lines = [`<b style="color:${isDark.value ? '#f1f5f9' : '#4263eb'}">${row.poolName}</b> · ${row.total} 金 · 平均 ${row.average.toFixed(1)} 抽`]
         luckBands.forEach(band => {
           const count = row.counts[band.key]
           const percent = row.total ? (count / row.total) * 100 : 0
@@ -1074,7 +1074,7 @@ function createLuckChartOption(width) {
       interval: 25,
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: isDark.value ? '#a1a1a6' : '#c46893', fontSize: 10, formatter: '{value}%' },
+      axisLabel: { color: isDark.value ? '#94a3b8' : '#c46893', fontSize: 10, formatter: '{value}%' },
       splitLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.10)' : 'rgba(255, 153, 204, 0.45)', type: 'dashed' } }
     },
     yAxis: {
@@ -1094,7 +1094,7 @@ function createLuckChartOption(width) {
         },
         rich: {
           pool: { color: chartText, fontSize: 12, fontWeight: 800 },
-          count: { color: isDark.value ? '#a1a1a6' : '#e64980', fontSize: 10, fontWeight: 700 },
+          count: { color: isDark.value ? '#94a3b8' : '#e64980', fontSize: 10, fontWeight: 700 },
           average: { color: chartMuted, fontSize: 10 }
         }
       }
@@ -1110,7 +1110,7 @@ function createLuckChartOption(width) {
         show: true,
         position: 'inside',
         // 彩色柱体较亮，Apple 主题用深色数字保持柱内标注清晰。
-        color: isDark.value ? '#0b0c10' : '#fff',
+        color: isDark.value ? '#090f1b' : '#fff',
         fontSize: 10,
         fontWeight: 700,
         formatter(params) {
@@ -1748,9 +1748,9 @@ function clearNotice() {
 }
 .wish-entry.is-dog { border-color: rgba(191, 151, 54, .45); background: linear-gradient(135deg, rgba(255, 248, 222, .92), rgba(255, 255, 255, .86)); }
 .wish-entry.is-non { border-color: rgba(225, 112, 112, .42); background: linear-gradient(135deg, rgba(255, 235, 235, .92), rgba(255, 255, 255, .86)); }
-html[data-theme="dark"] .wish-entry.is-dog { border-color: rgba(218, 177, 74, .45); background: linear-gradient(135deg, rgba(111, 83, 28, .28), rgba(42, 39, 33, .72)); }
-html[data-theme="dark"] .wish-entry.is-non { border-color: rgba(221, 107, 107, .45); background: linear-gradient(135deg, rgba(110, 43, 48, .30), rgba(43, 35, 38, .74)); }
-html[data-theme="dark"] .state-badge.is-radiance, html[data-theme="dark"] .outcome-badge.is-radiance { color: #f4d989; border-color: rgba(224, 190, 104, .58); background: linear-gradient(135deg, rgba(110, 83, 31, .62), rgba(79, 58, 112, .62)); box-shadow: 0 0 10px rgba(224, 190, 104, .24), inset 0 0 6px rgba(231, 213, 255, .12); }
+html[data-theme="dark"] .wish-entry.is-dog { border-color: rgba(251, 191, 36, .35); background: linear-gradient(135deg, rgba(37, 99, 235, .18), rgba(15, 23, 42, .72)); }
+html[data-theme="dark"] .wish-entry.is-non { border-color: rgba(248, 113, 113, .35); background: linear-gradient(135deg, rgba(37, 99, 235, .14), rgba(15, 23, 42, .76)); }
+html[data-theme="dark"] .state-badge.is-radiance, html[data-theme="dark"] .outcome-badge.is-radiance { color: #fbbf24; border-color: rgba(251, 191, 36, .45); background: linear-gradient(135deg, rgba(37, 99, 235, .22), rgba(15, 23, 42, .82)); box-shadow: 0 0 10px rgba(251, 191, 36, .16), inset 0 0 6px rgba(96, 165, 250, .10); }
 
 .five-portrait,
 .four-portrait {
@@ -2092,37 +2092,36 @@ html[data-theme="dark"] .state-badge.is-radiance, html[data-theme="dark"] .outco
 /* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
 html[data-theme="dark"]:has(.gacha-page) {
   color-scheme: dark;
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
-    linear-gradient(160deg, #12141b, #0b0c10 72%);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-surface-solid: #1c1c1e;
-  --abgi-surface-2: rgba(44, 44, 46, 0.8);
-  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
-  --abgi-field: rgba(18, 18, 20, 0.78);
-  --abgi-field-border: rgba(255, 255, 255, 0.2);
-  --abgi-border: rgba(255, 255, 255, 0.14);
-  --abgi-border-strong: rgba(255, 255, 255, 0.26);
-  --abgi-separator: rgba(255, 255, 255, 0.1);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
-  --abgi-text-muted: #8e8e93;
-  --abgi-accent: #0a84ff;
-  --abgi-accent-text: #64b5ff;
-  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
-  --abgi-success: #30d158;
-  --abgi-warning: #ff9f0a;
-  --abgi-danger: #ff453a;
-  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
-  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: linear-gradient(145deg, rgba(15, 23, 36, 0.94), rgba(11, 18, 30, 0.86));
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-solid: #111c2c;
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-surface-hover: rgba(30, 41, 59, 0.58);
+  --abgi-field: rgba(15, 23, 42, 0.76);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-border-strong: rgba(148, 163, 184, 0.25);
+  --abgi-separator: rgba(148, 163, 184, 0.16);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-text-muted: #64748b;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-success: #4ade80;
+  --abgi-warning: #fbbf24;
+  --abgi-danger: #f87171;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(148, 163, 184, 0.08);
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
+  --abgi-shadow-elevated: 0 20px 60px rgba(2, 8, 23, 0.30);
 }
 html[data-theme="dark"] .gacha-page { background: var(--abgi-bg-gradient); color: var(--abgi-text); --page-bg:var(--abgi-bg); --surface:var(--abgi-surface); --surface-2:var(--abgi-surface-2); --field:var(--abgi-field); --border:var(--abgi-border); --text:var(--abgi-text); --text-secondary:var(--abgi-text-secondary); --text-muted:var(--abgi-text-muted); --accent:var(--abgi-accent); --accent-soft:var(--abgi-accent-soft); --shadow:var(--abgi-shadow); }
 html[data-theme="dark"] .ant-modal:has(.mys-account-list) { color-scheme: dark; background: var(--abgi-surface); color: var(--abgi-text); }
 html[data-theme="dark"] .ant-modal:has(.mys-account-list) .ant-modal-content { background: var(--abgi-surface); color: var(--abgi-text); border: 1px solid var(--abgi-border); }
 html[data-theme="dark"] .ant-modal:has(.mys-account-list) :is(.ant-modal-title, .mys-account-card, .mys-role-row) { color: var(--abgi-text); }
 html[data-theme="dark"] .ant-modal:has(.mys-account-list) .mys-account-card { background: var(--abgi-surface-2); border-color: var(--abgi-border); }
-html[data-theme="dark"] .ant-modal:has(.mys-account-list) .mys-role-row { background: rgba(255,255,255,.06); }
+html[data-theme="dark"] .ant-modal:has(.mys-account-list) .mys-role-row { background: rgba(15, 23, 42, .72); }
 html[data-theme="dark"] .ant-modal:has(.mys-account-list) :is(.mys-account-heading span, .mys-role-row small, .mys-no-roles span, .mys-unavailable-note span) { color: var(--abgi-text-secondary); }
 html[data-theme="dark"] .gacha-page :is(.page-header, .glass-panel) { background: var(--abgi-surface); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border-color: var(--abgi-border); box-shadow: var(--abgi-shadow); }
 html[data-theme="dark"] .gacha-page :is(.header-kicker, .manual-hint, .kpi-label, .kpi-time-text, .luck-sub, .luck-empty, .no-four-star, .empty-state p) { color: var(--abgi-text-secondary); }
@@ -2137,19 +2136,19 @@ html[data-theme="dark"] .gacha-page .luck-chart-shell { border-color: var(--abgi
 /* 将稀有度和运气用前景色标记，进度条改用能承载浅色文字的深灰填充。 */
 html[data-theme="dark"] .gacha-page :is(.five-portrait, .four-portrait, .pity-track, .pity-track small, .four-portrait b, .luck-tag) { background: var(--abgi-surface-2); color: var(--abgi-text); border-color: var(--abgi-border); box-shadow: none; }
 html[data-theme="dark"] .gacha-page .wish-entry:is(:hover, .is-pending) { border-color: var(--abgi-border); box-shadow: none; }
-html[data-theme="dark"] .gacha-page :is(.is-gold .kpi-value, .luck-grade-dog, .five-portrait) { color: #ff9f0a; }
-html[data-theme="dark"] .gacha-page :is(.is-purple .kpi-value, .four-portrait) { color: #bf8cff; }
-html[data-theme="dark"] .gacha-page .luck-grade-normal { color: #ff9f0a; }
-html[data-theme="dark"] .gacha-page .luck-grade-non { color: #ff6961; }
-html[data-theme="dark"] .gacha-page .pity-red .pity-fill { background: rgba(255, 59, 48, 0.16); }
-html[data-theme="dark"] .gacha-page .pity-yellow .pity-fill { background: rgba(255, 149, 0, 0.18); }
-html[data-theme="dark"] .gacha-page .pity-green .pity-fill { background: rgba(52, 199, 89, 0.16); }
+html[data-theme="dark"] .gacha-page :is(.is-gold .kpi-value, .luck-grade-dog, .five-portrait) { color: #fbbf24; }
+html[data-theme="dark"] .gacha-page :is(.is-purple .kpi-value, .four-portrait) { color: #a5b4fc; }
+html[data-theme="dark"] .gacha-page .luck-grade-normal { color: #fbbf24; }
+html[data-theme="dark"] .gacha-page .luck-grade-non { color: #f87171; }
+html[data-theme="dark"] .gacha-page .pity-red .pity-fill { background: rgba(248, 113, 113, 0.16); }
+html[data-theme="dark"] .gacha-page .pity-yellow .pity-fill { background: rgba(251, 191, 36, 0.18); }
+html[data-theme="dark"] .gacha-page .pity-green .pity-fill { background: rgba(74, 222, 128, 0.16); }
 html[data-theme="dark"] .gacha-page .pity-track { color:var(--abgi-text); background:var(--abgi-surface-2); }
-html[data-theme="dark"] .gacha-page .pity-track small { background:rgba(0,0,0,.42); color:var(--abgi-text); }
+html[data-theme="dark"] .gacha-page .pity-track small { background:rgba(9, 15, 27, .72); color:var(--abgi-text); }
 
 /* 玻璃面板与选中状态共享 Apple 主题，输入框保留独立的深灰底色。 */
 html[data-theme="dark"] .gacha-page .nav-btn:hover { background: var(--abgi-surface-hover); border-color: var(--abgi-border); color: var(--abgi-accent-text); }
-html[data-theme="dark"] .gacha-page :is(.sync-btn, .primary-pill-btn, .sync-btn:hover:not(:disabled), .primary-pill-btn:hover:not(:disabled)) { background: var(--abgi-accent); border-color: var(--abgi-accent); color: var(--abgi-text); box-shadow: var(--abgi-shadow); }
+html[data-theme="dark"] .gacha-page :is(.sync-btn, .primary-pill-btn, .sync-btn:hover:not(:disabled), .primary-pill-btn:hover:not(:disabled)) { background: linear-gradient(135deg, #2563eb, #1d4ed8); border-color: var(--abgi-accent); color: var(--abgi-text); box-shadow: var(--abgi-shadow); }
 html[data-theme="dark"] .gacha-page .kpi-card:hover,
 html[data-theme="dark"] .gacha-page .wish-entry:is(:hover, .is-pending),
 html[data-theme="dark"] .gacha-page .syncing-indicator { box-shadow: var(--abgi-shadow); }
@@ -2161,8 +2160,8 @@ html[data-theme="dark"] .gacha-page .view-switch { background: var(--abgi-surfac
 html[data-theme="dark"] .gacha-page .view-switch button { color: var(--abgi-text-secondary); }
 html[data-theme="dark"] .gacha-page .view-switch button.active { background: var(--abgi-accent-soft); color: var(--abgi-accent-text); }
 /* 中文注释：非 scoped 主题覆盖确保深色模式下明光徽章与欧/非卡片保持清晰。 */
-html[data-theme="dark"] .gacha-page .wish-entry.is-dog { border-color: rgba(218, 177, 74, .45); background: linear-gradient(135deg, rgba(111, 83, 28, .28), rgba(42, 39, 33, .72)); }
-html[data-theme="dark"] .gacha-page .wish-entry.is-non { border-color: rgba(221, 107, 107, .45); background: linear-gradient(135deg, rgba(110, 43, 48, .30), rgba(43, 35, 38, .74)); }
+html[data-theme="dark"] .gacha-page .wish-entry.is-dog { border-color: rgba(251, 191, 36, .35); background: linear-gradient(135deg, rgba(37, 99, 235, .18), rgba(15, 23, 42, .72)); }
+html[data-theme="dark"] .gacha-page .wish-entry.is-non { border-color: rgba(248, 113, 113, .35); background: linear-gradient(135deg, rgba(127, 29, 29, .26), rgba(15, 23, 42, .72)); }
 html[data-theme="dark"] .gacha-page .state-badge.is-radiance,
-html[data-theme="dark"] .gacha-page .outcome-badge.is-radiance { color: #f4d989; border-color: rgba(224, 190, 104, .58); background: linear-gradient(135deg, rgba(110, 83, 31, .62), rgba(79, 58, 112, .62)); box-shadow: 0 0 10px rgba(224, 190, 104, .24), inset 0 0 6px rgba(231, 213, 255, .12); }
+html[data-theme="dark"] .gacha-page .outcome-badge.is-radiance { color: #fbbf24; border-color: rgba(251, 191, 36, .45); background: linear-gradient(135deg, rgba(37, 99, 235, .22), rgba(15, 23, 42, .82)); box-shadow: 0 0 10px rgba(251, 191, 36, .16), inset 0 0 6px rgba(96, 165, 250, .10); }
 </style>

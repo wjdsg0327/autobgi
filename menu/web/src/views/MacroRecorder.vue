@@ -894,22 +894,22 @@ onBeforeUnmount(() => {
 <style>
 /* 液态玻璃主题仅覆盖当前页面及弹窗。 */
 html[data-theme="dark"] .macro-page {
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-surface-2: rgba(44, 44, 46, 0.78);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: var(--abgi-bg);
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
   --abgi-field: var(--abgi-surface-2);
-  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
-  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-surface-hover: rgba(59, 130, 246, 0.14);
+  --abgi-border: rgba(148, 163, 184, 0.16);
   --abgi-border-strong: rgba(255, 255, 255, 0.28);
   --abgi-field-border: var(--abgi-border);
   --abgi-separator: var(--abgi-border);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
   --abgi-text-muted: #6e6e73;
-  --abgi-accent: #0a84ff;
-  --abgi-accent-text: #409cff;
-  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(59, 130, 246, 0.2);
   --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
   color-scheme: dark;
 }

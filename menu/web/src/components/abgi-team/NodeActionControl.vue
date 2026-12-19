@@ -231,7 +231,7 @@ onBeforeUnmount(() => {
 
 <style>
 /* 卡片操作文字在深色玻璃背景下保持清晰，错误提示使用高对比红色。 */
-html[data-theme="dark"] .node-actions.node-actions .node-actions__heading { color: var(--abgi-accent-text, #409cff); }
-html[data-theme="dark"] .node-actions.node-actions .node-actions__hint { color: var(--abgi-text-secondary, #a1a1a6); }
-html[data-theme="dark"] .node-actions.node-actions .node-actions__error { color: var(--abgi-danger, #ff453a); }
+html[data-theme="dark"] .node-actions.node-actions .node-actions__heading { color: var(--abgi-accent-text, #60a5fa); }
+html[data-theme="dark"] .node-actions.node-actions .node-actions__hint { color: var(--abgi-text-secondary, #94a3b8); }
+html[data-theme="dark"] .node-actions.node-actions .node-actions__error { color: var(--abgi-danger, #f87171); }
 </style>

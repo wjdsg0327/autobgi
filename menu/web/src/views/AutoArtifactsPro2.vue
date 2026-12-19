@@ -196,7 +196,7 @@ const renderChart = async (data, retryCount = 0) => {
   }))
 
   // 切换主题时同步更新折线、标记与渐变填充。
-  const EXP_COLOR = isDark.value ? '#0a84ff' : '#ff4fa8'
+  const EXP_COLOR = isDark.value ? '#3b82f6' : '#ff4fa8'
   const MORA_COLOR = isDark.value ? '#bf5af2' : '#7c5cff'
   const areaGradient = (color) =>
     new echarts.graphic.LinearGradient(0, 0, 0, 1, [
@@ -212,7 +212,7 @@ const renderChart = async (data, retryCount = 0) => {
     symbolSize: 7,
     sampling: 'lttb',
     lineStyle: { width: 3, color },
-    itemStyle: { color, borderColor: isDark.value ? '#1c1c1e' : '#fff', borderWidth: 2 },
+    itemStyle: { color, borderColor: isDark.value ? '#0f1724' : '#fff', borderWidth: 2 },
     emphasis: { focus: 'series', scale: 1.4 },
     // 均次参考线
     markLine: {
@@ -236,24 +236,24 @@ const renderChart = async (data, retryCount = 0) => {
     animationEasing: 'cubicOut',
     tooltip: {
       trigger: 'axis',
-      backgroundColor: isDark.value ? 'rgba(28, 28, 30, 0.94)' : 'rgba(255, 255, 255, 0.96)',
+      backgroundColor: isDark.value ? 'rgba(15, 23, 36, 0.94)' : 'rgba(255, 255, 255, 0.96)',
       borderColor: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(124, 92, 255, 0.25)',
       borderWidth: 1,
       padding: [10, 14],
       extraCssText: isDark.value ? 'backdrop-filter: blur(20px) saturate(180%); border-radius: 12px; box-shadow: var(--abgi-shadow);' : 'box-shadow: 0 12px 32px rgba(124, 92, 255, 0.18); border-radius: 12px;',
-      textStyle: { color: isDark.value ? '#f5f5f7' : '#3b2358', fontSize: 12.5 },
+      textStyle: { color: isDark.value ? '#f1f5f9' : '#3b2358', fontSize: 12.5 },
       axisPointer: {
         type: 'line',
-        lineStyle: { color: isDark.value ? '#a1a1a6' : 'rgba(124, 92, 255, 0.4)', type: 'dashed' }
+        lineStyle: { color: isDark.value ? '#94a3b8' : 'rgba(124, 92, 255, 0.4)', type: 'dashed' }
       },
       formatter: function (params) {
         let html = `<div style="font-weight:800;margin-bottom:6px;">${params[0].axisValue}</div>`
         params.forEach((item) => {
           html += `<div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
             ${item.marker}
-            <span style="color:${isDark.value ? '#a1a1a6' : '#6b5a86'};">${item.seriesName}</span>
+            <span style="color:${isDark.value ? '#94a3b8' : '#6b5a86'};">${item.seriesName}</span>
             <span style="font-weight:800;margin-left:auto;padding-left:18px;font-variant-numeric:tabular-nums;">${Number(item.value).toLocaleString('zh-CN')}</span>
-            <span style="background:${isDark.value ? 'rgba(255, 255, 255, 0.10)' : '#f3eaff'};color:${isDark.value ? '#f5f5f7' : '#7c5cff'};border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;">路线 ${item.data.line}</span>
+            <span style="background:${isDark.value ? 'rgba(255, 255, 255, 0.10)' : '#f3eaff'};color:${isDark.value ? '#f1f5f9' : '#7c5cff'};border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;">路线 ${item.data.line}</span>
           </div>`
         })
         return html
@@ -265,7 +265,7 @@ const renderChart = async (data, retryCount = 0) => {
       itemWidth: 16,
       itemHeight: 5,
       itemGap: 20,
-      textStyle: { color: isDark.value ? '#f5f5f7' : '#5a4a75', fontSize: 12, fontWeight: 600 },
+      textStyle: { color: isDark.value ? '#f1f5f9' : '#5a4a75', fontSize: 12, fontWeight: 600 },
       data: ['狗粮经验', '摩拉']
     },
     toolbox: {
@@ -274,7 +274,7 @@ const renderChart = async (data, retryCount = 0) => {
       feature: {
         saveAsImage: { title: '保存为图片', name: fileName.value || '收益折线图' }
       },
-      iconStyle: { borderColor: isDark.value ? '#a1a1a6' : 'rgba(124, 92, 255, 0.55)' },
+      iconStyle: { borderColor: isDark.value ? '#94a3b8' : 'rgba(124, 92, 255, 0.55)' },
       emphasis: { iconStyle: { borderColor: EXP_COLOR } }
     },
     grid: {
@@ -291,7 +291,7 @@ const renderChart = async (data, retryCount = 0) => {
       axisTick: { show: false },
       axisLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(59, 35, 88, 0.18)' } },
       axisLabel: {
-        color: isDark.value ? '#a1a1a6' : INK_SOFT,
+        color: isDark.value ? '#94a3b8' : INK_SOFT,
         fontSize: 11,
         hideOverlap: true,
         formatter: shortDate,
@@ -303,7 +303,7 @@ const renderChart = async (data, retryCount = 0) => {
       type: 'value',
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: isDark.value ? '#a1a1a6' : INK_SOFT, fontSize: 11, formatter: fmtCompact },
+      axisLabel: { color: isDark.value ? '#94a3b8' : INK_SOFT, fontSize: 11, formatter: fmtCompact },
       splitLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.10)' : 'rgba(124, 92, 255, 0.12)', type: [4, 4] } }
     },
     dataZoom: [
@@ -318,7 +318,7 @@ const renderChart = async (data, retryCount = 0) => {
         height: 20,
         bottom: 8,
         borderColor: 'transparent',
-        backgroundColor: isDark.value ? 'rgba(28, 28, 30, 0.94)' : 'rgba(124, 92, 255, 0.07)',
+        backgroundColor: isDark.value ? 'rgba(15, 23, 36, 0.94)' : 'rgba(124, 92, 255, 0.07)',
         fillerColor: isDark.value ? 'rgba(10, 132, 255, 0.14)' : 'rgba(255, 79, 168, 0.14)',
         handleIcon: 'circle',
         handleSize: '62%',
@@ -326,7 +326,7 @@ const renderChart = async (data, retryCount = 0) => {
         moveHandleSize: 0,
         brushSelect: false,
         labelFormatter: (index, valueStr) => shortDate(valueStr),
-        textStyle: { color: isDark.value ? '#a1a1a6' : INK_SOFT, fontSize: 10 },
+        textStyle: { color: isDark.value ? '#94a3b8' : INK_SOFT, fontSize: 10 },
         dataBackground: {
           lineStyle: { color: isDark.value ? 'rgba(10, 132, 255, 0.3)' : 'rgba(255, 79, 168, 0.3)' },
           areaStyle: { color: isDark.value ? 'rgba(10, 132, 255, 0.08)' : 'rgba(255, 79, 168, 0.08)' }
@@ -346,12 +346,12 @@ const renderChart = async (data, retryCount = 0) => {
         markPoint: {
           symbol: 'circle',
           symbolSize: 9,
-          itemStyle: { color: isDark.value ? '#1c1c1e' : '#fff', borderColor: EXP_COLOR, borderWidth: 2.5 },
+          itemStyle: { color: isDark.value ? '#0f1724' : '#fff', borderColor: EXP_COLOR, borderWidth: 2.5 },
           label: {
             show: true,
             position: 'top',
             distance: 8,
-            color: isDark.value ? '#0a84ff' : '#d6336c',
+            color: isDark.value ? '#3b82f6' : '#d6336c',
             fontWeight: 800,
             fontSize: 11,
             formatter: (p) => fmtCompact(p.value)
@@ -745,30 +745,30 @@ onUnmounted(() => {
 /* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
 html[data-theme="dark"]:has(#rotate-wrapper.page) {
   color-scheme: dark;
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
-    linear-gradient(160deg, #12141b, #0b0c10 72%);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-surface-solid: #1c1c1e;
-  --abgi-surface-2: rgba(44, 44, 46, 0.8);
-  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
-  --abgi-field: rgba(18, 18, 20, 0.78);
-  --abgi-field-border: rgba(255, 255, 255, 0.2);
-  --abgi-border: rgba(255, 255, 255, 0.14);
-  --abgi-border-strong: rgba(255, 255, 255, 0.26);
-  --abgi-separator: rgba(255, 255, 255, 0.1);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
-  --abgi-text-muted: #8e8e93;
-  --abgi-accent: #0a84ff;
-  --abgi-accent-text: #64b5ff;
-  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
-  --abgi-success: #30d158;
-  --abgi-warning: #ff9f0a;
-  --abgi-danger: #ff453a;
-  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
-  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: linear-gradient(145deg, rgba(15, 23, 36, 0.94), rgba(11, 18, 30, 0.86)),
+    linear-gradient(160deg, #0f1724, #090f1b 72%);
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-solid: #0f1724;
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-surface-hover: rgba(30, 41, 59, 0.58);
+  --abgi-field: rgba(15, 23, 42, 0.76);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-border-strong: rgba(148, 163, 184, 0.25);
+  --abgi-separator: rgba(148, 163, 184, 0.16);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-text-muted: #64748b;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-success: #4ade80;
+  --abgi-warning: #fbbf24;
+  --abgi-danger: #f87171;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(148, 163, 184, 0.16);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(2, 8, 23, 0.18);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(2, 8, 23, 0.30);
 }
 html[data-theme="dark"] #rotate-wrapper.page {
   --pink: var(--abgi-accent-text);

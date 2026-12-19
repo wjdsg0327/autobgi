@@ -679,21 +679,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--home-primar
 html[data-theme="dark"] body.my-bag-theme,
 html[data-theme="dark"] #app.my-bag-root-theme,
 html[data-theme="dark"] .my-bag-page {
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-surface-2: rgba(44, 44, 46, 0.78);
-  --abgi-field: var(--abgi-surface-2);
-  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
-  --abgi-border: rgba(255, 255, 255, 0.14);
-  --abgi-field-border: var(--abgi-border);
-  --abgi-separator: var(--abgi-border);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
-  --abgi-accent: #0a84ff;
-  --abgi-accent-text: #409cff;
-  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
-  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: linear-gradient(145deg, rgba(15, 23, 36, 0.94), rgba(11, 18, 30, 0.86));
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-field: rgba(15, 23, 42, 0.76);
+  --abgi-surface-hover: rgba(30, 41, 59, 0.58);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-separator: rgba(148, 163, 184, 0.16);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
   color-scheme: dark;
 }
 html[data-theme="dark"].my-bag-theme,
@@ -743,8 +743,8 @@ html[data-theme="dark"] .my-bag-page :is(.region-tab.active, .common-category-ta
   background: var(--abgi-accent-soft);
   box-shadow: none;
 }
-html[data-theme="dark"] .my-bag-page .solid-action { color: var(--abgi-text); background: var(--abgi-accent); border-color: var(--abgi-accent); box-shadow: none; }
-html[data-theme="dark"] .my-bag-page :is(.solid-action:hover, .solid-action:focus-visible) { background: var(--abgi-accent); box-shadow: 0 0 0 2px var(--abgi-accent-soft); }
+html[data-theme="dark"] .my-bag-page .solid-action { color: var(--abgi-text); background: linear-gradient(135deg, #2563eb, #1d4ed8); border-color: var(--abgi-accent); box-shadow: none; }
+html[data-theme="dark"] .my-bag-page :is(.solid-action:hover, .solid-action:focus-visible) { background: linear-gradient(135deg, #2563eb, #1d4ed8); box-shadow: 0 0 0 2px var(--abgi-accent-soft); }
 html[data-theme="dark"] .my-bag-page .common-category-tabs { border-color: var(--abgi-separator); }
 html[data-theme="dark"] .my-bag-page .search-box { background: var(--abgi-field); }
 html[data-theme="dark"] .my-bag-page .search-box:focus-within { border-color: var(--abgi-accent); box-shadow: 0 0 0 2px var(--abgi-accent-soft); }

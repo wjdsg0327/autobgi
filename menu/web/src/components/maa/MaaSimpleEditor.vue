@@ -360,6 +360,22 @@ const saveApplication = () => {
 </style>
 
 <style>
+html[data-theme="dark"] .maa-simple-editor {
+  /* 暗色工作台变量与 AiTeamRecommend.vue 保持一致。 */
+  --abgi-bg-gradient: #090f1b;
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-surface-hover: rgba(30, 41, 59, 0.58);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-accent-text: #60a5fa;
+  --abgi-warning: #fbbf24;
+  --abgi-danger: #fca5a5;
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
+}
 /* 深色玻璃面板和蓝色高亮仅在 Apple 主题下生效。 */
 html[data-theme="dark"] .maa-simple-editor { color: var(--abgi-text); background: var(--abgi-bg-gradient); }
 html[data-theme="dark"] .maa-simple-editor :is(.simple-header, .application-panel, .step-panel, .simple-inspector) { border-color: var(--abgi-border); background: var(--abgi-surface); box-shadow: var(--abgi-shadow); backdrop-filter: blur(20px) saturate(180%); }

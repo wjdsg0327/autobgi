@@ -263,13 +263,13 @@ onMounted(async () => {
 <style>
 /* 液态玻璃：通过现有页头限定计划页，背景透出深色渐变，玻璃面板沿用半透明边框与阴影。 */
 html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="一条龙计划"]) {
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-border: rgba(255, 255, 255, 0.14);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
-  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: linear-gradient(145deg, rgba(15, 23, 36, 0.94), rgba(11, 18, 30, 0.86));
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
   color-scheme: dark;
 }
 html[data-theme="dark"] .kawaii-page:has(.ant-page-header-heading-title[title="一条龙计划"]) {

@@ -721,14 +721,14 @@ const renderChart = () => {
 
   chartInstance.setOption({
     animationDuration: 420,
-    color: isDark.value ? ['#ff6482', '#ff9f0a'] : ['#bf4658', '#c99435'],
+    color: isDark.value ? ['#ff6482', '#fbbf24'] : ['#bf4658', '#c99435'],
     tooltip: {
       trigger: 'axis',
-      backgroundColor: isDark.value ? '#1c1c1e' : 'rgba(23, 40, 59, 0.94)',
+      backgroundColor: isDark.value ? '#111c2c' : 'rgba(23, 40, 59, 0.94)',
       borderColor: isDark.value ? 'rgba(255, 255, 255, 0.14)' : undefined,
       borderWidth: isDark.value ? 1 : 0,
       padding: [9, 11],
-      textStyle: { color: isDark.value ? '#f5f5f7' : '#f7fbfd', fontWeight: 700 },
+      textStyle: { color: isDark.value ? '#f1f5f9' : '#f7fbfd', fontWeight: 700 },
       formatter(params) {
         const items = Array.isArray(params) ? params : []
         const heal = Number(items.find(item => item.seriesName === '回血次数')?.value || 0)
@@ -743,7 +743,7 @@ const renderChart = () => {
       itemWidth: 14,
       itemHeight: 8,
       data: ['回血次数', '死亡次数'],
-      textStyle: { color: isDark.value ? '#f5f5f7' : '#40566c', fontWeight: 700 }
+      textStyle: { color: isDark.value ? '#f1f5f9' : '#40566c', fontWeight: 700 }
     },
     grid: { left: 44, right: 18, top: 46, bottom: 34 },
     xAxis: {
@@ -752,7 +752,7 @@ const renderChart = () => {
       axisTick: { show: false },
       axisLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(53, 78, 103, 0.24)' } },
       axisLabel: {
-        color: isDark.value ? '#a1a1a6' : '#5d6f82',
+        color: isDark.value ? '#94a3b8' : '#5d6f82',
         formatter: value => String(value).slice(5)
       }
     },
@@ -760,7 +760,7 @@ const renderChart = () => {
       type: 'value',
       minInterval: 1,
       splitLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(53, 78, 103, 0.12)' } },
-      axisLabel: { color: isDark.value ? '#a1a1a6' : '#5d6f82' }
+      axisLabel: { color: isDark.value ? '#94a3b8' : '#5d6f82' }
     },
     series: [
       {
@@ -776,7 +776,7 @@ const renderChart = () => {
         smooth: 0.28,
         symbolSize: 7,
         lineStyle: { width: 3 },
-        areaStyle: { color: isDark.value ? 'rgba(255, 159, 10, 0.16)' : 'rgba(201, 148, 53, 0.08)' },
+        areaStyle: { color: isDark.value ? 'rgba(251, 191, 36, 0.16)' : 'rgba(201, 148, 53, 0.08)' },
         data: deaths
       }
     ]
@@ -2176,24 +2176,24 @@ onBeforeUnmount(() => {
 <style>
 /* 报表共用深色渐变与玻璃面板，回血和死亡继续保留各自的语义颜色。 */
 html[data-theme="dark"] .life-report-page {
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-surface-2: rgba(44, 44, 46, 0.78);
-  --abgi-field: var(--abgi-surface-2);
-  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
-  --abgi-border: rgba(255, 255, 255, 0.14);
-  --abgi-field-border: var(--abgi-border);
-  --abgi-separator: var(--abgi-border);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
-  --abgi-text-muted: #6e6e73;
-  --abgi-accent: #0a84ff;
-  --abgi-accent-text: #409cff;
-  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
-  --abgi-success: #30d158;
-  --abgi-warning: #ff9f0a;
-  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: linear-gradient(145deg, rgba(15, 23, 36, 0.94), rgba(11, 18, 30, 0.86));
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-field: rgba(15, 23, 42, 0.76);
+  --abgi-surface-hover: rgba(30, 41, 59, 0.58);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-separator: rgba(148, 163, 184, 0.16);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-text-muted: #64748b;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-success: #4ade80;
+  --abgi-warning: #fbbf24;
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
   color-scheme: dark;
 }
 html[data-theme="dark"] .life-report-page {
@@ -2203,7 +2203,7 @@ html[data-theme="dark"] .life-report-page {
   --report-paper: var(--abgi-surface);
   --report-paper-strong: var(--abgi-surface-2);
   --report-blue: var(--abgi-accent-text);
-  --report-heal: #ff6482;
+  --report-heal: #fca5a5;
   --report-death: var(--abgi-warning);
   background: var(--abgi-bg-gradient);
 }
@@ -2211,7 +2211,7 @@ html[data-theme="dark"] .life-report-page :is(.report-card, .overview-panel, .tr
 html[data-theme="dark"] .life-report-page :is(.report-stamp, .scope-segment, .report-button, .main-trigger, .kpi-card, .ranking-date-note, .ledger-control, .search-control, .rank-index, .ranking-header, .detail-header, .detail-total-bar, .event-type span, .source-type span) { background: var(--abgi-surface-2); border-color: var(--abgi-border); box-shadow: none; }
 html[data-theme="dark"] .life-report-page .report-card::before,
 html[data-theme="dark"] .life-report-page .composition-row > i { background: var(--abgi-surface-hover); }
-html[data-theme="dark"] .life-report-page .report-watermark { color: rgba(255, 255, 255, 0.06); }
+html[data-theme="dark"] .life-report-page .report-watermark { color: rgba(148, 163, 184, 0.06); }
 html[data-theme="dark"] .life-report-page :is(.main-trigger, .report-button, .ranking-header, .detail-header, .rank-stat.ratio strong, .rank-stat.neutral strong) { color: var(--abgi-text); }
 html[data-theme="dark"] .life-report-page :is(.main-trigger > span, .main-trigger > small, .rank-index, .source-type.unknown span) { color: var(--abgi-text-secondary); }
 html[data-theme="dark"] .life-report-page :is(.report-stamp strong, .rank-stat.heal strong, .event-type.heal span, .detail-counts .heal) { color: var(--report-heal); }

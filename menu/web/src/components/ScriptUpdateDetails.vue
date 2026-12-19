@@ -319,71 +319,71 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 html[data-theme="dark"] .update-details-mask {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
-  --details-pink: var(--abgi-accent-text, #409cff);
-  --details-ink: var(--abgi-text, #f5f5f7);
-  --details-sub: var(--abgi-text-secondary, #a1a1a6);
+  --details-pink: var(--abgi-accent-text, #60a5fa);
+  --details-ink: var(--abgi-text, #f1f5f9);
+  --details-sub: var(--abgi-text-secondary, #94a3b8);
   background: rgba(0, 0, 0, 0.58);
   color-scheme: dark;
 }
 html[data-theme="dark"] .update-details-panel {
-  background: var(--abgi-surface-solid, #1c1c1e);
+  background: var(--abgi-surface-solid, #0f1724);
   border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
   box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
 }
 /* 来源、文件和提交卡片使用玻璃面板，辅助按钮保留轻量深色底色。 */
 html[data-theme="dark"] .update-details-panel :is(.source-card, .file-card, .commit-card) {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  background: var(--abgi-surface, rgba(28, 28, 30, 0.72));
+  background: var(--abgi-surface, rgba(15, 23, 36, 0.88));
   border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
   backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
 }
 html[data-theme="dark"] .update-details-panel :is(.close-button, .secondary-button) {
-  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
+  background: var(--abgi-surface-2, rgba(15, 23, 42, 0.76));
   border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  color: var(--abgi-text-secondary, #a1a1a6);
+  color: var(--abgi-text-secondary, #94a3b8);
 }
 html[data-theme="dark"] .update-details-panel :is(.details-body, .details-footer) {
   border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1));
 }
 html[data-theme="dark"] .update-details-panel :is(.dependency-tag, .file-status, .warning-list) {
-  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
+  background: var(--abgi-surface-2, rgba(15, 23, 42, 0.76));
   border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  color: var(--abgi-text, #f5f5f7);
+  color: var(--abgi-text, #f1f5f9);
 }
 /* 主操作使用蓝色，与辅助按钮和状态标签区分。 */
 html[data-theme="dark"] .update-details-panel .action-button:not(.secondary-button) {
-  background: var(--abgi-accent, #0a84ff);
-  border-color: var(--abgi-accent, #0a84ff);
+  background: var(--abgi-accent, #3b82f6);
+  border-color: var(--abgi-accent, #3b82f6);
   color: #ffffff;
 }
 /* 变更状态通过高对比语义色区分，统一标签和警告底色。 */
 html[data-theme="dark"] .update-details-panel .status-added {
-  color: var(--abgi-success, #30d158);
+  color: var(--abgi-success, #4ade80);
 }
 html[data-theme="dark"] .update-details-panel :is(.status-modified, .warning-list) {
-  color: var(--abgi-warning, #ff9f0a);
+  color: var(--abgi-warning, #fbbf24);
 }
 html[data-theme="dark"] .update-details-panel :is(.status-deleted, .error-state strong) {
-  color: var(--abgi-danger, #ff453a);
+  color: var(--abgi-danger, #f87171);
 }
 html[data-theme="dark"] .update-details-panel :is(.status-renamed, .status-copied, .dependency-tag) {
   color: #bf5af2;
 }
 html[data-theme="dark"] .update-details-panel .loading-ring {
   border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  border-top-color: var(--abgi-accent-text, #409cff);
+  border-top-color: var(--abgi-accent-text, #60a5fa);
 }
 html[data-theme="dark"] .update-details-panel :is(button:hover:not(:disabled), .commit-card > summary:hover) {
   background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16));
-  color: var(--abgi-accent-text, #409cff);
+  color: var(--abgi-accent-text, #60a5fa);
 }
 html[data-theme="dark"] .update-details-panel .action-button:not(.secondary-button):hover:not(:disabled) {
-  background: var(--abgi-accent, #0a84ff);
+  background: var(--abgi-accent, #3b82f6);
   color: #ffffff;
   box-shadow: 0 0 0 3px var(--abgi-accent-soft, rgba(10, 132, 255, 0.2));
 }
 html[data-theme="dark"] .update-details-panel :is(button:focus-visible, a:focus-visible, summary:focus-visible) {
-  outline-color: var(--abgi-accent-text, #409cff);
+  outline-color: var(--abgi-accent-text, #60a5fa);
 }
 </style>

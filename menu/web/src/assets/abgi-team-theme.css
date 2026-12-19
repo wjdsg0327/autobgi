@@ -273,98 +273,125 @@ body.abgi-team-moongazer .ant-message .anticon { color: #1459bd; }
 /* 深色玻璃共享全局深色变量，两套团酱外观保留原有布局与字体。 */
 html[data-theme="dark"] .team-page.team-page,
 html[data-theme="dark"] body.abgi-team-moongazer {
-  --team-bg: var(--abgi-bg-gradient, #0b0c10);
+  /* 深色主题局部变量与 AI 推荐工作台保持一致，避免继承旧的灰黑全局变量。 */
+  --abgi-bg-gradient: #090f1b;
+  --abgi-bg: #090f1b;
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-solid: #111c2c;
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-surface-hover: rgba(37, 99, 235, 0.14);
+  --abgi-field: rgba(15, 23, 42, 0.72);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-border-strong: rgba(148, 163, 184, 0.25);
+  --abgi-separator: rgba(148, 163, 184, 0.16);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-text-muted: #64748b;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-success: #4ade80;
+  --abgi-warning: #fbbf24;
+  --abgi-danger: #f87171;
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
+  --team-bg: var(--abgi-bg-gradient, #090f1b);
   --team-bg-dot: transparent;
-  --team-text: var(--abgi-text, #f5f5f7);
-  --team-text-strong: var(--abgi-text, #f5f5f7);
-  --team-brand: var(--abgi-accent, #0a84ff);
-  --team-brand-soft: var(--abgi-accent-text, #409cff);
-  --team-brand-dark: var(--abgi-accent-text, #409cff);
-  --team-accent: var(--abgi-accent-text, #409cff);
-  --team-muted: var(--abgi-text-secondary, #a1a1a6);
-  --team-panel: var(--abgi-surface, rgba(28, 28, 30, 0.72));
-  --team-panel-strong: var(--abgi-surface-solid, #1c1c1e);
-  --team-panel-soft: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
-  --team-row-bg: var(--abgi-surface, rgba(28, 28, 30, 0.72));
-  --team-panel-border: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  --team-card-muted: var(--abgi-text-secondary, #a1a1a6);
-  --team-line: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  --team-separator: var(--abgi-separator, rgba(255, 255, 255, 0.1));
-  --team-field: var(--abgi-field, rgba(44, 44, 46, 0.72));
-  --team-field-line: var(--abgi-field-border, rgba(255, 255, 255, 0.16));
-  --team-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
-  --team-card-bg: var(--abgi-surface, rgba(28, 28, 30, 0.72));
-  --team-card-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
-  --team-card-hover-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
-  --team-card-focus-shadow: 0 0 0 2px var(--abgi-accent-text, #409cff);
-  --team-card-selected-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(10, 132, 255, 0.2));
-  --team-card-header-bg: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
-  --team-tint: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2));
-  --team-icon: var(--abgi-text-secondary, #a1a1a6);
-  --team-media-overlay: var(--abgi-surface-solid, #1c1c1e);
-  --team-muted-strong: var(--abgi-text-secondary, #a1a1a6);
-  --team-progress-track: var(--abgi-separator, rgba(255, 255, 255, 0.1));
+  --team-text: var(--abgi-text, #f1f5f9);
+  --team-text-strong: var(--abgi-text, #f1f5f9);
+  --team-brand: var(--abgi-accent, #3b82f6);
+  --team-brand-soft: var(--abgi-accent-text, #60a5fa);
+  --team-brand-dark: var(--abgi-accent-text, #60a5fa);
+  --team-accent: var(--abgi-accent-text, #60a5fa);
+  --team-muted: var(--abgi-text-secondary, #94a3b8);
+  --team-panel: var(--abgi-surface, rgba(15, 23, 36, 0.88));
+  --team-panel-strong: var(--abgi-surface-solid, #111c2c);
+  --team-panel-soft: var(--abgi-surface-2, rgba(15, 23, 42, 0.72));
+  --team-row-bg: var(--abgi-surface, rgba(15, 23, 36, 0.88));
+  --team-panel-border: var(--abgi-border, rgba(148, 163, 184, 0.16));
+  --team-card-muted: var(--abgi-text-secondary, #94a3b8);
+  --team-line: var(--abgi-border, rgba(148, 163, 184, 0.16));
+  --team-separator: var(--abgi-separator, rgba(148, 163, 184, 0.16));
+  --team-field: var(--abgi-field, rgba(15, 23, 42, 0.72));
+  --team-field-line: var(--abgi-field-border, rgba(148, 163, 184, 0.22));
+  --team-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18));
+  --team-card-bg: var(--abgi-surface, rgba(15, 23, 36, 0.88));
+  --team-card-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18));
+  --team-card-hover-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18));
+  --team-card-focus-shadow: 0 0 0 2px var(--abgi-accent-text, #60a5fa);
+  --team-card-selected-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(37, 99, 235, 0.14));
+  --team-card-header-bg: var(--abgi-surface-2, rgba(15, 23, 42, 0.72));
+  --team-tint: var(--abgi-accent-soft, rgba(37, 99, 235, 0.14));
+  --team-icon: var(--abgi-text-secondary, #94a3b8);
+  --team-media-overlay: var(--abgi-surface-solid, #111c2c);
+  --team-muted-strong: var(--abgi-text-secondary, #94a3b8);
+  --team-progress-track: var(--abgi-separator, rgba(148, 163, 184, 0.16));
   --team-progress-shadow: none;
-  --team-brand-highlight: var(--abgi-accent-text, #409cff);
-  --team-scrollbar: var(--abgi-field-border, rgba(255, 255, 255, 0.16));
-  --team-active-bg: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2));
-  --team-row-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
-  --team-row-hover-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
-  color: var(--abgi-text, #f5f5f7);
-  background: var(--abgi-bg-gradient, #0b0c10);
+  --team-brand-highlight: var(--abgi-accent-text, #60a5fa);
+  --team-scrollbar: var(--abgi-field-border, rgba(148, 163, 184, 0.22));
+  --team-active-bg: var(--abgi-accent-soft, rgba(37, 99, 235, 0.14));
+  --team-row-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18));
+  --team-row-hover-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18));
+  color: var(--abgi-text, #f1f5f9);
+  background: var(--abgi-bg-gradient, #090f1b);
 }
 
 /* 深色玻璃面板采用半透明玻璃、半透明白色细边和统一阴影。 */
 html[data-theme="dark"] .team-page.team-page :is(.glass-panel, .monitor-card, .connection-row, .hotkey-button, .result-row, .cluster-stat) {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  background: var(--abgi-surface, rgba(28, 28, 30, 0.72));
+  border-color: var(--abgi-border, rgba(148, 163, 184, 0.16));
+  background: var(--abgi-surface, rgba(15, 23, 36, 0.88));
   backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
-  color: var(--abgi-text, #f5f5f7);
+  box-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18));
+  color: var(--abgi-text, #f1f5f9);
 }
 html[data-theme="dark"] .team-page.team-page :is(.monitor-card:hover, .connection-row:hover, .hotkey-button:hover:not(:disabled)) {
-  border-color: var(--abgi-accent-text, #409cff);
-  background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16));
-  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
+  border-color: var(--abgi-accent-text, #60a5fa);
+  background: var(--abgi-surface-hover, rgba(37, 99, 235, 0.14));
+  box-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18));
 }
 /* 节点选中状态以蓝色底和边框强调，区别于普通悬停。 */
 html[data-theme="dark"] .team-page.team-page :is(.connection-row.is-active, .monitor-card.is-selected, .monitor-card.is-focused) {
-  border-color: var(--abgi-accent, #0a84ff);
-  background: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2));
-  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
+  border-color: var(--abgi-accent, #3b82f6);
+  background: var(--abgi-accent-soft, rgba(37, 99, 235, 0.14));
+  box-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18));
 }
 /* 全屏节点保留深色背景，键盘焦点始终使用清晰蓝色描边。 */
-html[data-theme="dark"] .team-page.team-page .monitor-card.monitor-card:is(.is-fullscreen, :fullscreen) { background: var(--abgi-bg-gradient, #0b0c10); }
-html[data-theme="dark"] .team-page.team-page .monitor-card.monitor-card:focus-visible { box-shadow: 0 0 0 2px var(--abgi-accent-text, #409cff); }
+html[data-theme="dark"] .team-page.team-page .monitor-card.monitor-card:is(.is-fullscreen, :fullscreen) { background: var(--abgi-bg-gradient, #090f1b); }
+html[data-theme="dark"] .team-page.team-page .monitor-card.monitor-card:focus-visible { box-shadow: 0 0 0 2px var(--abgi-accent-text, #60a5fa); }
 html[data-theme="dark"] .team-page.team-page .brand-mark {
-  background: var(--abgi-accent, #0a84ff);
+  background: var(--abgi-accent, #3b82f6);
   color: #ffffff;
-  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
+  box-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18));
+}
+html[data-theme="dark"] .team-page.team-page :is(.ant-btn-primary, .header-action-button.is-primary) {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  border-color: #2563eb;
+  color: #ffffff;
 }
 
 /* 望月门户弹层使用实心表面，避免底层内容透出干扰阅读。 */
 html[data-theme="dark"] body.abgi-team-moongazer :is(.ant-drawer-content, .ant-drawer-header, .ant-drawer-body, .ant-modal-content, .ant-modal-header, .ant-modal-body, .ant-modal-footer, .ant-select-dropdown, .ant-dropdown-menu, .ant-tooltip-inner, .ant-message-notice-content) {
-  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  background: var(--abgi-surface-solid, #1c1c1e);
-  color: var(--abgi-text, #f5f5f7);
-  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
+  border-color: var(--abgi-border, rgba(148, 163, 184, 0.16));
+  background: var(--abgi-surface-solid, #111c2c);
+  color: var(--abgi-text, #f1f5f9);
+  box-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18));
 }
-html[data-theme="dark"] body.abgi-team-moongazer :is(.ant-drawer-title, .ant-modal-title, .ant-form-item-label > label, .ant-select-item, .ant-dropdown-menu-item) { color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] body.abgi-team-moongazer :is(.ant-select-item-option-active, .ant-dropdown-menu-item:hover) { background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16)); color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] body.abgi-team-moongazer .ant-select-item-option-selected { background: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2)); color: var(--abgi-accent-text, #409cff); }
-html[data-theme="dark"] body.abgi-team-moongazer :is(.ant-drawer-close, .ant-modal-close, .ant-message .anticon) { color: var(--abgi-text-secondary, #a1a1a6); }
+html[data-theme="dark"] body.abgi-team-moongazer :is(.ant-drawer-title, .ant-modal-title, .ant-form-item-label > label, .ant-select-item, .ant-dropdown-menu-item) { color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] body.abgi-team-moongazer :is(.ant-select-item-option-active, .ant-dropdown-menu-item:hover) { background: var(--abgi-surface-hover, rgba(37, 99, 235, 0.14)); color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] body.abgi-team-moongazer .ant-select-item-option-selected { background: var(--abgi-accent-soft, rgba(37, 99, 235, 0.14)); color: var(--abgi-accent-text, #60a5fa); }
+html[data-theme="dark"] body.abgi-team-moongazer :is(.ant-drawer-close, .ant-modal-close, .ant-message .anticon) { color: var(--abgi-text-secondary, #94a3b8); }
 
 /* 默认团酱模式的门户容器用已有组件特征定位，不影响其他页面的弹窗。 */
 html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) :is(.ant-drawer-content, .ant-drawer-header, .ant-drawer-body, .ant-modal-content, .ant-modal-header, .ant-modal-body, .ant-modal-footer) {
-  background: var(--abgi-surface-solid, #1c1c1e);
-  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  color: var(--abgi-text, #f5f5f7);
-  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
+  background: var(--abgi-surface-solid, #111c2c);
+  border-color: var(--abgi-border, rgba(148, 163, 184, 0.16));
+  color: var(--abgi-text, #f1f5f9);
+  box-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18));
 }
-html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) :is(.ant-drawer-title, .ant-modal-title, .ant-form-item-label > label, .ant-select-selection-item) { color: var(--abgi-text, #f5f5f7); }
+html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) :is(.ant-drawer-title, .ant-modal-title, .ant-form-item-label > label, .ant-select-selection-item) { color: var(--abgi-text, #f1f5f9); }
 /* 门户中的表单控件与分隔线单独使用字段层级和弱边框。 */
-html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) :is(.ant-input, .ant-input-affix-wrapper, .ant-select-selector) { background: var(--abgi-field, rgba(44, 44, 46, 0.72)); border-color: var(--abgi-field-border, rgba(255, 255, 255, 0.16)); color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) :is(.ant-drawer-header, .ant-modal-header, .ant-modal-footer) { border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
+html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) :is(.ant-input, .ant-input-affix-wrapper, .ant-select-selector) { background: var(--abgi-field, rgba(15, 23, 42, 0.72)); border-color: var(--abgi-field-border, rgba(148, 163, 184, 0.22)); color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) :is(.ant-drawer-header, .ant-modal-header, .ant-modal-footer) { border-color: var(--abgi-separator, rgba(148, 163, 184, 0.16)); }
 html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) .ant-input::placeholder,
-html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) :is(.ant-drawer-close, .ant-modal-close, .ant-select-selection-placeholder, .ant-select-arrow) { color: var(--abgi-text-secondary, #a1a1a6) !important; }
+html[data-theme="dark"] :is(.ant-drawer:has(.connection-list), .ant-modal:has(.connection-form)) :is(.ant-drawer-close, .ant-modal-close, .ant-select-selection-placeholder, .ant-select-arrow) { color: var(--abgi-text-secondary, #94a3b8) !important; }

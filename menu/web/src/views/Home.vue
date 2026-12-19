@@ -3085,8 +3085,8 @@ html[data-theme="dark"] .home-container::before {
   content: '';
   position: fixed;
   inset: 0;
-  background-image: linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+  background-image: linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
   background-size: 44px 44px;
   mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
   -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
@@ -3116,18 +3116,18 @@ html[data-theme="dark"] .home-container .page-header {
   top: 0;
   z-index: 20;
   overflow: visible !important;
-  background: rgba(28, 28, 30, 0.74) !important;
+  background: rgba(15, 23, 36, 0.88) !important;
   backdrop-filter: blur(30px) saturate(200%) !important;
   -webkit-backdrop-filter: blur(30px) saturate(200%) !important;
   border: none !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow: var(--abgi-glass-highlight), 0 8px 24px rgba(0, 0, 0, 0.32) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+  box-shadow: var(--abgi-glass-highlight), 0 8px 24px rgba(2, 8, 23, 0.18) !important;
   border-radius: 0 !important;
   text-shadow: none;
 }
 /* 透明壁纸下页头降低底色不透明度，同时保留吸顶磨砂以确保文字可读。 */
 html[data-theme="dark"] .home-container.bg-transparent .page-header {
-  background: rgba(28, 28, 30, 0.28) !important;
+  background: rgba(9, 15, 27, 0.62) !important;
 }
 /* 页头内容保留透明底色。 */
 html[data-theme="dark"] .home-container .header-content {
@@ -3152,7 +3152,7 @@ html[data-theme="dark"] .home-container.bg-transparent :is(.glass-panel, .status
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
 }
 html[data-theme="dark"] .home-container :is(.glass-panel, .status-card):hover {
   border-color: var(--abgi-field-border) !important;
@@ -3172,19 +3172,19 @@ html[data-theme="dark"] .home-container:not(.bg-transparent) :is(.meta-item, .em
 }
 /* 透明壁纸下元信息使用轻透底色，保持柔和区分。 */
 html[data-theme="dark"] .home-container.bg-transparent :is(.meta-item, .empty-favorite-tip) {
-  background: rgba(44, 44, 46, 0.22) !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
+  background: rgba(30, 41, 59, 0.58) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
 }
 /* 预计结束提示和菜单以磨砂底色、内高光和双层投影突出层次。 */
 html[data-theme="dark"] .home-container :is(.ExpectedToEnd, .menu-context-popup),
 html[data-theme="dark"] .home-container.bg-transparent :is(.ExpectedToEnd, .menu-context-popup) {
-  background: rgba(28, 28, 30, 0.72) !important;
+  background: rgba(15, 23, 36, 0.88) !important;
   backdrop-filter: blur(32px) saturate(200%) !important;
   -webkit-backdrop-filter: blur(32px) saturate(200%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
   color: var(--abgi-text);
   box-shadow: var(--abgi-glass-highlight),
-    0 4px 12px rgba(0, 0, 0, 0.28), 0 18px 48px rgba(0, 0, 0, 0.48) !important;
+    0 4px 12px rgba(2, 8, 23, 0.18), 0 18px 48px rgba(2, 8, 23, 0.30) !important;
 }
 html[data-theme="dark"] .home-container .meta-item:hover {
   background: var(--abgi-surface-hover) !important;
@@ -3202,9 +3202,9 @@ html[data-theme="dark"] .home-container.bg-transparent .favorite-badge {
   background: var(--abgi-accent-soft);
   color: var(--abgi-accent-text);
 }
-html[data-theme="dark"] .home-container .status-pill.is-running { color: #30d158; }
-html[data-theme="dark"] .home-container .status-pill.is-complete { color: #ff9f0a; }
-html[data-theme="dark"] .home-container .status-pill.is-error { color: #ff6961; }
+html[data-theme="dark"] .home-container .status-pill.is-running { color: #4ade80; }
+html[data-theme="dark"] .home-container .status-pill.is-complete { color: #fbbf24; }
+html[data-theme="dark"] .home-container .status-pill.is-error { color: #f87171; }
 html[data-theme="dark"] .home-container .status-pill.is-idle { color: var(--abgi-text-muted); }
 /* Apple 主题：菜单以冷蓝细边框呈现，进度和开关的激活态使用系统蓝。 */
 html[data-theme="dark"] .home-container button,
@@ -3221,7 +3221,7 @@ html[data-theme="dark"] .home-container.bg-transparent button:hover:not(:disable
   background: var(--abgi-surface-hover) !important;
   border-color: var(--abgi-accent-text) !important;
   color: var(--abgi-accent-text) !important;
-  box-shadow: 0 4px 14px rgba(10, 132, 255, 0.24) !important;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.22) !important;
   transform: translateY(-1px);
 }
 html[data-theme="dark"] .home-container button::after { background: none; }
@@ -3234,7 +3234,7 @@ html[data-theme="dark"] .home-container :is(.chunk, .section-switch-slider) {
 }
 html[data-theme="dark"] .home-container .chunk.active,
 html[data-theme="dark"] .home-container .section-switch input:checked + .section-switch-slider {
-  background: linear-gradient(135deg, #0a84ff 0%, #64b5ff 100%);
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
   border-color: var(--abgi-accent);
   box-shadow: 0 0 0 1px var(--abgi-accent-soft);
 }
@@ -3247,7 +3247,7 @@ html[data-theme="dark"] .home-container .section-switch-slider::before { backgro
   }
   html[data-theme="dark"] .home-container :is(.page-header, .glass-panel, .status-card, .common-menu-panel, .ExpectedToEnd, .menu-context-popup),
   html[data-theme="dark"] .home-container:is(.bg-transparent, .effects-ready) :is(.page-header, .glass-panel, .status-card, .common-menu-panel, .ExpectedToEnd, .menu-context-popup) {
-    background: #1c1c1e !important;
+    background: #0f1724 !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }

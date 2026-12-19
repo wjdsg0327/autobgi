@@ -229,20 +229,20 @@ async function remove() {
 
 <style>
 /* 资源编辑器覆盖原有彩色标签和源码底色，不改变正文编辑与焦点行为。 */
-html[data-theme="dark"] .bgi-flow-overlay .resource-editor { color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] .bgi-flow-overlay :is(.resource-types, .resource-toolbar, .resource-actions) { border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); }
+html[data-theme="dark"] .bgi-flow-overlay .resource-editor { color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] .bgi-flow-overlay :is(.resource-types, .resource-toolbar, .resource-actions) { border-color: var(--abgi-border, rgba(148, 163, 184, 0.16)); }
 html[data-theme="dark"] .bgi-flow-overlay .resource-toolbar {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  background: var(--abgi-surface, rgba(28, 28, 30, 0.72)); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)); backdrop-filter: blur(20px) saturate(180%);
+  background: var(--abgi-surface, rgba(15, 23, 36, 0.88)); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(148, 163, 184, 0.16), 0 12px 32px rgba(2, 8, 23, 0.30)); backdrop-filter: blur(20px) saturate(180%);
 }
-html[data-theme="dark"] .bgi-flow-overlay .resource-label { color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] .bgi-flow-overlay .resource-tab { color: var(--abgi-text-secondary, #a1a1a6); }
-html[data-theme="dark"] .bgi-flow-overlay .resource-tab.selected { background: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2)); color: var(--abgi-accent-text, #409cff); }
+html[data-theme="dark"] .bgi-flow-overlay .resource-label { color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] .bgi-flow-overlay .resource-tab { color: var(--abgi-text-secondary, #94a3b8); }
+html[data-theme="dark"] .bgi-flow-overlay .resource-tab.selected { background: var(--abgi-accent-soft, rgba(37, 99, 235, 0.14)); color: var(--abgi-accent-text, #60a5fa); }
 html[data-theme="dark"] .bgi-flow-overlay .resource-code {
-  background: var(--abgi-field, rgba(44, 44, 46, 0.72));
-  border-color: var(--abgi-field-border, rgba(255, 255, 255, 0.16));
-  color: var(--abgi-text, #f5f5f7);
-  caret-color: var(--abgi-accent-text, #409cff);
+  background: var(--abgi-field, rgba(15, 23, 42, 0.76));
+  border-color: var(--abgi-field-border, rgba(148, 163, 184, 0.22));
+  color: var(--abgi-text, #f1f5f9);
+  caret-color: var(--abgi-accent-text, #60a5fa);
 }
-html[data-theme="dark"] .bgi-flow-overlay .resource-code:focus-visible { outline-color: var(--abgi-accent, #0a84ff); }
+html[data-theme="dark"] .bgi-flow-overlay .resource-code:focus-visible { outline-color: var(--abgi-accent, #3b82f6); }
 </style>

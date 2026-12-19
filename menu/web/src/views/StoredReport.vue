@@ -945,21 +945,21 @@ onMounted(() => {
 <style>
 /* 液态玻璃周报：深色渐变衬托玻璃面板，保留原有列表与详情动画。 */
 html[data-theme="dark"] .sr-page {
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-surface-solid: #1c1c1e;
-  --abgi-surface-2: rgba(44, 44, 46, 0.78);
-  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
-  --abgi-border: rgba(255, 255, 255, 0.14);
-  --abgi-field-border: var(--abgi-border);
-  --abgi-separator: var(--abgi-border);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
-  --abgi-accent: #0a84ff;
-  --abgi-accent-text: #409cff;
-  --abgi-accent-soft: rgba(10, 132, 255, 0.2);
-  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: linear-gradient(145deg, rgba(15, 23, 36, 0.94), rgba(11, 18, 30, 0.86));
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-solid: #111c2c;
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-surface-hover: rgba(30, 41, 59, 0.58);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-separator: rgba(148, 163, 184, 0.16);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
   color-scheme: dark;
 }
 html[data-theme="dark"] .sr-page { background: var(--abgi-bg-gradient); color: var(--abgi-text); }
@@ -977,7 +977,7 @@ html[data-theme="dark"] .sr-page :is(.panel-title, .rc-summary, .d-hero-text, .d
 html[data-theme="dark"] .sr-page :is(.sr-sub, .stat-label, .state-text, .rc-period, .rc-time, .pg-info, .d-item-idx, .blk-text, .cit-id) { color: var(--abgi-text-secondary); }
 html[data-theme="dark"] .sr-page :is(.panel-head, .pagination) { border-color: var(--abgi-separator); }
 /* 详情浮层采用实体深色，避免半透明内容叠加后影响阅读。 */
-html[data-theme="dark"] .sr-page .modal-overlay { background: rgba(0, 0, 0, 0.55); }
+html[data-theme="dark"] .sr-page .modal-overlay { background: rgba(2, 8, 23, 0.62); }
 html[data-theme="dark"] .sr-page :is(.modal-box, .modal-hd) { background: var(--abgi-surface-solid); border-color: var(--abgi-border); }
 html[data-theme="dark"] .sr-page .cit-link { color: var(--abgi-accent-text); }
 html[data-theme="dark"] .sr-page .cit-link:hover { color: var(--abgi-text); }

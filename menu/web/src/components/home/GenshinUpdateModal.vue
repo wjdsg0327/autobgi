@@ -131,11 +131,11 @@ onBeforeUnmount(updater.dispose)
 <style>
 /* 深色玻璃：更新弹窗使用不透明深色表面，说明和传输信息使用次级文字。 */
 html[data-theme="dark"] .ant-modal:has(.update-intro) :is(.ant-modal-content, .ant-modal-header) {
-  background: var(--abgi-surface-solid, #1c1c1e);
-  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  color: var(--abgi-text, #f5f5f7);
+  background: var(--abgi-surface-solid, #0f1724);
+  border-color: var(--abgi-border, rgba(148, 163, 184, 0.16));
+  color: var(--abgi-text, #f1f5f9);
 }
-html[data-theme="dark"] .ant-modal:has(.update-intro) .ant-modal-content { box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)); }
-html[data-theme="dark"] .ant-modal:has(.update-intro) :is(.update-intro, .update-transfer) { color: var(--abgi-text-secondary, #a1a1a6); }
-html[data-theme="dark"] .ant-modal:has(.update-intro) :is(.update-task, .update-details, .update-path) { color: var(--abgi-text, #f5f5f7); }
+html[data-theme="dark"] .ant-modal:has(.update-intro) .ant-modal-content { box-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18)); }
+html[data-theme="dark"] .ant-modal:has(.update-intro) :is(.update-intro, .update-transfer) { color: var(--abgi-text-secondary, #94a3b8); }
+html[data-theme="dark"] .ant-modal:has(.update-intro) :is(.update-task, .update-details, .update-path) { color: var(--abgi-text, #f1f5f9); }
 </style>

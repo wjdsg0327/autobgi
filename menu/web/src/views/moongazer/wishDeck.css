@@ -20,15 +20,15 @@
   min-width: 0;
 }
 .mg-dark .mg-wish-deck {
-  --wish-card-bg: #1c2846;
-  --wish-track: #273658;
-  --wish-shade: #0a1021;
-  --wish-five: #a77b2c;
-  --wish-four: #7259af;
-  --wish-three: #4564ae;
-  --wish-two: #397d70;
-  --wish-unknown: #65718a;
-  --wish-four-ink: #c6b5fc;
+  --wish-card-bg: #0f1724;
+  --wish-track: #1e293b;
+  --wish-shade: #090f1b;
+  --wish-five: #fbbf24;
+  --wish-four: #8b7cf6;
+  --wish-three: #3b82f6;
+  --wish-two: #4ade80;
+  --wish-unknown: #64748b;
+  --wish-four-ink: #cbd5e1;
 }
 
 /* 池名可换行，当前卡位数字及显示设置保持独立。 */
@@ -353,7 +353,7 @@
   user-select: none;
 }
 .mg-wish-tip small { opacity: .76; font-size: 11px }
-body:has(.mg.mg-dark) .mg-wish-tip { border-color: #3a4f7e; background: #1c2846; color: #e3e9f6 }
+body:has(.mg.mg-dark) .mg-wish-tip { border-color: rgba(148, 163, 184, .22); background: #111c2c; color: #f1f5f9 }
 /* 集录完整 UP 清单在悬停层内按星级换行，并限制视口内的高度。 */
 .mg-wish-tip:has(.banner-featured-tip) { max-width: min(340px, calc(100vw - 16px)); max-height: 60vh; overflow: auto }
 .banner-featured-tip { display: flex; flex-wrap: wrap; gap: 4px }

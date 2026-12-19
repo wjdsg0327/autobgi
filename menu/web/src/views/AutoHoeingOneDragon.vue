@@ -1050,38 +1050,38 @@ async function renderCharts() {
     animation: false,
     tooltip: {
       trigger: 'axis',
-      backgroundColor: isDark.value ? 'rgba(28, 28, 30, 0.94)' : 'rgba(255, 250, 253, 0.96)',
+      backgroundColor: isDark.value ? 'rgba(15, 23, 36, 0.94)' : 'rgba(255, 250, 253, 0.96)',
       borderColor: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.35)',
-      textStyle: { color: isDark.value ? '#f5f5f7' : '#36222c', fontSize: 12 }
+      textStyle: { color: isDark.value ? '#f1f5f9' : '#36222c', fontSize: 12 }
     },
-    legend: { bottom: 0, textStyle: { color: isDark.value ? '#f5f5f7' : '#593a4a', fontWeight: 600 } },
+    legend: { bottom: 0, textStyle: { color: isDark.value ? '#f1f5f9' : '#593a4a', fontWeight: 600 } },
     grid: { top: 24, left: 42, right: 16, bottom: 48 },
     xAxis: {
       type: 'category',
       data: regionData.map((item) => item.name),
       axisLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.25)' } },
-      axisLabel: { interval: 0, rotate: 28, color: isDark.value ? '#a1a1a6' : '#593a4a' }
+      axisLabel: { interval: 0, rotate: 28, color: isDark.value ? '#94a3b8' : '#593a4a' }
     },
     yAxis: {
       type: 'value',
       minInterval: 1,
       splitLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.10)' : 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
-      axisLabel: { color: isDark.value ? '#a1a1a6' : '#866374' }
+      axisLabel: { color: isDark.value ? '#94a3b8' : '#866374' }
     },
     series: [
       {
         name: '总路线',
         type: 'bar',
         data: regionData.map((item) => item.total),
-        itemStyle: { color: isDark.value ? '#0a84ff' : '#ff85ad', borderRadius: [6, 6, 0, 0] },
-        label: { show: true, position: 'top', color: isDark.value ? '#f5f5f7' : '#593a4a', fontWeight: 700 }
+        itemStyle: { color: isDark.value ? '#3b82f6' : '#ff85ad', borderRadius: [6, 6, 0, 0] },
+        label: { show: true, position: 'top', color: isDark.value ? '#f1f5f9' : '#593a4a', fontWeight: 700 }
       },
       {
         name: '可执行',
         type: 'bar',
         data: regionData.map((item) => item.available),
-        itemStyle: { color: isDark.value ? '#30d158' : '#22c55e', borderRadius: [6, 6, 0, 0] },
-        label: { show: true, position: 'top', color: isDark.value ? '#30d158' : '#1f8a52', fontWeight: 700 }
+        itemStyle: { color: isDark.value ? '#4ade80' : '#22c55e', borderRadius: [6, 6, 0, 0] },
+        label: { show: true, position: 'top', color: isDark.value ? '#4ade80' : '#1f8a52', fontWeight: 700 }
       }
     ]
   });
@@ -1090,29 +1090,29 @@ async function renderCharts() {
     animation: false,
     tooltip: {
       trigger: 'axis',
-      backgroundColor: isDark.value ? 'rgba(28, 28, 30, 0.94)' : 'rgba(255, 250, 253, 0.96)',
+      backgroundColor: isDark.value ? 'rgba(15, 23, 36, 0.94)' : 'rgba(255, 250, 253, 0.96)',
       borderColor: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.35)',
-      textStyle: { color: isDark.value ? '#f5f5f7' : '#36222c', fontSize: 12 }
+      textStyle: { color: isDark.value ? '#f1f5f9' : '#36222c', fontSize: 12 }
     },
     grid: { top: 12, left: 82, right: 28, bottom: 20 },
     xAxis: {
       type: 'value',
       minInterval: 1,
       splitLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.10)' : 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
-      axisLabel: { color: isDark.value ? '#a1a1a6' : '#866374' }
+      axisLabel: { color: isDark.value ? '#94a3b8' : '#866374' }
     },
     yAxis: {
       type: 'category',
       data: lootData.slice().reverse().map((item) => item.name),
       axisLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.25)' } },
-      axisLabel: { width: 72, overflow: 'truncate', color: isDark.value ? '#a1a1a6' : '#593a4a', fontWeight: 600 }
+      axisLabel: { width: 72, overflow: 'truncate', color: isDark.value ? '#94a3b8' : '#593a4a', fontWeight: 600 }
     },
     series: [
       {
         type: 'bar',
         data: lootData.slice().reverse().map((item) => item.value),
-        itemStyle: { color: isDark.value ? '#0a84ff' : '#f45b8f', borderRadius: [0, 6, 6, 0] },
-        label: { show: true, position: 'right', color: isDark.value ? '#f5f5f7' : '#593a4a', fontWeight: 700 }
+        itemStyle: { color: isDark.value ? '#3b82f6' : '#f45b8f', borderRadius: [0, 6, 6, 0] },
+        label: { show: true, position: 'right', color: isDark.value ? '#f1f5f9' : '#593a4a', fontWeight: 700 }
       }
     ]
   });
@@ -2436,30 +2436,30 @@ h1 {
 /* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
 html[data-theme="dark"]:has(.hoe-page, .hoe-modal) {
   color-scheme: dark;
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
-    linear-gradient(160deg, #12141b, #0b0c10 72%);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-surface-solid: #1c1c1e;
-  --abgi-surface-2: rgba(44, 44, 46, 0.8);
-  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
-  --abgi-field: rgba(18, 18, 20, 0.78);
-  --abgi-field-border: rgba(255, 255, 255, 0.2);
-  --abgi-border: rgba(255, 255, 255, 0.14);
-  --abgi-border-strong: rgba(255, 255, 255, 0.26);
-  --abgi-separator: rgba(255, 255, 255, 0.1);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
-  --abgi-text-muted: #8e8e93;
-  --abgi-accent: #0a84ff;
-  --abgi-accent-text: #64b5ff;
-  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
-  --abgi-success: #30d158;
-  --abgi-warning: #ff9f0a;
-  --abgi-danger: #ff453a;
-  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
-  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: linear-gradient(145deg, rgba(15, 23, 36, 0.94), rgba(11, 18, 30, 0.86)),
+    linear-gradient(160deg, #0f1724, #090f1b 72%);
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-solid: #0f1724;
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-surface-hover: rgba(30, 41, 59, 0.58);
+  --abgi-field: rgba(15, 23, 42, 0.76);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-border-strong: rgba(148, 163, 184, 0.25);
+  --abgi-separator: rgba(148, 163, 184, 0.16);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-text-muted: #64748b;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-success: #4ade80;
+  --abgi-warning: #fbbf24;
+  --abgi-danger: #f87171;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(148, 163, 184, 0.16);
+  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(2, 8, 23, 0.18);
+  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(2, 8, 23, 0.30);
 }
 html[data-theme="dark"] .hoe-page,
 html[data-theme="dark"] .hoe-modal {
@@ -2628,26 +2628,26 @@ html[data-theme="dark"] .hoe-page .route-table td {
 }
 
 html[data-theme="dark"] .hoe-page .status-available {
-  color: #30d158;
+  color: #4ade80;
   background: var(--abgi-surface-2);
   border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .hoe-page .status-cooling {
-  color: #ff9f0a;
+  color: #fbbf24;
   background: var(--abgi-surface-2);
   border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .hoe-page .status-invalid {
-  color: #ff6961;
+  color: #fca5a5;
   background: var(--abgi-surface-2);
   border-color: var(--abgi-border);
 }
 
 html[data-theme="dark"] .hoe-page .cooldown,
 html[data-theme="dark"] .hoe-page .mora {
-  color: #ff9f0a !important;
+  color: #fbbf24 !important;
 }
 
 html[data-theme="dark"] .hoe-page .pagination {
@@ -2716,7 +2716,7 @@ html[data-theme="dark"] .hoe-page .m-pill-runs {
 
 html[data-theme="dark"] .hoe-page .m-pill-mora,
 html[data-theme="dark"] .hoe-page .m-cooldown-bar {
-  color: #ff9f0a;
+  color: #fbbf24;
   background: var(--abgi-surface-2);
 }
 

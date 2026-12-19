@@ -2275,30 +2275,29 @@ onUnmounted(() => {
 /* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
 html[data-theme="dark"]:has(.auto-log-page) {
   color-scheme: dark;
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
-    linear-gradient(160deg, #12141b, #0b0c10 72%);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-surface-solid: #1c1c1e;
-  --abgi-surface-2: rgba(44, 44, 46, 0.8);
-  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
-  --abgi-field: rgba(18, 18, 20, 0.78);
-  --abgi-field-border: rgba(255, 255, 255, 0.2);
-  --abgi-border: rgba(255, 255, 255, 0.14);
-  --abgi-border-strong: rgba(255, 255, 255, 0.26);
-  --abgi-separator: rgba(255, 255, 255, 0.1);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
-  --abgi-text-muted: #8e8e93;
-  --abgi-accent: #0a84ff;
-  --abgi-accent-text: #64b5ff;
-  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
-  --abgi-success: #30d158;
-  --abgi-warning: #ff9f0a;
-  --abgi-danger: #ff453a;
-  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
-  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: linear-gradient(145deg, rgba(15, 23, 36, 0.94), rgba(11, 18, 30, 0.86));
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-solid: #0f1724;
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-surface-hover: rgba(30, 41, 59, 0.58);
+  --abgi-field: rgba(15, 23, 42, 0.76);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-border-strong: rgba(148, 163, 184, 0.25);
+  --abgi-separator: rgba(148, 163, 184, 0.12);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-text-muted: #64748b;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-success: #4ade80;
+  --abgi-warning: #fbbf24;
+  --abgi-danger: #f87171;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(148, 163, 184, 0.12);
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
+  --abgi-shadow-elevated: 0 20px 60px rgba(2, 8, 23, 0.30);
 }
 html[data-theme="dark"] .auto-log-page {
   background: var(--abgi-bg-gradient) !important;
@@ -2336,19 +2335,19 @@ html[data-theme="dark"] .auto-log-page :is(.header-icon, .header-badge, .stat-ca
 
 /* 蓝色统计装饰和原有错误、警告、成功语义色保持可辨识。 */
 html[data-theme="dark"] .auto-log-page .stat-card::before {
-  background: var(--abgi-accent) !important;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
 }
 html[data-theme="dark"] .auto-log-page :is(.tag-info, .stat-card.total .stat-icon) {
   color: var(--abgi-accent-text) !important;
 }
 html[data-theme="dark"] .auto-log-page :is(.tag-error, .stat-card.error .stat-icon) {
-  color: #ff6961 !important;
+  color: #f87171 !important;
 }
 html[data-theme="dark"] .auto-log-page :is(.tag-warn, .stat-card.time .stat-icon) {
-  color: #ff9f0a !important;
+  color: #fbbf24 !important;
 }
 html[data-theme="dark"] .auto-log-page .stat-card.success .stat-icon {
-  color: #30d158 !important;
+  color: #4ade80 !important;
 }
 html[data-theme="dark"] .auto-log-page .log-card.row-error::before {
   background: var(--abgi-danger) !important;
@@ -2384,7 +2383,7 @@ html[data-theme="dark"] .auto-log-page :is(.action-btn.primary, .action-btn:not(
   box-shadow: none !important;
 }
 html[data-theme="dark"] .auto-log-page .action-btn.primary {
-  background: var(--abgi-accent) !important;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
   border-color: var(--abgi-accent) !important;
 }
 html[data-theme="dark"] .auto-log-page :is(.action-btn:hover, .icon-btn:hover, .level-tabs .ant-radio-button-wrapper:hover, .ant-pagination-item:hover) {
@@ -2406,7 +2405,7 @@ html[data-theme="dark"] .auto-log-page .ant-switch {
   background: var(--abgi-field-border) !important;
 }
 html[data-theme="dark"] .auto-log-page .ant-switch-checked {
-  background: var(--abgi-accent) !important;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
 }
 
 /* 工具条与表头使用次级底色，悬停行和单元格分隔线保持轻量。 */
@@ -2437,7 +2436,7 @@ html[data-theme="dark"] .auto-log-page .ant-pagination-item-active a {
 html[data-theme="dark"] .auto-log-page :is(.log-text span[style], .card-text span[style], .highlight) {
   background: var(--abgi-accent-soft) !important;
   border-color: var(--abgi-border) !important;
-  color: #ff9f0a !important;
+  color: #fbbf24 !important;
 }
 
 /* 日期与菜单浮层使用实色深灰，作用范围限定于当前日志页面。 */
@@ -2459,7 +2458,7 @@ html[data-theme="dark"] body:has(.auto-log-page) :is(.ant-dropdown-menu-item:hov
   color: var(--abgi-accent-text) !important;
 }
 html[data-theme="dark"] body:has(.auto-log-page) .ant-picker-dropdown .ant-picker-cell-selected .ant-picker-cell-inner {
-  background: var(--abgi-accent) !important;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
   color: var(--abgi-text) !important;
 }
 </style>

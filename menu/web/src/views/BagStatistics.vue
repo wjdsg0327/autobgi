@@ -1791,12 +1791,12 @@ export default {
       // Canvas 不继承页面样式，全局 Apple 主题使用与深色玻璃面板一致的配色。
       if (this.globalIsDark) {
         return {
-          line: '#0a84ff', point: '#64b5ff', secondary: '#7976ff',
-          positive: '#30d158', negative: '#ff6961',
-          axis: '#a1a1a6', axisLine: 'rgba(255, 255, 255, 0.14)', grid: 'rgba(255, 255, 255, 0.10)',
-          tooltipBg: '#1c1c1e', tooltipBorder: 'rgba(255, 255, 255, 0.14)', tooltipText: '#f5f5f7',
-          areaStart: 'rgba(10,132,255,.18)', areaEnd: 'rgba(10,132,255,.02)',
-          seriesColors: ['#0a84ff', '#bf5af2', '#40c8e0', '#ff9f0a', '#64d2ff', '#ff375f', '#30d158', '#7976ff']
+          line: '#3b82f6', point: '#64b5ff', secondary: '#7976ff',
+          positive: '#4ade80', negative: '#fca5a5',
+          axis: '#94a3b8', axisLine: 'rgba(255, 255, 255, 0.14)', grid: 'rgba(255, 255, 255, 0.10)',
+          tooltipBg: '#0f1724', tooltipBorder: 'rgba(255, 255, 255, 0.14)', tooltipText: '#f1f5f9',
+          areaStart: 'rgba(59,130,246,.18)', areaEnd: 'rgba(59,130,246,.02)',
+          seriesColors: ['#3b82f6', '#bf5af2', '#40c8e0', '#fbbf24', '#64d2ff', '#ff375f', '#4ade80', '#7976ff']
         }
       }
       // Canvas 不继承 CSS 变量，为图表提供与玻璃面板一致的明暗色值。
@@ -3232,30 +3232,29 @@ export default {
 /* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
 html[data-theme="dark"]:has(.bag-page.bag-journal-page, body.bag-journal-page) {
   color-scheme: dark;
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
-    linear-gradient(160deg, #12141b, #0b0c10 72%);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-surface-solid: #1c1c1e;
-  --abgi-surface-2: rgba(44, 44, 46, 0.8);
-  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
-  --abgi-field: rgba(18, 18, 20, 0.78);
-  --abgi-field-border: rgba(255, 255, 255, 0.2);
-  --abgi-border: rgba(255, 255, 255, 0.14);
-  --abgi-border-strong: rgba(255, 255, 255, 0.26);
-  --abgi-separator: rgba(255, 255, 255, 0.1);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
-  --abgi-text-muted: #8e8e93;
-  --abgi-accent: #0a84ff;
-  --abgi-accent-text: #64b5ff;
-  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
-  --abgi-success: #30d158;
-  --abgi-warning: #ff9f0a;
-  --abgi-danger: #ff453a;
-  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
-  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: linear-gradient(145deg, rgba(15, 23, 36, 0.94), rgba(11, 18, 30, 0.86));
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-solid: #111c2c;
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-surface-hover: rgba(30, 41, 59, 0.58);
+  --abgi-field: rgba(15, 23, 42, 0.76);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-border-strong: rgba(148, 163, 184, 0.25);
+  --abgi-separator: rgba(148, 163, 184, 0.16);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-text-muted: #64748b;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-success: #4ade80;
+  --abgi-warning: #fbbf24;
+  --abgi-danger: #f87171;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(148, 163, 184, 0.08);
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
+  --abgi-shadow-elevated: 0 20px 60px rgba(2, 8, 23, 0.30);
 }
 html[data-theme="dark"] .bag-page.bag-journal-page,
 html[data-theme="dark"] body.bag-journal-page {
@@ -3264,7 +3263,7 @@ html[data-theme="dark"] body.bag-journal-page {
   --mg-line: var(--abgi-border); --mg-separator: var(--abgi-separator); --mg-field-line: var(--abgi-field-border);
   --mg-field: var(--abgi-field); --mg-brand: var(--abgi-accent); --mg-accent: var(--abgi-accent-text);
   --mg-on-accent: var(--abgi-text); --mg-tint: var(--abgi-accent-soft);
-  --mg-positive: #30d158; --mg-negative: #ff6961; --mg-gold: #ff9f0a;
+  --mg-positive: #4ade80; --mg-negative: #f87171; --mg-gold: #fbbf24;
   --mg-glow-a: transparent; --mg-glow-b: transparent; --mg-thumb: var(--abgi-field-border);
   --mg-shadow: var(--abgi-shadow); --mg-inset: var(--abgi-glass-highlight);
 }
@@ -3276,5 +3275,5 @@ html[data-theme="dark"] .bag-page.bag-journal-page .journal-sort { color-scheme:
 /* 已选视图以系统蓝突出，按钮仍沿用原有交互。 */
 html[data-theme="dark"] .bag-page.bag-journal-page .journal-content :is(.studio-mode-btn.active,.mini-pill-btn.active) { color: var(--abgi-accent-text); background: var(--abgi-accent-soft); border-color: var(--abgi-accent); }
 html[data-theme="dark"] .bag-page.bag-journal-page .journal-shell .ant-btn.ant-btn-primary,
-html[data-theme="dark"] .bag-page.bag-journal-page .journal-shell .ant-btn.ant-btn-primary:not(:disabled):hover { color: var(--abgi-text); background: var(--abgi-accent); border-color: var(--abgi-accent); }
+html[data-theme="dark"] .bag-page.bag-journal-page .journal-shell .ant-btn.ant-btn-primary:not(:disabled):hover { color: var(--abgi-text); background: linear-gradient(135deg, #2563eb, #1d4ed8); border-color: var(--abgi-accent); }
 </style>

@@ -143,6 +143,22 @@
 
 /* 深色玻璃主题只替换流程工作台的色板，画布和所有节点保留原有尺寸与操作。 */
 html[data-theme="dark"] .studio {
+  /* 流程画布局部变量与 AI 推荐工作台采用同一套 Slate-Navy 层级。 */
+  --abgi-bg-gradient: #090f1b;
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-solid: #111c2c;
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-surface-hover: rgba(37, 99, 235, 0.14);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-border-strong: rgba(148, 163, 184, 0.25);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-text-muted: #64748b;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
   --accent: var(--abgi-accent-text);
   --ink: var(--abgi-text);
   --muted: var(--abgi-text-secondary);

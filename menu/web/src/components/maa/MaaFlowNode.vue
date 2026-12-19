@@ -250,6 +250,24 @@ header {
 
 <style>
 /* 深色玻璃面板和蓝色高亮仅在 Apple 主题下生效。 */
+html[data-theme="dark"] .maa-flow-node {
+  /* 暗色工作台变量与 AiTeamRecommend.vue 保持一致。 */
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-solid: #0f1724;
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-surface-hover: rgba(30, 41, 59, 0.58);
+  --abgi-field: rgba(15, 23, 42, 0.76);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-accent-text: #60a5fa;
+  --abgi-success: #86efac;
+  --abgi-warning: #fbbf24;
+  --abgi-danger: #fca5a5;
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
+}
 html[data-theme="dark"] :is(.maa-flow-node, .maa-anchor-node) { color: var(--abgi-text); border-color: var(--abgi-border); background: var(--abgi-surface); box-shadow: var(--abgi-shadow); backdrop-filter: blur(20px) saturate(180%); }
 /* 悬停时保留深色底层，避免背景连线透过节点文字。 */
 html[data-theme="dark"] .maa-flow-node:hover { border-color: var(--abgi-accent); background: var(--abgi-field); }

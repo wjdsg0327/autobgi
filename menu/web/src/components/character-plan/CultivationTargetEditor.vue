@@ -86,9 +86,9 @@ small{display:block;margin-top:10px;line-height:1.6}
 html[data-theme="dark"] .cultivation-target-editor{
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
-  background:var(--abgi-surface, rgba(28, 28, 30, 0.72));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));color:var(--abgi-text, #f5f5f7);backdrop-filter:blur(20px) saturate(180%);box-shadow:var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45))
+  background:var(--abgi-surface, rgba(15, 23, 36, 0.88));border-color:var(--abgi-border, rgba(148, 163, 184, 0.16));color:var(--abgi-text, #f1f5f9);backdrop-filter:blur(20px) saturate(180%);box-shadow:var(--abgi-shadow, inset 0 1px 0 rgba(148, 163, 184, 0.16), 0 12px 32px rgba(2, 8, 23, 0.30))
 }
-html[data-theme="dark"] .cultivation-target-editor .target-editor-head>strong{color:var(--abgi-text, #f5f5f7)}
-html[data-theme="dark"] .cultivation-target-editor :is(.target-editor-head>span,small,label){color:var(--abgi-text-secondary, #a1a1a6)}
+html[data-theme="dark"] .cultivation-target-editor .target-editor-head>strong{color:var(--abgi-text, #f1f5f9)}
+html[data-theme="dark"] .cultivation-target-editor :is(.target-editor-head>span,small,label){color:var(--abgi-text-secondary, #94a3b8)}
 
 </style>

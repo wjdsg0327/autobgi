@@ -2104,30 +2104,29 @@ onBeforeUnmount(() => {
 /* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
 html[data-theme="dark"]:has(.team-page.team-page) {
   color-scheme: dark;
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
-    linear-gradient(160deg, #12141b, #0b0c10 72%);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-surface-solid: #1c1c1e;
-  --abgi-surface-2: rgba(44, 44, 46, 0.8);
-  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
-  --abgi-field: rgba(18, 18, 20, 0.78);
-  --abgi-field-border: rgba(255, 255, 255, 0.2);
-  --abgi-border: rgba(255, 255, 255, 0.14);
-  --abgi-border-strong: rgba(255, 255, 255, 0.26);
-  --abgi-separator: rgba(255, 255, 255, 0.1);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
-  --abgi-text-muted: #8e8e93;
-  --abgi-accent: #0a84ff;
-  --abgi-accent-text: #64b5ff;
-  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
-  --abgi-success: #30d158;
-  --abgi-warning: #ff9f0a;
-  --abgi-danger: #ff453a;
-  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
-  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: linear-gradient(145deg, rgba(15, 23, 36, 0.94), rgba(11, 18, 30, 0.86));
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-solid: #0f1724;
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-surface-hover: rgba(37, 99, 235, 0.14);
+  --abgi-field: rgba(15, 23, 42, 0.76);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-border-strong: rgba(148, 163, 184, 0.25);
+  --abgi-separator: rgba(148, 163, 184, 0.16);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-text-muted: #64748b;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-success: #4ade80;
+  --abgi-warning: #fbbf24;
+  --abgi-danger: #f87171;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(148, 163, 184, 0.08);
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
+  --abgi-shadow-elevated: 0 20px 60px rgba(2, 8, 23, 0.30);
 }
 html[data-theme="dark"] .team-page.team-page {
   --pink: var(--abgi-accent);
@@ -2146,10 +2145,10 @@ html[data-theme="dark"] .team-page.team-page .hotkey-button:hover:not(:disabled)
 
 /* 操作结果保留语义色，背景统一为深灰，避免成功或失败状态出现浅色块。 */
 html[data-theme="dark"] .team-page.team-page .result-state { background: var(--abgi-surface-2); }
-html[data-theme="dark"] .team-page.team-page :is(.result-state.is-success, .batch-compatibility__summary, .cluster-stat.is-online strong) { color: #30d158; }
-html[data-theme="dark"] .team-page.team-page :is(.result-state.is-failed, .cluster-stat.is-alert strong) { color: #ff6961; }
-html[data-theme="dark"] .team-page.team-page :is(.result-state.is-unknown, .console-errors) { color: #ff9f0a; background: var(--abgi-surface-2); }
-html[data-theme="dark"] .team-page.team-page .result-state.is-busy { color: #bf8cff; }
+html[data-theme="dark"] .team-page.team-page :is(.result-state.is-success, .batch-compatibility__summary, .cluster-stat.is-online strong) { color: #4ade80; }
+html[data-theme="dark"] .team-page.team-page :is(.result-state.is-failed, .cluster-stat.is-alert strong) { color: #f87171; }
+html[data-theme="dark"] .team-page.team-page :is(.result-state.is-unknown, .console-errors) { color: #fbbf24; background: var(--abgi-surface-2); }
+html[data-theme="dark"] .team-page.team-page .result-state.is-busy { color: #60a5fa; }
 html[data-theme="dark"] .team-page.team-page :is(.cluster-stat.is-running strong, .hotkey-state.is-pressing) { color: var(--abgi-accent-text); }
 
 /* 页面控件覆盖Apple 主题的深色字段与按钮，交互状态保留边框提示。 */

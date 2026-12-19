@@ -173,12 +173,12 @@ watch([scope, refreshVersion], async ([params, revision], [previousScope, previo
 
 <style>
 /* 深色玻璃主题使用全局表面、文字和强调色。 */
-html[data-theme="dark"] .inventory-fields{color:var(--abgi-text, #f5f5f7)}
-html[data-theme="dark"] .inventory-fields :is(.field,.quantity,.material-option span:last-child){color:var(--abgi-text-secondary, #a1a1a6)}
-html[data-theme="dark"] .inventory-fields .quantity strong{color:var(--abgi-text, #f5f5f7)}
-html[data-theme="dark"] .inventory-fields .load-error{color:var(--abgi-danger, #ff453a)}
+html[data-theme="dark"] .inventory-fields{color:var(--abgi-text, #f1f5f9)}
+html[data-theme="dark"] .inventory-fields :is(.field,.quantity,.material-option span:last-child){color:var(--abgi-text-secondary, #94a3b8)}
+html[data-theme="dark"] .inventory-fields .quantity strong{color:var(--abgi-text, #f1f5f9)}
+html[data-theme="dark"] .inventory-fields .load-error{color:var(--abgi-danger, #f87171)}
 
-html[data-theme="dark"] .ant-select-dropdown .material-option{color:var(--abgi-text, #f5f5f7)}
-html[data-theme="dark"] .ant-select-dropdown .material-option span:last-child{color:var(--abgi-text-secondary, #a1a1a6)}
+html[data-theme="dark"] .ant-select-dropdown .material-option{color:var(--abgi-text, #f1f5f9)}
+html[data-theme="dark"] .ant-select-dropdown .material-option span:last-child{color:var(--abgi-text-secondary, #94a3b8)}
 
 </style>

@@ -3445,7 +3445,7 @@ html[data-theme="dark"] .other-page .bookmark-list::-webkit-scrollbar-thumb { ba
 /* 用户关闭透明效果时，玻璃容器改用实体深灰背景。 */
 @media (prefers-reduced-transparency: reduce) {
   html[data-theme="dark"] .other-page :is(.page-header, .file-selector-panel, .bookmark-nav, .bookmark-list) {
-    background: #1c1c1e;
+    background: #0f1724;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }

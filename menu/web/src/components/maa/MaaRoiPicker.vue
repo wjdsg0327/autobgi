@@ -326,10 +326,21 @@ watch(pickerMode, restoreInitialValue)
 </style>
 
 <style>
+html[data-theme="dark"] .capture-stage {
+  /* 暗色工作台变量与 AiTeamRecommend.vue 保持一致。 */
+  --abgi-surface-solid: #111c2c;
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-danger: #fca5a5;
+}
 /* 深色玻璃面板和蓝色高亮仅在 Apple 主题下生效。 */
 html[data-theme="dark"] :is(.picker-toolbar > span, .picker-footer > span) { color: var(--abgi-text-secondary); }
 html[data-theme="dark"] .capture-stage { border-color: var(--abgi-border); background: var(--abgi-surface-solid); }
-html[data-theme="dark"] .roi-selection { border-color: var(--abgi-accent); background: var(--abgi-accent-soft); box-shadow: 0 0 0 9999px rgba(11, 12, 16, 0.55); }
+html[data-theme="dark"] .roi-selection { border-color: var(--abgi-accent); background: var(--abgi-accent-soft); box-shadow: 0 0 0 9999px rgba(9, 15, 27, 0.62); }
 html[data-theme="dark"] .roi-selection span { color: var(--abgi-text); background: var(--abgi-surface-2); }
 html[data-theme="dark"] .point-selection { color: var(--abgi-text); border-color: var(--abgi-text); background: var(--abgi-danger); }
 </style>

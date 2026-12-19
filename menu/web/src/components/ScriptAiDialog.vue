@@ -1162,90 +1162,90 @@ html[data-theme="dark"] .script-ai-mask {
   color-scheme: dark;
 }
 html[data-theme="dark"] .script-ai-panel {
-  background: var(--abgi-surface-solid, #1c1c1e);
+  background: var(--abgi-surface-solid, #0f1724);
   border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  color: var(--abgi-text, #f5f5f7);
+  color: var(--abgi-text, #f1f5f9);
   box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
 }
 html[data-theme="dark"] .script-ai-panel :is(.script-ai-header, .quick-prompts, .script-ai-composer) {
-  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
+  background: var(--abgi-surface-2, rgba(15, 23, 42, 0.76));
   border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1));
 }
 html[data-theme="dark"] .script-ai-panel .message-list {
-  background: var(--abgi-bg-gradient, #0b0c10);
+  background: var(--abgi-bg-gradient, #090f1b);
   scrollbar-color: var(--abgi-field-border, rgba(255, 255, 255, 0.16)) transparent;
 }
 /* 回复使用玻璃卡片，图标与快捷入口使用次级深色层。 */
 html[data-theme="dark"] .script-ai-panel .message-bubble {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  background: var(--abgi-surface, rgba(28, 28, 30, 0.72));
+  background: var(--abgi-surface, rgba(15, 23, 36, 0.88));
   border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  color: var(--abgi-text, #f5f5f7);
+  color: var(--abgi-text, #f1f5f9);
   backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
 }
 html[data-theme="dark"] .script-ai-panel :is(.agent-mark, .message-avatar, .quick-prompts button, .composer-button) {
-  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
+  background: var(--abgi-surface-2, rgba(15, 23, 42, 0.76));
   border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  color: var(--abgi-accent-text, #409cff);
+  color: var(--abgi-accent-text, #60a5fa);
   box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
 }
 html[data-theme="dark"] .script-ai-panel .script-ai-composer textarea {
-  background: var(--abgi-field, rgba(44, 44, 46, 0.72));
+  background: var(--abgi-field, rgba(15, 23, 42, 0.72));
   border-color: var(--abgi-field-border, rgba(255, 255, 255, 0.16));
-  color: var(--abgi-text, #f5f5f7);
+  color: var(--abgi-text, #f1f5f9);
 }
 html[data-theme="dark"] .script-ai-panel .message-user .message-bubble {
   background: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2));
-  border-color: var(--abgi-accent, #0a84ff);
+  border-color: var(--abgi-accent, #3b82f6);
 }
 html[data-theme="dark"] .script-ai-panel .message-bubble.has-error {
-  border-color: var(--abgi-danger, #ff453a);
+  border-color: var(--abgi-danger, #f87171);
 }
 html[data-theme="dark"] .script-ai-panel :is(.heading-copy h2, .empty-agent-icon, .empty-conversation strong, .message-meta span) {
-  color: var(--abgi-text, #f5f5f7);
+  color: var(--abgi-text, #f1f5f9);
 }
 html[data-theme="dark"] .script-ai-panel :is(.heading-copy p, .empty-conversation, .message-meta, .tool-button, .thinking-indicator, .message-actions, .message-actions button),
 html[data-theme="dark"] .script-ai-panel .script-ai-composer textarea::placeholder {
-  color: var(--abgi-text-secondary, #a1a1a6) !important;
+  color: var(--abgi-text-secondary, #94a3b8) !important;
 }
 /* 输入提示使用弱文字色，发送操作及焦点以蓝色突出。 */
 html[data-theme="dark"] .script-ai-panel .script-ai-composer textarea::placeholder {
-  color: var(--abgi-text-muted, #6e6e73) !important;
+  color: var(--abgi-text-muted, #64748b) !important;
 }
 html[data-theme="dark"] .script-ai-panel :is(.tool-button, .message-actions button, .quick-prompts button, .composer-button):hover:not(:disabled) {
   background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16));
-  border-color: var(--abgi-accent, #0a84ff);
-  color: var(--abgi-accent-text, #409cff) !important;
+  border-color: var(--abgi-accent, #3b82f6);
+  color: var(--abgi-accent-text, #60a5fa) !important;
 }
 html[data-theme="dark"] .script-ai-panel .send-button,
 html[data-theme="dark"] .script-ai-panel .send-button:hover:not(:disabled) {
-  background: var(--abgi-accent, #0a84ff);
+  background: var(--abgi-accent, #3b82f6);
   color: #ffffff !important;
   box-shadow: 0 4px 12px rgba(10, 132, 255, 0.28);
 }
 html[data-theme="dark"] .script-ai-panel .send-button:disabled {
-  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
-  color: var(--abgi-text-muted, #6e6e73) !important;
+  background: var(--abgi-surface-2, rgba(15, 23, 42, 0.76));
+  color: var(--abgi-text-muted, #64748b) !important;
   box-shadow: none;
 }
 html[data-theme="dark"] .script-ai-panel :is(button, textarea):focus-visible {
-  outline-color: var(--abgi-accent-text, #409cff);
+  outline-color: var(--abgi-accent-text, #60a5fa);
 }
 html[data-theme="dark"] .script-ai-panel .script-ai-composer textarea:focus {
-  border-color: var(--abgi-accent, #0a84ff);
+  border-color: var(--abgi-accent, #3b82f6);
   box-shadow: 0 0 0 3px var(--abgi-accent-soft, rgba(10, 132, 255, 0.2));
 }
 /* Markdown 内容由 v-html 生成，使用对话框锚点覆盖标题、代码、引用和表格。 */
 html[data-theme="dark"] .script-ai-panel .markdown-body :is(h1, h2, h3, h4) {
-  color: var(--abgi-text, #f5f5f7);
+  color: var(--abgi-text, #f1f5f9);
 }
 html[data-theme="dark"] .script-ai-panel .markdown-body a {
-  color: var(--abgi-accent-text, #409cff);
+  color: var(--abgi-accent-text, #60a5fa);
 }
 html[data-theme="dark"] .script-ai-panel .markdown-body :is(code, pre, blockquote, th) {
-  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
-  color: var(--abgi-text, #f5f5f7);
+  background: var(--abgi-surface-2, rgba(15, 23, 42, 0.76));
+  color: var(--abgi-text, #f1f5f9);
 }
 html[data-theme="dark"] .script-ai-panel .markdown-body pre code {
   background: transparent;
@@ -1255,7 +1255,7 @@ html[data-theme="dark"] .script-ai-panel .markdown-body :is(th, td) {
   border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
 }
 html[data-theme="dark"] .script-ai-panel .markdown-body blockquote {
-  border-color: var(--abgi-accent, #0a84ff);
-  color: var(--abgi-text-secondary, #a1a1a6);
+  border-color: var(--abgi-accent, #3b82f6);
+  color: var(--abgi-text-secondary, #94a3b8);
 }
 </style>

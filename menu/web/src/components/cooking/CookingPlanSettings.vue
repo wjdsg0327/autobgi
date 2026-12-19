@@ -133,13 +133,13 @@ function submit() {
 <style>
 /* 深色玻璃主题使用全局表面、文字和强调色。 */
 html[data-theme="dark"] .cooking-settings,
-html[data-theme="dark"] .cooking-settings .settings-table { color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] .cooking-settings :is(.settings-default, .settings-table th) { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); }
-html[data-theme="dark"] .cooking-settings .settings-table td { background: var(--abgi-surface, rgba(28, 28, 30, 0.72)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); }
-html[data-theme="dark"] .cooking-settings :is(.settings-default > span, .settings-note, .settings-footer > span, .settings-table th, .settings-table small) { color: var(--abgi-text-secondary, #a1a1a6); }
-html[data-theme="dark"] .cooking-settings .settings-footer { border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); }
+html[data-theme="dark"] .cooking-settings .settings-table { color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] .cooking-settings :is(.settings-default, .settings-table th) { background: var(--abgi-surface-2, rgba(15, 23, 42, 0.72)); }
+html[data-theme="dark"] .cooking-settings .settings-table td { background: var(--abgi-surface, rgba(15, 23, 36, 0.88)); border-color: var(--abgi-border, rgba(148, 163, 184, 0.16)); }
+html[data-theme="dark"] .cooking-settings :is(.settings-default > span, .settings-note, .settings-footer > span, .settings-table th, .settings-table small) { color: var(--abgi-text-secondary, #94a3b8); }
+html[data-theme="dark"] .cooking-settings .settings-footer { border-color: var(--abgi-border, rgba(148, 163, 184, 0.16)); }
 
 /* 设置表随弹窗采用不透明深色表面，分隔线使用半透明白色。 */
-html[data-theme="dark"] .cooking-settings .settings-table td { background: var(--abgi-surface-solid, #1c1c1e); border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
-html[data-theme="dark"] .cooking-settings .settings-footer { border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
+html[data-theme="dark"] .cooking-settings .settings-table td { background: var(--abgi-surface-solid, #0f1724); border-color: var(--abgi-separator, rgba(148, 163, 184, 0.16)); }
+html[data-theme="dark"] .cooking-settings .settings-footer { border-color: var(--abgi-separator, rgba(148, 163, 184, 0.16)); }
 </style>

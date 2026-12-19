@@ -100,6 +100,6 @@ function imageFailed(event) {
 /* 深色玻璃图标在页面和背包浮层中使用实色底，保留物品图片本身与品质标记。 */
 html[data-theme="dark"] :is(.bag-page,.bag-journal-dialog,.bag-dialog) .bag-material-icon,
 html[data-theme="dark"] :is(.bag-page,.bag-journal-dialog,.bag-dialog) .bag-material-icon[data-rarity]:not([data-rarity="0"]) {
-  color: var(--abgi-text, #f5f5f7); background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
+  color: var(--abgi-text, #f1f5f9); background: var(--abgi-surface-2, rgba(15, 23, 42, 0.72));
 }
 </style>

@@ -75,6 +75,14 @@ watch(() => props.open, (value) => {
 </style>
 
 <style>
+html[data-theme="dark"] .raw-json-editor {
+  /* 暗色工作台变量与 AiTeamRecommend.vue 保持一致。 */
+  --abgi-surface-solid: #111c2c;
+  --abgi-field: rgba(15, 23, 42, 0.76);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-text: #f1f5f9;
+  --abgi-text-muted: #64748b;
+}
 /* 深色玻璃面板和蓝色高亮仅在 Apple 主题下生效。 */
 html[data-theme="dark"] .raw-json-editor { color: var(--abgi-text); background: var(--abgi-surface-solid); }
 html[data-theme="dark"] .raw-json-editor textarea { color: var(--abgi-text); border-color: var(--abgi-field-border); background: var(--abgi-field); }

@@ -2397,19 +2397,19 @@ const buildFolderChartOption = (isMobile) => {
       trigger: 'axis',
       confine: true,
       axisPointer: { type: 'shadow', shadowStyle: { color: isDark.value ? 'rgba(10, 132, 255, 0.16)' : 'rgba(244, 91, 143, 0.06)' } },
-      backgroundColor: isDark.value ? 'rgba(28, 28, 30, 0.94)' : 'rgba(255, 250, 253, 0.97)',
+      backgroundColor: isDark.value ? 'rgba(15, 23, 36, 0.94)' : 'rgba(255, 250, 253, 0.97)',
       borderColor: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.35)',
-      textStyle: { color: isDark.value ? '#f5f5f7' : '#36222c', fontSize: 12 },
+      textStyle: { color: isDark.value ? '#f1f5f9' : '#36222c', fontSize: 12 },
       formatter(params) {
         const idx = params[0]?.dataIndex ?? 0
         const f = folders[idx]
         if (!f) return ''
         return [
-          `<b style="color:${isDark.value ? '#f5f5f7' : '#f45b8f'}">📂 ${f.name}</b>`,
-          `🛣️ 路线数量：<b>${f.routeCount}</b> 条 <span style="color:${isDark.value ? '#30d158' : '#1f8a52'}">（可采集 ${f.availableCount} 条）</span>`,
+          `<b style="color:${isDark.value ? '#f1f5f9' : '#f45b8f'}">📂 ${f.name}</b>`,
+          `🛣️ 路线数量：<b>${f.routeCount}</b> 条 <span style="color:${isDark.value ? '#4ade80' : '#1f8a52'}">（可采集 ${f.availableCount} 条）</span>`,
           `⏱️ 单轮总耗时：<b>${formatDurationSec(f.totalDurationSec)}</b>（约 ${f.totalDurationMin} 分钟）`,
           `🎒 场均总拾取：<b>${f.totalPickup}</b> 个`,
-          `⚡ 平均效率：<b style="color:${isDark.value ? '#f5f5f7' : '#f45b8f'}">${f.avgEfficiency}</b> 个/分钟`
+          `⚡ 平均效率：<b style="color:${isDark.value ? '#f1f5f9' : '#f45b8f'}">${f.avgEfficiency}</b> 个/分钟`
         ].join('<br/>')
       }
     },
@@ -2419,7 +2419,7 @@ const buildFolderChartOption = (isMobile) => {
       itemWidth: 12,
       itemHeight: 8,
       itemGap: isMobile ? 10 : 18,
-      textStyle: { color: isDark.value ? '#f5f5f7' : '#593a4a', fontSize: isMobile ? 11 : 12, fontWeight: 600 }
+      textStyle: { color: isDark.value ? '#f1f5f9' : '#593a4a', fontSize: isMobile ? 11 : 12, fontWeight: 600 }
     },
     grid: {
       top: isMobile ? 54 : 40,
@@ -2433,7 +2433,7 @@ const buildFolderChartOption = (isMobile) => {
       axisLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.25)' } },
       axisTick: { show: false },
       axisLabel: {
-        color: isDark.value ? '#a1a1a6' : '#593a4a',
+        color: isDark.value ? '#94a3b8' : '#593a4a',
         fontSize: 11,
         interval: 0,
         rotate: folders.length > 6 ? 25 : 0,
@@ -2445,16 +2445,16 @@ const buildFolderChartOption = (isMobile) => {
       {
         type: 'value',
         name: '数量 / 分钟',
-        nameTextStyle: { color: isDark.value ? '#a1a1a6' : '#866374', fontSize: 11 },
+        nameTextStyle: { color: isDark.value ? '#94a3b8' : '#866374', fontSize: 11 },
         splitLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.10)' : 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
-        axisLabel: { color: isDark.value ? '#a1a1a6' : '#866374', fontSize: 11 }
+        axisLabel: { color: isDark.value ? '#94a3b8' : '#866374', fontSize: 11 }
       },
       {
         type: 'value',
         name: '效率(个/分)',
-        nameTextStyle: { color: isDark.value ? '#0a84ff' : '#f45b8f', fontSize: 11 },
+        nameTextStyle: { color: isDark.value ? '#3b82f6' : '#f45b8f', fontSize: 11 },
         splitLine: { show: false },
-        axisLabel: { color: isDark.value ? '#a1a1a6' : '#f45b8f', fontSize: 11 }
+        axisLabel: { color: isDark.value ? '#94a3b8' : '#f45b8f', fontSize: 11 }
       }
     ],
     series: [
@@ -2471,7 +2471,7 @@ const buildFolderChartOption = (isMobile) => {
         type: 'bar',
         yAxisIndex: 0,
         barMaxWidth: 20,
-        itemStyle: { color: isDark.value ? '#ff9f0a' : '#f59e0b', borderRadius: [5, 5, 0, 0] },
+        itemStyle: { color: isDark.value ? '#fbbf24' : '#f59e0b', borderRadius: [5, 5, 0, 0] },
         data: folders.map(f => f.totalDurationMin)
       },
       {
@@ -2490,8 +2490,8 @@ const buildFolderChartOption = (isMobile) => {
         symbol: 'circle',
         symbolSize: 7,
         z: 4,
-        itemStyle: { color: isDark.value ? '#0a84ff' : '#f45b8f', borderColor: isDark.value ? '#1c1c1e' : '#fff', borderWidth: 1.5 },
-        lineStyle: { width: 3, color: isDark.value ? '#0a84ff' : '#f45b8f' },
+        itemStyle: { color: isDark.value ? '#3b82f6' : '#f45b8f', borderColor: isDark.value ? '#0f1724' : '#fff', borderWidth: 1.5 },
+        lineStyle: { width: 3, color: isDark.value ? '#3b82f6' : '#f45b8f' },
         data: folders.map(f => f.avgEfficiency)
       }
     ]
@@ -2506,16 +2506,16 @@ const buildRouteChartOption = (isMobile) => {
       trigger: 'axis',
       confine: true,
       axisPointer: { type: 'shadow', shadowStyle: { color: isDark.value ? 'rgba(10, 132, 255, 0.16)' : 'rgba(244, 91, 143, 0.06)' } },
-      backgroundColor: isDark.value ? 'rgba(28, 28, 30, 0.94)' : 'rgba(255, 250, 253, 0.97)',
+      backgroundColor: isDark.value ? 'rgba(15, 23, 36, 0.94)' : 'rgba(255, 250, 253, 0.97)',
       borderColor: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.35)',
-      textStyle: { color: isDark.value ? '#f5f5f7' : '#36222c', fontSize: 12 },
+      textStyle: { color: isDark.value ? '#f1f5f9' : '#36222c', fontSize: 12 },
       formatter(params) {
         const idx = params[0]?.dataIndex ?? 0
         const r = routes[idx]
         if (!r) return ''
         return [
-          `<b style="color:${isDark.value ? '#f5f5f7' : '#f45b8f'}">${r.name}</b> <span style="color:${isDark.value ? '#a1a1a6' : '#866374'}">(${r.folderName})</span>`,
-          `⚡ 采集效率：<b style="color:${isDark.value ? '#f5f5f7' : '#f45b8f'}">${r.efficiency.toFixed(2)}</b> 个/分钟`,
+          `<b style="color:${isDark.value ? '#f1f5f9' : '#f45b8f'}">${r.name}</b> <span style="color:${isDark.value ? '#94a3b8' : '#866374'}">(${r.folderName})</span>`,
+          `⚡ 采集效率：<b style="color:${isDark.value ? '#f1f5f9' : '#f45b8f'}">${r.efficiency.toFixed(2)}</b> 个/分钟`,
           `🎒 场均拾取：<b>${r.avgPickup.toFixed(1)}</b> 个`,
           `⏱️ 平均耗时：<b>${formatDurationSec(r.avgDurationSec)}</b>`,
           `📊 历史记录：<b>${r.runs}</b> 次`
@@ -2528,7 +2528,7 @@ const buildRouteChartOption = (isMobile) => {
       itemWidth: 12,
       itemHeight: 8,
       itemGap: isMobile ? 10 : 18,
-      textStyle: { color: isDark.value ? '#f5f5f7' : '#593a4a', fontSize: isMobile ? 11 : 12, fontWeight: 600 }
+      textStyle: { color: isDark.value ? '#f1f5f9' : '#593a4a', fontSize: isMobile ? 11 : 12, fontWeight: 600 }
     },
     grid: {
       top: isMobile ? 54 : 40,
@@ -2542,7 +2542,7 @@ const buildRouteChartOption = (isMobile) => {
       axisLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.14)' : 'rgba(244, 91, 143, 0.25)' } },
       axisTick: { show: false },
       axisLabel: {
-        color: isDark.value ? '#a1a1a6' : '#593a4a',
+        color: isDark.value ? '#94a3b8' : '#593a4a',
         fontSize: 11,
         interval: 0,
         rotate: 28,
@@ -2554,16 +2554,16 @@ const buildRouteChartOption = (isMobile) => {
       {
         type: 'value',
         name: '效率 / 拾取',
-        nameTextStyle: { color: isDark.value ? '#a1a1a6' : '#866374', fontSize: 11 },
+        nameTextStyle: { color: isDark.value ? '#94a3b8' : '#866374', fontSize: 11 },
         splitLine: { lineStyle: { color: isDark.value ? 'rgba(255, 255, 255, 0.10)' : 'rgba(244, 91, 143, 0.12)', type: 'dashed' } },
-        axisLabel: { color: isDark.value ? '#a1a1a6' : '#866374', fontSize: 11 }
+        axisLabel: { color: isDark.value ? '#94a3b8' : '#866374', fontSize: 11 }
       },
       {
         type: 'value',
         name: '耗时(秒)',
-        nameTextStyle: { color: isDark.value ? '#ff9f0a' : '#f59e0b', fontSize: 11 },
+        nameTextStyle: { color: isDark.value ? '#fbbf24' : '#f59e0b', fontSize: 11 },
         splitLine: { show: false },
-        axisLabel: { color: isDark.value ? '#a1a1a6' : '#f59e0b', fontSize: 11 }
+        axisLabel: { color: isDark.value ? '#94a3b8' : '#f59e0b', fontSize: 11 }
       }
     ],
     series: [
@@ -2572,7 +2572,7 @@ const buildRouteChartOption = (isMobile) => {
         type: 'bar',
         yAxisIndex: 0,
         barMaxWidth: 22,
-        itemStyle: { color: isDark.value ? '#0a84ff' : '#f45b8f', borderRadius: [5, 5, 0, 0] },
+        itemStyle: { color: isDark.value ? '#3b82f6' : '#f45b8f', borderRadius: [5, 5, 0, 0] },
         data: routes.map(r => Number(r.efficiency.toFixed(2)))
       },
       {
@@ -2591,8 +2591,8 @@ const buildRouteChartOption = (isMobile) => {
         symbol: 'circle',
         symbolSize: 7,
         z: 4,
-        itemStyle: { color: isDark.value ? '#ff9f0a' : '#f59e0b', borderColor: isDark.value ? '#1c1c1e' : '#fff', borderWidth: 1.5 },
-        lineStyle: { width: 2.5, type: 'dashed', color: isDark.value ? '#ff9f0a' : '#f59e0b' },
+        itemStyle: { color: isDark.value ? '#fbbf24' : '#f59e0b', borderColor: isDark.value ? '#0f1724' : '#fff', borderWidth: 1.5 },
+        lineStyle: { width: 2.5, type: 'dashed', color: isDark.value ? '#fbbf24' : '#f59e0b' },
         data: routes.map(r => Math.round(r.avgDurationSec))
       }
     ]
@@ -5485,30 +5485,29 @@ onUnmounted(() => {
 /* Apple 深色 Liquid Glass：页面挂载期间同步根背景与传送浮层。 */
 html[data-theme="dark"]:has(:is(.collection-management, .collection-glass-modal)) {
   color-scheme: dark;
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 12% 0%, rgba(10, 132, 255, 0.12), transparent 60%),
-    linear-gradient(160deg, #12141b, #0b0c10 72%);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-surface-solid: #1c1c1e;
-  --abgi-surface-2: rgba(44, 44, 46, 0.8);
-  --abgi-surface-hover: rgba(255, 255, 255, 0.09);
-  --abgi-field: rgba(18, 18, 20, 0.78);
-  --abgi-field-border: rgba(255, 255, 255, 0.2);
-  --abgi-border: rgba(255, 255, 255, 0.14);
-  --abgi-border-strong: rgba(255, 255, 255, 0.26);
-  --abgi-separator: rgba(255, 255, 255, 0.1);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
-  --abgi-text-muted: #8e8e93;
-  --abgi-accent: #0a84ff;
-  --abgi-accent-text: #64b5ff;
-  --abgi-accent-soft: rgba(10, 132, 255, 0.18);
-  --abgi-success: #30d158;
-  --abgi-warning: #ff9f0a;
-  --abgi-danger: #ff453a;
-  --abgi-glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --abgi-shadow: var(--abgi-glass-highlight), 0 10px 30px rgba(0, 0, 0, 0.32);
-  --abgi-shadow-elevated: var(--abgi-glass-highlight), 0 20px 50px rgba(0, 0, 0, 0.48);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: linear-gradient(145deg, rgba(15, 23, 36, 0.94), rgba(11, 18, 30, 0.86));
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-solid: #111c2c;
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-surface-hover: rgba(30, 41, 59, 0.58);
+  --abgi-field: rgba(15, 23, 42, 0.76);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-border-strong: rgba(148, 163, 184, 0.25);
+  --abgi-separator: rgba(148, 163, 184, 0.16);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-text-muted: #64748b;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-success: #4ade80;
+  --abgi-warning: #fbbf24;
+  --abgi-danger: #f87171;
+  --abgi-glass-highlight: inset 0 1px 0 rgba(148, 163, 184, 0.08);
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
+  --abgi-shadow-elevated: 0 20px 60px rgba(2, 8, 23, 0.30);
 }
 html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) {
   --pink: var(--abgi-accent);
@@ -5594,8 +5593,8 @@ html[data-theme="dark"] .create-script-cascader-popup :is(.ant-cascader-menu-ite
 html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-select-selector, .ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-input-number-handler-wrap, .ant-picker) { background: var(--abgi-field) !important; border-color: var(--abgi-field-border) !important; }
 html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-btn-primary:not(:disabled), .ant-btn-primary:not(:disabled):hover, .ant-btn-primary:not(:disabled):focus-visible) { color: var(--abgi-text) !important; border-color: var(--abgi-accent) !important; background: var(--abgi-accent) !important; }
 html[data-theme="dark"] .collection-management :is(.stat-card-active, .mode-tab-btn.active) { color: var(--abgi-accent-text); background: var(--abgi-accent-soft); border-color: var(--abgi-accent); }
-html[data-theme="dark"] .collection-management :is(.stat-card-indicator, .tabs-container .ant-tabs-ink-bar) { background: var(--abgi-accent); }
-html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-checkbox-checked .ant-checkbox-inner, .ant-radio-checked .ant-radio-inner, .ant-switch-checked) { background: var(--abgi-accent); border-color: var(--abgi-accent); }
+html[data-theme="dark"] .collection-management :is(.stat-card-indicator, .tabs-container .ant-tabs-ink-bar) { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+html[data-theme="dark"] :is(.collection-management, .collection-glass-modal) :is(.ant-checkbox-checked .ant-checkbox-inner, .ant-radio-checked .ant-radio-inner, .ant-switch-checked) { background: linear-gradient(135deg, #2563eb, #1d4ed8); border-color: var(--abgi-accent); }
 html[data-theme="dark"] .collection-management .ant-pagination-item-active { border-color: var(--abgi-accent); }
 html[data-theme="dark"] .collection-management .ant-pagination-item-active a { color: var(--abgi-accent-text); }
 html[data-theme="dark"] .create-script-cascader-popup .ant-cascader-menu-item-active { color: var(--abgi-accent-text); background: var(--abgi-accent-soft); }

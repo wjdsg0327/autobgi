@@ -201,19 +201,19 @@ async function renderChart() {
   const data = trend.value
   // Canvas 需要具体色值，在主题切换时读取玻璃主题的文字和分隔线颜色。
   const glass = isDark.value ? getComputedStyle(chartRef.value) : null
-  const secondary = glass?.getPropertyValue('--abgi-text-secondary').trim() || '#a1a1a6'
+  const secondary = glass?.getPropertyValue('--abgi-text-secondary').trim() || '#94a3b8'
   const border = glass?.getPropertyValue('--abgi-border').trim() || 'rgba(255, 255, 255, 0.14)'
   chart.setOption({
     animationDuration: 220,
     color: glass
-      ? ['#ff453a', '#30d158', '#409cff', '#ff9f0a', '#bf5af2', '#ff375f']
+      ? ['#f87171', '#4ade80', '#60a5fa', '#fbbf24', '#bf5af2', '#ff375f']
       : ['#bf4658', '#3e8a78', '#537da6', '#b58b35', '#8b6aa8', '#ba7247'],
     tooltip: {
       trigger: 'axis',
       renderMode: 'richText',
-      backgroundColor: glass ? glass.getPropertyValue('--abgi-surface-solid').trim() || '#1c1c1e' : undefined,
+      backgroundColor: glass ? glass.getPropertyValue('--abgi-surface-solid').trim() || '#0f1724' : undefined,
       borderColor: glass ? border : undefined,
-      textStyle: glass ? { color: glass.getPropertyValue('--abgi-text').trim() || '#f5f5f7' } : undefined,
+      textStyle: glass ? { color: glass.getPropertyValue('--abgi-text').trim() || '#f1f5f9' } : undefined,
       valueFormatter: value => value === null || value === undefined ? '无记录' : `${number(value)} 份`
     },
     legend: { type: 'scroll', bottom: 0, textStyle: { color: glass ? secondary : '#53677a' } },
@@ -345,29 +345,29 @@ onBeforeUnmount(() => {
 <style>
 /* 深色玻璃弹窗使用实色深色外壳，覆盖传送到 body 的弹窗内容。 */
 html[data-theme="dark"] .nutrition-statistics-modal :is(.ant-modal-content, .ant-modal-header) {
-  background: var(--abgi-surface-solid, #1c1c1e) !important;
+  background: var(--abgi-surface-solid, #0f1724) !important;
   border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)) !important;
 }
 /* 统计卡片以半透明玻璃层承载数据，与弹窗外壳保持层次。 */
 html[data-theme="dark"] .nutrition-shell :is(.nutrition-panel, .nutrition-kpis article) {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  background: var(--abgi-surface, rgba(28, 28, 30, 0.72)) !important;
+  background: var(--abgi-surface, rgba(15, 23, 36, 0.88)) !important;
   border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)) !important;
   backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
 }
 html[data-theme="dark"] .nutrition-shell {
-  background: var(--abgi-bg-gradient, #0b0c10);
-  color: var(--abgi-text, #f5f5f7);
+  background: var(--abgi-bg-gradient, #090f1b);
+  color: var(--abgi-text, #f1f5f9);
   color-scheme: dark;
   scrollbar-color: var(--abgi-field-border, rgba(255, 255, 255, 0.16)) transparent;
 }
 html[data-theme="dark"] .nutrition-statistics-modal :is(.ant-modal-title, .ant-modal-close),
 html[data-theme="dark"] .nutrition-shell :is(.nutrition-heading h3, .nutrition-item h4, .nutrition-state strong) {
-  color: var(--abgi-text, #f5f5f7);
+  color: var(--abgi-text, #f1f5f9);
 }
 html[data-theme="dark"] .nutrition-shell :is(.nutrition-item, .nutrition-record-head, .nutrition-tag) {
-  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
+  background: var(--abgi-surface-2, rgba(15, 23, 42, 0.76));
   border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
 }
 html[data-theme="dark"] .nutrition-shell .nutrition-record {
@@ -375,52 +375,52 @@ html[data-theme="dark"] .nutrition-shell .nutrition-record {
 }
 html[data-theme="dark"] .nutrition-shell :is(.nutrition-field small, .nutrition-note, .nutrition-state, .nutrition-kpis article > small, .nutrition-heading small, .nutrition-tag, .nutrition-record-head, .nutrition-record time, .muted),
 html[data-theme="dark"] .nutrition-shell .nutrition-record > *::before {
-  color: var(--abgi-text-secondary, #a1a1a6);
+  color: var(--abgi-text-secondary, #94a3b8);
 }
 /* 消耗、补充与错误继续使用语义色，保持深色背景上的辨识度。 */
 html[data-theme="dark"] .nutrition-shell .consumed,
 html[data-theme="dark"] .nutrition-shell .error-state strong {
-  color: var(--abgi-danger, #ff453a);
+  color: var(--abgi-danger, #f87171);
 }
 html[data-theme="dark"] .nutrition-shell .replenished {
-  color: var(--abgi-success, #30d158);
+  color: var(--abgi-success, #4ade80);
 }
 /* 筛选输入使用专用字段底色，按钮和分页采用次级面板层。 */
 html[data-theme="dark"] .nutrition-shell .ant-select-selector {
-  background: var(--abgi-field, rgba(44, 44, 46, 0.72)) !important;
+  background: var(--abgi-field, rgba(15, 23, 42, 0.72)) !important;
   border-color: var(--abgi-field-border, rgba(255, 255, 255, 0.16)) !important;
-  color: var(--abgi-text, #f5f5f7) !important;
+  color: var(--abgi-text, #f1f5f9) !important;
 }
 html[data-theme="dark"] .nutrition-shell :is(.ant-btn-default, .ant-radio-button-wrapper, .ant-pagination-item) {
-  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)) !important;
+  background: var(--abgi-surface-2, rgba(15, 23, 42, 0.76)) !important;
   border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)) !important;
-  color: var(--abgi-text, #f5f5f7) !important;
+  color: var(--abgi-text, #f1f5f9) !important;
 }
 html[data-theme="dark"] .nutrition-shell :is(.ant-select-selection-item, .ant-pagination-item a) {
-  color: var(--abgi-text, #f5f5f7);
+  color: var(--abgi-text, #f1f5f9);
 }
 html[data-theme="dark"] .nutrition-shell :is(.ant-select-selection-placeholder, .ant-select-arrow) {
-  color: var(--abgi-text-muted, #6e6e73);
+  color: var(--abgi-text-muted, #64748b);
 }
 /* 趋势切换及当前页用蓝色标记，刷新悬停保留轻量高亮。 */
 html[data-theme="dark"] .nutrition-shell .ant-radio-button-wrapper-checked,
 html[data-theme="dark"] .nutrition-shell .ant-pagination-item-active {
   background: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2)) !important;
-  border-color: var(--abgi-accent, #0a84ff) !important;
-  color: var(--abgi-accent-text, #409cff) !important;
+  border-color: var(--abgi-accent, #3b82f6) !important;
+  color: var(--abgi-accent-text, #60a5fa) !important;
 }
 html[data-theme="dark"] .nutrition-shell .ant-pagination-item-active a {
-  color: var(--abgi-accent-text, #409cff);
+  color: var(--abgi-accent-text, #60a5fa);
 }
 html[data-theme="dark"] .nutrition-shell .ant-btn-default:hover {
   background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16)) !important;
-  border-color: var(--abgi-accent, #0a84ff) !important;
-  color: var(--abgi-accent-text, #409cff) !important;
+  border-color: var(--abgi-accent, #3b82f6) !important;
+  color: var(--abgi-accent-text, #60a5fa) !important;
 }
 html[data-theme="dark"] .nutrition-shell .ant-radio-button-wrapper::before {
   background: var(--abgi-separator, rgba(255, 255, 255, 0.1));
 }
 html[data-theme="dark"] .nutrition-shell .ant-radio-button-wrapper-checked::before {
-  background: var(--abgi-accent, #0a84ff) !important;
+  background: var(--abgi-accent, #3b82f6) !important;
 }
 </style>

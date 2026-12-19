@@ -132,18 +132,18 @@ header :deep(.ant-btn) { color: inherit; }
 <style>
 /* 独立桌面页使用深色渐变与玻璃工具栏，远程画面保持原始颜色。 */
 html[data-theme="dark"] .desktop-page {
-  --abgi-bg: #0b0c10;
-  --abgi-bg-gradient: radial-gradient(ellipse at 15% 0%, rgba(10, 132, 255, 0.08), transparent 60%), var(--abgi-bg);
-  --abgi-surface: rgba(28, 28, 30, 0.72);
-  --abgi-surface-2: rgba(44, 44, 46, 0.78);
-  --abgi-surface-hover: rgba(10, 132, 255, 0.14);
-  --abgi-border: rgba(255, 255, 255, 0.14);
+  --abgi-bg: #090f1b;
+  --abgi-bg-gradient: linear-gradient(145deg, rgba(15, 23, 36, 0.94), rgba(11, 18, 30, 0.86));
+  --abgi-surface: rgba(15, 23, 36, 0.88);
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-surface-hover: rgba(30, 41, 59, 0.58);
+  --abgi-border: rgba(148, 163, 184, 0.16);
   --abgi-field-border: var(--abgi-border);
-  --abgi-text: #f5f5f7;
-  --abgi-text-secondary: #a1a1a6;
-  --abgi-accent: #0a84ff;
-  --abgi-accent-text: #409cff;
-  --abgi-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
   color-scheme: dark;
 }
 html[data-theme="dark"] .desktop-page,
@@ -173,7 +173,7 @@ html[data-theme="dark"] .desktop-page header .ant-btn:not(.ant-btn-primary):not(
 }
 html[data-theme="dark"] .desktop-page .ant-btn-primary:not(:disabled) {
   color: var(--abgi-text);
-  background: var(--abgi-accent);
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
   border-color: var(--abgi-accent);
 }
 </style>

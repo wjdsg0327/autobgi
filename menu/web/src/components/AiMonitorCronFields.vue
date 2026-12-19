@@ -41,26 +41,26 @@ small { color: #8c6a79; line-height: 1.5; }
 <style>
 /* 深色玻璃表单使用蓝色文字与深色输入底，保留原有字段布局。 */
 html[data-theme="dark"] .monitor-fields {
-  color: var(--abgi-text, #f5f5f7);
+  color: var(--abgi-text, #f1f5f9);
   color-scheme: dark;
 }
 html[data-theme="dark"] .monitor-fields small {
-  color: var(--abgi-text-secondary, #a1a1a6);
+  color: var(--abgi-text-secondary, #94a3b8);
 }
 html[data-theme="dark"] .monitor-fields :is(.ant-input, .ant-input-affix-wrapper, .ant-select-selector) {
-  background: var(--abgi-field, rgba(44, 44, 46, 0.72)) !important;
+  background: var(--abgi-field, rgba(15, 23, 42, 0.72)) !important;
   border-color: var(--abgi-field-border, rgba(255, 255, 255, 0.16)) !important;
-  color: var(--abgi-text, #f5f5f7) !important;
+  color: var(--abgi-text, #f1f5f9) !important;
 }
 html[data-theme="dark"] .monitor-fields :is(.ant-select-selection-item, .ant-select-arrow) {
-  color: var(--abgi-text, #f5f5f7);
+  color: var(--abgi-text, #f1f5f9);
 }
 html[data-theme="dark"] .monitor-fields input::placeholder,
 html[data-theme="dark"] .monitor-fields .ant-select-selection-placeholder {
-  color: var(--abgi-text-muted, #6e6e73) !important;
+  color: var(--abgi-text-muted, #64748b) !important;
 }
 /* 蓝色焦点沿用控件交互，仅更新输入区域的强调色。 */
 html[data-theme="dark"] .monitor-fields :is(.ant-input:hover, .ant-input:focus, .ant-input-affix-wrapper-focused, .ant-select-focused .ant-select-selector) {
-  border-color: var(--abgi-accent, #0a84ff) !important;
+  border-color: var(--abgi-accent, #3b82f6) !important;
 }
 </style>

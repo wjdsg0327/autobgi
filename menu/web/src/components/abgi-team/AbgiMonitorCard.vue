@@ -1161,46 +1161,46 @@ const handleSelectedChange = (event) => {
 /* 深色玻璃节点卡片使用玻璃表面，全屏时使用深色背景。 */
 html[data-theme="dark"] .monitor-card.monitor-card {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  --brand: var(--abgi-accent, #0a84ff);
-  --brand-soft: var(--abgi-accent-text, #409cff);
-  --brand-dark: var(--abgi-accent-text, #409cff);
-  --panel-border: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  --muted: var(--abgi-text-secondary, #a1a1a6);
-  background: var(--abgi-surface, rgba(28, 28, 30, 0.72));
+  --brand: var(--abgi-accent, #3b82f6);
+  --brand-soft: var(--abgi-accent-text, #60a5fa);
+  --brand-dark: var(--abgi-accent-text, #60a5fa);
+  --panel-border: var(--abgi-border, rgba(148, 163, 184, 0.16));
+  --muted: var(--abgi-text-secondary, #94a3b8);
+  background: var(--abgi-surface, rgba(15, 23, 36, 0.88));
   backdrop-filter: blur(20px) saturate(180%);
-  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  color: var(--abgi-text, #f5f5f7);
-  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
+  border-color: var(--abgi-border, rgba(148, 163, 184, 0.16));
+  color: var(--abgi-text, #f1f5f9);
+  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(148, 163, 184, 0.16), 0 12px 32px rgba(2, 8, 23, 0.30));
 }
-html[data-theme="dark"] .monitor-card.monitor-card:is(.is-fullscreen, :fullscreen) { background: var(--abgi-bg-gradient, #0b0c10); }
-html[data-theme="dark"] .monitor-card.monitor-card:hover { border-color: var(--abgi-accent-text, #409cff); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)); }
-html[data-theme="dark"] .monitor-card.monitor-card:is(.is-selected, .is-focused) { border-color: var(--abgi-accent, #0a84ff); box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(10, 132, 255, 0.2)), var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)); }
-html[data-theme="dark"] .monitor-card.monitor-card:focus-visible { box-shadow: 0 0 0 2px var(--abgi-accent-text, #409cff); }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.card-header, .runtime-panel, .runtime-item, .runtime-log, .runtime-log__heading, .card-actions, .expanded-area) { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.card-header, .runtime-log__heading) { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.node-name, .runtime-heading strong, .runtime-item strong, .progress-head strong, .runtime-log__text) { color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.icon-button, .runtime-kicker, .sample-time, .runtime-item span, .progress-head, .runtime-log__file, .runtime-log__state, .runtime-log__empty) { color: var(--abgi-text-secondary, #a1a1a6); }
-html[data-theme="dark"] .monitor-card.monitor-card .icon-button:is(:hover, :focus-visible) { color: var(--abgi-accent-text, #409cff); background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16)); }
-html[data-theme="dark"] .monitor-card.monitor-card .header-actions { border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
+html[data-theme="dark"] .monitor-card.monitor-card:is(.is-fullscreen, :fullscreen) { background: var(--abgi-bg-gradient, #090f1b); }
+html[data-theme="dark"] .monitor-card.monitor-card:hover { border-color: var(--abgi-accent-text, #60a5fa); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(148, 163, 184, 0.16), 0 12px 32px rgba(2, 8, 23, 0.30)); }
+html[data-theme="dark"] .monitor-card.monitor-card:is(.is-selected, .is-focused) { border-color: var(--abgi-accent, #3b82f6); box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(37, 99, 235, 0.14)), var(--abgi-shadow, inset 0 1px 0 rgba(148, 163, 184, 0.16), 0 12px 32px rgba(2, 8, 23, 0.30)); }
+html[data-theme="dark"] .monitor-card.monitor-card:focus-visible { box-shadow: 0 0 0 2px var(--abgi-accent-text, #60a5fa); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.card-header, .runtime-panel, .runtime-item, .runtime-log, .runtime-log__heading, .card-actions, .expanded-area) { background: var(--abgi-surface-2, rgba(15, 23, 42, 0.72)); border-color: var(--abgi-separator, rgba(148, 163, 184, 0.16)); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.card-header, .runtime-log__heading) { background: var(--abgi-surface-2, rgba(15, 23, 42, 0.72)); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.node-name, .runtime-heading strong, .runtime-item strong, .progress-head strong, .runtime-log__text) { color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.icon-button, .runtime-kicker, .sample-time, .runtime-item span, .progress-head, .runtime-log__file, .runtime-log__state, .runtime-log__empty) { color: var(--abgi-text-secondary, #94a3b8); }
+html[data-theme="dark"] .monitor-card.monitor-card .icon-button:is(:hover, :focus-visible) { color: var(--abgi-accent-text, #60a5fa); background: var(--abgi-surface-hover, rgba(37, 99, 235, 0.14)); }
+html[data-theme="dark"] .monitor-card.monitor-card .header-actions { border-color: var(--abgi-separator, rgba(148, 163, 184, 0.16)); }
 
 /* 状态徽标保留语义色，提高深色背景上的文字对比度。 */
-html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label, .result-badge, .runtime-state, .runtime-error) { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); color: var(--abgi-text-secondary, #a1a1a6); }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label.is-online, .result-badge.is-success, .runtime-state.is-running, .runtime-log__state.is-live) { color: var(--abgi-success, #30d158); }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label.is-offline, .result-badge.is-failed, .runtime-state.is-error, .runtime-error, .runtime-log__state.is-error, .runtime-log__empty.is-error) { color: var(--abgi-danger, #ff453a); }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label.is-auth_failed, .result-badge.is-unknown, .runtime-log__state.is-connecting, .runtime-log__state.is-reconnecting) { color: var(--abgi-warning, #ff9f0a); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label, .result-badge, .runtime-state, .runtime-error) { background: var(--abgi-surface-2, rgba(15, 23, 42, 0.72)); border-color: var(--abgi-border, rgba(148, 163, 184, 0.16)); color: var(--abgi-text-secondary, #94a3b8); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label.is-online, .result-badge.is-success, .runtime-state.is-running, .runtime-log__state.is-live) { color: var(--abgi-success, #4ade80); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label.is-offline, .result-badge.is-failed, .runtime-state.is-error, .runtime-error, .runtime-log__state.is-error, .runtime-log__empty.is-error) { color: var(--abgi-danger, #f87171); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.status-label.is-auth_failed, .result-badge.is-unknown, .runtime-log__state.is-connecting, .runtime-log__state.is-reconnecting) { color: var(--abgi-warning, #fbbf24); }
 html[data-theme="dark"] .monitor-card.monitor-card .result-badge.is-busy { color: #bf5af2; }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.runtime-state.is-idle, .runtime-state.is-pending, .runtime-state.is-disabled, .status-label.is-disabled) { color: var(--abgi-text-secondary, #a1a1a6); background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.runtime-state.is-idle, .runtime-state.is-pending, .runtime-state.is-disabled, .status-label.is-disabled) { color: var(--abgi-text-secondary, #94a3b8); background: var(--abgi-surface-2, rgba(15, 23, 42, 0.72)); border-color: var(--abgi-border, rgba(148, 163, 184, 0.16)); }
 
 /* 媒体底色与悬浮控制分层显示，选中控件和进度块使用蓝色高亮。 */
-html[data-theme="dark"] .monitor-card.monitor-card .media-stage { background: var(--abgi-field, rgba(44, 44, 46, 0.72)); }
-html[data-theme="dark"] .monitor-card.monitor-card .media-placeholder { color: var(--abgi-text-secondary, #a1a1a6); }
-html[data-theme="dark"] .monitor-card.monitor-card :is(.media-overlay, .media-status, .media-mode-control .ant-segmented) { background: var(--abgi-surface-solid, #1c1c1e); color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] .monitor-card.monitor-card .media-overlay.is-error { color: var(--abgi-danger, #ff453a); }
-html[data-theme="dark"] .monitor-card.monitor-card .media-mode-control :is(.ant-segmented-item, .ant-segmented-item-selected) { color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] .monitor-card.monitor-card .media-mode-control :is(.ant-segmented-item-selected, .ant-segmented-thumb) { background: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2)); color: var(--abgi-accent-text, #409cff); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45)); }
-html[data-theme="dark"] .monitor-card.monitor-card .stale-banner { background: var(--abgi-surface-solid, #1c1c1e); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); color: var(--abgi-warning, #ff9f0a); }
-html[data-theme="dark"] .monitor-card.monitor-card .progress-chunk { background: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
-html[data-theme="dark"] .monitor-card.monitor-card .progress-chunk.is-active { background: var(--abgi-accent, #0a84ff); box-shadow: none; }
-html[data-theme="dark"] .monitor-card.monitor-card .runtime-log__viewport { scrollbar-color: var(--abgi-field-border, rgba(255, 255, 255, 0.16)) transparent; }
-html[data-theme="dark"] .monitor-card.monitor-card .runtime-log__viewport::-webkit-scrollbar-thumb { background: var(--abgi-field-border, rgba(255, 255, 255, 0.16)); }
+html[data-theme="dark"] .monitor-card.monitor-card .media-stage { background: var(--abgi-field, rgba(15, 23, 42, 0.76)); }
+html[data-theme="dark"] .monitor-card.monitor-card .media-placeholder { color: var(--abgi-text-secondary, #94a3b8); }
+html[data-theme="dark"] .monitor-card.monitor-card :is(.media-overlay, .media-status, .media-mode-control .ant-segmented) { background: var(--abgi-surface-solid, #0f1724); color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] .monitor-card.monitor-card .media-overlay.is-error { color: var(--abgi-danger, #f87171); }
+html[data-theme="dark"] .monitor-card.monitor-card .media-mode-control :is(.ant-segmented-item, .ant-segmented-item-selected) { color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] .monitor-card.monitor-card .media-mode-control :is(.ant-segmented-item-selected, .ant-segmented-thumb) { background: var(--abgi-accent-soft, rgba(37, 99, 235, 0.14)); color: var(--abgi-accent-text, #60a5fa); box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(148, 163, 184, 0.16), 0 12px 32px rgba(2, 8, 23, 0.30)); }
+html[data-theme="dark"] .monitor-card.monitor-card .stale-banner { background: var(--abgi-surface-solid, #0f1724); border-color: var(--abgi-border, rgba(148, 163, 184, 0.16)); color: var(--abgi-warning, #fbbf24); }
+html[data-theme="dark"] .monitor-card.monitor-card .progress-chunk { background: var(--abgi-separator, rgba(148, 163, 184, 0.16)); }
+html[data-theme="dark"] .monitor-card.monitor-card .progress-chunk.is-active { background: var(--abgi-accent, #3b82f6); box-shadow: none; }
+html[data-theme="dark"] .monitor-card.monitor-card .runtime-log__viewport { scrollbar-color: var(--abgi-field-border, rgba(148, 163, 184, 0.22)) transparent; }
+html[data-theme="dark"] .monitor-card.monitor-card .runtime-log__viewport::-webkit-scrollbar-thumb { background: var(--abgi-field-border, rgba(148, 163, 184, 0.22)); }
 </style>

@@ -44,19 +44,21 @@
   --el-geo-glyph:#ffd166; --el-geo-glow:212 162 58; --el-geo-edge:20 28 48;
 }
 .mg.mg-dark, .bag-journal-page.mg-dark, body.bag-journal-dark {
-  --mg-bg: #141c30; --mg-text: #e3e9f6; --mg-muted: #93a2c3;
-  --mg-accent: #7fb2ff; --mg-tint: rgb(22 104 220 / .22);
-  --mg-default: #2a3b62;
-  --mg-panel: rgb(34 48 82 / .5); --mg-soft: rgb(170 195 245 / .1);
+  --mg-bg: #090f1b; --mg-text: #f1f5f9; --mg-muted: #94a3b8;
+  --mg-accent: #60a5fa; --mg-tint: rgb(37 99 235 / .14);
+  --mg-default: #0f1724;
+  --mg-brand: #3b82f6;
+  --mg-panel: rgb(15 23 36 / .88); --mg-soft: rgb(15 23 42 / .72);
   /* 暗色次级面板同样跟随淡色叠加层，避免统计小块失去底色。 */
   --mg-surface: var(--mg-soft);
-  --mg-line: rgb(160 185 235 / .22); --mg-separator: rgb(160 185 235 / .14);
-  --mg-field: rgb(15 22 40 / .75); --mg-field-line: #3a4f7e; --mg-positive: #3fbf87; --mg-negative: #f9736c;
+  --mg-line: rgb(148 163 184 / .25); --mg-separator: rgb(148 163 184 / .16);
+  --mg-field: rgb(15 23 42 / .76); --mg-field-line: rgb(148 163 184 / .22); --mg-positive: #4ade80; --mg-negative: #f87171;
+  --mg-err: #f87171;
   --mg-gold: #e5c07b; --mg-mora: #b88a2e; --mg-primo: #3b8fd9;
   --mg-ok: var(--mg-positive); --mg-warn: var(--mg-gold);
-  --mg-glow-a: rgb(22 104 220 / .36); --mg-glow-b: rgb(120 80 220 / .28); --mg-thumb: rgb(147 162 195 / .24);
-  --mg-shadow: inset 0 1px 0 rgb(255 255 255 / .07), 0 10px 30px rgb(5 10 25 / .25);
-  --mg-inset: inset 0 1px 0 rgb(255 255 255 / .06);
+  --mg-glow-a: rgb(37 99 235 / .20); --mg-glow-b: rgb(59 130 246 / .12); --mg-thumb: rgb(148 163 184 / .24);
+  --mg-shadow: 0 12px 30px rgb(2 8 23 / .18);
+  --mg-inset: inset 0 1px 0 rgb(148 163 184 / .06);
   /* 暗色背景提高元素字形亮度，并以更深轮廓保持清晰边缘。 */
   --el-pyro-glyph:#ff9278; --el-pyro-glow:255 85 57; --el-pyro-edge:10 15 28;
   --el-hydro-glyph:#75c4ff; --el-hydro-glow:55 155 255; --el-hydro-edge:10 15 28;

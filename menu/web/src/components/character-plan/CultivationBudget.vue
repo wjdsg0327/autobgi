@@ -114,12 +114,12 @@ summary{cursor:pointer;line-height:1.8}
 html[data-theme="dark"] .cult-budget{
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
-  background:var(--abgi-surface, rgba(28, 28, 30, 0.72));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14));color:var(--abgi-text, #f5f5f7);backdrop-filter:blur(20px) saturate(180%);box-shadow:var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45))
+  background:var(--abgi-surface, rgba(15, 23, 36, 0.88));border-color:var(--abgi-border, rgba(148, 163, 184, 0.16));color:var(--abgi-text, #f1f5f9);backdrop-filter:blur(20px) saturate(180%);box-shadow:var(--abgi-shadow, inset 0 1px 0 rgba(148, 163, 184, 0.16), 0 12px 32px rgba(2, 8, 23, 0.30))
 }
-html[data-theme="dark"] .cult-budget :is(.budget-summary,.budget-material,.material-name img,.budget-plans>details){background:var(--abgi-surface-2, rgba(44, 44, 46, 0.78));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14))}
-html[data-theme="dark"] .cult-budget :is(.budget-heading p,.budget-empty,.budget-source,.budget-material span,.material-name small){color:var(--abgi-text-secondary, #a1a1a6)}
-html[data-theme="dark"] .cult-budget .budget-material>.material-missing strong{color:var(--abgi-danger, #ff453a)}
+html[data-theme="dark"] .cult-budget :is(.budget-summary,.budget-material,.material-name img,.budget-plans>details){background:var(--abgi-surface-2, rgba(15, 23, 42, 0.72));border-color:var(--abgi-border, rgba(148, 163, 184, 0.16))}
+html[data-theme="dark"] .cult-budget :is(.budget-heading p,.budget-empty,.budget-source,.budget-material span,.material-name small){color:var(--abgi-text-secondary, #94a3b8)}
+html[data-theme="dark"] .cult-budget .budget-material>.material-missing strong{color:var(--abgi-danger, #f87171)}
 
-html[data-theme="dark"] .cult-budget .character-budget{border-color:var(--abgi-separator, rgba(255, 255, 255, 0.1))}
+html[data-theme="dark"] .cult-budget .character-budget{border-color:var(--abgi-separator, rgba(148, 163, 184, 0.16))}
 
 </style>

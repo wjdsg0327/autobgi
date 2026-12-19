@@ -737,43 +737,43 @@ const openFilePicker = () => {
 <style>
 /* 深色玻璃：截图和上传弹窗使用不透明浮层，远程内容周边保留深色衬底。 */
 html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .ant-modal-content {
-  background: var(--abgi-surface-solid, #1c1c1e);
-  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  color: var(--abgi-text, #f5f5f7);
-  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
+  background: var(--abgi-surface-solid, #0f1724);
+  border-color: var(--abgi-border, rgba(148, 163, 184, 0.16));
+  color: var(--abgi-text, #f1f5f9);
+  box-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18));
 }
-html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .ant-modal-header { background: var(--abgi-surface-solid, #1c1c1e); border-bottom-color: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
-html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .ant-modal-title { color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) :is(.screenshot-view, .remote-empty-state) { background: var(--abgi-field, rgba(44, 44, 46, 0.72)); color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) :is(.desktop-source-label, .modal-tool-label) { color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) :is(.desktop-source-message, .remote-empty-state > span:not(.anticon), .modal-tool-hint, .file-info, .loading-placeholder) { color: var(--abgi-text-secondary, #a1a1a6); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .ant-modal-header { background: var(--abgi-surface-solid, #0f1724); border-bottom-color: var(--abgi-separator, rgba(148, 163, 184, 0.16)); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .ant-modal-title { color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) :is(.screenshot-view, .remote-empty-state) { background: var(--abgi-field, rgba(15, 23, 42, 0.72)); color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) :is(.desktop-source-label, .modal-tool-label) { color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) :is(.desktop-source-message, .remote-empty-state > span:not(.anticon), .modal-tool-hint, .file-info, .loading-placeholder) { color: var(--abgi-text-secondary, #94a3b8); }
 /* 深色玻璃：工具栏使用玻璃面板，按钮悬停与焦点通过蓝色边框突出。 */
 html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools {
-  background: var(--abgi-surface, rgba(28, 28, 30, 0.72));
-  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
+  background: var(--abgi-surface, rgba(15, 23, 36, 0.72));
+  border-color: var(--abgi-border, rgba(148, 163, 184, 0.16));
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));
+  box-shadow: var(--abgi-shadow, 0 12px 30px rgba(2, 8, 23, 0.18));
 }
 html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool,
 html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool-refresh {
-  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78));
-  border-color: var(--abgi-border, rgba(255, 255, 255, 0.14));
-  color: var(--abgi-text, #f5f5f7);
+  background: var(--abgi-surface-2, rgba(15, 23, 42, 0.78));
+  border-color: var(--abgi-border, rgba(148, 163, 184, 0.16));
+  color: var(--abgi-text, #f1f5f9);
   box-shadow: none;
 }
 html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool:hover,
 html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool-refresh:hover {
-  background: var(--abgi-surface-hover, rgba(10, 132, 255, 0.16));
-  border-color: var(--abgi-accent, #0a84ff);
-  color: var(--abgi-accent-text, #409cff);
+  background: var(--abgi-surface-hover, rgba(37, 99, 235, 0.14));
+  border-color: var(--abgi-accent, #3b82f6);
+  color: var(--abgi-accent-text, #60a5fa);
   box-shadow: none;
 }
-html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool:focus-visible { outline-color: var(--abgi-accent-text, #409cff); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool:focus-visible { outline-color: var(--abgi-accent-text, #60a5fa); }
 html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool-icon,
-html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool-refresh .modal-tool-icon { background: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2)); color: var(--abgi-accent-text, #409cff); }
-html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool-compact .modal-tool-label { color: var(--abgi-text, #f5f5f7); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool-refresh .modal-tool-icon { background: var(--abgi-accent-soft, rgba(37, 99, 235, 0.14)); color: var(--abgi-accent-text, #60a5fa); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .modal-tools .modal-tool-compact .modal-tool-label { color: var(--abgi-text, #f1f5f9); }
 /* 深色玻璃：上传轨道使用次级底色，进度填充统一蓝色。 */
-html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .upload-area .progress-bar { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); }
-html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .upload-area .progress-fill { background: var(--abgi-accent, #0a84ff); color: #ffffff; }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .upload-area .progress-bar { background: var(--abgi-surface-2, rgba(15, 23, 42, 0.78)); }
+html[data-theme="dark"] .anime-modal:has(:is(.screenshot-view, .upload-area)) .upload-area .progress-fill { background: var(--abgi-accent, #3b82f6); color: #ffffff; }
 </style>

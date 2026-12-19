@@ -72,6 +72,20 @@
 
 /* 深色浮层使用统一色板，挂载到页面外的抽屉和弹窗保持不透明。 */
 html[data-theme="dark"] .bgi-flow-overlay {
+  /* 流程浮层局部变量与深海蓝黑工作台保持一致。 */
+  --abgi-surface-solid: #111c2c;
+  --abgi-surface-2: rgba(15, 23, 42, 0.72);
+  --abgi-surface-hover: rgba(37, 99, 235, 0.14);
+  --abgi-field: rgba(15, 23, 42, 0.72);
+  --abgi-border: rgba(148, 163, 184, 0.16);
+  --abgi-field-border: rgba(148, 163, 184, 0.22);
+  --abgi-text: #f1f5f9;
+  --abgi-text-secondary: #94a3b8;
+  --abgi-text-muted: #64748b;
+  --abgi-accent: #3b82f6;
+  --abgi-accent-text: #60a5fa;
+  --abgi-accent-soft: rgba(37, 99, 235, 0.14);
+  --abgi-shadow: 0 12px 30px rgba(2, 8, 23, 0.18);
   --flow-ink: var(--abgi-text);
   --flow-muted: var(--abgi-text-secondary);
   --flow-line: var(--abgi-border);
@@ -115,7 +129,7 @@ html[data-theme="dark"] .bgi-flow-overlay .ant-alert { background: var(--abgi-su
 
 /* 弹层保留不透明底色，主操作与选中项使用蓝色强调。 */
 html[data-theme="dark"] .bgi-flow-overlay .ant-select-dropdown{background:var(--abgi-surface-solid)!important}
-html[data-theme="dark"] .bgi-flow-overlay .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous){background:var(--abgi-accent);border-color:var(--abgi-accent);color:var(--abgi-text)}
+html[data-theme="dark"] .bgi-flow-overlay .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous){background:linear-gradient(135deg, #2563eb, #1d4ed8);border-color:#2563eb;color:#ffffff}
 html[data-theme="dark"] .bgi-flow-overlay :is(.ant-btn-link,.ant-btn-text):not(.ant-btn-dangerous){color:var(--abgi-accent-text)}
 html[data-theme="dark"] .bgi-flow-overlay :is(.ant-select-item-option-selected,.ant-select-multiple .ant-select-selection-item){background:var(--abgi-accent-soft)!important;color:var(--abgi-accent-text)}
 html[data-theme="dark"] .bgi-flow-overlay .ant-input::placeholder,

@@ -149,25 +149,25 @@ const conditionText = item => {
 
 <style>
 /* 深色玻璃主题使用全局表面、文字和强调色。 */
-html[data-theme="dark"] :is(.preview-body,.history-entry,.history-detail){color:var(--abgi-text, #f5f5f7);border-color:var(--abgi-border, rgba(255, 255, 255, 0.14))}
-html[data-theme="dark"] .preview-body :is(.route-summary,.action-names span){background:var(--abgi-surface-2, rgba(44, 44, 46, 0.78));border-color:var(--abgi-border, rgba(255, 255, 255, 0.14))}
-html[data-theme="dark"] .preview-body :is(h3,strong){color:var(--abgi-text, #f5f5f7)}
-html[data-theme="dark"] .history-entry .history-toggle{background:var(--abgi-surface, rgba(28, 28, 30, 0.72));color:var(--abgi-text, #f5f5f7);box-shadow:var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));backdrop-filter:blur(20px) saturate(180%)}
-html[data-theme="dark"] .history-entry .history-toggle:hover{background:var(--abgi-surface-hover, rgba(10, 132, 255, 0.16))}
-html[data-theme="dark"] :is(.preview-body,.history-entry) :is(small,.raw-data){color:var(--abgi-text-secondary, #a1a1a6)}
-html[data-theme="dark"] :is(.preview-body,.history-entry) .raw-data pre{background:var(--abgi-field, rgba(44, 44, 46, 0.72));color:var(--abgi-text, #f5f5f7)}
+html[data-theme="dark"] :is(.preview-body,.history-entry,.history-detail){color:var(--abgi-text, #f1f5f9);border-color:var(--abgi-border, rgba(148, 163, 184, 0.16))}
+html[data-theme="dark"] .preview-body :is(.route-summary,.action-names span){background:var(--abgi-surface-2, rgba(15, 23, 42, 0.72));border-color:var(--abgi-border, rgba(148, 163, 184, 0.16))}
+html[data-theme="dark"] .preview-body :is(h3,strong){color:var(--abgi-text, #f1f5f9)}
+html[data-theme="dark"] .history-entry .history-toggle{background:var(--abgi-surface, rgba(15, 23, 36, 0.88));color:var(--abgi-text, #f1f5f9);box-shadow:var(--abgi-shadow, inset 0 1px 0 rgba(148, 163, 184, 0.16), 0 12px 32px rgba(2, 8, 23, 0.30));backdrop-filter:blur(20px) saturate(180%)}
+html[data-theme="dark"] .history-entry .history-toggle:hover{background:var(--abgi-surface-hover, rgba(37, 99, 235, 0.14))}
+html[data-theme="dark"] :is(.preview-body,.history-entry) :is(small,.raw-data){color:var(--abgi-text-secondary, #94a3b8)}
+html[data-theme="dark"] :is(.preview-body,.history-entry) .raw-data pre{background:var(--abgi-field, rgba(15, 23, 42, 0.76));color:var(--abgi-text, #f1f5f9)}
 
-html[data-theme="dark"] :is(.preview-body,.history-entry) .condition-result{border-color:var(--abgi-border, rgba(255, 255, 255, 0.14))}
-html[data-theme="dark"] :is(.preview-body,.history-entry) .status{background:var(--abgi-surface-2, rgba(44, 44, 46, 0.78))}
-html[data-theme="dark"] :is(.preview-body,.history-entry) .status.good{color:var(--abgi-success, #30d158)}
-html[data-theme="dark"] :is(.preview-body,.history-entry) .status.neutral{color:var(--abgi-text-secondary, #a1a1a6)}
-html[data-theme="dark"] :is(.preview-body,.history-entry) .status.warn{color:var(--abgi-warning, #ff9f0a)}
-html[data-theme="dark"] :is(.preview-body,.history-entry) .status.bad{color:var(--abgi-danger, #ff453a)}
+html[data-theme="dark"] :is(.preview-body,.history-entry) .condition-result{border-color:var(--abgi-border, rgba(148, 163, 184, 0.16))}
+html[data-theme="dark"] :is(.preview-body,.history-entry) .status{background:var(--abgi-surface-2, rgba(15, 23, 42, 0.72))}
+html[data-theme="dark"] :is(.preview-body,.history-entry) .status.good{color:var(--abgi-success, #4ade80)}
+html[data-theme="dark"] :is(.preview-body,.history-entry) .status.neutral{color:var(--abgi-text-secondary, #94a3b8)}
+html[data-theme="dark"] :is(.preview-body,.history-entry) .status.warn{color:var(--abgi-warning, #fbbf24)}
+html[data-theme="dark"] :is(.preview-body,.history-entry) .status.bad{color:var(--abgi-danger, #f87171)}
 /* 历史记录卡片使用半透明玻璃底色，详情与状态保留原有展开行为。 */
 html[data-theme="dark"] .history-entry{
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
-  background:var(--abgi-surface, rgba(28, 28, 30, 0.72));box-shadow:var(--abgi-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.45));backdrop-filter:blur(20px) saturate(180%)
+  background:var(--abgi-surface, rgba(15, 23, 36, 0.88));box-shadow:var(--abgi-shadow, inset 0 1px 0 rgba(148, 163, 184, 0.16), 0 12px 32px rgba(2, 8, 23, 0.30));backdrop-filter:blur(20px) saturate(180%)
 }
 
 </style>

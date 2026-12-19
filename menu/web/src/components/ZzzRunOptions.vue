@@ -41,33 +41,33 @@ const updateCloseGame = value => emit('update:modelValue', { ...props.modelValue
 html[data-theme="dark"] .zzz-options,
 html[data-theme="dark"] .zzz-options .zzz-option-field label,
 html[data-theme="dark"] .zzz-options .zzz-option-switch {
-  color: var(--abgi-text, #f5f5f7);
+  color: var(--abgi-text, #f1f5f9);
 }
 html[data-theme="dark"] .zzz-options .zzz-help {
-  color: var(--abgi-text-secondary, #a1a1a6);
+  color: var(--abgi-text-secondary, #94a3b8);
 }
 html[data-theme="dark"] .zzz-options .ant-select-selector {
-  background: var(--abgi-field, rgba(44, 44, 46, 0.72)) !important;
+  background: var(--abgi-field, rgba(15, 23, 42, 0.72)) !important;
   border-color: var(--abgi-field-border, rgba(255, 255, 255, 0.16)) !important;
-  color: var(--abgi-text, #f5f5f7) !important;
+  color: var(--abgi-text, #f1f5f9) !important;
 }
 /* 多选账号标签作为次级块显示，选中开关使用蓝色强调。 */
 html[data-theme="dark"] .zzz-options .ant-select-selection-item {
-  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)) !important;
+  background: var(--abgi-surface-2, rgba(15, 23, 42, 0.76)) !important;
   border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)) !important;
-  color: var(--abgi-text, #f5f5f7) !important;
+  color: var(--abgi-text, #f1f5f9) !important;
 }
 html[data-theme="dark"] .zzz-options .ant-switch-checked {
-  background: var(--abgi-accent, #0a84ff);
+  background: var(--abgi-accent, #3b82f6);
 }
 html[data-theme="dark"] .zzz-options .ant-select-focused .ant-select-selector {
-  border-color: var(--abgi-accent, #0a84ff) !important;
+  border-color: var(--abgi-accent, #3b82f6) !important;
 }
 html[data-theme="dark"] .zzz-options :is(.ant-select-selection-placeholder, .ant-select-selection-item-remove, .ant-select-arrow) {
-  color: var(--abgi-text-muted, #6e6e73) !important;
+  color: var(--abgi-text-muted, #64748b) !important;
 }
 html[data-theme="dark"] .zzz-options .ant-select-clear {
-  background: var(--abgi-field, rgba(44, 44, 46, 0.72));
-  color: var(--abgi-text-secondary, #a1a1a6);
+  background: var(--abgi-field, rgba(15, 23, 42, 0.72));
+  color: var(--abgi-text-secondary, #94a3b8);
 }
 </style>

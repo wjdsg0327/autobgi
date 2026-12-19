@@ -112,27 +112,27 @@ const finishComposition = event => {
 <style>
 /* 深色玻璃日期输入使用深色底与蓝色边框，保留日期选择和键盘提交行为。 */
 html[data-theme="dark"] .task-schedule-picker .ant-picker {
-  background: var(--abgi-field, rgba(44, 44, 46, 0.72)) !important;
+  background: var(--abgi-field, rgba(15, 23, 42, 0.72)) !important;
   border-color: var(--abgi-field-border, rgba(255, 255, 255, 0.16)) !important;
-  color: var(--abgi-text, #f5f5f7) !important;
+  color: var(--abgi-text, #f1f5f9) !important;
   color-scheme: dark;
 }
 html[data-theme="dark"] .task-schedule-picker .ant-picker-input > input {
   background: transparent !important;
-  color: var(--abgi-text, #f5f5f7) !important;
+  color: var(--abgi-text, #f1f5f9) !important;
 }
 html[data-theme="dark"] .task-schedule-picker :is(.ant-picker-suffix, .ant-picker-clear),
 html[data-theme="dark"] .task-schedule-picker .ant-picker-input > input::placeholder {
-  color: var(--abgi-text-muted, #6e6e73) !important;
+  color: var(--abgi-text-muted, #64748b) !important;
 }
 html[data-theme="dark"] .task-schedule-picker .ant-picker-clear {
-  background: var(--abgi-field, rgba(44, 44, 46, 0.72));
+  background: var(--abgi-field, rgba(15, 23, 42, 0.72));
 }
 html[data-theme="dark"] .task-schedule-picker :is(.ant-picker:hover, .ant-picker-focused) {
-  border-color: var(--abgi-accent, #0a84ff) !important;
+  border-color: var(--abgi-accent, #3b82f6) !important;
   box-shadow: 0 0 0 2px var(--abgi-accent-soft, rgba(10, 132, 255, 0.2));
 }
 html[data-theme="dark"] .task-schedule-picker .ant-picker-disabled {
-  background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)) !important;
+  background: var(--abgi-surface-2, rgba(15, 23, 42, 0.76)) !important;
 }
 </style>

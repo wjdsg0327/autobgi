@@ -46,16 +46,16 @@ const percent = value => `${(Number(value) * 100).toFixed(1)}%`
 
 <style>
 /* 深色玻璃主题使用全局表面、文字和强调色。 */
-html[data-theme="dark"] .cooking-item-scroll .cooking-item-table { color: var(--abgi-text, #f5f5f7); }
-html[data-theme="dark"] .cooking-item-scroll .cooking-item-table th { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); color: var(--abgi-text-secondary, #a1a1a6); }
-html[data-theme="dark"] .cooking-item-scroll .cooking-item-table td { background: var(--abgi-surface, rgba(28, 28, 30, 0.72)); border-color: var(--abgi-border, rgba(255, 255, 255, 0.14)); }
-html[data-theme="dark"] .cooking-item-scroll .row-caption { color: var(--abgi-text-secondary, #a1a1a6); }
-html[data-theme="dark"] .cooking-item-scroll .unknown { color: var(--abgi-warning, #ff9f0a); }
-html[data-theme="dark"] .cooking-item-scroll .progress-track { background: var(--abgi-field-border, rgba(255, 255, 255, 0.16)); }
-html[data-theme="dark"] .cooking-item-scroll .progress-track > span { background: var(--abgi-text, #f5f5f7); }
+html[data-theme="dark"] .cooking-item-scroll .cooking-item-table { color: var(--abgi-text, #f1f5f9); }
+html[data-theme="dark"] .cooking-item-scroll .cooking-item-table th { background: var(--abgi-surface-2, rgba(15, 23, 42, 0.72)); color: var(--abgi-text-secondary, #94a3b8); }
+html[data-theme="dark"] .cooking-item-scroll .cooking-item-table td { background: var(--abgi-surface, rgba(15, 23, 36, 0.88)); border-color: var(--abgi-border, rgba(148, 163, 184, 0.16)); }
+html[data-theme="dark"] .cooking-item-scroll .row-caption { color: var(--abgi-text-secondary, #94a3b8); }
+html[data-theme="dark"] .cooking-item-scroll .unknown { color: var(--abgi-warning, #fbbf24); }
+html[data-theme="dark"] .cooking-item-scroll .progress-track { background: var(--abgi-field-border, rgba(148, 163, 184, 0.22)); }
+html[data-theme="dark"] .cooking-item-scroll .progress-track > span { background: var(--abgi-text, #f1f5f9); }
 
 /* 明细表使用次级表面与细分隔线，进度条统一为蓝色。 */
-html[data-theme="dark"] .cooking-item-scroll .cooking-item-table td { background: var(--abgi-surface-2, rgba(44, 44, 46, 0.78)); border-color: var(--abgi-separator, rgba(255, 255, 255, 0.1)); }
-html[data-theme="dark"] .cooking-item-scroll .progress-track { background: var(--abgi-accent-soft, rgba(10, 132, 255, 0.2)); }
-html[data-theme="dark"] .cooking-item-scroll .progress-track > span { background: var(--abgi-accent, #0a84ff); }
+html[data-theme="dark"] .cooking-item-scroll .cooking-item-table td { background: var(--abgi-surface-2, rgba(15, 23, 42, 0.72)); border-color: var(--abgi-separator, rgba(148, 163, 184, 0.16)); }
+html[data-theme="dark"] .cooking-item-scroll .progress-track { background: var(--abgi-accent-soft, rgba(37, 99, 235, 0.14)); }
+html[data-theme="dark"] .cooking-item-scroll .progress-track > span { background: var(--abgi-accent, #3b82f6); }
 </style>
