@@ -72,7 +72,7 @@ func nativeWindowDPI(hwnd win.HWND) int32 {
 func (c *nativeRDPClient) refreshChromeDPI() {
 	c.releaseChromeResources()
 	c.initializeChromeResources()
-	for _, control := range []win.HWND{c.actionCombo, c.runButton, c.logoutButton, c.minButton, c.maximizeButton, c.closeButton, c.wallButton} {
+	for _, control := range []win.HWND{c.actionCombo, c.runButton, c.logoutButton, c.minButton, c.maximizeButton, c.closeButton, c.wallButton, c.gameMouseButton} {
 		if control != 0 {
 			c.styleToolbarControl(control)
 		}
@@ -233,6 +233,9 @@ func (c *nativeRDPClient) paintChrome(hdc win.HDC) {
 	}
 	nativeDrawLabel(hdc, identity, accountRect, nativeColorTextMuted, win.HGDIOBJ(c.smallFont),
 		win.DT_LEFT|win.DT_VCENTER|win.DT_SINGLELINE|win.DT_END_ELLIPSIS|win.DT_NOPREFIX)
+	hint := c.gameMouseHint()
+	hintRect := win.RECT{Left: px(60), Top: px(47), Right: max(px(60), statusLeft-px(12)), Bottom: titleHeight}
+	nativeDrawLabel(hdc, hint, hintRect, nativeColorTextMuted, win.HGDIOBJ(c.smallFont), win.DT_LEFT|win.DT_VCENTER|win.DT_SINGLELINE|win.DT_END_ELLIPSIS|win.DT_NOPREFIX)
 
 	statusBackground, statusColor := nativeStatusColors(c.status)
 	statusRect := win.RECT{Left: statusLeft, Top: px(11), Right: statusLeft + statusWidth, Bottom: px(37)}
@@ -269,7 +272,7 @@ func (c *nativeRDPClient) drawItem(item *win.DRAWITEMSTRUCT) bool {
 		c.drawActionItem(item)
 		return true
 	case uint32(nativeCommandRunActions), uint32(nativeCommandLogoff),
-		uint32(nativeCommandMinimize), uint32(nativeCommandMaximize), uint32(nativeCommandClose), uint32(nativeCommandWall):
+		uint32(nativeCommandMinimize), uint32(nativeCommandMaximize), uint32(nativeCommandClose), uint32(nativeCommandWall), uint32(nativeCommandGameMouse):
 		c.drawButtonItem(item)
 		return true
 	default:
@@ -382,6 +385,14 @@ func (c *nativeRDPClient) drawButtonItem(item *win.DRAWITEMSTRUCT) {
 		if selected {
 			background = nativeColorSurfaceHover
 		}
+	case uint32(nativeCommandGameMouse):
+		label = c.gameMouseLabel()
+		background = nativeColorSurface
+		if c.gameMouseActive {
+			background = nativeColorAccent
+		} else if c.gameMouseMode == gameMouseModeAuto {
+			background, textColor = nativeColorAccentSoft, nativeColorPendingText
+		}
 	}
 
 	if disabled {
@@ -391,7 +402,7 @@ func (c *nativeRDPClient) drawButtonItem(item *win.DRAWITEMSTRUCT) {
 	if background != 0 {
 		dpi := nativeWindowDPI(c.top)
 		parentColor := nativeColorHeader
-		if item.CtlID == uint32(nativeCommandRunActions) || item.CtlID == uint32(nativeCommandLogoff) {
+		if item.CtlID == uint32(nativeCommandRunActions) || item.CtlID == uint32(nativeCommandLogoff) || item.CtlID == uint32(nativeCommandGameMouse) {
 			parentColor = nativeColorToolbar
 		}
 		nativePaintFill(item.HDC, rect, parentColor, 0)
@@ -427,6 +438,8 @@ func (c *nativeRDPClient) handleChromeCommand(command uint16) bool {
 		if err := c.thread.openNativeWall(c.profile.ID); err != nil {
 			win.MessageBox(c.top, windows.StringToUTF16Ptr(err.Error()), windows.StringToUTF16Ptr("打开本机桌面墙失败"), win.MB_OK|win.MB_ICONERROR)
 		}
+	case nativeCommandGameMouse:
+		c.toggleGameMouseButton()
 	case nativeCommandMinimize:
 		win.ShowWindow(c.top, win.SW_MINIMIZE)
 	case nativeCommandMaximize:
@@ -450,6 +463,7 @@ func (c *nativeRDPClient) hideWindow() {
 		return
 	}
 	c.rememberBounds()
+	c.cleanupGameMouse()
 	c.view.display.Store(windowHidden)
 	c.view.focusRequested.Store(false)
 	win.ShowWindow(c.top, win.SW_HIDE)

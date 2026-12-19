@@ -8,59 +8,85 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 	"unsafe"
 
+	"auto-bgi/autoLog"
 	"github.com/lxn/win"
 	"golang.org/x/sys/windows"
 )
 
 const (
-	nativeWallGridCommand            = 2101
-	nativeWallFocusCommand           = 2102
-	nativeWallControlCommand         = 2103
-	nativeWallMinimizeCommand uint16 = 2104
-	nativeWallMaximizeCommand uint16 = 2105
-	nativeWallCloseCommand    uint16 = 2106
-	nativeWallProgramsCommand        = 2107
-	nativeWallRunCommand             = 2108
-	nativeWallMoreCommand            = 2109
+	nativeWallGridCommand             = 2101
+	nativeWallFocusCommand            = 2102
+	nativeWallControlCommand          = 2103
+	nativeWallMinimizeCommand  uint16 = 2104
+	nativeWallMaximizeCommand  uint16 = 2105
+	nativeWallCloseCommand     uint16 = 2106
+	nativeWallProgramsCommand         = 2107
+	nativeWallRunCommand              = 2108
+	nativeWallMoreCommand             = 2109
+	nativeWallGameMouseCommand uint16 = 2110
 )
 
 var nativeWallOwners sync.Map
 var nativeWallOrder atomic.Uint64
 
 type nativeDesktopWall struct {
-	thread         *rdpWindowThread
-	hwnd           win.HWND
-	viewport       win.HWND
-	gridButton     win.HWND
-	focusButton    win.HWND
-	controlButton  win.HWND
-	programButton  win.HWND
-	runButton      win.HWND
-	moreButton     win.HWND
-	minimizeButton win.HWND
-	maximizeButton win.HWND
-	closeButton    win.HWND
-	font           win.HFONT
-	titleFont      win.HFONT
-	smallFont      win.HFONT
-	buttonFont     win.HFONT
-	iconFont       win.HFONT
-	clients        []*nativeRDPClient
-	active         *nativeRDPClient
-	activeID       string
-	single         bool
-	visible        bool
-	activated      bool
-	controlling    bool
-	layingOut      bool
-	scrollY        int32
-	scrollMax      int32
-	pageHeight     int32
-	pressedKey     win.MSG
-	heldKeys       []win.MSG
+	thread              *rdpWindowThread
+	hwnd                win.HWND
+	viewport            win.HWND
+	gridButton          win.HWND
+	focusButton         win.HWND
+	controlButton       win.HWND
+	programButton       win.HWND
+	runButton           win.HWND
+	moreButton          win.HWND
+	gameMouseButton     win.HWND
+	minimizeButton      win.HWND
+	maximizeButton      win.HWND
+	closeButton         win.HWND
+	font                win.HFONT
+	titleFont           win.HFONT
+	smallFont           win.HFONT
+	buttonFont          win.HFONT
+	iconFont            win.HFONT
+	clients             []*nativeRDPClient
+	active              *nativeRDPClient
+	activeID            string
+	single              bool
+	visible             bool
+	activated           bool
+	controlling         bool
+	layingOut           bool
+	scrollY             int32
+	scrollMax           int32
+	pageHeight          int32
+	pressedKey          win.MSG
+	heldKeys            []win.MSG
+	gameMouseActive     bool
+	gameMouseConnecting bool
+	gameMouseBridge     *relativeMouseBridge
+	gameMouseError      string
+	gameMouseMode       gameMouseMode
+	altHoldRelease      bool
+	remoteWantRelative  bool
+	gameMouseDebounce   *time.Timer
+	gameMouseGeneration uint64
+	gameMouseErrorTimer *time.Timer
+	rawInputRegistered  bool
+	cursorHidden        bool
+	cursorHideCount     int
 }
+
+// gameMouseMode 控制自动识别、手动锁定和关闭三种游戏鼠标状态。
+type gameMouseMode uint8
+
+const (
+	gameMouseModeAuto gameMouseMode = iota
+	gameMouseModeManual
+	gameMouseModeOff
+)
 
 func OpenNativeDesktopWall(profileID string) error {
 	if err := checkEmbeddedProfileMode(); err != nil {
@@ -161,7 +187,7 @@ func (thread *rdpWindowThread) ensureNativeWall() (*nativeDesktopWall, error) {
 	if !thread.retain() {
 		return nil, ErrRDPStartCanceled
 	}
-	wall := &nativeDesktopWall{thread: thread}
+	wall := &nativeDesktopWall{thread: thread, gameMouseMode: gameMouseModeAuto}
 	thread.wall = wall
 	if err := wall.create(); err != nil {
 		wall.destroy()
@@ -198,6 +224,7 @@ func (wall *nativeDesktopWall) create() error {
 		{&wall.programButton, nativeWallProgramsCommand, "预定程序"},
 		{&wall.runButton, nativeWallRunCommand, "运行所选程序"},
 		{&wall.moreButton, nativeWallMoreCommand, "更多"},
+		{&wall.gameMouseButton, nativeWallGameMouseCommand, "游戏鼠标"},
 		{&wall.minimizeButton, nativeWallMinimizeCommand, "最小化"},
 		{&wall.maximizeButton, nativeWallMaximizeCommand, "最大化"},
 		{&wall.closeButton, nativeWallCloseCommand, "关闭"},
@@ -226,6 +253,7 @@ func (wall *nativeDesktopWall) attach(client *nativeRDPClient) error {
 			return errors.New("此档案已有本机 RDP 画面")
 		}
 	}
+	client.cleanupGameMouse()
 	wasVisible := win.IsWindowVisible(client.top)
 	win.ShowWindow(client.top, win.SW_HIDE)
 	style := uint32(win.GetWindowLong(client.top, win.GWL_STYLE))
@@ -244,7 +272,7 @@ func (wall *nativeDesktopWall) attach(client *nativeRDPClient) error {
 		return errors.New("无法将本机 RDP 画面加入桌面墙")
 	}
 	client.wall = wall
-	for _, control := range []win.HWND{client.wallButton, client.minButton, client.maximizeButton, client.closeButton,
+	for _, control := range []win.HWND{client.wallButton, client.gameMouseButton, client.minButton, client.maximizeButton, client.closeButton,
 		client.actionCombo, client.runButton, client.logoutButton} {
 		win.ShowWindow(control, win.SW_HIDE)
 	}
@@ -357,6 +385,7 @@ func (wall *nativeDesktopWall) hideClient(client *nativeRDPClient) {
 }
 
 func (wall *nativeDesktopWall) remove(client *nativeRDPClient) {
+	wall.resetGameMouse()
 	for index, existing := range wall.clients {
 		if existing == client {
 			copy(wall.clients[index:], wall.clients[index+1:])
@@ -371,6 +400,83 @@ func (wall *nativeDesktopWall) remove(client *nativeRDPClient) {
 	wall.layout()
 }
 
+// detach 将桌面墙中的会话恢复为独立的顶层小窗，连接控件本身保持不变。
+func (wall *nativeDesktopWall) detach(client *nativeRDPClient) {
+	if client == nil || client.wall != wall || client.top == 0 {
+		return
+	}
+
+	// 活动会话离开桌面墙前，先清理鼠标、控制、桥接和按键状态。
+	wall.resetGameMouse()
+	if client == wall.active {
+		wall.releaseControl()
+		wall.cancelKeyPress()
+		wall.activeID = ""
+	}
+
+	// 从桌面墙成员列表移除会话，并恢复独立窗口的会话显示状态。
+	for index, existing := range wall.clients {
+		if existing == client {
+			copy(wall.clients[index:], wall.clients[index+1:])
+			wall.clients[len(wall.clients)-1] = nil
+			wall.clients = wall.clients[:len(wall.clients)-1]
+			break
+		}
+	}
+	client.wall = nil
+	client.view.wallMember.Store(false)
+	client.view.wallVisible.Store(false)
+	client.view.display.Store(windowShown)
+
+	// 恢复 CreateWindowEx 创建独立小窗时使用的顶层样式和父级。
+	win.ShowWindow(client.top, win.SW_HIDE)
+	win.SetParent(client.top, 0)
+	topStyle := uint32(win.WS_POPUP | win.WS_THICKFRAME | win.WS_MINIMIZEBOX | win.WS_MAXIMIZEBOX | win.WS_SYSMENU | win.WS_CLIPCHILDREN)
+	win.SetWindowLong(client.top, win.GWL_STYLE, int32(topStyle))
+	exclusiveStyle := uint32(win.WS_EX_APPWINDOW)
+	win.SetWindowLong(client.top, win.GWL_EXSTYLE, int32(exclusiveStyle))
+	for _, control := range []win.HWND{client.wallButton, client.gameMouseButton, client.minButton, client.maximizeButton, client.closeButton,
+		client.actionCombo, client.runButton, client.logoutButton} {
+		win.ShowWindow(control, win.SW_SHOW)
+	}
+	win.EnableWindow(client.child, true)
+
+	// 优先恢复用户保存的小窗位置；没有可用位置时，将小窗居中放到当前桌面墙附近。
+	position := windowBounds{Width: 1080, Height: 680}
+	positionReady := false
+	if entries, err := client.view.prefs.snapshot(); err == nil {
+		if saved := entries[client.profile.ID]; saved.Width >= 160 && saved.Height >= 120 {
+			rect := win.RECT{Left: saved.X, Top: saved.Y, Right: saved.X + saved.Width, Bottom: saved.Y + saved.Height}
+			if monitor, _, _ := monitorFromRect.Call(uintptr(unsafe.Pointer(&rect)), win.MONITOR_DEFAULTTONULL); monitor != 0 {
+				position = saved
+				positionReady = true
+			}
+		}
+	}
+	if !positionReady {
+		var wallRect win.RECT
+		if win.GetWindowRect(wall.hwnd, &wallRect) {
+			position.X = wallRect.Left + max(0, (wallRect.Right-wallRect.Left-position.Width)/2)
+			position.Y = wallRect.Top + max(0, (wallRect.Bottom-wallRect.Top-position.Height)/2)
+		}
+	}
+	win.SetWindowPos(client.top, 0, position.X, position.Y, position.Width, position.Height,
+		win.SWP_FRAMECHANGED|win.SWP_NOZORDER|win.SWP_SHOWWINDOW)
+	client.resizeControl()
+	client.view.focusRequested.Store(true)
+	client.show()
+	if client.gameMouseMode == gameMouseModeAuto {
+		client.ensureGameMouseBridge()
+	}
+
+	// 重新选取桌面墙活动会话并刷新布局；最后一个会话离开后释放空桌面墙。
+	wall.chooseActive()
+	wall.layout()
+	if len(wall.clients) == 0 {
+		wall.hide()
+	}
+}
+
 func (wall *nativeDesktopWall) destroyIfEmpty() {
 	if !wall.visible && len(wall.clients) == 0 {
 		wall.destroy()
@@ -382,6 +488,7 @@ func (wall *nativeDesktopWall) destroy() {
 		return
 	}
 	wall.thread.wall = nil
+	wall.stopGameMouseBridge()
 	nativeWallOwners.Delete(wall.viewport)
 	nativeWallOwners.Delete(wall.hwnd)
 	if wall.hwnd != 0 {
@@ -413,15 +520,20 @@ func (wall *nativeDesktopWall) toggleControl(client *nativeRDPClient) {
 		wall.controlling = true
 		win.EnableWindow(client.child, true)
 		win.SetFocus(client.child)
+		if wall.gameMouseMode == gameMouseModeAuto {
+			wall.ensureGameMouseBridge(client)
+		}
 	}
 	wall.updateCommands()
 }
 
 func (wall *nativeDesktopWall) releaseControl() {
-	if !wall.controlling {
+	wasControlling := wall.controlling
+	wall.controlling = false
+	wall.stopGameMouseBridge()
+	if !wasControlling {
 		return
 	}
-	wall.controlling = false
 	if client := wall.active; client != nil && client.child != 0 {
 		child := client.child
 		wall.releaseKeys(client)
@@ -460,6 +572,7 @@ func (wall *nativeDesktopWall) updateCommands() {
 		return
 	}
 	nativeSetText(wall.controlButton, wall.controlLabel())
+	nativeSetText(wall.gameMouseButton, wall.gameMouseLabel())
 	nativeSetText(wall.programButton, "预定程序 · "+wall.programLabel())
 	maximize := "最大化"
 	if win.IsZoomed(wall.hwnd) {
@@ -467,6 +580,7 @@ func (wall *nativeDesktopWall) updateCommands() {
 	}
 	nativeSetText(wall.maximizeButton, maximize)
 	win.EnableWindow(wall.controlButton, target != nil && target.canControlDesktop())
+	win.EnableWindow(wall.gameMouseButton, target != nil && target.canControlDesktop())
 	win.EnableWindow(wall.programButton, target != nil && len(target.actionItems) != 0 && !target.actionBusy.Load())
 	win.EnableWindow(wall.runButton, target != nil && target.canRunSelectedAction())
 	win.EnableWindow(wall.moreButton, target != nil)
@@ -475,7 +589,7 @@ func (wall *nativeDesktopWall) updateCommands() {
 		win.InvalidateRect(client.top, nil, false)
 	}
 	win.InvalidateRect(wall.hwnd, nil, false)
-	for _, button := range []win.HWND{wall.gridButton, wall.focusButton, wall.controlButton, wall.programButton, wall.runButton, wall.moreButton, wall.maximizeButton} {
+	for _, button := range []win.HWND{wall.gridButton, wall.focusButton, wall.controlButton, wall.programButton, wall.runButton, wall.moreButton, wall.gameMouseButton, wall.maximizeButton} {
 		win.InvalidateRect(button, nil, false)
 	}
 }
@@ -612,7 +726,7 @@ func (wall *nativeDesktopWall) refreshDPI() {
 	wall.iconFont = nativeCreateFont((15*dpi+48)/96, 400)
 	for _, button := range []win.HWND{
 		wall.gridButton, wall.focusButton, wall.controlButton, wall.programButton, wall.runButton, wall.moreButton,
-		wall.minimizeButton, wall.maximizeButton, wall.closeButton,
+		wall.minimizeButton, wall.maximizeButton, wall.closeButton, wall.gameMouseButton,
 	} {
 		win.SendMessage(button, win.WM_SETFONT, uintptr(wall.buttonFont), 1)
 	}
@@ -622,8 +736,279 @@ func (wall *nativeDesktopWall) refreshDPI() {
 	}
 }
 
+// 重置临时输入状态，手动强制锁定仅限本次控制。
+func (wall *nativeDesktopWall) resetGameMouse() {
+	wall.altHoldRelease = false
+	wall.cancelGameMouseDebounce()
+	if wall.gameMouseMode == gameMouseModeManual {
+		wall.gameMouseMode = gameMouseModeOff
+	}
+	wall.releaseGameMouse()
+}
+
+// 结束监测时使在途的异步连接失效，防止旧会话接管新窗口。
+func (wall *nativeDesktopWall) stopGameMouseBridge() {
+	wall.gameMouseGeneration++
+	wall.gameMouseConnecting = false
+	wall.remoteWantRelative = false
+	if wall.gameMouseErrorTimer != nil {
+		wall.gameMouseErrorTimer.Stop()
+		wall.gameMouseErrorTimer = nil
+	}
+	wall.gameMouseError = ""
+	wall.resetGameMouse()
+	wall.gameMouseBridge.Close()
+	wall.gameMouseBridge = nil
+}
+
+// 仅允许当前提示的定时器清除错误。
+func (wall *nativeDesktopWall) gameMouseFailure(message string) {
+	wall.stopGameMouseBridge()
+	wall.gameMouseError = message
+	wall.updateCommands()
+	var timer *time.Timer
+	timer = time.AfterFunc(3*time.Second, func() {
+		_ = wall.thread.call(func() error {
+			if wall.gameMouseErrorTimer == timer {
+				wall.gameMouseErrorTimer = nil
+				wall.gameMouseError = ""
+				wall.updateCommands()
+			}
+			return nil
+		})
+	})
+	wall.gameMouseErrorTimer = timer
+}
+
+// Ctrl+Alt+M 在强制锁定与关闭间切换。
+func (wall *nativeDesktopWall) toggleGameMouse() {
+	if wall.gameMouseActive {
+		wall.toggleGameMouseButton()
+		return
+	}
+	client := wall.active
+	if client == nil || !client.canControlDesktop() || !wall.visible || win.IsIconic(wall.hwnd) {
+		return
+	}
+	if !wall.controlling {
+		wall.toggleControl(client)
+	}
+	if !wall.controlling {
+		return
+	}
+	wall.altHoldRelease = false
+	wall.cancelGameMouseDebounce()
+	wall.gameMouseMode = gameMouseModeManual
+	win.SetFocus(client.child)
+	if wall.gameMouseBridge != nil {
+		wall.activateGameMouse(wall.gameMouseBridge)
+		return
+	}
+	wall.ensureGameMouseBridge(client)
+}
+
+// ensureGameMouseBridge 异步建立状态通道，自动模式保持普通光标等待 helper 上报。
+func (wall *nativeDesktopWall) ensureGameMouseBridge(client *nativeRDPClient) {
+	if client == nil || !wall.controlling || wall.gameMouseConnecting || wall.gameMouseBridge != nil {
+		return
+	}
+	wall.gameMouseConnecting = true
+	generation := wall.gameMouseGeneration
+	wall.gameMouseError = ""
+	wall.updateCommands()
+	win.InvalidateRect(wall.hwnd, nil, false)
+	profile := client.profile
+	go func() {
+		bridge, err := startRelativeMouseBridge(profile)
+		dispatchErr := wall.thread.call(func() error {
+			if generation != wall.gameMouseGeneration || wall.active != client || !wall.controlling || !wall.visible || wall.gameMouseMode == gameMouseModeOff {
+				bridge.Close()
+				return nil
+			}
+			wall.gameMouseConnecting = false
+			if err != nil {
+				wall.gameMouseFailure("游戏鼠标连接失败")
+				autoLog.Sugar.Warnf("[OneRemote] 游戏鼠标桥接启动失败: profile=%s err=%v", profile.ID, err)
+				return nil
+			}
+			if !client.canControlDesktop() {
+				bridge.Close()
+				wall.releaseControl()
+				return nil
+			}
+			wall.gameMouseBridge = bridge
+			bridge.onState = func(want, alive bool) {
+				_ = wall.thread.call(func() error { wall.handleGameMouseState(bridge, want, alive); return nil })
+			}
+			// 回调注册完毕才启动读取，确保首帧不会丢失。
+			go bridge.readLoop()
+			wall.updateCommands()
+			if wall.gameMouseMode == gameMouseModeManual {
+				wall.activateGameMouse(bridge)
+			}
+			return nil
+		})
+		if dispatchErr != nil && bridge != nil {
+			bridge.Close()
+		}
+	}()
+}
+
+// handleGameMouseState 在窗口线程处理 helper 的状态与心跳。
+func (wall *nativeDesktopWall) handleGameMouseState(bridge *relativeMouseBridge, wantRelative, alive bool) {
+	if wall.gameMouseBridge != bridge {
+		return
+	}
+	wall.remoteWantRelative = wantRelative
+	if !alive {
+		wall.gameMouseFailure("游戏鼠标连接已断开")
+		return
+	}
+	if wall.gameMouseMode != gameMouseModeAuto || !wall.controlling || wall.altHoldRelease {
+		return
+	}
+	if wantRelative {
+		wall.scheduleGameMouseActivation()
+	} else {
+		wall.cancelGameMouseDebounce()
+		wall.releaseGameMouse()
+	}
+}
+
+// 即使 Stop 时回调已排入窗口队列，也要核对定时器身份。
+func (wall *nativeDesktopWall) scheduleGameMouseActivation() {
+	if wall.gameMouseActive || wall.gameMouseBridge == nil || wall.gameMouseDebounce != nil {
+		return
+	}
+	var timer *time.Timer
+	timer = time.AfterFunc(50*time.Millisecond, func() {
+		_ = wall.thread.call(func() error {
+			if wall.gameMouseDebounce != timer {
+				return nil
+			}
+			wall.gameMouseDebounce = nil
+			if wall.remoteWantRelative && wall.gameMouseMode == gameMouseModeAuto && wall.controlling && !wall.altHoldRelease {
+				wall.activateGameMouse(wall.gameMouseBridge)
+			}
+			return nil
+		})
+	})
+	wall.gameMouseDebounce = timer
+}
+
+// 取消当前自动锁定请求。
+func (wall *nativeDesktopWall) cancelGameMouseDebounce() {
+	if wall.gameMouseDebounce != nil {
+		wall.gameMouseDebounce.Stop()
+		wall.gameMouseDebounce = nil
+	}
+}
+
+// Alt 期间继续接收远端状态，只暂停自动锁定。
+func (wall *nativeDesktopWall) beginAltRelease() {
+	wall.altHoldRelease = true
+	wall.cancelGameMouseDebounce()
+	wall.releaseGameMouse()
+}
+
+// 松开 Alt 后根据最新状态重新防抖。
+func (wall *nativeDesktopWall) endAltRelease() {
+	wall.altHoldRelease = false
+	if wall.remoteWantRelative && wall.gameMouseMode == gameMouseModeAuto {
+		wall.scheduleGameMouseActivation()
+	}
+}
+
+// activateGameMouse 注册 Raw Input 并将系统光标固定在活动 RDP 子窗口中心。
+func (wall *nativeDesktopWall) activateGameMouse(bridge *relativeMouseBridge) {
+	if bridge == nil || bridge != wall.gameMouseBridge || wall.gameMouseActive || !wall.controlling || !wall.visible || !wall.activated || win.IsIconic(wall.hwnd) || wall.active == nil || wall.active.child == 0 || !wall.active.canControlDesktop() {
+		return
+	}
+	device := win.RAWINPUTDEVICE{UsUsagePage: 0x01, UsUsage: 0x02, HwndTarget: wall.hwnd}
+	if !win.RegisterRawInputDevices(&device, 1, uint32(unsafe.Sizeof(device))) {
+		wall.gameMouseFailure("Raw Input 注册失败")
+		return
+	}
+	wall.rawInputRegistered = true
+	var bounds win.RECT
+	if !win.GetWindowRect(wall.active.child, &bounds) {
+		wall.gameMouseFailure("无法定位游戏窗口")
+		return
+	}
+	cx, cy := (bounds.Left+bounds.Right)/2, (bounds.Top+bounds.Bottom)/2
+	win.SetCursorPos(cx, cy)
+	if ok, _, _ := relativeClipCursor.Call(uintptr(unsafe.Pointer(&win.RECT{Left: cx, Top: cy, Right: cx + 1, Bottom: cy + 1}))); ok == 0 {
+		wall.gameMouseFailure("无法锁定光标")
+		return
+	}
+	wall.cursorHideCount = 0
+	for {
+		result, _, _ := relativeShowCursor.Call(uintptr(0))
+		wall.cursorHideCount++
+		if int32(result) < 0 {
+			break
+		}
+	}
+	wall.cursorHidden = true
+	wall.gameMouseBridge = bridge
+	wall.gameMouseActive = true
+	bridge.SetLockState(true)
+	wall.gameMouseError = ""
+	win.InvalidateRect(wall.hwnd, nil, false)
+	wall.updateCommands()
+}
+
+// releaseGameMouse 恢复光标剪裁与显示计数，并注销 Raw Input。
+func (wall *nativeDesktopWall) releaseGameMouse() {
+	if !wall.gameMouseActive && !wall.rawInputRegistered && !wall.cursorHidden {
+		return
+	}
+	if wall.gameMouseActive {
+		wall.gameMouseBridge.SetLockState(false)
+		relativeClipCursor.Call(0)
+	}
+	if wall.rawInputRegistered {
+		device := win.RAWINPUTDEVICE{UsUsagePage: 0x01, UsUsage: 0x02, DwFlags: 0x00000001}
+		win.RegisterRawInputDevices(&device, 1, uint32(unsafe.Sizeof(device)))
+		wall.rawInputRegistered = false
+	}
+	if wall.cursorHidden {
+		for count := 0; count < wall.cursorHideCount; count++ {
+			relativeShowCursor.Call(1)
+		}
+		wall.cursorHidden = false
+		wall.cursorHideCount = 0
+	}
+	wasActive := wall.gameMouseActive
+	wall.gameMouseActive = false
+	if wasActive {
+		win.InvalidateRect(wall.hwnd, nil, false)
+	}
+	wall.updateCommands()
+}
+
 func (wall *nativeDesktopWall) windowProc(hwnd win.HWND, message uint32, word, data uintptr) uintptr {
 	switch message {
+	case win.WM_INPUT:
+		if hwnd == wall.hwnd && wall.gameMouseActive {
+			var size uint32
+			win.GetRawInputData(win.HRAWINPUT(data), win.RID_INPUT, nil, &size, uint32(unsafe.Sizeof(win.RAWINPUTHEADER{})))
+			buffer := make([]byte, size)
+			if size != 0 && win.GetRawInputData(win.HRAWINPUT(data), win.RID_INPUT, unsafe.Pointer(&buffer[0]), &size, uint32(unsafe.Sizeof(win.RAWINPUTHEADER{}))) != ^uint32(0) {
+				raw := (*win.RAWINPUTMOUSE)(unsafe.Pointer(&buffer[0]))
+				if raw.Header.DwType == win.RIM_TYPEMOUSE && raw.Data.UsFlags&win.MOUSE_MOVE_ABSOLUTE == 0 && (raw.Data.LLastX != 0 || raw.Data.LLastY != 0) {
+					wall.gameMouseBridge.SendDelta(raw.Data.LLastX, raw.Data.LLastY)
+				}
+			}
+			return 0
+		}
+	case win.WM_KILLFOCUS:
+		if hwnd == wall.hwnd {
+			nextFocus := win.HWND(word)
+			if nextFocus == 0 || (nextFocus != wall.hwnd && !win.IsChild(wall.hwnd, nextFocus)) {
+				wall.releaseControl()
+			}
+		}
 	case win.WM_NCCALCSIZE:
 		if hwnd == wall.hwnd {
 			return 0
@@ -698,6 +1083,8 @@ func (wall *nativeDesktopWall) windowProc(hwnd win.HWND, message uint32, word, d
 				}
 			case nativeWallMoreCommand:
 				wall.showMoreMenu()
+			case nativeWallGameMouseCommand:
+				wall.toggleGameMouseButton()
 			case nativeWallMinimizeCommand:
 				win.ShowWindow(wall.hwnd, win.SW_MINIMIZE)
 			case nativeWallMaximizeCommand:

@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -491,11 +492,75 @@ type SystemPerformance struct {
 	GPUUsage    string // GPU 使用情况描述
 }
 
+// systemPerformanceState 保存性能采样缓存，并保证同一时间只有一个采样任务。
+var systemPerformanceState = struct {
+	sync.Mutex
+	performance    SystemPerformance
+	err            error
+	sampledAt      time.Time
+	inFlight       chan struct{}
+	cpuInitialized bool
+}{}
+
+const (
+	// systemPerformanceCacheTTL 限制性能采样的频率，适配前端较短的轮询周期。
+	systemPerformanceCacheTTL = 5 * time.Second
+	// gpuUnavailableCooldown 避免缺少 NVIDIA 工具时反复创建失败的子进程。
+	gpuUnavailableCooldown = 5 * time.Minute
+)
+
+// gpuUsageState 缓存 nvidia-smi 路径和不可用状态，状态变更由互斥锁保护。
+var gpuUsageState = struct {
+	sync.Mutex
+	path            string
+	pathChecked     bool
+	unavailableTill time.Time
+}{}
+
 // 电脑性能查询
 func GetSystemPerformance() (SystemPerformance, error) {
+	for {
+		systemPerformanceState.Lock()
+		// 先返回短期缓存，避免页面轮询重复读取系统指标和 GPU 信息。
+		if !systemPerformanceState.sampledAt.IsZero() && time.Since(systemPerformanceState.sampledAt) < systemPerformanceCacheTTL {
+			performance := systemPerformanceState.performance
+			err := systemPerformanceState.err
+			systemPerformanceState.Unlock()
+			return performance, err
+		}
+
+		// 已有请求正在采样时等待其结果，避免并发请求重复执行采样逻辑。
+		if systemPerformanceState.inFlight != nil {
+			wait := systemPerformanceState.inFlight
+			systemPerformanceState.Unlock()
+			<-wait
+			continue
+		}
+
+		// 使用关闭通道通知所有等待者，采样期间不持有缓存锁。
+		systemPerformanceState.inFlight = make(chan struct{})
+		systemPerformanceState.Unlock()
+		break
+	}
+
+	performance, err := sampleSystemPerformance()
+
+	systemPerformanceState.Lock()
+	systemPerformanceState.performance = performance
+	systemPerformanceState.err = err
+	systemPerformanceState.sampledAt = time.Now()
+	close(systemPerformanceState.inFlight)
+	systemPerformanceState.inFlight = nil
+	systemPerformanceState.Unlock()
+	return performance, err
+}
+
+// sampleSystemPerformance 执行一次实际的系统性能采样。
+func sampleSystemPerformance() (SystemPerformance, error) {
 	var performance SystemPerformance
+
 	// 1. 获取 CPU
-	cpuPercent, err := cpu.Percent(time.Second, false)
+	cpuPercent, err := getCPUPercent()
 	if err != nil || len(cpuPercent) == 0 {
 		autoLog.Sugar.Errorf("[GetSystemPerformance] 获取 CPU 使用率失败: %v, 返回值: %v", err, cpuPercent)
 		performance.CPUUsage = "CPU 使用率: 获取失败"
@@ -519,12 +584,61 @@ func GetSystemPerformance() (SystemPerformance, error) {
 	return performance, nil
 }
 
+// getCPUPercent 首次调用用短采样建立基准，后续使用非阻塞差值读取 CPU 区间平均值。
+func getCPUPercent() ([]float64, error) {
+	systemPerformanceState.Lock()
+	initialized := systemPerformanceState.cpuInitialized
+	systemPerformanceState.Unlock()
+
+	cpuPercent, err := cpu.Percent(0, false)
+	if initialized && err == nil && len(cpuPercent) > 0 {
+		return cpuPercent, nil
+	}
+
+	// gopsutil 首次调用可能没有前一组 CPU 时间，短暂采样用于建立可靠基准。
+	fallbackPercent, fallbackErr := cpu.Percent(200*time.Millisecond, false)
+	systemPerformanceState.Lock()
+	systemPerformanceState.cpuInitialized = true
+	systemPerformanceState.Unlock()
+	if fallbackErr == nil && len(fallbackPercent) > 0 {
+		return fallbackPercent, nil
+	}
+	if err != nil {
+		return cpuPercent, err
+	}
+	return fallbackPercent, fallbackErr
+}
+
 func getGpuUsage() string {
-	cmd := exec.Command("nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total", "--format=csv,noheader,nounits")
+	gpuUsageState.Lock()
+	now := time.Now()
+	if gpuUsageState.unavailableTill.After(now) {
+		gpuUsageState.Unlock()
+		return "无法获取 GPU 信息"
+	}
+
+	// 只在首次需要时查找 nvidia-smi，缺失时进入冷却期，避免重复启动失败进程。
+	if !gpuUsageState.pathChecked {
+		gpuUsageState.path, _ = exec.LookPath("nvidia-smi")
+		gpuUsageState.pathChecked = true
+	}
+	gpuPath := gpuUsageState.path
+	if gpuPath == "" {
+		gpuUsageState.unavailableTill = now.Add(gpuUnavailableCooldown)
+		gpuUsageState.Unlock()
+		autoLog.Sugar.Warnf("[getGpuUsage] 未找到 nvidia-smi，暂时跳过 GPU 查询")
+		return "无法获取 GPU 信息"
+	}
+	gpuUsageState.Unlock()
+
+	cmd := exec.Command(gpuPath, "--query-gpu=utilization.gpu,memory.used,memory.total", "--format=csv,noheader,nounits")
 	// GPU 指标随页面轮询采集，以无控制台方式启动，避免周期性黑窗口闪烁。
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
 	out, err := cmd.Output()
 	if err != nil {
+		gpuUsageState.Lock()
+		gpuUsageState.unavailableTill = time.Now().Add(gpuUnavailableCooldown)
+		gpuUsageState.Unlock()
 		autoLog.Sugar.Warnf("[getGpuUsage] 无法获取 GPU 信息(可能未安装 nvidia-smi): %v", err)
 		return "无法获取 GPU 信息"
 	}

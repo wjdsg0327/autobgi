@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"auto-bgi/autoLog"
@@ -20,46 +22,61 @@ import (
 )
 
 type nativeRDPClient struct {
-	thread           *rdpWindowThread
-	view             *windowSession
-	profile          Profile
-	port             int
-	top, child       win.HWND
-	wall             *nativeDesktopWall
-	wallButton       win.HWND
-	actionCombo      win.HWND
-	runButton        win.HWND
-	logoutButton     win.HWND
-	minButton        win.HWND
-	maximizeButton   win.HWND
-	closeButton      win.HWND
-	control          *ole.IDispatch
-	keyboard         *win.IOleInPlaceActiveObject
-	settings         *ole.VARIANT
-	point            *ole.IConnectionPoint
-	cookie           uint32
-	sink             *rdpEventSink
-	started          bool
-	loginResult      chan error
-	loginOnce        sync.Once
-	closeOnce        sync.Once
-	disconnectOnce   sync.Once
-	connection       context.Context
-	cancelConnection context.CancelFunc
-	connected        bool
-	actionBusy       atomic.Bool
-	closed           chan struct{}
-	handlerMu        sync.Mutex
-	onDisconnect     func(error)
-	actionItems      []NativeActionDescriptor
-	actionReceipt    string
-	status           string
-	controlBrush     win.HBRUSH
-	titleFont        win.HFONT
-	bodyFont         win.HFONT
-	smallFont        win.HFONT
-	buttonFont       win.HFONT
-	iconFont         win.HFONT
+	thread              *rdpWindowThread
+	view                *windowSession
+	profile             Profile
+	port                int
+	top, child          win.HWND
+	wall                *nativeDesktopWall
+	wallButton          win.HWND
+	gameMouseButton     win.HWND
+	actionCombo         win.HWND
+	runButton           win.HWND
+	logoutButton        win.HWND
+	minButton           win.HWND
+	maximizeButton      win.HWND
+	closeButton         win.HWND
+	control             *ole.IDispatch
+	keyboard            *win.IOleInPlaceActiveObject
+	settings            *ole.VARIANT
+	point               *ole.IConnectionPoint
+	cookie              uint32
+	sink                *rdpEventSink
+	started             bool
+	loginResult         chan error
+	loginOnce           sync.Once
+	closeOnce           sync.Once
+	disconnectOnce      sync.Once
+	connection          context.Context
+	cancelConnection    context.CancelFunc
+	connected           bool
+	actionBusy          atomic.Bool
+	closed              chan struct{}
+	handlerMu           sync.Mutex
+	onDisconnect        func(error)
+	actionItems         []NativeActionDescriptor
+	actionReceipt       string
+	status              string
+	controlBrush        win.HBRUSH
+	titleFont           win.HFONT
+	bodyFont            win.HFONT
+	smallFont           win.HFONT
+	buttonFont          win.HFONT
+	iconFont            win.HFONT
+	gameMouseActive     bool
+	gameMouseConnecting bool
+	gameMouseBridge     *relativeMouseBridge
+	gameMouseError      string
+	gameMouseMode       gameMouseMode
+	altHoldRelease      bool
+	remoteWantRelative  bool
+	gameMouseDebounce   *time.Timer
+	gameMouseGeneration uint64
+	gameMouseErrorTimer *time.Timer
+	rawInputRegistered  bool
+	cursorHidden        bool
+	cursorHideCount     int
+	activated           bool
 }
 
 const (
@@ -70,6 +87,7 @@ const (
 	nativeCommandMaximize        uint16 = 2005
 	nativeCommandClose           uint16 = 2006
 	nativeCommandWall            uint16 = 2007
+	nativeCommandGameMouse       uint16 = 2008
 	nativeToolbarActionDropWidth int32  = 900
 	nativeComboDropHeight        int32  = 300
 	nativeComboSetMinVisible     uint32 = 0x1701
@@ -189,8 +207,11 @@ func (c *nativeRDPClient) create() error {
 		win.WS_CHILD|win.WS_VISIBLE|win.WS_TABSTOP|win.BS_OWNERDRAW,
 		0, 0, 0, 0, c.top, win.HMENU(nativeCommandWall), instance, nil,
 	)
+	c.gameMouseButton = win.CreateWindowEx(0, windows.StringToUTF16Ptr("BUTTON"), windows.StringToUTF16Ptr("游戏鼠标"),
+		win.WS_CHILD|win.WS_VISIBLE|win.WS_TABSTOP|win.BS_OWNERDRAW, 0, 0, 0, 0, c.top,
+		win.HMENU(nativeCommandGameMouse), instance, nil)
 	if c.actionCombo == 0 || c.runButton == 0 || c.logoutButton == 0 ||
-		c.minButton == 0 || c.maximizeButton == 0 || c.closeButton == 0 || c.wallButton == 0 {
+		c.minButton == 0 || c.maximizeButton == 0 || c.closeButton == 0 || c.wallButton == 0 || c.gameMouseButton == 0 {
 		return errors.New("无法创建 RDP 小窗快捷按钮")
 	}
 	c.styleToolbarControl(c.actionCombo)
@@ -200,28 +221,35 @@ func (c *nativeRDPClient) create() error {
 	c.styleToolbarControl(c.maximizeButton)
 	c.styleToolbarControl(c.closeButton)
 	c.styleToolbarControl(c.wallButton)
+	c.styleToolbarControl(c.gameMouseButton)
 	c.populateActionCombo()
 	c.updateActionCommands()
 	toolbarHeight := c.resizeToolbar(clientArea.Right)
 	var causes []error
-	for _, classID := range []string{"{A0C63C30-F08D-4AB4-907C-34905D770C7D}", "{8B918B82-7985-4C24-89DF-C33AD2BBFBCD}"} {
+	controlVersion := ""
+	for _, candidate := range []struct{ name, classID string }{
+		{"MsRdpClient10", "{A0C63C30-F08D-4AB4-907C-34905D770C7D}"},
+		{"MsRdpClient9", "{8B918B82-7985-4C24-89DF-C33AD2BBFBCD}"},
+	} {
 		c.child = win.CreateWindowEx(0, windows.StringToUTF16Ptr("Static"), nil, win.WS_CHILD|win.WS_VISIBLE|win.WS_TABSTOP|win.WS_CLIPCHILDREN|win.WS_CLIPSIBLINGS,
 			0, toolbarHeight, clientArea.Right, max(1, clientArea.Bottom-toolbarHeight), c.top, 0, instance, nil)
 		if c.child == 0 {
 			return errors.New("不能创建 ActiveX 子窗口")
 		}
 		var unknown *ole.IUnknown
-		result, _, _ := createHostedControl.Call(uintptr(unsafe.Pointer(windows.StringToUTF16Ptr(classID))),
+		result, _, _ := createHostedControl.Call(uintptr(unsafe.Pointer(windows.StringToUTF16Ptr(candidate.classID))),
 			uintptr(c.child), 0, 0, uintptr(unsafe.Pointer(&unknown)), uintptr(unsafe.Pointer(ole.IID_NULL)), 0)
 		if int32(result) >= 0 && unknown != nil {
 			c.control, err = unknown.QueryInterface(ole.IID_IDispatch)
 			unknown.Release()
 			if err == nil {
+				controlVersion = candidate.name
+				autoLog.Sugar.Infof("[OneRemote] 已激活本机 RDP 控件: %s (%s)", candidate.name, candidate.classID)
 				break
 			}
 			causes = append(causes, err)
 		} else {
-			causes = append(causes, fmt.Errorf("控件 %s 激活失败 (0x%08X)", classID, uint32(result)))
+			causes = append(causes, fmt.Errorf("控件 %s 激活失败 (0x%08X)", candidate.classID, uint32(result)))
 		}
 		win.DestroyWindow(c.child)
 		c.child = 0
@@ -238,6 +266,7 @@ func (c *nativeRDPClient) create() error {
 	if advanced == nil {
 		return errors.New("微软控件没有返回 RDP 高级设置")
 	}
+	relativeMouseEnabled := rdpEnvironmentEnabled("ABGI_RDP_RELATIVE_MOUSE")
 	for _, setting := range []struct {
 		object *ole.IDispatch
 		name   string
@@ -248,12 +277,24 @@ func (c *nativeRDPClient) create() error {
 		{c.control, "ColorDepth", int32(32)},
 		{advanced, "RDPPort", int32(c.port)}, {advanced, "SmartSizing", true},
 		{advanced, "EnableAutoReconnect", false}, {advanced, "EnableCredSspSupport", true},
+		{advanced, "RelativeMouseMode", relativeMouseEnabled},
 	} {
+		if setting.name == "RelativeMouseMode" && !relativeMouseEnabled {
+			autoLog.Sugar.Infof("[OneRemote] 已通过 ABGI_RDP_RELATIVE_MOUSE 关闭相对鼠标模式")
+		}
 		if err := putRDPProperty(setting.object, setting.name, setting.value); err != nil {
+			if setting.name == "RelativeMouseMode" {
+				autoLog.Sugar.Warnf("[OneRemote] 控件未接受 RelativeMouseMode: %v", err)
+				continue
+			}
 			return err
 		}
+		if setting.name == "RelativeMouseMode" && relativeMouseEnabled {
+			autoLog.Sugar.Infof("[OneRemote] 已启用 RDP 相对鼠标模式")
+		}
 	}
-	c.disableFrameBufferRedirection()
+	autoLog.Sugar.Infof("[OneRemote] RDP 连接准备: 控件=%s 分辨率=%dx%d 色深=%d 位", controlVersion, c.profile.Width, c.profile.Height, 32)
+	c.configureExtendedGraphics()
 	if err := c.subscribe(); err != nil {
 		return err
 	}
@@ -278,7 +319,27 @@ func putRDPProperty(object *ole.IDispatch, name string, value any) error {
 	return nil
 }
 
-func (c *nativeRDPClient) disableFrameBufferRedirection() {
+// rdpEnvironmentEnabled 保持硬件模式默认开启，相对鼠标仅接受显式开启值。
+func rdpEnvironmentEnabled(name string) bool {
+	value, exists := os.LookupEnv(name)
+	if !exists {
+		return name != "ABGI_RDP_RELATIVE_MOUSE"
+	}
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "1", "true", "on", "yes":
+		return true
+	case "0", "false", "off", "no":
+		return false
+	}
+	if name == "ABGI_RDP_RELATIVE_MOUSE" {
+		return false
+	}
+	// 未识别的硬件模式值沿用默认开启行为。
+	return true
+}
+
+// configureExtendedGraphics 集中设置扩展图形选项，单项不兼容时记录警告并继续连接。
+func (c *nativeRDPClient) configureExtendedGraphics() {
 	var settings *ole.IUnknown
 	if err := c.control.PutQueryInterface(ole.NewGUID("{302D8188-0052-4807-806A-362B628F9AC5}"), &settings); err != nil {
 		autoLog.Sugar.Warnf("[OneRemote] 控件未提供扩展图形设置，沿用 Windows 默认值: %v", err)
@@ -289,14 +350,28 @@ func (c *nativeRDPClient) disableFrameBufferRedirection() {
 		ole.IUnknownVtbl
 		PutProperty uintptr
 	})(unsafe.Pointer(settings.RawVTable))
-	key := ole.SysAllocStringLen("EnableFrameBufferRedirection")
-	defer ole.SysFreeString(key)
-	disabled := ole.NewVariant(ole.VT_BOOL, 0)
-	result, _, _ := syscall.SyscallN(table.PutProperty, uintptr(unsafe.Pointer(settings)), uintptr(unsafe.Pointer(key)), uintptr(unsafe.Pointer(&disabled)))
-	if int32(result) < 0 {
-		autoLog.Sugar.Warnf("[OneRemote] 控件未接受 EnableFrameBufferRedirection=false: HRESULT=0x%08X", uint32(result))
-	} else {
-		autoLog.Sugar.Infof("[OneRemote] 原生小窗使用 32 位色深，已关闭回环帧缓冲重定向")
+	setBoolean := func(name string, value int64) bool {
+		key := ole.SysAllocStringLen(name)
+		defer ole.SysFreeString(key)
+		variant := ole.NewVariant(ole.VT_BOOL, value)
+		defer variant.Clear()
+		result, _, _ := syscall.SyscallN(table.PutProperty, uintptr(unsafe.Pointer(settings)), uintptr(unsafe.Pointer(key)), uintptr(unsafe.Pointer(&variant)))
+		if int32(result) < 0 {
+			autoLog.Sugar.Warnf("[OneRemote] 控件未接受扩展属性 %s: HRESULT=0x%08X", name, uint32(result))
+			return false
+		}
+		return true
+	}
+	if setBoolean("EnableFrameBufferRedirection", 0) {
+		autoLog.Sugar.Infof("[OneRemote] 已关闭回环帧缓冲重定向")
+	}
+	if !rdpEnvironmentEnabled("ABGI_RDP_HARDWARE_MODE") {
+		autoLog.Sugar.Infof("[OneRemote] 已通过 ABGI_RDP_HARDWARE_MODE 跳过硬件解码尝试")
+		return
+	}
+	// COM VT_BOOL 的 VARIANT_TRUE 必须为 -1 (0xFFFF)。
+	if setBoolean("EnableHardwareMode", -1) {
+		autoLog.Sugar.Infof("[OneRemote] 已启用 RDP 硬件解码模式")
 	}
 }
 
@@ -355,6 +430,9 @@ func (c *nativeRDPClient) markConnected() {
 		if !c.connected && c.connection.Err() == nil {
 			c.connected = true
 			c.updateActionCommands()
+			if c.wall == nil && c.gameMouseMode == gameMouseModeAuto && c.activated {
+				c.ensureGameMouseBridge()
+			}
 		}
 		return nil
 	})
@@ -415,7 +493,7 @@ func (c *nativeRDPClient) styleToolbarControl(hwnd win.HWND) {
 	theme := windows.StringToUTF16Ptr("")
 	nativeSetWindowTheme.Call(uintptr(hwnd), uintptr(unsafe.Pointer(theme)), uintptr(unsafe.Pointer(theme)))
 	var font win.HGDIOBJ = win.HGDIOBJ(c.bodyFont)
-	if hwnd == c.runButton || hwnd == c.logoutButton {
+	if hwnd == c.runButton || hwnd == c.logoutButton || hwnd == c.gameMouseButton {
 		font = win.HGDIOBJ(c.buttonFont)
 	}
 	if hwnd == c.minButton || hwnd == c.maximizeButton || hwnd == c.closeButton {
@@ -572,6 +650,291 @@ func (c *nativeRDPClient) canControlDesktop() bool {
 		!c.isClosed() && c.view.client.Load() == c
 }
 
+// 小窗游戏鼠标按钮沿用桌面墙的状态文本。
+func (c *nativeRDPClient) gameMouseLabel() string {
+	switch {
+	case c.gameMouseConnecting:
+		return "连接中…"
+	case c.gameMouseActive:
+		return "已锁定"
+	case c.gameMouseMode == gameMouseModeAuto:
+		return "自动鼠标"
+	default:
+		return "游戏鼠标"
+	}
+}
+
+// 顶部提示随锁定、错误和自动模式更新。
+func (c *nativeRDPClient) gameMouseHint() string {
+	switch {
+	case c.gameMouseError != "":
+		return c.gameMouseError
+	case c.gameMouseConnecting:
+		return "连接中…"
+	case c.gameMouseActive:
+		return "游戏鼠标已锁定 · 按 Alt 呼出 / Ctrl+Alt+M 释放"
+	case c.gameMouseMode == gameMouseModeAuto:
+		return "自动游戏鼠标就绪 · Ctrl+Alt+M"
+	default:
+		return "Ctrl+Alt+M 开启游戏鼠标"
+	}
+}
+
+// ensureGameMouseBridge 在后台启动 helper 并将状态回调派发到窗口线程。
+func (c *nativeRDPClient) ensureGameMouseBridge() {
+	if c.wall != nil || !c.canControlDesktop() || !c.activated || !win.IsWindowVisible(c.top) || win.IsIconic(c.top) || c.gameMouseConnecting || c.gameMouseBridge != nil || c.gameMouseMode == gameMouseModeOff {
+		return
+	}
+	c.gameMouseConnecting = true
+	generation := c.gameMouseGeneration
+	profile := c.profile
+	c.refreshGameMouseChrome()
+	go func() {
+		bridge, err := startRelativeMouseBridge(profile)
+		dispatchErr := c.thread.call(func() error {
+			if generation != c.gameMouseGeneration || c.wall != nil || c.gameMouseMode == gameMouseModeOff || !c.activated {
+				if bridge != nil {
+					bridge.Close()
+				}
+				return nil
+			}
+			c.gameMouseConnecting = false
+			if err != nil {
+				c.gameMouseFailure("游戏鼠标连接失败")
+				return nil
+			}
+			if !c.canControlDesktop() {
+				bridge.Close()
+				return nil
+			}
+			c.gameMouseBridge = bridge
+			bridge.onState = func(want, alive bool) {
+				_ = c.thread.call(func() error { c.handleGameMouseState(bridge, want, alive); return nil })
+			}
+			go bridge.readLoop()
+			if c.gameMouseMode == gameMouseModeManual {
+				c.activateGameMouse(bridge)
+			}
+			c.refreshGameMouseChrome()
+			return nil
+		})
+		if dispatchErr != nil && bridge != nil {
+			bridge.Close()
+		}
+	}()
+}
+
+// 状态上报决定自动锁定或立即释放。
+func (c *nativeRDPClient) handleGameMouseState(bridge *relativeMouseBridge, want, alive bool) {
+	if c.gameMouseBridge != bridge {
+		return
+	}
+	c.remoteWantRelative = want
+	if !alive {
+		c.gameMouseBridge = nil
+		bridge.Close()
+		c.gameMouseFailure("游戏鼠标连接已断开")
+		return
+	}
+	if c.wall != nil || c.gameMouseMode != gameMouseModeAuto || !c.activated || c.altHoldRelease {
+		return
+	}
+	if want {
+		c.scheduleGameMouseActivation()
+	} else {
+		c.cancelGameMouseDebounce()
+		c.releaseGameMouse()
+	}
+}
+
+// 延迟自动锁定以过滤短暂的远端相对模式切换。
+func (c *nativeRDPClient) scheduleGameMouseActivation() {
+	if c.gameMouseActive || c.gameMouseBridge == nil || c.gameMouseDebounce != nil {
+		return
+	}
+	var timer *time.Timer
+	timer = time.AfterFunc(50*time.Millisecond, func() {
+		_ = c.thread.call(func() error {
+			if c.gameMouseDebounce != timer {
+				return nil
+			}
+			c.gameMouseDebounce = nil
+			if c.remoteWantRelative && c.gameMouseMode == gameMouseModeAuto && c.activated && !c.altHoldRelease {
+				c.activateGameMouse(c.gameMouseBridge)
+			}
+			return nil
+		})
+	})
+	c.gameMouseDebounce = timer
+}
+
+// 取消尚未执行的自动锁定。
+func (c *nativeRDPClient) cancelGameMouseDebounce() {
+	if c.gameMouseDebounce != nil {
+		c.gameMouseDebounce.Stop()
+		c.gameMouseDebounce = nil
+	}
+}
+
+// 激活 Raw Input、光标锁定和 helper 相对模式。
+func (c *nativeRDPClient) activateGameMouse(bridge *relativeMouseBridge) {
+	if bridge == nil || bridge != c.gameMouseBridge || c.gameMouseActive || c.wall != nil || !c.canControlDesktop() || !c.activated || !win.IsWindowVisible(c.top) || win.IsIconic(c.top) || c.child == 0 {
+		return
+	}
+	device := win.RAWINPUTDEVICE{UsUsagePage: 1, UsUsage: 2, HwndTarget: c.top}
+	if !win.RegisterRawInputDevices(&device, 1, uint32(unsafe.Sizeof(device))) {
+		c.gameMouseFailure("Raw Input 注册失败")
+		return
+	}
+	c.rawInputRegistered = true
+	var bounds win.RECT
+	if !win.GetWindowRect(c.child, &bounds) {
+		c.gameMouseFailure("无法定位游戏窗口")
+		return
+	}
+	x, y := (bounds.Left+bounds.Right)/2, (bounds.Top+bounds.Bottom)/2
+	win.SetCursorPos(x, y)
+	clip := win.RECT{Left: x, Top: y, Right: x + 1, Bottom: y + 1}
+	if result, _, _ := relativeClipCursor.Call(uintptr(unsafe.Pointer(&clip))); result == 0 {
+		c.gameMouseFailure("无法锁定光标")
+		return
+	}
+	c.cursorHideCount = 0
+	for {
+		result, _, _ := relativeShowCursor.Call(0)
+		c.cursorHideCount++
+		if int32(result) < 0 {
+			break
+		}
+	}
+	c.cursorHidden = true
+	c.gameMouseActive = true
+	bridge.SetLockState(true)
+	c.gameMouseError = ""
+	c.refreshGameMouseChrome()
+}
+
+// releaseGameMouse 对称恢复剪裁、显示计数与 Raw Input 注册。
+func (c *nativeRDPClient) releaseGameMouse() {
+	if c.gameMouseActive && c.gameMouseBridge != nil {
+		c.gameMouseBridge.SetLockState(false)
+		relativeClipCursor.Call(0)
+	}
+	if c.rawInputRegistered {
+		device := win.RAWINPUTDEVICE{UsUsagePage: 1, UsUsage: 2, DwFlags: 1}
+		win.RegisterRawInputDevices(&device, 1, uint32(unsafe.Sizeof(device)))
+		c.rawInputRegistered = false
+	}
+	if c.cursorHidden {
+		for i := 0; i < c.cursorHideCount; i++ {
+			relativeShowCursor.Call(1)
+		}
+		c.cursorHidden = false
+		c.cursorHideCount = 0
+	}
+	wasActive := c.gameMouseActive
+	c.gameMouseActive = false
+	if wasActive {
+		c.refreshGameMouseChrome()
+	}
+}
+
+// 清理 helper、定时器与系统光标状态。
+func (c *nativeRDPClient) cleanupGameMouse() {
+	c.gameMouseGeneration++
+	c.gameMouseConnecting = false
+	c.remoteWantRelative = false
+	c.altHoldRelease = false
+	c.cancelGameMouseDebounce()
+	if c.gameMouseErrorTimer != nil {
+		c.gameMouseErrorTimer.Stop()
+		c.gameMouseErrorTimer = nil
+	}
+	c.gameMouseError = ""
+	c.releaseGameMouse()
+	if c.gameMouseBridge != nil {
+		c.gameMouseBridge.Close()
+		c.gameMouseBridge = nil
+	}
+	c.refreshGameMouseChrome()
+}
+
+// 显示短暂错误并在三秒后清除。
+func (c *nativeRDPClient) gameMouseFailure(message string) {
+	c.releaseGameMouse()
+	c.gameMouseError = message
+	c.refreshGameMouseChrome()
+	if c.gameMouseErrorTimer != nil {
+		c.gameMouseErrorTimer.Stop()
+	}
+	var timer *time.Timer
+	timer = time.AfterFunc(3*time.Second, func() {
+		_ = c.thread.call(func() error {
+			if c.gameMouseErrorTimer == timer {
+				c.gameMouseErrorTimer = nil
+				c.gameMouseError = ""
+				c.refreshGameMouseChrome()
+			}
+			return nil
+		})
+	})
+	c.gameMouseErrorTimer = timer
+}
+
+// 工具栏在自动监测与关闭间切换。
+func (c *nativeRDPClient) toggleGameMouseButton() {
+	if c.gameMouseMode != gameMouseModeOff || c.gameMouseActive {
+		c.gameMouseMode = gameMouseModeOff
+		c.cleanupGameMouse()
+	} else {
+		c.gameMouseMode = gameMouseModeAuto
+		c.ensureGameMouseBridge()
+	}
+	c.refreshGameMouseChrome()
+}
+
+// Ctrl+Alt+M 在手动锁定和关闭间切换。
+func (c *nativeRDPClient) toggleGameMouseHotkey() {
+	if c.gameMouseActive {
+		c.gameMouseMode = gameMouseModeOff
+		c.cleanupGameMouse()
+		return
+	}
+	if !c.canControlDesktop() || c.wall != nil {
+		return
+	}
+	c.gameMouseMode = gameMouseModeManual
+	c.altHoldRelease = false
+	if c.gameMouseBridge != nil {
+		c.activateGameMouse(c.gameMouseBridge)
+	} else {
+		c.ensureGameMouseBridge()
+	}
+	c.refreshGameMouseChrome()
+}
+
+// 单独按下 Alt 时暂时释放，按远端最近状态恢复。
+func (c *nativeRDPClient) beginAltRelease() {
+	c.altHoldRelease = true
+	c.cancelGameMouseDebounce()
+	c.releaseGameMouse()
+}
+func (c *nativeRDPClient) endAltRelease() {
+	c.altHoldRelease = false
+	if c.remoteWantRelative && c.gameMouseMode == gameMouseModeAuto {
+		c.scheduleGameMouseActivation()
+	}
+}
+
+// 刷新按钮和小窗状态提示。
+func (c *nativeRDPClient) refreshGameMouseChrome() {
+	if c.top != 0 && !c.isClosed() {
+		nativeSetText(c.gameMouseButton, c.gameMouseLabel())
+		win.InvalidateRect(c.gameMouseButton, nil, false)
+		win.InvalidateRect(c.top, nil, false)
+	}
+}
+
 func (c *nativeRDPClient) canRunSelectedAction() bool {
 	return c.canControlDesktop() && !c.actionBusy.Load() && c.selectedActionID() != ""
 }
@@ -589,6 +952,11 @@ func (c *nativeRDPClient) updateActionCommands() {
 	}
 	if c.logoutButton != 0 {
 		win.EnableWindow(c.logoutButton, c.canControlDesktop() && !busy)
+	}
+	if c.gameMouseButton != 0 {
+		win.EnableWindow(c.gameMouseButton, c.canControlDesktop())
+		nativeSetText(c.gameMouseButton, c.gameMouseLabel())
+		win.InvalidateRect(c.gameMouseButton, nil, false)
 	}
 	if c.wall != nil {
 		c.wall.updateCommands()
@@ -752,6 +1120,9 @@ func (c *nativeRDPClient) resizeToolbar(width int32) int32 {
 	win.ShowWindow(c.wallButton, win.SW_SHOWNA)
 	win.SetWindowPos(c.wallButton, 0, width-padding-windowButtonWidth*3-px(78), windowButtonY, px(72), controlHeight,
 		win.SWP_NOZORDER|win.SWP_NOACTIVATE)
+	gameMouseWidth := px(96)
+	gameMouseX := width - padding - windowButtonWidth*3 - px(78) - gap - gameMouseWidth
+	win.SetWindowPos(c.gameMouseButton, 0, gameMouseX, windowButtonY, gameMouseWidth, controlHeight, win.SWP_NOZORDER|win.SWP_NOACTIVATE)
 	actionY := titleHeight + px(8)
 	logoutX := width - padding - logoutWidth
 	runX := logoutX - gap - runWidth
@@ -818,6 +1189,7 @@ func (c *nativeRDPClient) Close() {
 		c.cancelConnection()
 		close(c.closed)
 		_ = c.thread.call(func() error {
+			c.cleanupGameMouse()
 			c.view.client.CompareAndSwap(c, nil)
 			if c.wall != nil {
 				c.wall.updateCommands()
@@ -851,6 +1223,10 @@ func (c *nativeRDPClient) Close() {
 				if c.wallButton != 0 {
 					win.DestroyWindow(c.wallButton)
 					c.wallButton = 0
+				}
+				if c.gameMouseButton != 0 {
+					win.DestroyWindow(c.gameMouseButton)
+					c.gameMouseButton = 0
 				}
 				if c.actionCombo != 0 {
 					win.DestroyWindow(c.actionCombo)

@@ -13,6 +13,7 @@ import (
 type wallToolbarLayout struct {
 	title, grid, focus, minimize, maximize, close win.RECT
 	account, mode, control, program, run, more    win.RECT
+	gameMouse                                     win.RECT
 	height                                        int32
 }
 
@@ -40,6 +41,7 @@ func nativeWallToolbarLayout(width, dpi int32) wallToolbarLayout {
 	bar.run = take(px(64), top, bottom, px(6))
 	bar.program = take(min(px(244), max(px(136), width/4)), top, bottom, px(12))
 	bar.control = take(px(76), top, bottom, px(14))
+	bar.gameMouse = take(px(96), top, bottom, px(8))
 	bar.mode = take(px(56), rowEnd+px(17), bar.height-px(17), px(10))
 	bar.account = win.RECT{Left: px(18), Top: rowEnd + px(5), Right: right, Bottom: bar.height - px(5)}
 	return bar
@@ -53,9 +55,41 @@ func (bar wallToolbarLayout) placeButtons(wall *nativeDesktopWall) {
 		{wall.gridButton, bar.grid}, {wall.focusButton, bar.focus},
 		{wall.minimizeButton, bar.minimize}, {wall.maximizeButton, bar.maximize}, {wall.closeButton, bar.close},
 		{wall.controlButton, bar.control}, {wall.programButton, bar.program}, {wall.runButton, bar.run}, {wall.moreButton, bar.more},
+		{wall.gameMouseButton, bar.gameMouse},
 	} {
 		bounds := slot.bounds
 		win.SetWindowPos(slot.button, 0, bounds.Left, bounds.Top, bounds.Right-bounds.Left, bounds.Bottom-bounds.Top, win.SWP_NOZORDER|win.SWP_NOACTIVATE)
+	}
+}
+
+// 工具栏只切换监测模式，未接管时不主动接管。
+func (wall *nativeDesktopWall) toggleGameMouseButton() {
+	if wall.gameMouseActive || wall.gameMouseMode != gameMouseModeOff {
+		wall.gameMouseMode = gameMouseModeOff
+		wall.stopGameMouseBridge()
+	} else {
+		wall.gameMouseMode = gameMouseModeAuto
+		if wall.controlling {
+			wall.ensureGameMouseBridge(wall.active)
+		}
+	}
+	if wall.controlling && wall.active != nil {
+		win.SetFocus(wall.active.child)
+	}
+	wall.updateCommands()
+}
+
+// 原生按钮文本和自绘标签共用同一状态。
+func (wall *nativeDesktopWall) gameMouseLabel() string {
+	switch {
+	case wall.gameMouseConnecting:
+		return "连接中…"
+	case wall.gameMouseActive:
+		return "已锁定"
+	case wall.gameMouseMode == gameMouseModeAuto:
+		return "自动鼠标"
+	default:
+		return "游戏鼠标"
 	}
 }
 
@@ -122,6 +156,21 @@ func (wall *nativeDesktopWall) paintToolbar(hdc win.HDC, width, dpi int32) {
 	badgeText := bar.mode
 	badgeText.Left += px(10)
 	nativeDrawLabel(hdc, mode, badgeText, text, win.HGDIOBJ(wall.buttonFont), nativeWallLabelFlags|win.DT_CENTER)
+	// 在会话数和布局按钮之间显示提示，避免覆盖账户信息。
+	hintRect := count
+	hintRect.Left += px(90)
+	hint, color := "Ctrl+Alt+M 开启游戏鼠标", nativeColorTextMuted
+	switch {
+	case wall.gameMouseError != "":
+		hint, color = wall.gameMouseError, nativeColorDangerHover
+	case wall.gameMouseConnecting:
+		hint = "连接中…"
+	case wall.gameMouseActive:
+		hint, color = "游戏鼠标已锁定 · 按 Alt 呼出 / Ctrl+Alt+M 释放", nativeColorPendingText
+	case wall.gameMouseMode == gameMouseModeAuto:
+		hint = "自动游戏鼠标就绪 · Ctrl+Alt+M 手动切换"
+	}
+	nativeDrawLabel(hdc, hint, hintRect, color, win.HGDIOBJ(wall.font), nativeWallLabelFlags|win.DT_RIGHT)
 }
 
 func (wall *nativeDesktopWall) drawToolbarButton(item *win.DRAWITEMSTRUCT, dpi int32) bool {
@@ -152,6 +201,16 @@ func (wall *nativeDesktopWall) drawToolbarButton(item *win.DRAWITEMSTRUCT, dpi i
 		parent, fill, label = nativeColorToolbar, nativeColorAccent, "运行"
 	case nativeWallMoreCommand:
 		parent, fill, label, dropdown = nativeColorToolbar, nativeColorToolbar, "更多", true
+	case uint32(nativeWallGameMouseCommand):
+		parent, fill, label = nativeColorToolbar, nativeColorSurface, wall.gameMouseLabel()
+		switch {
+		case wall.gameMouseActive:
+			fill = nativeColorAccent
+		case wall.gameMouseConnecting:
+			fill = nativeColorToolbar
+		case wall.gameMouseMode == gameMouseModeAuto:
+			fill, text = nativeColorAccentSoft, nativeColorPendingText
+		}
 	case uint32(nativeWallMinimizeCommand):
 		label, font = "—", wall.iconFont
 	case uint32(nativeWallMaximizeCommand):
@@ -276,19 +335,25 @@ func (wall *nativeDesktopWall) showMoreMenu() {
 	}
 	const (
 		redraw = iota + 1
+		detach
 		hide
 		logoff
 	)
 	choice := wall.popup(wall.moreButton, []wallMenuItem{
-		{id: redraw, text: "重绘本机画面"}, {id: hide, text: "隐藏当前画面"}, {},
+		{id: redraw, text: "重绘本机画面"}, {id: detach, text: "切回独立窗口"}, {id: hide, text: "隐藏当前画面"}, {},
 		{id: logoff, text: "注销 Windows 会话…", disabled: !target.canControlDesktop() || target.actionBusy.Load()},
 	})
-	if choice == 0 || target.child == 0 {
+	if choice == 0 {
 		return
 	}
 	switch choice {
 	case redraw:
+		if target.child == 0 {
+			return
+		}
 		win.RedrawWindow(target.child, nil, 0, win.RDW_INVALIDATE|win.RDW_ALLCHILDREN|win.RDW_UPDATENOW)
+	case detach:
+		wall.detach(target)
 	case hide:
 		wall.hideClient(target)
 	case logoff:
@@ -325,7 +390,7 @@ func (wall *nativeDesktopWall) handleNavigation(msg *win.MSG) bool {
 	case win.VK_TAB:
 		if down {
 			targets := []win.HWND{wall.gridButton, wall.focusButton, wall.minimizeButton, wall.maximizeButton,
-				wall.closeButton, wall.controlButton, wall.programButton, wall.runButton, wall.moreButton}
+				wall.closeButton, wall.controlButton, wall.programButton, wall.runButton, wall.moreButton, wall.gameMouseButton}
 			for _, client := range wall.clients {
 				targets = append(targets, client.top)
 			}

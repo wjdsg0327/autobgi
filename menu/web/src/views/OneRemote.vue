@@ -217,7 +217,7 @@
               </article>
             </div>
           </a-spin>
-          <div v-if="embeddedAvailable" class="account-footer"><SafetyCertificateOutlined />账户密码由当前 Windows 用户的 DPAPI 保护<span>关闭桌面墙画面不会停止后台会话。</span></div>
+          <div v-if="embeddedAvailable" class="account-footer"><SafetyCertificateOutlined />账户密码由当前 Windows 用户的 DPAPI 保护<span>关闭桌面墙画面不会停止后台会话。</span><span>本机桌面墙接管会话后默认开启「自动游戏鼠标」：在原神等 3D 游戏转视角时自动锁定光标并转发相对位移；打开菜单、按 <code>Alt</code> 呼出光标或切换窗口时自动释放。随时可按 <code>Ctrl+Alt+M</code> 手动切换或强制退出。</span></div>
         </section>
       </a-tab-pane>
       <a-tab-pane key="sessions">

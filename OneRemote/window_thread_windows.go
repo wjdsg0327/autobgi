@@ -158,6 +158,39 @@ func (t *rdpWindowThread) run(ready chan<- error) {
 		if t.wall != nil && t.wall.handleNavigation(&msg) {
 			continue
 		}
+		// 以下分支在快捷键翻译之前拦截 Ctrl+Alt+M，随时切换本机游戏鼠标。
+		if t.wall != nil && (msg.Message == win.WM_KEYDOWN || msg.Message == win.WM_SYSKEYDOWN) &&
+			msg.WParam == 'M' && msg.LParam&(1<<30) == 0 &&
+			win.GetKeyState(win.VK_CONTROL) < 0 && win.GetKeyState(win.VK_MENU) < 0 && win.GetKeyState(win.VK_LWIN) >= 0 && win.GetKeyState(win.VK_RWIN) >= 0 &&
+			win.GetAncestor(msg.HWnd, win.GA_ROOT) == t.wall.hwnd && t.wall.visible {
+			t.wall.toggleGameMouse()
+			continue
+		}
+		// 以下分支让单独 Alt 立即释放锁定，同时保留按键继续传给远端桌面。
+		if t.wall != nil && (msg.Message == win.WM_KEYDOWN || msg.Message == win.WM_SYSKEYDOWN) && msg.WParam == win.VK_MENU &&
+			win.GetKeyState(win.VK_CONTROL) >= 0 && win.GetKeyState(win.VK_LWIN) >= 0 && win.GetKeyState(win.VK_RWIN) >= 0 &&
+			t.wall.gameMouseActive && t.wall.gameMouseMode == gameMouseModeAuto {
+			t.wall.beginAltRelease()
+		}
+		if t.wall != nil && (msg.Message == win.WM_KEYUP || msg.Message == win.WM_SYSKEYUP) && msg.WParam == win.VK_MENU && t.wall.altHoldRelease {
+			t.wall.endAltRelease()
+		}
+		root := win.GetAncestor(msg.HWnd, win.GA_ROOT)
+		if value, ok := windowOwners.Load(root); ok {
+			client := value.(*nativeRDPClient)
+			if client.wall == nil && win.IsWindowVisible(client.top) {
+				if (msg.Message == win.WM_KEYDOWN || msg.Message == win.WM_SYSKEYDOWN) && msg.WParam == 'M' && msg.LParam&(1<<30) == 0 && win.GetKeyState(win.VK_CONTROL) < 0 && win.GetKeyState(win.VK_MENU) < 0 && win.GetKeyState(win.VK_LWIN) >= 0 && win.GetKeyState(win.VK_RWIN) >= 0 {
+					client.toggleGameMouseHotkey()
+					continue
+				}
+				if (msg.Message == win.WM_KEYDOWN || msg.Message == win.WM_SYSKEYDOWN) && msg.WParam == win.VK_MENU && win.GetKeyState(win.VK_CONTROL) >= 0 && win.GetKeyState(win.VK_LWIN) >= 0 && win.GetKeyState(win.VK_RWIN) >= 0 && client.gameMouseActive && client.gameMouseMode == gameMouseModeAuto {
+					client.beginAltRelease()
+				}
+				if (msg.Message == win.WM_KEYUP || msg.Message == win.WM_SYSKEYUP) && msg.WParam == win.VK_MENU && client.altHoldRelease {
+					client.endAltRelease()
+				}
+			}
+		}
 		if t.translateAccelerator(&msg) {
 			continue
 		}
@@ -334,6 +367,38 @@ func rdpWindowProc(hwnd win.HWND, message uint32, word, data uintptr) uintptr {
 				win.PostMessage(client.wall.viewport, win.WM_MOUSEWHEEL, word, data)
 				return 0
 			}
+		case win.WM_INPUT:
+			if client.wall == nil && client.gameMouseActive && client.gameMouseBridge != nil {
+				var size uint32
+				win.GetRawInputData(win.HRAWINPUT(data), win.RID_INPUT, nil, &size, uint32(unsafe.Sizeof(win.RAWINPUTHEADER{})))
+				buffer := make([]byte, size)
+				if size != 0 && win.GetRawInputData(win.HRAWINPUT(data), win.RID_INPUT, unsafe.Pointer(&buffer[0]), &size, uint32(unsafe.Sizeof(win.RAWINPUTHEADER{}))) != ^uint32(0) {
+					raw := (*win.RAWINPUTMOUSE)(unsafe.Pointer(&buffer[0]))
+					if raw.Header.DwType == win.RIM_TYPEMOUSE && raw.Data.UsFlags&win.MOUSE_MOVE_ABSOLUTE == 0 {
+						client.gameMouseBridge.SendDelta(raw.Data.LLastX, raw.Data.LLastY)
+					}
+				}
+				return 0
+			}
+		case win.WM_ACTIVATE:
+			if client.wall == nil {
+				client.activated = uint16(word) != win.WA_INACTIVE
+				if !client.activated {
+					client.cancelGameMouseDebounce()
+					client.altHoldRelease = false
+					client.releaseGameMouse()
+				} else if client.gameMouseMode == gameMouseModeAuto {
+					client.ensureGameMouseBridge()
+				}
+			}
+		case win.WM_KILLFOCUS:
+			if client.wall == nil {
+				next := win.HWND(word)
+				if next != client.top && !win.IsChild(client.top, next) {
+					client.cancelGameMouseDebounce()
+					client.releaseGameMouse()
+				}
+			}
 		case win.WM_GETMINMAXINFO:
 			client.applyMinMaxInfo((*win.MINMAXINFO)(unsafe.Pointer(data)))
 			return 0
@@ -341,6 +406,8 @@ func rdpWindowProc(hwnd win.HWND, message uint32, word, data uintptr) uintptr {
 			if client.wall != nil {
 				client.resizeControl()
 			} else if word == 1 {
+				client.cancelGameMouseDebounce()
+				client.releaseGameMouse()
 				client.view.display.Store(windowMinimized)
 			} else {
 				if win.IsWindowVisible(hwnd) {
