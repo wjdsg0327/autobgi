@@ -274,14 +274,26 @@ onMounted(() => {
 
 <style>
 /* 深色主题沿用工作台现有变量，避免上下文栏破坏玻璃面板层次。 */
-html[data-theme="dark"] .strategy-context-bar { background: var(--abgi-surface) !important; border-color: var(--abgi-border) !important; color: var(--abgi-text) !important; box-shadow: var(--abgi-shadow) !important; }
+html[data-theme="dark"] .strategy-context-bar {
+  --abgi-surface: #252b38;
+  --abgi-surface-2: #2d3444;
+  --abgi-field: #353d50;
+  --abgi-accent: #7aa2f7;
+  --abgi-accent-text: #edf1f7;
+  --abgi-text: #edf1f7;
+  --abgi-text-secondary: #b8c0d4;
+  --abgi-border: rgba(226, 232, 240, 0.14);
+  --abgi-field-border: rgba(226, 232, 240, 0.2);
+  --abgi-separator: rgba(226, 232, 240, 0.1);
+  background: var(--abgi-surface) !important; border-color: var(--abgi-border) !important; color: var(--abgi-text) !important; box-shadow: none !important;
+}
 html[data-theme="dark"] .strategy-context-heading p, html[data-theme="dark"] .strategy-context-hint, html[data-theme="dark"] .strategy-context-summary > span:not(.strategy-context-dot) { color: var(--abgi-text-secondary) !important; }
 html[data-theme="dark"] .strategy-context-eyebrow { color: var(--abgi-accent-text) !important; }
-html[data-theme="dark"] .strategy-context-actions :deep(.ant-btn:focus-visible), html[data-theme="dark"] .strategy-context-heading :deep(.ant-radio-button-wrapper:focus-visible) { outline-color: var(--abgi-accent-text) !important; }
-html[data-theme="dark"] .strategy-context-compact-main :deep(.ant-radio-button-wrapper) { color: var(--abgi-text-secondary) !important; background: var(--abgi-surface-2) !important; border-color: var(--abgi-border) !important; }
-html[data-theme="dark"] .strategy-context-compact-main :deep(.ant-radio-button-wrapper-checked) { color: var(--abgi-text) !important; background: var(--abgi-accent) !important; border-color: var(--abgi-accent) !important; }
+html[data-theme="dark"] .strategy-context-actions .ant-btn:focus-visible, html[data-theme="dark"] .strategy-context-heading .ant-radio-button-wrapper:focus-visible { outline-color: var(--abgi-accent-text) !important; }
+html[data-theme="dark"] .strategy-context-compact-main .ant-radio-button-wrapper { color: var(--abgi-text-secondary) !important; background: var(--abgi-surface-2) !important; border-color: var(--abgi-border) !important; }
+html[data-theme="dark"] .strategy-context-compact-main .ant-radio-button-wrapper-checked { color: var(--abgi-text) !important; background: var(--abgi-accent) !important; border-color: var(--abgi-accent) !important; }
 html[data-theme="dark"] .strategy-context-compact-summary strong { color: var(--abgi-text) !important; }
 html[data-theme="dark"] .strategy-context-compact-summary span, html[data-theme="dark"] .strategy-context-compact-details > span { color: var(--abgi-text-secondary) !important; }
 html[data-theme="dark"] .strategy-context-compact-divider, html[data-theme="dark"] .strategy-context-compact-details { border-color: var(--abgi-separator) !important; background: transparent !important; }
-html[data-theme="dark"] .strategy-context-bar :deep(.ant-select-selector) { color: var(--abgi-text) !important; background: var(--abgi-field) !important; border-color: var(--abgi-field-border) !important; }
+html[data-theme="dark"] .strategy-context-bar .ant-select-selector { color: var(--abgi-text) !important; background: var(--abgi-field) !important; border-color: var(--abgi-field-border) !important; }
 </style>

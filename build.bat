@@ -122,6 +122,15 @@ REM 生成可嵌入的助手并禁用仓库标记，避免每次发布产生相�
 call go build -trimpath -buildvcs=false -ldflags="-s -w -H=windowsgui" -o "updaterpayload/abgi-updater.exe" "./cmd/abgi-updater"
 REM 助手失败时禁止嵌入上一次残留的二进制文件。
 if errorlevel 1 exit /b 1
+REM 助手构建成功后，使用 UPX 压缩将要嵌入主程序的资源。
+where upx >nul 2>nul
+if errorlevel 1 (
+    echo [Warning] UPX not found. Skipping updater compression.
+) else (
+    echo Compressing embedded updater with UPX...
+    upx --best "updaterpayload\abgi-updater.exe"
+    if errorlevel 1 exit /b 1
+)
 REM 恢复主程序所需的 CGO 和原有目标平台设置。
 endlocal
 
@@ -194,7 +203,7 @@ if /I "%ABGI_RDP_H264%"=="1" (
     set "ABGI_GO_BUILD_TAGS=-tags h264"
 )
 if defined ABGI_GO_BUILD_TAGS echo RDP H.264 backend build enabled.
-call go build %ABGI_GO_BUILD_TAGS% -ldflags="!ABGI_GO_LDFLAGS!" -o "auto-bgi.exe"
+call go build -trimpath %ABGI_GO_BUILD_TAGS% -ldflags="!ABGI_GO_LDFLAGS!" -o "auto-bgi.exe"
 REM 主程序构建失败时停止发布附件的生成。
 if errorlevel 1 exit /b 1
 REM 保留旧版在线更新器仍会下载的兼容附件，新版客户只需主程序。

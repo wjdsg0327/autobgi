@@ -183,35 +183,49 @@ void props
 <style>
 /* 深色主题：使用通透提亮的灰蓝玻璃层级，避免纯黑底色压抑、层次糊在一起。 */
 html[data-theme="dark"] .combat-strategy-workbench {
+  --abgi-canvas: #1f2430;
+  --abgi-surface: #252b38;
+  --abgi-surface-solid: #252b38;
+  --abgi-surface-2: #2d3444;
+  --abgi-field: #353d50;
+  --abgi-accent: #7aa2f7;
+  --abgi-accent-text: #edf1f7;
+  --abgi-text: #edf1f7;
+  --abgi-text-secondary: #b8c0d4;
+  --abgi-text-muted: rgba(226, 232, 240, 0.68);
+  --abgi-border: rgba(226, 232, 240, 0.14);
+  --abgi-field-border: rgba(226, 232, 240, 0.2);
+  --abgi-separator: rgba(226, 232, 240, 0.1);
+  --abgi-accent-soft: rgba(122, 162, 247, 0.18);
   color: #f3f5fa;
-  background: rgba(26, 29, 38, 0.82) !important;
-  border-color: rgba(255, 255, 255, 0.16) !important;
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
-  backdrop-filter: blur(18px) saturate(150%);
+  background: var(--abgi-canvas) !important;
+  border-color: var(--abgi-border) !important;
+  box-shadow: 0 16px 38px rgba(10, 14, 24, 0.3) !important;
+  backdrop-filter: blur(18px) saturate(125%);
 }
 html[data-theme="dark"] .combat-workbench-toolbar {
-  background: rgba(38, 42, 54, 0.9) !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
+  background: rgba(37, 43, 56, 0.94) !important;
+  border-color: var(--abgi-separator) !important;
 }
 html[data-theme="dark"] .combat-toolbar-title strong,
-html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn:not(.ant-btn-primary)) {
+html[data-theme="dark"] .combat-toolbar-actions .ant-btn:not(.ant-btn-primary) {
   color: #eef1f8 !important;
 }
-html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn:not(.ant-btn-primary)) {
+html[data-theme="dark"] .combat-toolbar-actions .ant-btn:not(.ant-btn-primary) {
   background: rgba(58, 63, 80, 0.72) !important;
   border-color: rgba(255, 255, 255, 0.18) !important;
 }
-html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn:not(.ant-btn-primary):hover:not(:disabled)) {
+html[data-theme="dark"] .combat-toolbar-actions .ant-btn:not(.ant-btn-primary):hover:not(:disabled) {
   background: rgba(74, 82, 104, 0.88) !important;
   border-color: rgba(96, 165, 250, 0.65) !important;
 }
-html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn:disabled) {
+html[data-theme="dark"] .combat-toolbar-actions .ant-btn:disabled {
   color: rgba(203, 213, 225, 0.45) !important;
   background: rgba(45, 49, 62, 0.45) !important;
 }
 html[data-theme="dark"] .combat-toolbar-icon,
 html[data-theme="dark"] .combat-back-button,
-html[data-theme="dark"] .combat-toolbar-left :deep(.ant-btn-link) {
+html[data-theme="dark"] .combat-toolbar-left .ant-btn-link {
   color: #79b8ff !important;
 }
 html[data-theme="dark"] .combat-format-badge,
@@ -226,14 +240,14 @@ html[data-theme="dark"] .combat-dirty-badge {
   border-color: rgba(252, 211, 77, 0.28);
 }
 html[data-theme="dark"] .combat-workbench-canvas {
-  background: linear-gradient(145deg, rgba(28, 32, 43, 0.86), rgba(22, 25, 34, 0.92)) !important;
+  background: radial-gradient(circle at 20% 0, rgba(122, 162, 247, 0.07), transparent 34%), var(--abgi-canvas) !important;
 }
-html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn-primary) {
+html[data-theme="dark"] .combat-toolbar-actions .ant-btn-primary {
   color: #ffffff !important;
-  background: #2563eb !important;
-  border-color: #3b82f6 !important;
+  background: var(--abgi-accent) !important;
+  border-color: var(--abgi-accent) !important;
 }
-html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn-primary:hover) {
-  background: #3b82f6 !important;
+html[data-theme="dark"] .combat-toolbar-actions .ant-btn-primary:hover {
+  background: #91b4ff !important;
 }
 </style>

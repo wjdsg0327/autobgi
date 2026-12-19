@@ -68,10 +68,19 @@ defineEmits(['open-local', 'panel-generate', 'new-txt', 'new-json'])
 
 <style>
 /* 深色主题保持引导卡片、正文和交互控件的层次与可读性。 */
-html[data-theme="dark"] .combat-empty-guide { color: var(--abgi-text); }
+html[data-theme="dark"] .combat-empty-guide {
+  --abgi-surface: #252b38;
+  --abgi-surface-2: #2d3444;
+  --abgi-accent: #7aa2f7;
+  --abgi-accent-text: #edf1f7;
+  --abgi-text: #edf1f7;
+  --abgi-text-secondary: #b8c0d4;
+  --abgi-border: rgba(226, 232, 240, 0.14);
+  color: var(--abgi-text);
+}
 html[data-theme="dark"] .combat-empty-guide-heading h2, html[data-theme="dark"] .combat-empty-guide-card h3 { color: var(--abgi-text) !important; }
 html[data-theme="dark"] .combat-empty-guide-heading p, html[data-theme="dark"] .combat-empty-guide-card p { color: var(--abgi-text-secondary) !important; }
 html[data-theme="dark"] .combat-empty-guide-card { background: var(--abgi-surface) !important; border-color: var(--abgi-border) !important; box-shadow: var(--abgi-shadow) !important; }
 html[data-theme="dark"] .combat-empty-guide-icon { background: var(--abgi-accent-soft) !important; color: var(--abgi-accent-text) !important; }
-html[data-theme="dark"] .combat-empty-guide-card :deep(.ant-btn):focus-visible { outline-color: var(--abgi-accent-text) !important; }
+html[data-theme="dark"] .combat-empty-guide-card .ant-btn:focus-visible { outline-color: var(--abgi-accent-text) !important; }
 </style>

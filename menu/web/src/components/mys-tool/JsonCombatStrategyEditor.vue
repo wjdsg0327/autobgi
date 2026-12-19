@@ -218,7 +218,16 @@
       </div>
     </section>
 
-      <div v-if="advancedEditorVisible" class="json-strategy-meta">
+      <div v-if="advancedEditorVisible && props.embedded" class="json-strategy-meta-summary">
+        <div>
+          <strong>{{ strategyInfo.name || "未命名策略" }}</strong>
+          <span>{{ strategyFileName || "尚未填写文件名" }} · BetterGI/User/AutoFight</span>
+        </div>
+        <a-button type="link" size="small" @click="metaExpanded = !metaExpanded">
+          {{ metaExpanded ? "收起设置" : "更多设置" }}
+        </a-button>
+      </div>
+      <div v-if="advancedEditorVisible && (!props.embedded || metaExpanded)" class="json-strategy-meta">
       <label class="json-strategy-field">
         <span>JSON 文件名</span>
         <a-input
@@ -264,11 +273,13 @@
 
       <!-- 保存区域固定展示版本规则和同名 TXT 优先级，避免策略写入后运行了另一份文件。 -->
       <a-alert
-        v-if="advancedEditorVisible"
+        v-if="advancedEditorVisible && versionAlertVisible"
         class="json-strategy-bgi-version-alert"
         type="warning"
         show-icon
-        message="BetterGI 版本与同名文件提醒"
+        message="BetterGI 版本与同名 TXT 提醒"
+        closable
+        @close="versionAlertVisible = false"
       >
         <template #description>
           BetterGI 0.62+ 支持 JSON 策略；<code>onfield()</code>、<code>last-check()</code>、<code>min()</code>、<code>max()</code> 需要 0.63.1+。如果 AutoFight 目录存在同名 <code>.txt</code> 文件，BetterGI 会优先加载 <code>.txt</code>，请先删除或改名同名 TXT。
@@ -439,25 +450,20 @@
           <template #icon><SendOutlined /></template>
           {{ aiSubmitLabel }}
         </a-button>
+        <a-button v-if="aiGenerating" danger @click="cancelAIRequest">取消生成</a-button>
       </div>
+      <AiImageGeneration v-if="aiGenerating" :active="aiGenerating" :options="{ compact: true, statusText: '正在思考并生成战斗策略...' }" />
+      <a-alert v-if="aiRequestError" type="error" show-icon :message="aiRequestError.message">
+        <template #description><div class="json-strategy-ai-retry-actions"><a-button size="small" @click="retryAIRequest">按原参数重试</a-button><a-button size="small" @click="retryAIRequestFast">降档快速重试</a-button></div></template>
+      </a-alert>
     </section>
 
-    <!-- 嵌入工作台将 AI、执行预览和诊断集中到右侧抽屉，主画布保持专注。 -->
-    <div v-if="props.embedded" class="json-strategy-embedded-tools">
-      <div class="json-strategy-embedded-tool-copy"><strong>策略辅助区</strong><span>AI 生成、执行预览与语法诊断按需展开</span></div>
-      <div class="json-strategy-embedded-tool-actions">
-        <a-button @click="openAIDrawer('generate')"><RobotOutlined /> AI 生成 / 微调</a-button>
-        <a-button @click="openPreviewDrawer"><ThunderboltOutlined /> 执行预览</a-button>
-        <a-button :danger="validationErrors.length > 0" @click="openPreviewDrawer('diagnostics')"><WarningOutlined /> 语法诊断 <a-badge v-if="validationErrors.length" :count="validationErrors.length" :overflow-count="99" /></a-button>
-      </div>
-    </div>
-
     <!-- 嵌入态 AI 面板使用同一份请求状态，避免复制后端调用和校验逻辑。 -->
-    <a-drawer v-if="props.embedded" v-model:open="embeddedDrawerOpen" :title="embeddedDrawerTitle" placement="right" width="min(620px, 94vw)" root-class-name="json-strategy-embedded-drawer">
+    <a-drawer v-if="props.embedded" v-model:open="embeddedDrawerOpen" :title="embeddedDrawerTitle" placement="right" width="min(620px, 94vw)" root-class-name="json-strategy-embedded-drawer" @close="handleEmbeddedDrawerClose">
       <input ref="txtImportInputRef" class="json-strategy-file-input" type="file" accept=".txt,text/plain" @change="handleTxtImportFile" />
       <section v-if="embeddedDrawerTab === 'ai'" class="json-strategy-embedded-ai">
         <div class="json-strategy-embedded-ai-head"><div><strong>AI 策略智能体</strong><small>{{ aiPanelSubtitle }}</small></div><a-segmented v-model:value="aiMode" :options="aiModeOptions" /></div>
-        <label class="json-strategy-thinking-control"><span>思考等级</span><a-select v-model:value="thinkingLevel" :options="thinkingLevelOptions" aria-label="AI 思考等级" /><small>等级越高，推理更充分但耗时更长</small></label>
+        <label class="json-strategy-thinking-control"><span>思考等级</span><div class="json-strategy-reasoning-slider"><ReasoningEffortSlider :options="reasoningSliderOptions" /></div><small>低 · 平衡 · 高，等级越高推理更充分</small></label>
         <div v-if="aiMode === 'convert'" class="json-strategy-ai-source">
           <div class="json-strategy-ai-source-actions"><a-button @click="openTxtImportPicker"><UploadOutlined /> 导入 TXT</a-button><a-button :loading="txtSourceLoading" @click="loadGeneratedTxtSource"><FolderOpenOutlined /> 读取 BetterGI TXT</a-button></div>
           <span :class="{ 'json-strategy-ai-source-error': txtSourceError }">{{ txtSourceError || txtSourceFileName || '手动粘贴' }}</span>
@@ -465,7 +471,11 @@
         <div v-if="aiMode === 'panel-generate'" class="json-strategy-panel-source"><div class="json-strategy-panel-source-head"><div><strong>选择 1 至 4 名角色</strong><small>使用当前已加载的本地面板缓存生成策略</small></div><a-tag :color="selectedCharacters.length >= 1 ? 'success' : 'warning'">{{ selectedCharacters.length }}/4</a-tag></div><a-select v-model:value="selectedCharacters" mode="multiple" show-search allow-clear :max-tag-count="4" :max-count="4" :disabled="!characterLoaded || characterLoading" :loading="characterLoading" :options="panelCharacterOptions" :filter-option="filterCharacterOption" @change="handlePanelCharacterSelection" placeholder="选择 1 至 4 名角色" /><a-alert v-if="panelSelectionError" type="warning" show-icon :message="panelSelectionError" /></div>
         <a-textarea v-if="aiMode === 'convert'" v-model:value="txtSource" :maxlength="MAX_TXT_SOURCE_BYTES" :auto-size="{ minRows: 7, maxRows: 14 }" :placeholder="aiPromptPlaceholder" @keydown.ctrl.enter.prevent="requestAIStrategy" />
         <a-textarea v-else v-model:value="aiInstruction" :maxlength="6000" :auto-size="{ minRows: 5, maxRows: 12 }" :placeholder="aiPromptPlaceholder" @keydown.ctrl.enter.prevent="requestAIStrategy" />
-        <a-button type="primary" block :loading="aiGenerating" :disabled="!canRequestAIStrategy" @click="requestAIStrategy"><SendOutlined /> {{ aiSubmitLabel }}</a-button>
+        <div class="json-strategy-ai-submit-actions"><a-button v-if="aiGenerating" danger @click="cancelAIRequest">取消生成</a-button><a-button type="primary" block :loading="aiGenerating" :disabled="!canRequestAIStrategy" @click="requestAIStrategy"><SendOutlined /> {{ aiSubmitLabel }}</a-button></div>
+        <AiImageGeneration v-if="aiGenerating" :active="aiGenerating" :options="{ compact: true, statusText: '正在思考并生成战斗策略...' }" />
+        <a-alert v-if="aiRequestError" type="error" show-icon :message="aiRequestError.message">
+          <template #description><div class="json-strategy-ai-retry-actions"><a-button size="small" @click="retryAIRequest">按原参数重试</a-button><a-button size="small" @click="retryAIRequestFast">降档快速重试</a-button></div></template>
+        </a-alert>
         <a-alert v-if="loadError" type="warning" show-icon :message="loadError" />
       </section>
       <section v-else-if="embeddedDrawerTab === 'preview'" class="json-strategy-embedded-preview">
@@ -1205,12 +1215,15 @@
           </label>
         </div>
         <!-- 简洁保存区同步展示 BetterGI 版本和同名 TXT 优先级规则。 -->
-        <a-alert
-          class="json-strategy-bgi-version-alert"
-          type="warning"
-          show-icon
-          message="BetterGI 版本与同名文件提醒"
-        >
+         <a-alert
+           v-if="versionAlertVisible"
+           class="json-strategy-bgi-version-alert"
+           type="warning"
+           show-icon
+           message="BetterGI 版本与同名 TXT 提醒"
+           closable
+           @close="versionAlertVisible = false"
+         >
           <template #description>
             BetterGI 0.62+ 支持 JSON 策略；<code>onfield()</code>、<code>last-check()</code>、<code>min()</code>、<code>max()</code> 需要 0.63.1+。如果 AutoFight 目录存在同名 <code>.txt</code> 文件，BetterGI 会优先加载 <code>.txt</code>，请先删除或改名同名 TXT。
             <span v-if="sameNameTxtNotice">{{ sameNameTxtNotice }}</span>
@@ -1308,12 +1321,18 @@
     >
       <div v-if="aiCandidate" class="json-strategy-ai-preview">
         <!-- 候选只进入预览态，只有点击应用后才会成为草稿，保存按钮也不会直接写入 BetterGI。 -->
-        <a-alert
-          type="info"
-          show-icon
-          message="AI 候选：尚未应用到草稿，也尚未写入 BetterGI"
-        />
-        <div class="json-strategy-ai-result-head">
+         <a-alert
+           type="info"
+           show-icon
+           message="AI 候选：尚未应用到草稿，也尚未写入 BetterGI"
+         />
+         <a-tabs v-model:active-key="aiPreviewTab" class="json-strategy-ai-preview-tabs">
+           <a-tab-pane key="conclusion" tab="运行结论" />
+           <a-tab-pane key="diff" tab="结构 diff" />
+           <a-tab-pane key="json" tab="完整 JSON" />
+         </a-tabs>
+         <div v-if="aiPreviewTab === 'conclusion'">
+         <div class="json-strategy-ai-result-head">
           <a-tag color="cyan">{{ aiCandidateModeLabel }}</a-tag>
           <a-tag v-if="aiCandidate.needsClarification" color="orange">等待补充</a-tag>
           <a-tag v-else color="pink">{{ aiCandidate.strategy?.Actions?.length || 0 }} 个动作</a-tag>
@@ -1432,42 +1451,6 @@
           show-icon
           message="候选策略缺少可执行的 check 指令，BetterGI 主循环不会在敌人死亡后自动停止"
         />
-        <div v-if="!aiStrategyAssessment && aiDiff && !aiDiff.identical" class="json-strategy-ai-diff">
-          <div class="json-strategy-ai-diff-head">
-            <span>与当前编辑器对比</span>
-            <a-tag v-if="aiDiff.added.length" color="success">新增 {{ aiDiff.added.length }}</a-tag>
-            <a-tag v-if="aiDiff.removed.length" color="error">移除 {{ aiDiff.removed.length }}</a-tag>
-            <a-tag v-if="aiDiff.changed.length" color="warning">修改 {{ aiDiff.changed.length }}</a-tag>
-          </div>
-          <a-checkbox-group
-            v-model:value="aiSelectedDiffKeys"
-            class="json-strategy-ai-diff-selection"
-            :options="aiDiffSelectionOptions"
-          />
-          <ul>
-            <li v-for="action in aiDiff.added" :key="`add-${action.Name}`">
-              <em>新增</em>
-              <strong>{{ action.Name }}</strong>
-              <code>{{ action.Action }}</code>
-            </li>
-            <li v-for="action in aiDiff.changed" :key="`change-${action.Name}`">
-              <em>修改</em>
-              <strong>{{ action.Name }}</strong>
-              <code>{{ action.Action }}</code>
-            </li>
-            <li v-for="action in aiDiff.removed" :key="`remove-${action.Name}`">
-              <em>移除</em>
-              <strong>{{ action.Name }}</strong>
-              <code>{{ action.Action }}</code>
-            </li>
-          </ul>
-        </div>
-        <a-alert
-          v-else-if="!aiStrategyAssessment && aiDiff && aiDiff.identical"
-          type="info"
-          show-icon
-          message="候选策略与当前编辑器内容一致"
-        />
         <a-alert
           v-if="aiCandidate.needsClarification"
           type="info"
@@ -1487,7 +1470,31 @@
             </ul>
           </template>
         </a-alert>
-        <!-- 候选 JSON 继续保存在编辑器内部，用户确认后通过应用按钮写入编辑器。 -->
+         <!-- 候选 JSON 继续保存在编辑器内部，用户确认后通过应用按钮写入编辑器。 -->
+         </div>
+         <section v-else-if="aiPreviewTab === 'diff'" class="json-strategy-ai-diff json-strategy-ai-diff-tab">
+           <div v-if="aiDiff" class="json-strategy-ai-diff-content">
+             <div class="json-strategy-ai-diff-head">
+               <span>与当前编辑器对比</span>
+               <a-tag v-if="aiDiff.added.length" color="success">新增 {{ aiDiff.added.length }}</a-tag>
+               <a-tag v-if="aiDiff.removed.length" color="error">移除 {{ aiDiff.removed.length }}</a-tag>
+               <a-tag v-if="aiDiff.changed.length" color="warning">修改 {{ aiDiff.changed.length }}</a-tag>
+             </div>
+             <a-alert v-if="aiDiff.candidateMissingCheck" type="warning" show-icon message="候选策略缺少可执行的 check 指令" />
+             <a-alert v-if="aiDiff.identical" type="info" show-icon message="候选策略与当前编辑器内容一致" />
+             <a-checkbox-group v-model:value="aiSelectedDiffKeys" class="json-strategy-ai-diff-selection" :options="aiDiffSelectionOptions" />
+             <ul>
+               <li v-for="action in aiDiff.added" :key="`tab-add-${action.__diffKey}`"><em>新增</em><strong>{{ action.Name }}</strong><code>{{ action.Action }}</code></li>
+               <li v-for="action in aiDiff.changed" :key="`tab-change-${action.__diffKey}`"><em>修改</em><strong>{{ action.Name }}</strong><code>{{ action.Action }}</code></li>
+               <li v-for="action in aiDiff.removed" :key="`tab-remove-${action.__diffKey}`"><em>移除</em><strong>{{ action.Name }}</strong><code>{{ action.Action }}</code></li>
+             </ul>
+           </div>
+           <a-empty v-else description="当前没有可比较的旧策略动作" />
+         </section>
+         <section v-else class="json-strategy-ai-json-tab">
+           <div class="json-strategy-ai-json-toolbar"><span>候选策略只读 JSON</span><a-button size="small" @click="copyAiCandidateJSON"><CopyOutlined /> 复制 JSON</a-button></div>
+           <pre><code>{{ aiCandidateJSON }}</code></pre>
+         </section>
       </div>
       <template #footer>
         <a-button @click="aiPreviewVisible = false">继续编辑要求</a-button>
@@ -1621,6 +1628,9 @@ import { apiMethods } from "@/utils/api";
 import { prepareGeneratedCombatStrategy } from "@/utils/combatStrategyGenerated.mjs";
 // 复用独立的轮转动画组件，让 AI 预览和简洁模式使用同一套演示逻辑。
 import CombatStrategyPreview from "@/components/mys-tool/CombatStrategyPreview.vue";
+// 复用 LeiBox 的 AI 生成等待态和思考等级滑块，保持生成过程有明确反馈。
+import AiImageGeneration from "@/components/leibox/ai-generating/AiImageGeneration.vue";
+import ReasoningEffortSlider from "@/components/leibox/reasoning-effort-slider/ReasoningEffortSlider.vue";
 import {
   AUTO_FIGHT_ACTION_DOC_URL,
   AUTO_FIGHT_ACTION_GROUPS,
@@ -1693,10 +1703,18 @@ const aiInstruction = ref("");
 const txtSource = ref("");
 const txtSourceFileName = ref("");
 const aiGenerating = ref(false);
+// 保存当前请求控制器和序号，防止取消或关闭抽屉后的旧响应覆盖新状态。
+let aiAbortController = null;
+let aiRequestSequence = 0;
+const aiRequestError = ref(null);
+const lastAIPayload = ref(null);
 const aiPreviewVisible = ref(false);
 const aiCandidate = ref(null);
 const aiSelectedDiffKeys = ref([]);
+const aiPreviewTab = ref("conclusion");
 const advancedEditorVisible = ref(props.embedded); // 嵌入工作台直接进入高级画布，独立页面继续使用向导首屏。
+// 嵌入工作台默认收起元数据，避免文件名、作者和说明在首屏堆叠成大块表单。
+const metaExpanded = ref(!props.embedded);
 // 向导步骤只管理用户流程，不改变高级编辑器原有的数据结构和校验逻辑。
 const wizardStep = ref(1);
 const wizardSource = ref("generate");
@@ -1808,6 +1826,7 @@ const commandEdit = reactive({ index: -1, value: "", visible: false });
 const conditionActionReference = ref(undefined);
 // 保存区保留服务端可能返回的同名 TXT 检查结果；没有返回时仍显示固定的 BetterGI 优先级说明。
 const sameNameTxtNotice = ref("");
+const versionAlertVisible = ref(true);
 
 const rememberedFileNameKey = "abgi-json-strategy-file-name";
 const aiModeOptions = [
@@ -1823,6 +1842,17 @@ const thinkingLevelOptions = [
   { label: "中", value: "medium" },
   { label: "高", value: "high" },
 ];
+
+// LeiBox 滑块使用 simple、medium、deep，编辑器请求继续使用 low、medium、high。
+const sliderLevelMap = { low: "simple", medium: "medium", high: "deep" };
+const reverseSliderLevelMap = { simple: "low", medium: "medium", deep: "high" };
+const reasoningSliderOptions = computed(() => ({
+  value: sliderLevelMap[thinkingLevel.value] || "simple",
+  disabled: aiGenerating.value,
+  onValueChange: (value) => {
+    thinkingLevel.value = reverseSliderLevelMap[value] || "medium";
+  },
+}));
 
 let localId = 0;
 const nextId = (prefix) => `${prefix}-${Date.now()}-${++localId}`;
@@ -2777,7 +2807,14 @@ const openAIDrawer = (mode = "generate") => {
     wizardSource.value = mode;
   }
   embeddedDrawerTab.value = "ai";
+  aiRequestError.value = null;
   embeddedDrawerOpen.value = true;
+};
+
+// 关闭嵌入抽屉时取消当前请求，避免稍后返回的旧候选突然打开预览覆盖用户正在编辑的内容。
+const handleEmbeddedDrawerClose = () => {
+  if (aiGenerating.value) cancelAIRequest(false);
+  embeddedDrawerOpen.value = false;
 };
 
 const openPreviewDrawer = (tab = "preview") => {
@@ -2791,10 +2828,26 @@ const normalizeResponseData = (response) =>
   response?.data && typeof response.data === "object" ? response.data : {};
 
 // 将上游 AI 网关超时转换成可执行的中文提示，避免直接展示 Cloudflare 原始响应。
+const getApiErrorCode = (error) => {
+  const source = error?.response?.data?.data || error?.response?.data || error?.data || error || {};
+  return String(source?.errorCode || source?.error_code || error?.errorCode || error?.error_code || "").toUpperCase();
+};
+
+// 将后端错误码转成用户可以直接执行的中文处理建议。
 const requestErrorMessage = (error, fallback) => {
-  const rawMessage = String(error?.message || error?.error || error?.msg || "");
-  const statusCode = Number(error?.statusCode || error?.status || 0);
-  const errorCode = String(error?.error_code || "").toUpperCase();
+  const responseData = error?.response?.data?.data || error?.response?.data || {};
+  const rawMessage = String(responseData?.message || responseData?.error || error?.message || error?.error || error?.msg || "");
+  const statusCode = Number(responseData?.statusCode || error?.statusCode || error?.response?.status || error?.status || 0);
+  const errorCode = getApiErrorCode(error);
+  const guidance = {
+    AI_CONFIG_ERROR: "AI 服务尚未配置或配置无效，请先在设置中完成 AI 服务配置后再生成。",
+    PANEL_CONTEXT_MISSING: "没有读取到可用的角色面板上下文，请先加载角色面板或刷新望月 UID，再重试。",
+    AI_OUTPUT_INVALID: "AI 返回的策略结构不完整，请保留当前输入并重试；仍失败时可使用降档快速重试。",
+    AI_REPAIR_FAILED: "AI 生成结果校验失败且自动修复未完成，请按原参数重试，或降低思考等级后快速重试。",
+    AI_UPSTREAM_BAD_GATEWAY: "AI 上游服务暂时不可用，请稍后按原参数重试；当前策略没有被修改。",
+    AI_UPSTREAM_TIMEOUT: "AI 上游服务响应超时，请稍后重试或使用降档快速重试；当前策略没有被修改。",
+  };
+  if (guidance[errorCode]) return guidance[errorCode];
   if (
     statusCode === 504 ||
     errorCode === "AI_UPSTREAM_TIMEOUT" ||
@@ -2868,44 +2921,88 @@ watch(aiMode, (mode) => {
   }
 });
 
-const requestAIStrategy = async () => {
-  if (!canRequestAIStrategy.value) return;
-  aiGenerating.value = true;
-  try {
-    // 所有 AI 策略入口共享同一思考等级，后端会将其应用到首次生成和自动修复。
-    const payload = { mode: aiMode.value, thinkingLevel: thinkingLevel.value };
-    if (aiMode.value === "convert") {
-      payload.sourceText = txtSource.value;
-      payload.sourceFileName = txtSourceFileName.value;
-    } else {
-      // 面板模式允许不填写额外要求，后端会根据所选角色面板自行分析默认循环。
-      payload.instruction = aiInstruction.value.trim();
-    }
-    if (aiMode.value === "refine") {
+// 统一组装 AI 参数，重试时可以完整复用失败请求而不改变用户原始输入。
+const buildAIPayload = () => {
+  const payload = { mode: aiMode.value, thinkingLevel: thinkingLevel.value };
+  if (aiMode.value === "convert") {
+    payload.sourceText = txtSource.value;
+    payload.sourceFileName = txtSourceFileName.value;
+  } else {
+    // 面板模式允许不填写额外要求，后端会根据所选角色面板自行分析默认循环。
+    payload.instruction = aiInstruction.value.trim();
+  }
+  if (aiMode.value === "refine") {
       payload.currentStrategy = strategyDocument.value;
       // 面板策略应用后，微调请求继续携带原队伍，避免 AI 改用缓存中的其他角色。
       if (panelStrategyTeamActive.value && selectedCharacters.value.length >= 1 && selectedCharacters.value.length <= 4) {
         payload.selectedCharacters = [...selectedCharacters.value];
       }
-    }
-    if (aiMode.value === "panel-generate") {
+  }
+  if (aiMode.value === "panel-generate") {
       // 只发送角色名和用户补充要求，具体面板资料由后端从权威缓存读取。
       payload.selectedCharacters = [...selectedCharacters.value];
-    }
-    if (props.dataSource === "moongazer" && (aiMode.value === "panel-generate" || (aiMode.value === "refine" && payload.selectedCharacters?.length))) {
+  }
+  if (props.dataSource === "moongazer" && (aiMode.value === "panel-generate" || (aiMode.value === "refine" && payload.selectedCharacters?.length))) {
       payload.dataSource = "moongazer";
       payload.moongazerUid = props.moongazerUid;
-    }
-    const response = await apiMethods.generateAutoFightStrategyWithAI(payload);
+  }
+  return payload;
+};
+
+// 主动停止时只结束当前请求，不清空文本输入和已经存在的草稿。
+const cancelAIRequest = (showMessage = true) => {
+  aiRequestSequence += 1;
+  aiAbortController?.abort();
+  aiAbortController = null;
+  aiGenerating.value = false;
+  if (showMessage) message.info("已取消 AI 生成，原输入已保留");
+};
+
+const retryAIRequest = () => {
+  if (!lastAIPayload.value) return;
+  requestAIStrategy(lastAIPayload.value);
+};
+
+const retryAIRequestFast = () => {
+  if (!lastAIPayload.value) return;
+  const payload = { ...lastAIPayload.value, thinkingLevel: lastAIPayload.value.thinkingLevel === "high" ? "medium" : "low" };
+  thinkingLevel.value = payload.thinkingLevel;
+  requestAIStrategy(payload);
+};
+
+const requestAIStrategy = async (payloadOverride = null) => {
+  if (!payloadOverride && !canRequestAIStrategy.value) return;
+  const requestId = ++aiRequestSequence;
+  const controller = new AbortController();
+  aiAbortController = controller;
+  const payload = payloadOverride ? JSON.parse(JSON.stringify(payloadOverride)) : buildAIPayload();
+  const requestMode = payload.mode || aiMode.value;
+  const requestCharacters = Array.isArray(payload.selectedCharacters) ? [...payload.selectedCharacters] : [];
+  lastAIPayload.value = JSON.parse(JSON.stringify(payload));
+  aiRequestError.value = null;
+  aiCandidate.value = null;
+  aiPreviewVisible.value = false;
+  aiGenerating.value = true;
+  try {
+    const response = await apiMethods.generateAutoFightStrategyWithAI(payload, controller.signal);
+    if (controller.signal.aborted || requestId !== aiRequestSequence) return;
     const data = normalizeResponseData(response);
+    const returnedErrorCode = getApiErrorCode(data);
+    if (returnedErrorCode) {
+      const codedError = new Error(data.message || data.error || returnedErrorCode);
+      codedError.errorCode = returnedErrorCode;
+      throw codedError;
+    }
     // 无论候选是否需要补充问题，都保存面板队伍供预览和后续应用继续使用。
-    if (aiMode.value === "panel-generate") {
+    if (requestMode === "panel-generate") {
       data.mode = data.mode || "panel-generate";
-      data.selectedCharacters = [...selectedCharacters.value];
+      data.selectedCharacters = requestCharacters;
     }
     if (data.needsClarification) {
       if (!String(data.clarification || "").trim()) {
-        throw new Error("AI 需要补充信息，但没有返回具体问题");
+        const invalidClarification = new Error("AI 需要补充信息，但没有返回具体问题");
+        invalidClarification.errorCode = "AI_OUTPUT_INVALID";
+        throw invalidClarification;
       }
       aiCandidate.value = data;
       aiPreviewVisible.value = true;
@@ -2913,19 +3010,33 @@ const requestAIStrategy = async () => {
       return;
     }
     if (!data.strategy || !Array.isArray(data.strategy.Actions)) {
-      throw new Error("AI 未返回完整战斗策略");
+      const invalidOutput = new Error("AI 未返回完整战斗策略");
+      invalidOutput.errorCode = "AI_OUTPUT_INVALID";
+      throw invalidOutput;
     }
     // 自动修复已知旧式衔接，任何剩余错误都在展示候选前拦截。
-    const prepared = prepareGeneratedCombatStrategy(data.strategy, { knownCharacters: knownCharacterSet.value });
+    let prepared;
+    try {
+      prepared = prepareGeneratedCombatStrategy(data.strategy, { knownCharacters: knownCharacterSet.value });
+    } catch (cause) {
+      cause.errorCode = cause.errorCode || "AI_REPAIR_FAILED";
+      throw cause;
+    }
     data.strategy = prepared.strategy;
     data.warnings = [...new Set([...(data.warnings || []), ...prepared.warnings])];
     aiCandidate.value = data;
     aiPreviewVisible.value = true;
     wizardStep.value = 2;
   } catch (error) {
-    message.error(requestErrorMessage(error, "AI 战斗策略生成失败"));
+    if (controller.signal.aborted || error?.name === "CanceledError" || error?.code === "ERR_CANCELED" || requestId !== aiRequestSequence) return;
+    const friendlyMessage = requestErrorMessage(error, "AI 战斗策略生成失败");
+    aiRequestError.value = { code: getApiErrorCode(error), message: friendlyMessage };
+    message.error(friendlyMessage);
   } finally {
-    aiGenerating.value = false;
+    if (requestId === aiRequestSequence) {
+      aiGenerating.value = false;
+      aiAbortController = null;
+    }
   }
 };
 
@@ -3730,6 +3841,16 @@ const downloadJSONContent = () => {
   URL.revokeObjectURL(url);
 };
 
+// 候选预览复制使用服务端返回的策略快照，不受当前编辑器草稿影响。
+const copyAiCandidateJSON = async () => {
+  try {
+    await navigator.clipboard.writeText(aiCandidateJSON.value);
+    message.success("候选 JSON 已复制");
+  } catch {
+    message.error("复制失败，请手动选择 JSON 内容");
+  }
+};
+
 // 当前后端 TXT 读取接口只提供固定生成文件，故只在对应 JSON 同名时做精确探测，其余情况保留通用提醒。
 const checkSameNameTxtFile = async (jsonFileName) => {
   const baseName = String(jsonFileName || "").replace(/\.json$/iu, "");
@@ -3929,12 +4050,11 @@ defineExpose({
 /* 嵌入工作台去掉独立页面的外框留白，让外层统一容器掌控画布高度。 */
 .json-strategy-workbench--embedded { overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
 .json-strategy-workbench--embedded .json-strategy-layout { grid-template-columns: 276px minmax(440px, 1fr); min-height: 0; }
-.json-strategy-workbench--embedded .json-strategy-embedded-tools { margin: 12px 0; }
-.json-strategy-embedded-tools { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 14px; border: 1px solid rgba(218, 183, 217, 0.9); border-radius: 12px; background: linear-gradient(120deg, #fcf4fd, #fff7fb); }
-.json-strategy-embedded-tool-copy { display: grid; min-width: 0; gap: 3px; }
-.json-strategy-embedded-tool-copy strong { color: #493454; font-size: 13px; }
-.json-strategy-embedded-tool-copy span { color: #6f6478; font-size: 11px; }
-.json-strategy-embedded-tool-actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
+.json-strategy-meta-summary { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 22px; background: rgba(255, 248, 252, 0.82); }
+.json-strategy-meta-summary > div { display: grid; min-width: 0; gap: 2px; }
+.json-strategy-meta-summary strong, .json-strategy-meta-summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.json-strategy-meta-summary strong { color: #493454; font-size: 13px; }
+.json-strategy-meta-summary span { color: #6f6478; font-size: 11px; }
 .json-strategy-embedded-ai, .json-strategy-embedded-preview, .json-strategy-embedded-diagnostics { display: grid; gap: 14px; }
 .json-strategy-embedded-ai-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .json-strategy-embedded-ai-head > div { display: grid; gap: 3px; }
@@ -5527,6 +5647,7 @@ defineExpose({
 .json-strategy-command-builder,
 .json-strategy-more-priority {
   min-width: 0;
+  max-width: 100%;
   padding-top: 16px;
   border-top: 1px solid rgba(255, 225, 238, 0.9);
 }
@@ -5545,6 +5666,8 @@ defineExpose({
 .json-strategy-action-library,
 .json-strategy-command-chips {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   flex-wrap: wrap;
   gap: 7px;
 }
@@ -5753,17 +5876,22 @@ defineExpose({
 }
 
 .json-strategy-view-row {
-  display: flex;
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   padding: 10px 12px;
   border-bottom: 1px solid rgba(255, 229, 241, 0.76);
 }
 
 .json-strategy-view-row :deep(.ant-segmented) {
-  flex: 1;
+  display: flex;
+  width: 100%;
   min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
 }
 
 .json-strategy-view-row :deep(.ant-segmented-item) {
@@ -5774,6 +5902,14 @@ defineExpose({
   width: 100%;
   text-align: center;
 }
+
+/* 视图切换占满第一行，模板入口独立到第二行，避免窄栏横向遮挡。 */
+.json-strategy-view-row > :deep(.ant-dropdown) {
+  justify-self: end;
+  min-width: 0;
+  max-width: 100%;
+}
+.json-strategy-view-row > :deep(.ant-dropdown) .ant-btn { max-width: 100%; }
 
 .json-strategy-template-menu-item {
   display: flex;
@@ -5810,6 +5946,8 @@ defineExpose({
 
 .json-strategy-token-row {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
@@ -5970,8 +6108,10 @@ defineExpose({
 }
 
 .json-strategy-action-reference {
-  display: grid;
-  grid-template-columns: auto minmax(220px, 360px);
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px 9px;
   margin-top: 9px;
@@ -5988,11 +6128,13 @@ defineExpose({
 }
 
 .json-strategy-action-reference-select {
+  flex: 1 1 220px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .json-strategy-action-reference small {
-  grid-column: 1 / -1;
+  width: 100%;
   color: var(--json-strategy-text-muted);
   font-size: 12px;
   line-height: 1.5;
@@ -6027,6 +6169,14 @@ defineExpose({
 .json-strategy-bgi-version-alert {
   margin: 12px 22px 0;
 }
+
+/* 嵌入态只保留一行规则摘要，用户可以关闭提醒释放画布空间。 */
+.json-strategy-workbench--embedded .json-strategy-bgi-version-alert { margin: 6px 22px 0; }
+.json-strategy-workbench--embedded .json-strategy-bgi-version-alert :deep(.ant-alert-content) { display: flex; min-width: 0; align-items: baseline; gap: 8px; }
+.json-strategy-workbench--embedded .json-strategy-bgi-version-alert :deep(.ant-alert-message),
+.json-strategy-workbench--embedded .json-strategy-bgi-version-alert :deep(.ant-alert-description) { display: inline; margin: 0; min-width: 0; }
+.json-strategy-workbench--embedded .json-strategy-bgi-version-alert :deep(.ant-alert-description) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.json-strategy-workbench--embedded .json-strategy-bgi-version-alert :deep(.ant-alert-description span) { display: inline; margin-top: 0; }
 
 .json-strategy-simple-save .json-strategy-bgi-version-alert {
   margin: 0;
@@ -6524,10 +6674,32 @@ defineExpose({
 
 /* 深色玻璃主题：策略工作区采用玻璃面板，次级内容采用分层深色底色。 */
 html[data-theme="dark"] .json-strategy-workbench {
+  --abgi-canvas: #1f2430;
+  --abgi-surface: #252b38;
+  --abgi-surface-solid: #252b38;
+  --abgi-surface-2: #2d3444;
+  --abgi-field: #353d50;
+  --abgi-accent: #7aa2f7;
+  --abgi-accent-text: #edf1f7;
+  --abgi-text: #edf1f7;
+  --abgi-text-secondary: #b8c0d4;
+  --abgi-text-muted: rgba(226, 232, 240, 0.68);
+  --abgi-border: rgba(226, 232, 240, 0.14);
+  --abgi-field-border: rgba(226, 232, 240, 0.2);
+  --abgi-separator: rgba(226, 232, 240, 0.1);
+  --abgi-accent-soft: rgba(122, 162, 247, 0.18);
   border-color: var(--abgi-border) !important; background: var(--abgi-surface) !important; box-shadow: var(--abgi-shadow) !important;
   color: var(--abgi-text);
   backdrop-filter: blur(20px) saturate(180%) !important;
 }
+
+.json-strategy-ai-preview-tabs { margin: 12px 0; }
+.json-strategy-ai-preview-tabs .ant-tabs-nav { margin-bottom: 12px; }
+.json-strategy-ai-diff-tab { min-width: 0; max-width: 100%; }
+.json-strategy-ai-diff-content { min-width: 0; max-width: 100%; }
+.json-strategy-ai-json-tab { min-width: 0; max-width: 100%; }
+.json-strategy-ai-json-toolbar { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: var(--json-strategy-text-muted); font-size: 12px; }
+.json-strategy-ai-json-tab pre { max-width: 100%; max-height: 480px; margin: 0; overflow: auto; padding: 14px; border-radius: 8px; background: #281f2d; color: #ffe6f1; font: 11px/1.65 Consolas, "Courier New", monospace; white-space: pre; }
 html[data-theme="dark"] .json-strategy-header {
   border-bottom-color: var(--abgi-separator) !important; background: var(--abgi-surface-2) !important;
 }
@@ -6886,18 +7058,18 @@ html[data-theme="dark"] .json-strategy-action-card-tuning .ant-btn,
 html[data-theme="dark"] .json-strategy-duration-tuner .ant-btn { color: var(--abgi-accent-text) !important; background: var(--abgi-surface-2) !important; border-color: var(--abgi-field-border) !important; }
 html[data-theme="dark"] .json-strategy-action-card-tuning .ant-btn:hover,
 html[data-theme="dark"] .json-strategy-duration-tuner .ant-btn:hover { color: var(--abgi-text) !important; background: var(--abgi-surface-hover) !important; border-color: var(--abgi-accent) !important; }
-html[data-theme="dark"] .json-strategy-character-groups :deep(.ant-collapse) { background: transparent !important; }
-html[data-theme="dark"] .json-strategy-character-groups :deep(.ant-collapse-header),
-html[data-theme="dark"] .json-strategy-character-groups :deep(.ant-collapse-expand-icon),
+html[data-theme="dark"] .json-strategy-character-groups .ant-collapse { background: transparent !important; }
+html[data-theme="dark"] .json-strategy-character-groups .ant-collapse-header,
+html[data-theme="dark"] .json-strategy-character-groups .ant-collapse-expand-icon,
 html[data-theme="dark"] .json-strategy-action-reference > span { color: var(--abgi-text) !important; }
 html[data-theme="dark"] .json-strategy-action-reference,
 html[data-theme="dark"] .json-strategy-duration-tuner,
 html[data-theme="dark"] .json-strategy-command-edit { background: var(--abgi-surface-2) !important; border-color: var(--abgi-border) !important; color: var(--abgi-text) !important; }
 html[data-theme="dark"] .json-strategy-bgi-version-alert { background: var(--abgi-accent-soft) !important; border-color: var(--abgi-border) !important; }
-html[data-theme="dark"] .json-strategy-bgi-version-alert :deep(.ant-alert-message),
-html[data-theme="dark"] .json-strategy-bgi-version-alert :deep(.ant-alert-description),
+html[data-theme="dark"] .json-strategy-bgi-version-alert .ant-alert-message,
+html[data-theme="dark"] .json-strategy-bgi-version-alert .ant-alert-description,
 html[data-theme="dark"] .json-strategy-bgi-version-alert code { color: var(--abgi-text) !important; }
-html[data-theme="dark"] .json-strategy-bgi-version-alert :deep(.ant-alert-icon) { color: var(--abgi-accent-text) !important; }
+html[data-theme="dark"] .json-strategy-bgi-version-alert .ant-alert-icon { color: var(--abgi-accent-text) !important; }
 html[data-theme="dark"] .json-strategy-embedded-drawer :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector, textarea) { background: var(--abgi-field) !important; border-color: var(--abgi-field-border) !important; color: var(--abgi-text) !important; }
 /* JSON 辅助抽屉使用 root-class-name，确保 teleport 到 body 后仍能命中。 */
 html[data-theme="dark"] .json-strategy-embedded-drawer .ant-drawer-content,
@@ -6909,21 +7081,21 @@ html[data-theme="dark"] .json-strategy-embedded-drawer .ant-drawer-close { color
 .json-strategy-workbench .json-strategy-view-row { flex-wrap: wrap; }
 /* 电脑端暗色提亮：拉开左栏、卡片、输入框与次要文字层级，防止黑底压抑与占位符隐身。 */
 html[data-theme="dark"] .json-strategy-workbench--embedded .json-strategy-outline {
-  background: rgba(36, 40, 53, 0.88) !important;
-  border-right-color: rgba(255, 255, 255, 0.14) !important;
+  background: #252b38 !important;
+  border-right-color: var(--abgi-separator) !important;
 }
 html[data-theme="dark"] .json-strategy-workbench--embedded .json-strategy-editor {
-  background: rgba(31, 35, 47, 0.86) !important;
+  background: #1f2430 !important;
 }
 html[data-theme="dark"] .json-strategy-workbench--embedded .json-strategy-embedded-tools,
 html[data-theme="dark"] .json-strategy-workbench--embedded .json-strategy-universal-preset,
 html[data-theme="dark"] .json-strategy-workbench--embedded .json-strategy-meta {
-  background: rgba(42, 47, 62, 0.88) !important;
-  border-color: rgba(255, 255, 255, 0.15) !important;
+  background: #2d3444 !important;
+  border-color: var(--abgi-border) !important;
 }
 html[data-theme="dark"] .json-strategy-workbench--embedded .json-strategy-action-item {
-  background: rgba(48, 54, 71, 0.72) !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
+  background: #2d3444 !important;
+  border-color: var(--abgi-border) !important;
 }
 html[data-theme="dark"] .json-strategy-workbench--embedded .json-strategy-action-item--active {
   background: rgba(37, 99, 235, 0.28) !important;
@@ -6931,9 +7103,9 @@ html[data-theme="dark"] .json-strategy-workbench--embedded .json-strategy-action
   color: #eff6ff !important;
 }
 html[data-theme="dark"] .json-strategy-workbench :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector) {
-  background: rgba(54, 60, 78, 0.86) !important;
-  border-color: rgba(255, 255, 255, 0.22) !important;
-  color: #f3f5fa !important;
+  background: #353d50 !important;
+  border-color: var(--abgi-field-border) !important;
+  color: #edf1f7 !important;
 }
 html[data-theme="dark"] .json-strategy-workbench :is(.ant-input::placeholder, .ant-select-selection-placeholder, textarea::placeholder) {
   color: rgba(226, 232, 240, 0.65) !important;
@@ -6945,16 +7117,16 @@ html[data-theme="dark"] .json-strategy-workbench :is(.json-strategy-section-head
   color: #c5cad8 !important;
 }
 html[data-theme="dark"] .json-strategy-workbench :is(.json-strategy-preset, .json-strategy-library-action, .json-strategy-token, .json-strategy-command-chip, .json-strategy-view-row .ant-btn, .json-strategy-embedded-tool-actions .ant-btn) {
-  background: rgba(54, 60, 78, 0.82) !important;
-  border-color: rgba(255, 255, 255, 0.18) !important;
+  background: #353d50 !important;
+  border-color: var(--abgi-border) !important;
   color: #eef1f8 !important;
 }
 html[data-theme="dark"] .json-strategy-workbench .ant-segmented {
-  background: rgba(48, 53, 68, 0.9) !important;
+  background: #2d3444 !important;
   color: #c5cad8 !important;
 }
 html[data-theme="dark"] .json-strategy-workbench .ant-segmented-item-selected {
-  background: #2563eb !important;
+  background: #7aa2f7 !important;
   color: #ffffff !important;
 }
 </style>

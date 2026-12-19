@@ -70,7 +70,8 @@ export const createMihoyoApi = (api) => ({
   // 获取覆盖全部内置角色的特性感知万能 JSON 战斗策略
   getUniversalAutoFightStrategy: () => api.get('/api/autoFightStrategy/universal-json'),
   generateAutoFightStrategy: (payload) => api.post('/api/autoFightStrategy/generate', payload),
-  generateAutoFightStrategyWithAI: (payload) => api.post('/api/ai/combat-strategy', payload, { timeout: 330000 }), // 为完整面板分析和服务端自动修复预留时间。
+  // AI 战斗策略请求支持外部取消，避免关闭抽屉或主动停止后旧响应继续回写页面。
+  generateAutoFightStrategyWithAI: (payload, signal) => api.post('/api/ai/combat-strategy', payload, { timeout: 330000, signal }), // 为完整面板分析和服务端自动修复预留时间。
   generateCombatStrategyFromLog: (payload, signal) => api.post('/api/ai/combat-strategy/from-log', payload, { timeout: 180000, signal }), // 分析执行日志生成策略，并允许调用方取消耗时请求
   // 按日志名称匹配 Info.Name 并返回真实 fileName 和扫描警告；分析可取消，覆盖仅提交用户确认后的凭证。
   locateCombatLogStrategies: (payload, signal) => api.post('/api/ai/combat-strategy/log-optimization/candidates', payload, { signal }),

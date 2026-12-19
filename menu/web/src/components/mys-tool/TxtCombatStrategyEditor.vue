@@ -325,6 +325,18 @@ html[data-theme="dark"] .txt-workspace .txt-preview span,
 html[data-theme="dark"] .txt-workspace .txt-preview code {
   color: var(--abgi-text) !important;
 }html[data-theme="dark"] .txt-workspace {
+  --abgi-surface: #252b38;
+  --abgi-surface-2: #2d3444;
+  --abgi-field: #353d50;
+  --abgi-accent: #7aa2f7;
+  --abgi-accent-text: #edf1f7;
+  --abgi-text: #edf1f7;
+  --abgi-text-secondary: #b8c0d4;
+  --abgi-text-muted: rgba(226, 232, 240, 0.68);
+  --abgi-border: rgba(226, 232, 240, 0.14);
+  --abgi-field-border: rgba(226, 232, 240, 0.2);
+  --abgi-separator: rgba(226, 232, 240, 0.1);
+  --abgi-accent-soft: rgba(122, 162, 247, 0.18);
   color: var(--abgi-text) !important;
   background: transparent !important;
 }
@@ -343,11 +355,11 @@ html[data-theme="dark"] .txt-workspace .txt-diagnostics li.warning {
   color: var(--abgi-warning) !important;
 }
 html[data-theme="dark"] .txt-workspace .txt-panel {
-  background: rgba(36, 40, 53, 0.86) !important; border-color: rgba(255, 255, 255, 0.15) !important; box-shadow: var(--abgi-shadow) !important; backdrop-filter: blur(20px) saturate(160%);
+  background: var(--abgi-surface) !important; border-color: var(--abgi-border) !important; box-shadow: none !important; backdrop-filter: blur(20px) saturate(135%);
 }
 html[data-theme="dark"] .txt-workspace :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector) {
-  background: rgba(54, 60, 78, 0.86) !important;
-  border-color: rgba(255, 255, 255, 0.22) !important;
+  background: var(--abgi-field) !important;
+  border-color: var(--abgi-field-border) !important;
   color: #f3f5fa !important;
 }
 html[data-theme="dark"] .txt-workspace :is(.ant-input::placeholder, .ant-select-selection-placeholder) {
@@ -421,8 +433,8 @@ html[data-theme="dark"] .txt-workspace .txt-embedded-tool-copy strong,
 html[data-theme="dark"] .txt-workspace .txt-topbar h2,
 html[data-theme="dark"] .txt-workspace .txt-action-label strong { color: var(--abgi-text) !important; }
 html[data-theme="dark"] .txt-workspace .txt-embedded-tool-copy span { color: var(--abgi-text-secondary) !important; }
-html[data-theme="dark"] .txt-workspace .txt-action-tools :deep(.ant-btn),
-html[data-theme="dark"] .txt-workspace .txt-bottom-tabs :deep(.ant-tabs-tab) { color: var(--abgi-text) !important; }
+html[data-theme="dark"] .txt-workspace .txt-action-tools .ant-btn,
+html[data-theme="dark"] .txt-workspace .txt-bottom-tabs .ant-tabs-tab { color: var(--abgi-text) !important; }
 /* 工作区沿用现有变量，深色玻璃主题同步切换蓝色边线与蓝色强调色。 */
 html[data-theme="dark"] .txt-workspace {
   --txt-accent: var(--abgi-accent-text);

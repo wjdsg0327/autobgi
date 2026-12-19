@@ -91,8 +91,16 @@ onMounted(loadLocal)
 <style>
 /* 深色主题：提亮侧栏玻璃底、条目悬浮、占位符与徽标，与主画布形成清晰边界。 */
 html[data-theme="dark"] .combat-strategy-sidebar {
+  --abgi-surface: #252b38;
+  --abgi-surface-2: #2d3444;
+  --abgi-field: #353d50;
+  --abgi-accent: #7aa2f7;
+  --abgi-accent-text: #edf1f7;
+  --abgi-text: #edf1f7;
+  --abgi-text-secondary: #b8c0d4;
+  --abgi-text-muted: rgba(226, 232, 240, 0.68);
   color: #f3f5fa;
-  background: rgba(32, 36, 48, 0.88) !important;
+  background: var(--abgi-surface) !important;
   border-color: rgba(255, 255, 255, 0.14) !important;
 }
 html[data-theme="dark"] .combat-sidebar-heading h2,
@@ -105,7 +113,7 @@ html[data-theme="dark"] .combat-file-copy small { color: #c4c9d6 !important; }
 html[data-theme="dark"] .combat-sidebar-error { color: #ff6b6b !important; }
 html[data-theme="dark"] .combat-sidebar-filters :is(.ant-input-affix-wrapper, .ant-input, .ant-select-selector) {
   color: #f3f5fa !important;
-  background: rgba(52, 57, 72, 0.86) !important;
+  background: var(--abgi-field) !important;
   border-color: rgba(255, 255, 255, 0.2) !important;
 }
 html[data-theme="dark"] .combat-sidebar-filters :is(.ant-input::placeholder, .ant-select-selection-placeholder) {
@@ -113,12 +121,12 @@ html[data-theme="dark"] .combat-sidebar-filters :is(.ant-input::placeholder, .an
 }
 html[data-theme="dark"] .combat-sidebar-filters .anticon { color: rgba(226, 232, 240, 0.72) !important; }
 html[data-theme="dark"] .combat-local-item {
-  background: rgba(46, 51, 66, 0.48) !important;
+  background: var(--abgi-surface-2) !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
 }
 html[data-theme="dark"] .combat-local-item:hover {
-  background: rgba(59, 130, 246, 0.22) !important;
-  border-color: rgba(96, 165, 250, 0.72) !important;
+  background: rgba(122, 162, 247, 0.18) !important;
+  border-color: var(--abgi-accent) !important;
 }
 html[data-theme="dark"] .combat-file-icon {
   background: rgba(59, 130, 246, 0.22) !important;
