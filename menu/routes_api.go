@@ -99,6 +99,7 @@ func registerAuthAndModuleRoutes(ginServer *gin.Engine, needAuth *gin.RouterGrou
 		autoLog.Sugar.Errorf("望月配置数据库不可用：%v", err)
 	}
 	moongazer.RegisterRoutesWithConfig(needAuth, configDB)
+	registerTeamRecommendationRoutes(needAuth, configDB)
 	moongazer.RegisterPathingRepoRoutes(needAuth, func() string { return config.Cfg.BetterGIAddress }, moongazer.PathingRepoFallback{
 		ListFiles:   warehouse.ListAllHTTPPathingFiles,
 		InstallFile: warehouse.InstallHTTPPathingFile,

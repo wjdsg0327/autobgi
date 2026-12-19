@@ -1665,6 +1665,7 @@ const props = defineProps({ // 接收外部生成的初始策略并保留独立�
   dataSource: { type: String, default: "mys" }, // 当前统一数据源标识。
   moongazerUid: { type: String, default: "" }, // 望月数据源 UID。
   externalTxtDraft: { type: Object, default: null }, // 从 TXT 编辑器交接的待转换内容。
+  prefillTeam: { type: [Object, Array], default: null }, // AI 推荐队伍传入的角色名单和上下文。
   // 外层统一工作台接管顶栏时启用嵌入契约。
   embedded: { type: Boolean, default: false },
 }); // 完成外部初始化参数声明。
@@ -1792,6 +1793,9 @@ const guidedPromptItems = [
   { label: "传奇 Boss", prompt: "按传奇 Boss 战斗设计：优先保证护盾、治疗、减伤和充能闭环，再安排爆发窗口；保留安全的技能失败重试和真实 check，避免长时间站场空转。" },
 ];
 const selectedCharacters = ref([]); // 面板模式保存用户选中的 1 至 4 名角色。
+const pendingPrefillTeam = ref(null); // 面板角色目录异步加载完成前暂存完整推荐预填对象。
+const pendingPrefillMissing = ref([]); // 保留当前策略上下文中暂时无法匹配的角色名。
+const lastPrefillWarningKey = ref(''); // 同一次 nonce 只提示一次，避免目录更新时重复弹窗。
 const panelStrategyTeamActive = ref(false); // 应用面板策略后，微调请求继续携带同一队伍。
 const templateCharacter = ref(undefined);
 const characterOptions = ref([]);
@@ -2179,6 +2183,7 @@ const panelSelectionError = computed(() => {
   if (!props.characterLoaded) return props.dataSource === "moongazer" ? `请先在上方切换到有效望月 UID${props.moongazerUid ? `（当前 ${props.moongazerUid}）` : ""}并刷新角色数据` : "请先在角色面板区域读取本地缓存";
   if (props.characterLoading) return "角色面板正在读取，请稍候";
   if (!panelCharacterOptions.value.length) return props.dataSource === "moongazer" ? "当前望月 UID 没有可用角色数据，请检查 UID 并刷新" : "当前没有可用的本地角色面板缓存";
+  if (pendingPrefillMissing.value.length) return `推荐队伍中以下角色未在当前策略上下文中匹配到：${pendingPrefillMissing.value.join("、")}；已保留在预填名单中`;
   if (selectedCharacters.value.length < 1 || selectedCharacters.value.length > 4) return "请选择 1 至 4 名不同角色后再生成策略";
   const available = new Set(panelCharacterOptions.value.map((item) => item.value));
   const missing = selectedCharacters.value.filter((name) => !available.has(name));
@@ -2872,6 +2877,40 @@ const handlePanelCharacterSelection = (names) => {
     .slice(0, 4);
 };
 
+// 统一兼容旧数组和新预填对象，保留完整名单、来源、UID 与 nonce。
+const normalizePrefillTeam = (value) => {
+  const objectValue = value && !Array.isArray(value) && typeof value === 'object' ? value : {};
+  const names = Array.isArray(value) ? value : (objectValue.team || objectValue.characterNames || []);
+  return {
+    nonce: Number(objectValue.nonce) || 0,
+    source: objectValue.source === 'moongazer' ? 'moongazer' : 'mys',
+    uid: String(objectValue.uid || '').trim(),
+    mysSelection: objectValue.mysSelection && typeof objectValue.mysSelection === 'object' ? { ...objectValue.mysSelection } : null,
+    team: [...new Set((Array.isArray(names) ? names : []).map((name) => String(name || '').trim()).filter(Boolean))].slice(0, 4),
+  };
+};
+
+// 只把当前角色目录中的名称用于生成，同时保留未匹配名称并明确提示用户。
+const applyPrefillTeam = (value) => {
+  const prefill = normalizePrefillTeam(value);
+  const requested = prefill.team;
+  pendingPrefillTeam.value = prefill;
+  pendingPrefillMissing.value = [];
+  if (!requested.length || !panelCharacterOptions.value.length) return;
+  const allowed = new Set(panelCharacterOptions.value.map((item) => item.value));
+  const missing = requested.filter((name) => !allowed.has(name));
+  pendingPrefillMissing.value = missing;
+  selectedCharacters.value = requested.filter((name) => allowed.has(name)).slice(0, 4);
+  aiMode.value = "panel-generate";
+  wizardSource.value = "panel-generate";
+  panelStrategyTeamActive.value = true;
+  const warningKey = `${prefill.nonce}:${prefill.source}:${prefill.uid}:${missing.join("|")}`;
+  if (missing.length && warningKey !== lastPrefillWarningKey.value) {
+    lastPrefillWarningKey.value = warningKey;
+    message.warning(`推荐队伍中有角色未在当前策略上下文中匹配到：${missing.join("、")}；已保留在预填名单中`);
+  }
+};
+
 // 集中分发高级工具栏操作，避免重复铺设图标按钮。
 const handleWorkbenchMenuClick = ({ key }) => {
   if (key === "new") resetStrategy();
@@ -2893,6 +2932,16 @@ watch(() => props.externalTxtDraft, (draft) => {
   advancedEditorVisible.value = false;
   wizardStep.value = 2;
 }, { immediate: true });
+
+// 推荐页切入时可能早于角色缓存完成，等目录可用后再填充，避免异步读取清空预填名单。
+watch([() => props.prefillTeam, panelCharacterOptions], ([team, options]) => {
+  const requested = (Array.isArray(team) && team.length) || (team && typeof team === 'object' && team.team?.length)
+    ? team
+    : pendingPrefillTeam.value;
+  if (requested?.team?.length || (Array.isArray(requested) && requested.length)) {
+    applyPrefillTeam(requested);
+  }
+}, { deep: true, immediate: true });
 
 // 面板缓存刷新或清空后移除失效角色；不主动触发网络刷新，保留有效的同名选择。
 watch(
@@ -4030,6 +4079,7 @@ defineExpose({
   redo: redoHistory,
   openAIDrawer,
   openPreviewDrawer,
+  prefillTeam: applyPrefillTeam,
 });
 </script>
 

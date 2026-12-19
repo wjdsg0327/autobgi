@@ -14,13 +14,14 @@
       </div>
       <div class="combat-toolbar-context">
         <StrategyContextBar
+          :key="strategyContextVersion"
           compact
           :mys-records="mysRecords"
           :mys-loaded="mysLoaded"
           :mys-loading="mysLoading"
           :mys-error="mysError"
           :mys-uid="mysUid"
-          @update:context="strategyContext = $event"
+          @update:context="handleContextUpdate"
           @read-cache="$emit('read-cache')"
           @go-panel="$emit('go-panel')"
         />
@@ -68,6 +69,7 @@
           :data-source="strategyContext.dataSource"
           :moongazer-uid="strategyContext.moongazerUid"
           :external-txt-draft="pendingTxtToJson"
+          :prefill-team="prefillTeam"
           @state-change="updateState"
         />
       </main>
@@ -77,7 +79,7 @@
 
 <script setup>
 // 统一工作台只编排编辑器契约、文件选择和数据上下文，不复制编辑器内部业务。
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { apiMethods } from '@/utils/api'
 import StrategyContextBar from './StrategyContextBar.vue'
@@ -92,6 +94,8 @@ const props = defineProps({
   mysLoading: { type: Boolean, default: false },
   mysError: { type: String, default: '' },
   mysUid: { type: [String, Number], default: '' },
+  // AI 推荐队伍切入时传入的四人角色名，由 JSON 编辑器负责校验并填入队伍。
+  prefillTeam: { type: [Object, Array], default: null },
 })
 const emit = defineEmits(['read-cache', 'go-panel'])
 
@@ -100,6 +104,7 @@ const activeStrategy = ref(null)
 const currentFormat = ref('txt')
 const currentState = ref({ fileName: '', format: 'txt', dirty: false, canSave: false, busy: false, canUndo: false, canRedo: false, errorCount: 0, warningCount: 0 })
 const strategyContext = ref({ dataSource: 'mys', moongazerUid: '', records: [], loaded: false, loading: false, error: '' })
+const strategyContextVersion = ref(0)
 const txtEditorRef = ref(null)
 const jsonEditorRef = ref(null)
 const pendingTxtToJson = ref(null)
@@ -107,6 +112,11 @@ const activeEditor = computed(() => currentFormat.value === 'txt' ? txtEditorRef
 
 const unwrapData = (response) => response?.data && typeof response.data === 'object' ? response.data : response || {}
 const errorText = (error, fallback) => String(error?.message || error?.error || error?.response?.data?.message || fallback)
+
+// 接收上下文栏状态；预填切换期间优先保留正在请求的目标上下文。
+const handleContextUpdate = (context) => {
+  strategyContext.value = { ...strategyContext.value, ...(context || {}) }
+}
 
 const updateState = (state) => {
   currentState.value = { ...currentState.value, ...(state || {}) }
@@ -165,6 +175,44 @@ const openAuxiliary = () => {
 }
 const openAi = () => { if (currentFormat.value === 'json') jsonEditorRef.value?.openAIDrawer?.('refine'); else message.info('TXT 策略可先转换为 JSON，再使用 AI 生成 / 微调') }
 const saveCurrent = () => activeEditor.value?.save?.()
+
+// 统一兼容旧数组和带上下文的新预填对象，并保留每次点击的 nonce。
+const normalizePrefill = (value) => {
+  const objectValue = value && !Array.isArray(value) && typeof value === 'object' ? value : {}
+  const names = Array.isArray(value) ? value : (objectValue.team || objectValue.characterNames || [])
+  return {
+    nonce: Number(objectValue.nonce) || 0,
+    source: objectValue.source === 'moongazer' ? 'moongazer' : 'mys',
+    uid: String(objectValue.uid || '').trim(),
+    mysSelection: objectValue.mysSelection && typeof objectValue.mysSelection === 'object' ? { ...objectValue.mysSelection } : null,
+    team: [...new Set((Array.isArray(names) ? names : []).map((name) => String(name || '').trim()).filter(Boolean))].slice(0, 4),
+  }
+}
+
+// 推荐队伍进入策略工作台时切换上下文栏，并等待 JSON 编辑器就绪后传入完整预填对象。
+const applyPrefillTeam = async (value) => {
+  const prefill = normalizePrefill(value)
+  const team = prefill.team
+  if (!team.length) return
+  try {
+    localStorage.setItem('abgi.strategy.dataSource', prefill.source)
+    if (prefill.source === 'moongazer' && prefill.uid) localStorage.setItem('abgi.strategy.moongazerUid', prefill.uid)
+    if (prefill.source === 'mys') localStorage.removeItem('abgi.strategy.moongazerUid')
+    strategyContextVersion.value += 1
+  } catch {
+    message.warning('无法保存策略数据源切换状态，请在策略工作台顶部手动切换来源')
+  }
+  activeStrategy.value = { fileName: '', format: 'json' }
+  currentFormat.value = 'json'
+  pendingTxtToJson.value = null
+  await nextTick()
+  jsonEditorRef.value?.prefillTeam?.(prefill)
+}
+
+// 只响应新的四人名单，避免策略编辑过程中的普通状态更新反复覆盖用户选择。
+watch(() => props.prefillTeam, (team) => {
+  if ((Array.isArray(team) && team.length) || (team && typeof team === 'object' && team.team?.length)) applyPrefillTeam(team)
+}, { deep: true })
 
 // 保留外部传入属性的响应式引用，避免工作台包裹后丢失面板状态更新。
 void props

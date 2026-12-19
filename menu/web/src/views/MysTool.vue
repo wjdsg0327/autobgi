@@ -31,6 +31,11 @@
       </a-card>
     </section>
 
+    <!-- AI 推荐队伍独立维护当前页面结果，生成策略时再把角色名单交给策略工作台。 -->
+    <section v-show="activeWorkspace === 'teamRecommend'" class="mys-workspace-view">
+      <AiTeamRecommend @generate-strategy="handleTeamRecommendationStrategy" />
+    </section>
+
     <section v-show="activeWorkspace === 'characters'" class="mys-workspace-view">
     <a-card
       id="mys-character-panel"
@@ -648,6 +653,7 @@
         :mys-loading="characterLoading"
         :mys-error="characterError"
         :mys-uid="characterRole?.game_uid || mysPanelSelection?.uid"
+        :prefill-team="pendingPrefillTeam"
         @read-cache="loadCharacterInfo"
         @go-panel="switchWorkspace('characters')"
       />
@@ -1114,6 +1120,7 @@ import {
   DownloadOutlined,
   FileImageOutlined,
   ReloadOutlined,
+  RobotOutlined,
   TeamOutlined,
   ThunderboltOutlined,
   UserOutlined,
@@ -1134,6 +1141,7 @@ import "./mysTool/cultivation-workbench.css"; // 只补充新增培养入口的�
 import "@/components/character-plan/workbench.css"; // 新增目标编辑器与弹窗沿用原页的粉色圆角主题。
 import MysAccountRoleSelector from "@/components/mys-tool/MysAccountRoleSelector.vue";
 import CombatStrategyWorkbench from "@/components/mys-tool/CombatStrategyWorkbench.vue";
+import AiTeamRecommend from "./mysTool/AiTeamRecommend.vue";
 import {
   normalizeAvatarDamageCalc,
   normalizeBackendArtifactScore,
@@ -1141,7 +1149,7 @@ import {
   summarizeArtifactAttributes,
 } from "@/utils/artifactScore.mjs";
 const activeWorkspace = ref("characters");
-const workspaceTitles = { account: "米游社账户管理", characters: "角色面板与培养", strategy: "战斗策略工作台" }; // 标题与实际工作区保持一致。
+const workspaceTitles = { account: "米游社账户管理", characters: "角色面板与培养", teamRecommend: "AI 推荐队伍", strategy: "战斗策略工作台" }; // 标题与实际工作区保持一致。
 const mysRouter = useRouter();
 const mysContext = useCultivationContext();
 const mysPanelSelection = ref(null);
@@ -1149,8 +1157,10 @@ let characterRequestSequence = 0; // 只有最后一次面板请求能更新页�
 const workspaceTabs = [
   { key: "account", label: "账户管理", icon: UserOutlined },
   { key: "characters", label: "角色面板", icon: TeamOutlined },
+  { key: "teamRecommend", label: "AI 推荐队伍", icon: RobotOutlined },
   { key: "strategy", label: "战斗策略", icon: CodeOutlined },
 ];
+const pendingPrefillTeam = ref(null); // AI 推荐切入策略工作台时使用的完整预填上下文。
 
 const characterLoading = ref(false);
 const characterRefreshing = ref(false);
@@ -1542,6 +1552,32 @@ const switchWorkspace = (workspaceKey) => {
   if (workspaceTabs.some((item) => item.key === workspaceKey)) {
     activeWorkspace.value = workspaceKey;
   }
+};
+
+// 推荐结果保存完整上下文，并让米游社面板先切到推荐账号再进入策略工作台。
+const handleTeamRecommendationStrategy = (payload = {}) => {
+  const names = [...new Set((payload.team || payload.characterNames || []).map((name) => String(name || '').trim()).filter(Boolean))].slice(0, 4);
+  if (!names.length) return;
+  const source = payload.source === 'moongazer' ? 'moongazer' : 'mys';
+  const uid = String(payload.uid || '').trim();
+  const selection = payload.mysSelection && typeof payload.mysSelection === 'object'
+    ? { ...payload.mysSelection }
+    : null;
+  pendingPrefillTeam.value = {
+    nonce: Number(payload.nonce) || Date.now(),
+    source,
+    uid,
+    mysSelection: selection,
+    team: names,
+  };
+  if (source === 'mys' && selection?.accountId && selection.uid && selection.region) {
+    const currentUid = String(mysPanelSelection.value?.uid || '').trim();
+    const currentRegion = String(mysPanelSelection.value?.region || '').trim();
+    if (currentUid !== String(selection.uid) || currentRegion !== String(selection.region)) {
+      void changeMysPanelSelection(selection);
+    }
+  }
+  switchWorkspace('strategy');
 };
 
 const characterDetailWrapClass = computed(() =>
@@ -3341,7 +3377,7 @@ onUnmounted(() => {
 }
 .mys-workspace-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(132px, 1fr));
+  grid-template-columns: repeat(4, minmax(132px, 1fr));
   gap: 4px;
   padding: 4px;
   border: 1px solid rgba(255, 205, 228, 0.82);
