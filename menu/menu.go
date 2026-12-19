@@ -151,6 +151,7 @@ func OnReady() {
 	runningTitle := trayName + "-运行中"
 	systray.SetTitle(runningTitle)
 	systray.SetTooltip(runningTitle)
+	var tooltipSummary string
 
 	// 在托盘菜单顶部展示自定义名称，并禁用该项避免误触发操作。
 	trayNameItem := systray.AddMenuItem(trayName, "当前程序名称")
@@ -163,6 +164,17 @@ func OnReady() {
 		autoLog.Sugar.Warnf("打开 RDP 小窗失败: %v", err)
 		notification := toast.Notification{AppID: "AutoBGI", Title: "RDP 小窗", Message: err.Error()}
 		_ = notification.Push()
+	}, func(summary string) {
+		// 只有摘要真正变化时才刷新系统托盘悬停提示。
+		if summary == tooltipSummary {
+			return
+		}
+		tooltipSummary = summary
+		tooltip := runningTitle
+		if summary != "" {
+			tooltip += " | " + summary
+		}
+		systray.SetTooltip(tooltip)
 	})
 	webview := systray.AddMenuItem("领航", "领航")
 	// 维护操作紧挨退出入口，点击后直接在后台执行。

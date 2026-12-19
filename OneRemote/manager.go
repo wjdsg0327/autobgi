@@ -44,18 +44,18 @@ var (
 )
 
 type ManagedSessionStatus struct {
-	ProfileID          string                `json:"profileId"`
-	State              string                `json:"state"`
-	Desired            bool                  `json:"desired"`
-	LastError          string                `json:"lastError,omitempty"`
-	StartedAt          *time.Time            `json:"startedAt,omitempty"`
-	UpdatedAt          time.Time             `json:"updatedAt"`
-	ReconnectAttempts  int                   `json:"reconnectAttempts"`
-	CircuitOpen        bool                  `json:"circuitOpen"`
-	ReservedBytes      uint64 `json:"reservedBytes"`
-	SessionActionError string `json:"sessionActionError,omitempty"`
-	DesktopBackend     string `json:"desktopBackend,omitempty"`
-	WindowFallback     string `json:"windowFallback,omitempty"`
+	ProfileID          string     `json:"profileId"`
+	State              string     `json:"state"`
+	Desired            bool       `json:"desired"`
+	LastError          string     `json:"lastError,omitempty"`
+	StartedAt          *time.Time `json:"startedAt,omitempty"`
+	UpdatedAt          time.Time  `json:"updatedAt"`
+	ReconnectAttempts  int        `json:"reconnectAttempts"`
+	CircuitOpen        bool       `json:"circuitOpen"`
+	ReservedBytes      uint64     `json:"reservedBytes"`
+	SessionActionError string     `json:"sessionActionError,omitempty"`
+	DesktopBackend     string     `json:"desktopBackend,omitempty"`
+	WindowFallback     string     `json:"windowFallback,omitempty"`
 }
 
 type managedSession struct {
@@ -261,6 +261,7 @@ func (m *SessionManager) connectProfile(profileID string, showWindow, runOnConne
 		current.LastError = err.Error()
 		current.UpdatedAt = time.Now()
 		m.mu.Unlock()
+		notifyWindowProfiles()
 		return err
 	}
 	if current == nil {
@@ -297,6 +298,7 @@ func (m *SessionManager) connectProfile(profileID string, showWindow, runOnConne
 	}
 	current.window = window
 	m.mu.Unlock()
+	notifyWindowProfiles()
 	releaseRequest()
 
 	active, activeErr := m.isUserSessionActive(profile)
@@ -355,6 +357,7 @@ func (m *SessionManager) connectProfile(profileID string, showWindow, runOnConne
 	}
 	current.client = client
 	m.mu.Unlock()
+	notifyWindowProfiles()
 
 	if err := m.login(client, profile, password); err != nil {
 		client.Close()
@@ -382,9 +385,12 @@ func (m *SessionManager) connectProfile(profileID string, showWindow, runOnConne
 	m.completeStartLocked(current, nil)
 	cancel := current.cancel
 	m.mu.Unlock()
+	notifyWindowProfiles()
 
 	autoLog.Sugar.Infof("[OneRemote] 内置 RDP 已连接: profile=%s user=%s", profile.Name, profile.Username)
-	if runOnConnect { go m.runAutoOnConnect(profileID, generation, profile) }
+	if runOnConnect {
+		go m.runAutoOnConnect(profileID, generation, profile)
+	}
 	go m.waitForDisconnect(profileID, generation, cancel, events)
 	return nil
 }
@@ -431,18 +437,20 @@ func (m *SessionManager) reserveLocked(profileID string, requested uint64) error
 
 func (m *SessionManager) recordRejectedStart(profileID string, err error) {
 	m.mu.Lock()
-	defer m.mu.Unlock()
 	current := m.sessions[profileID]
 	if current == nil {
 		current = &managedSession{ManagedSessionStatus: ManagedSessionStatus{ProfileID: profileID}}
 		m.sessions[profileID] = current
 	}
 	if current.Desired {
+		m.mu.Unlock()
 		return
 	}
 	current.State = SessionFailed
 	current.LastError = err.Error()
 	current.UpdatedAt = time.Now()
+	m.mu.Unlock()
+	notifyWindowProfiles()
 }
 
 func (m *SessionManager) isDesiredGeneration(profileID string, generation uint64) bool {
@@ -486,6 +494,7 @@ func (m *SessionManager) stopProfile(profileID string, expected context.Context)
 	m.completeStartLocked(current, ErrRDPStartCanceled)
 	finish := m.beginSessionStopLocked(current)
 	m.mu.Unlock()
+	notifyWindowProfiles()
 	return finish(), nil
 }
 
@@ -656,6 +665,17 @@ func (m *SessionManager) Status(profileID string) (ManagedSessionStatus, bool) {
 	return current.ManagedSessionStatus, true
 }
 
+// statusSnapshot 在锁内复制各档案的状态，供托盘等只读调用方快速读取。
+func (m *SessionManager) statusSnapshot() map[string]ManagedSessionStatus {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	statuses := make(map[string]ManagedSessionStatus, len(m.sessions))
+	for profileID, session := range m.sessions {
+		statuses[profileID] = session.ManagedSessionStatus
+	}
+	return statuses
+}
+
 func (m *SessionManager) ResourceStatus() RDPResourceStatus {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -716,6 +736,7 @@ func (m *SessionManager) Shutdown() {
 	}
 	m.mu.Unlock()
 	m.profileRequests.Unlock()
+	notifyWindowProfiles()
 	for _, client := range clients {
 		client.Close()
 	}
@@ -816,6 +837,7 @@ func (m *SessionManager) failInitial(profileID string, generation uint64, err er
 	m.completeStartLocked(current, err)
 	client, desktop := m.releaseSessionLocked(current)
 	m.mu.Unlock()
+	notifyWindowProfiles()
 	if client != nil {
 		client.Close()
 	}
@@ -918,6 +940,7 @@ func (m *SessionManager) waitForDisconnect(profileID string, generation uint64, 
 	current.ReconnectAttempts = 0
 	current.UpdatedAt = time.Now()
 	m.mu.Unlock()
+	notifyWindowProfiles()
 	// 先释放旧传输，再等待被取消的启动操作回滚；旧代清理不能和新代启动交错。
 	if disconnectedClient != nil {
 		disconnectedClient.Close()
@@ -1017,6 +1040,7 @@ func (m *SessionManager) reconnectLoop(profileID string, generation uint64, disc
 			m.resetSessionActionContextLocked(current)
 			cancel := current.cancel
 			m.mu.Unlock()
+			notifyWindowProfiles()
 			autoLog.Sugar.Infof("[OneRemote] RDP 重连成功: profile=%s user=%s", profile.Name, profile.Username)
 			go m.runAutoOnConnect(profileID, generation, profile)
 			go m.waitForDisconnect(profileID, generation, cancel, events)
@@ -1042,6 +1066,7 @@ func (m *SessionManager) reconnectLoop(profileID string, generation uint64, disc
 		current.ReconnectAttempts = attempt
 		current.UpdatedAt = time.Now()
 		m.mu.Unlock()
+		notifyWindowProfiles()
 	}
 	if lastErr == nil {
 		lastErr = ErrRDPConnect
@@ -1139,6 +1164,7 @@ func (m *SessionManager) waitForExternalSessionRelease(profileID string, generat
 		current.LastError = fmt.Sprintf("%s: %s", ErrRDPExternalSessionActive, profile.Username)
 		current.UpdatedAt = time.Now()
 		m.mu.Unlock()
+		notifyWindowProfiles()
 
 		if !detected {
 			autoLog.Sugar.Infof("[OneRemote] 检测到外部 RDP 客户端接管，暂停抢占并等待其退出: profile=%s user=%s", profileID, profile.Username)
@@ -1188,6 +1214,7 @@ func (m *SessionManager) failReconnect(profileID string, generation uint64, err 
 	current.UpdatedAt = time.Now()
 	finish := m.beginSessionStopLocked(current)
 	m.mu.Unlock()
+	notifyWindowProfiles()
 	release := finish()
 	release()
 }

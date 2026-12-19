@@ -2,6 +2,7 @@ package OneRemote
 
 import (
 	"context"
+	"fmt"
 	"reflect"
 
 	"auto-bgi/autoLog"
@@ -17,7 +18,7 @@ func notifyWindowProfiles() {
 	}
 }
 
-func StartWindowTray(report func(error)) func() {
+func StartWindowTray(report func(error), onSummary func(string)) func() {
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() {
 		items := make(map[string]*systray.MenuItem)
@@ -34,13 +35,53 @@ func StartWindowTray(report func(error)) func() {
 			active := make(map[string]bool)
 			prefs, _ := defaultManager.preferences.snapshot()
 			available := checkEmbeddedProfileMode() == nil
+			// 读取托管会话快照，汇总托盘父菜单需要显示的状态数量。
+			statuses := defaultManager.statusSnapshot()
+			connected, starting, failed := 0, 0, 0
+			for _, status := range statuses {
+				switch status.State {
+				case SessionConnected:
+					connected++
+				case SessionStarting, SessionReconnecting:
+					starting++
+				case SessionFailed:
+					failed++
+				}
+			}
+			var summary, parentTitle string
+			switch {
+			case connected > 0 && starting > 0:
+				parentTitle = fmt.Sprintf("RDP 桌面（已连接 %d · 连接中 %d）", connected, starting)
+				summary = fmt.Sprintf("RDP: 已连接 %d · 连接中 %d", connected, starting)
+			case connected > 0:
+				parentTitle = fmt.Sprintf("RDP 桌面（已连接 %d）", connected)
+				summary = fmt.Sprintf("RDP: 已连接 %d", connected)
+			case starting > 0:
+				parentTitle = fmt.Sprintf("RDP 桌面（连接中 %d）", starting)
+				summary = fmt.Sprintf("RDP: 连接中 %d", starting)
+			case failed > 0:
+				parentTitle = fmt.Sprintf("RDP 桌面（异常 %d）", failed)
+				summary = fmt.Sprintf("RDP: 异常 %d", failed)
+			default:
+				parentTitle = "RDP 桌面（未启动）"
+				summary = "RDP: 未启动"
+			}
 			if available {
 				if parent == nil {
-					parent = systray.AddMenuItem("RDP 桌面", "打开本机 RDP 桌面墙与账号画面")
+					parent = systray.AddMenuItem(parentTitle, "打开本机 RDP 桌面墙与账号画面")
 					wallItem = parent.AddSubMenuItem("本机桌面墙", "在一个窗口查看已有本机 RDP 画面")
 					parentVisible = true
+				} else {
+					parent.SetTitle(parentTitle)
 				}
 				cases = append(cases, reflect.SelectCase{Dir: reflect.SelectRecv, Chan: reflect.ValueOf(wallItem.ClickedCh)})
+			}
+			if onSummary != nil {
+				if available {
+					onSummary(summary)
+				} else {
+					onSummary("")
+				}
 			}
 			if len(prefs) > 0 && available {
 				profiles, err := defaultProfileStore.List()
@@ -52,12 +93,31 @@ func StartWindowTray(report func(error)) func() {
 						continue
 					}
 					active[profile.ID] = true
+					// 为每个本机档案生成简洁的中文连接状态标签。
+					stateText := "未启动"
+					if status, ok := statuses[profile.ID]; ok {
+						switch status.State {
+						case SessionConnected:
+							stateText = "已连接"
+						case SessionStarting:
+							stateText = "连接中"
+						case SessionReconnecting:
+							stateText = "重连中"
+						case SessionFailed:
+							if status.CircuitOpen {
+								stateText = "已熔断"
+							} else {
+								stateText = "连接失败"
+							}
+						}
+					}
+					title := fmt.Sprintf("%s（%s）", profile.Name, stateText)
 					item := items[profile.ID]
 					if item == nil {
-						item = parent.AddSubMenuItem(profile.Name, "打开本机 RDP 小窗")
+						item = parent.AddSubMenuItem(title, "打开本机 RDP 小窗")
 						items[profile.ID] = item
 					} else {
-						item.SetTitle(profile.Name)
+						item.SetTitle(title)
 						if !visible[profile.ID] {
 							item.Show()
 						}
