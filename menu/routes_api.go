@@ -6,6 +6,7 @@ import (
 	"auto-bgi/CDAwareAutoGather"
 	ActivitySwitchNotice "auto-bgi/JsScript/ActivitySwitchNotice"
 	"auto-bgi/JsScript/AutoMonday"
+	"auto-bgi/LogKeyword"
 	"auto-bgi/Notice"
 	"auto-bgi/OneLong"
 	"auto-bgi/ScriptGroup"
@@ -108,6 +109,9 @@ func registerAuthAndModuleRoutes(ginServer *gin.Engine, needAuth *gin.RouterGrou
 	teamService := abgiTeam.NewService(abgiTeam.Options{})
 	installTeamRemoteService(teamService)
 	abgiTeam.RegisterRoutes(needAuth, teamService)
+	if teamService != nil {
+		LogKeyword.RunRemoteManagedScriptFunc = teamService.RunManagedScript
+	}
 	if sessionActionsService != nil {
 		SessionActions.RegisterRoutes(ginServer, sessionActionsService)
 	}

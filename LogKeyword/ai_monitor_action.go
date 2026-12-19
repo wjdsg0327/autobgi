@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 
 	"auto-bgi/abgiAi/monitor"
@@ -50,7 +51,17 @@ func prepareRuleActions(ruleID uint, req ruleUpsertRequest, previous []models.Lo
 	actions := make([]models.LogAutomationAction, 0, len(req.Actions))
 	for i, item := range req.Actions {
 		action := models.LogAutomationAction{RuleID: ruleID, Sort: i + 1, Behavior: item.Behavior, Data: item.Data}
-		if item.Behavior == aiMonitorBehavior {
+		if item.Behavior == runRemoteManagedScriptBehavior {
+			cfg, err := parseRemoteManagedScriptConfig(item.Data)
+			if err != nil {
+				return nil, fmt.Errorf("第 %d 个远程凯瑟琳工坊脚本节点：%w", i+1, err)
+			}
+			data, err := json.Marshal(cfg)
+			if err != nil {
+				return nil, fmt.Errorf("第 %d 个远程凯瑟琳工坊脚本节点参数无效", i+1)
+			}
+			action.Data = string(data)
+		} else if item.Behavior == aiMonitorBehavior {
 			old, found := byID[item.ID]
 			// 拒绝旧编辑窗口或重复传入的 ID，防止凭据串用或在停用规则中被意外清空。
 			if ruleID != 0 && item.ID != 0 && !found {
@@ -66,6 +77,37 @@ func prepareRuleActions(ruleID uint, req ruleUpsertRequest, previous []models.Lo
 		actions = append(actions, action)
 	}
 	return actions, nil
+}
+
+// remoteManagedScriptConfig 是远程工坊行为持久化的公开参数。
+type remoteManagedScriptConfig struct {
+	ConnectionID string `json:"connectionId"`
+	ScriptName   string `json:"scriptName"`
+}
+
+// parseRemoteManagedScriptConfig 严格解析远程工坊节点参数，禁止日志模板替换。
+func parseRemoteManagedScriptConfig(data string) (remoteManagedScriptConfig, error) {
+	var cfg remoteManagedScriptConfig
+	decoder := json.NewDecoder(strings.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&cfg); err != nil {
+		return cfg, errors.New("远程凯瑟琳工坊脚本参数必须是包含 connectionId 和 scriptName 的 JSON")
+	}
+	if decoder.Decode(&struct{}{}) != io.EOF {
+		return cfg, errors.New("远程凯瑟琳工坊脚本参数只能包含一个 JSON 对象")
+	}
+	cfg.ConnectionID = strings.TrimSpace(cfg.ConnectionID)
+	cfg.ScriptName = strings.TrimSpace(cfg.ScriptName)
+	if cfg.ConnectionID == "" {
+		return cfg, errors.New("团酱节点 ID 不能为空")
+	}
+	if cfg.ScriptName == "" {
+		return cfg, errors.New("脚本昵称不能为空")
+	}
+	if strings.Contains(cfg.ConnectionID, "{{") || strings.Contains(cfg.ConnectionID, "}}") || strings.Contains(cfg.ScriptName, "{{") || strings.Contains(cfg.ScriptName, "}}") {
+		return cfg, errors.New("远程凯瑟琳工坊脚本参数不支持日志模板")
+	}
+	return cfg, nil
 }
 
 // configureMonitorAction 保证公开参数始终重新序列化，明文只交给 DPAPI。

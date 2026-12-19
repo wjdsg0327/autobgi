@@ -4,10 +4,12 @@ package abgiTeam
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 
 	"github.com/gin-gonic/gin"
 )
@@ -22,6 +24,39 @@ type ManagedScript struct {
 type quickActionGateway interface {
 	ManagedScripts(context.Context, remoteConnection) ([]ManagedScript, error)
 	QuickAction(context.Context, remoteConnection, string, string) error
+}
+
+// RunManagedScript 启动指定登记节点中的凯瑟琳工坊脚本，不接受外部地址或密钥。
+func (s *Service) RunManagedScript(ctx context.Context, connectionID, scriptName string) error {
+	normalizedName, err := normalizeActionName(scriptName, "脚本昵称")
+	if err != nil {
+		return err
+	}
+	if strings.Contains(normalizedName, "{{") || strings.Contains(normalizedName, "}}") {
+		return fmt.Errorf("%w: 脚本昵称不支持日志模板", ErrConnectionInvalid)
+	}
+	connectionID = strings.TrimSpace(connectionID)
+	if connectionID == "" || strings.Contains(connectionID, "{{") || strings.Contains(connectionID, "}}") {
+		return fmt.Errorf("%w: 团酱节点 ID 格式错误", ErrConnectionInvalid)
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	_, remote, err := s.resolveRemote(ctx, connectionID)
+	if err != nil {
+		return err
+	}
+	gateway, ok := s.gateway.(quickActionGateway)
+	if !ok {
+		return errors.New("当前网关不支持节点快捷操作")
+	}
+	lockValue, _ := s.actionLocks.LoadOrStore(connectionID, &sync.Mutex{})
+	lock := lockValue.(*sync.Mutex)
+	if !lock.TryLock() {
+		return errors.New("该节点已有启动操作正在执行")
+	}
+	defer lock.Unlock()
+	return gateway.QuickAction(ctx, remote, "script", normalizedName)
 }
 
 // ManagedScripts 复用目标节点凯瑟琳工坊的列表接口。

@@ -198,8 +198,33 @@
                         allow-clear
                         @focus="ensureScriptQueues"
                       />
+                      <!-- 远程脚本参数只保存节点 ID 与脚本昵称，不接触节点凭据。 -->
+                      <div v-else-if="action.behavior === 'run_remote_managed_script'" class="remote-managed-script-fields">
+                        <a-select
+                          :value="getRemoteManagedScriptField(action, 'connectionId') || undefined"
+                          :options="abgiTeamConnectionOptions"
+                          :loading="abgiTeamConnectionsLoading"
+                          placeholder="选择团酱节点"
+                          show-search
+                          allow-clear
+                          :filter-option="filterRemoteConnectionOption"
+                          @focus="loadAbgiTeamConnections"
+                          @change="value => handleRemoteConnectionChange(action, value)"
+                        />
+                        <a-auto-complete
+                          :value="getRemoteManagedScriptField(action, 'scriptName')"
+                          :options="remoteManagedScriptOptions"
+                          :loading="remoteManagedScriptsLoading"
+                          :filter-option="filterRemoteScriptOption"
+                          placeholder="选择或输入凯瑟琳工坊脚本昵称"
+                          allow-clear
+                          @focus="loadRemoteManagedScripts(getRemoteManagedScriptField(action, 'connectionId'))"
+                          @change="value => updateRemoteManagedScriptJSON(action, { scriptName: value })"
+                        />
+                        <span v-if="remoteManagedScriptHint" class="remote-managed-script-hint">{{ remoteManagedScriptHint }}</span>
+                      </div>
                       <MaaRunConfigEditor
-                        v-if="action.behavior === 'run_maa_pipeline'"
+                        v-else-if="action.behavior === 'run_maa_pipeline'"
                         v-model="action.data"
                         :ref="instance => setMaaEditorRef(action.localId, instance)"
                       />
@@ -934,6 +959,12 @@ const taskCronTypes = ref([])
 const taskCronTypeLoading = ref(false)
 const scriptQueues = ref([]) // 保存日志编排可选择的持久化脚本队列。
 const scriptQueueLoading = ref(false) // 指示日志编排队列列表加载状态。
+const abgiTeamConnections = ref([]) // 日志远程脚本行为可选的团酱节点。
+const abgiTeamConnectionsLoading = ref(false) // 团酱节点列表读取状态。
+const remoteManagedScripts = ref([]) // 当前节点凯瑟琳工坊脚本昵称候选。
+const remoteManagedScriptsLoading = ref(false) // 远端工坊脚本列表读取状态。
+const remoteManagedScriptHint = ref('') // 节点离线或脚本目录不可用时保留手填提示。
+let remoteManagedScriptsRequestId = 0 // 记录最近一次脚本候选请求，避免旧节点响应覆盖新节点。
 const obsInventory = ref({ scenes: [], inputs: [] })
 const obsInventoryLoading = ref(false)
 const editingId = ref(0)
@@ -961,6 +992,7 @@ const environmentReferenceBehaviors = new Set([
   'run_bat',
   'run_vbs',
   'run_managed_script', // 脚本昵称依赖本机凯瑟琳工坊记录，纳入导入时的环境引用统计。
+  'run_remote_managed_script', // 远程脚本依赖导入目标环境中的团酱节点登记。
   'start_group',
   'start_oneLong',
   'obs_set_program_scene',
@@ -983,6 +1015,7 @@ const dangerousBehaviors = new Set([
   'run_bat',
   'run_vbs',
   'run_managed_script', // 管理脚本同样会执行本机程序，复用现有导入行为提示。
+  'run_remote_managed_script', // 远程工坊脚本会在指定团酱节点执行。
   'mouse_operation',
   'keyboard_operation',
   AI_MONITOR_BEHAVIOR, // 监控命中异常时会向配置的模型发送画面，并可能执行键鼠补救。
@@ -1242,6 +1275,7 @@ const hasActionData = (action) => {
   if (action?.behavior === 'create_once_task_cron') {
     return isCreateOnceTaskCronDataComplete(action)
   }
+  if (action?.behavior === 'run_remote_managed_script') return isRemoteManagedScriptDataComplete(action)
   return Boolean(String(action?.data || '').trim())
 }
 
@@ -1249,6 +1283,18 @@ const scriptQueueOptions = computed(() => scriptQueues.value.map(queue => ({ // 
   value: queue.name,
   label: `${queue.name}（${Array.isArray(queue.scripts) ? queue.scripts.length : 0} 个脚本）`
 })))
+
+const abgiTeamConnectionOptions = computed(() => abgiTeamConnections.value.map(connection => ({
+  value: connection.id,
+  label: `${connection.displayName || connection.id}${connection.enabled === false ? '（已停用）' : ''}`
+})))
+
+const remoteManagedScriptOptions = computed(() => remoteManagedScripts.value.map(nickname => ({ value: nickname, label: nickname })))
+
+const remoteManagedConnectionNameMap = computed(() => new Map(abgiTeamConnections.value.map(connection => [
+  connection.id,
+  connection.displayName || connection.id
+])))
 
 const macroOptions = computed(() => macros.value.map((item) => ({
   value: item.id,
@@ -1602,6 +1648,68 @@ const ensureScriptQueues = () => { // 队列行为首次获得焦点时刷新队
   loadScriptQueues()
 }
 
+// 解析团酱接口响应中常见的数据包装，兼容页面已有 API 返回结构。
+const unwrapAbgiTeamPayload = response => response?.data ?? response?.msg ?? response
+
+// 按需加载可选节点，失败时仍允许规则保留原始节点 ID。
+const loadAbgiTeamConnections = async () => {
+  if (abgiTeamConnectionsLoading.value) return
+  abgiTeamConnectionsLoading.value = true
+  try {
+    const response = await apiMethods.getAbgiTeamConnections()
+    const payload = unwrapAbgiTeamPayload(response)
+    abgiTeamConnections.value = (Array.isArray(payload) ? payload : payload?.connections || [])
+      .filter(connection => connection?.id)
+      .map(connection => ({ ...connection, id: String(connection.id) }))
+  } catch (error) {
+    abgiTeamConnections.value = []
+    message.warning('读取团酱节点失败，可继续手动填写脚本昵称')
+  } finally {
+    abgiTeamConnectionsLoading.value = false
+  }
+}
+
+// 加载指定节点的工坊脚本昵称，失败时仅提示并保持脚本昵称可手动输入。
+const loadRemoteManagedScripts = async connectionId => {
+  const id = String(connectionId || '').trim()
+  if (!id) return
+  const requestId = ++remoteManagedScriptsRequestId
+  remoteManagedScriptsLoading.value = true
+  remoteManagedScriptHint.value = ''
+  try {
+    const response = await apiMethods.getAbgiTeamManagedScripts(id)
+    if (requestId !== remoteManagedScriptsRequestId) return
+    const payload = unwrapAbgiTeamPayload(response)
+    remoteManagedScripts.value = (Array.isArray(payload) ? payload : [])
+      .map(script => String(script?.nickname || '').trim())
+      .filter(Boolean)
+    if (!remoteManagedScripts.value.length) remoteManagedScriptHint.value = '该节点暂无可用脚本，可手动输入昵称'
+  } catch (error) {
+    if (requestId !== remoteManagedScriptsRequestId) return
+    remoteManagedScripts.value = []
+    remoteManagedScriptHint.value = '节点离线或脚本列表读取失败，可手动输入昵称'
+  } finally {
+    if (requestId === remoteManagedScriptsRequestId) remoteManagedScriptsLoading.value = false
+  }
+}
+
+// 编辑已有规则时复用已登记节点和对应脚本候选。
+const ensureRemoteManagedScriptResources = action => {
+  loadAbgiTeamConnections()
+  const connectionId = getRemoteManagedScriptField(action, 'connectionId')
+  if (connectionId) loadRemoteManagedScripts(connectionId)
+}
+
+const filterRemoteConnectionOption = (input, option) => {
+  const query = String(input || '').toLowerCase()
+  return String(option?.value || '').toLowerCase().includes(query) || String(option?.label || '').toLowerCase().includes(query)
+}
+
+const filterRemoteScriptOption = (input, option) => {
+  const query = String(input || '').toLowerCase()
+  return String(option?.value || '').toLowerCase().includes(query) || String(option?.label || '').toLowerCase().includes(query)
+}
+
 const downloadBlob = (blob, fileName) => {
   const url = window.URL.createObjectURL(blob)
   const link = document.createElement('a')
@@ -1698,6 +1806,7 @@ const summarizeDangerousActions = (rules) => {
   const has = (items) => values.some((value) => items.has(value))
   if (has(MOONGAZER_BEHAVIORS)) categories.push('望月客户端启停（使用本机保存的项目目录）') // 导入的启停操作会在接收规则的机器上生效。
   if (has(new Set(['run_bat', 'run_vbs', 'run_managed_script']))) categories.push('脚本执行') // 将管理脚本归入现有脚本执行分类。
+  if (has(new Set(['run_remote_managed_script']))) categories.push('远程凯瑟琳工坊脚本执行') // 远程脚本在导入规则中明确标注执行目标类型。
   if (has(new Set(['close_bgi_and_game', 'restart_bgi', 'restart_multi_user']))) categories.push('重启或关闭程序')
   if (has(new Set(['start_multi_user', 'logoff_multi_user', 'start_rdp_profile', 'logoff_rdp_profile']))) categories.push('启动或注销多用户及 RDP 会话')
   if (has(new Set(['run_session_action']))) categories.push('启动会话程序')
@@ -2048,6 +2157,10 @@ const handleBehaviorChange = (action) => {
   if (action.behavior === 'run_session_action') {
     loadSessionActionResources()
   }
+  if (action.behavior === 'run_remote_managed_script') {
+    action.data = JSON.stringify({ connectionId: '', scriptName: '' })
+    ensureRemoteManagedScriptResources(action)
+  }
   if (String(action.behavior || '').startsWith('obs_')) {
     loadOBSInventory()
   }
@@ -2063,6 +2176,47 @@ const getSessionActionObject = (action) => {
 }
 
 const getSessionActionField = (action, field) => String(getSessionActionObject(action)[field] || '').trim()
+
+// 远程脚本节点参数统一按契约保存为 connectionId 与 scriptName。
+const getRemoteManagedScriptObject = action => {
+  try {
+    const parsed = JSON.parse(String(action?.data || ''))
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+  } catch (error) {
+    return {}
+  }
+}
+
+const getRemoteManagedScriptField = (action, field) => String(getRemoteManagedScriptObject(action)[field] || '').trim()
+
+const updateRemoteManagedScriptJSON = (action, patch) => {
+  const current = getRemoteManagedScriptObject(action)
+  action.data = JSON.stringify({
+    connectionId: String(patch?.connectionId ?? current.connectionId ?? '').trim(),
+    scriptName: String(patch?.scriptName ?? current.scriptName ?? '').trim()
+  })
+}
+
+const handleRemoteConnectionChange = (action, connectionId) => {
+  updateRemoteManagedScriptJSON(action, { connectionId: connectionId || '' })
+  remoteManagedScripts.value = []
+  remoteManagedScriptHint.value = ''
+  if (connectionId) loadRemoteManagedScripts(connectionId)
+}
+
+const isRemoteManagedScriptDataComplete = action => Boolean(
+  getRemoteManagedScriptField(action, 'connectionId') && getRemoteManagedScriptField(action, 'scriptName')
+)
+
+const getRemoteManagedScriptDataError = action => {
+  const connectionId = getRemoteManagedScriptField(action, 'connectionId')
+  const scriptName = getRemoteManagedScriptField(action, 'scriptName')
+  if (!connectionId) return '请选择团酱节点'
+  if (connectionId.includes('{{') || connectionId.includes('}}')) return '团酱节点 ID 不能包含 {{ 或 }}'
+  if (!scriptName) return '请选择或填写凯瑟琳工坊脚本昵称'
+  if (scriptName.includes('{{') || scriptName.includes('}}')) return '脚本昵称不能包含 {{ 或 }}'
+  return ''
+}
 
 const updateSessionActionJSON = (action, patch) => {
   const current = getSessionActionObject(action)
@@ -2323,6 +2477,12 @@ const formatActionData = (action) => {
     const actionText = sessionActionNameMap.value.get(actionId) || actionId || '未选择动作'
     return `${profileText} / ${actionText}`
   }
+  if (action?.behavior === 'run_remote_managed_script') {
+    const connectionId = getRemoteManagedScriptField(action, 'connectionId')
+    const scriptName = getRemoteManagedScriptField(action, 'scriptName')
+    const connectionName = remoteManagedConnectionNameMap.value.get(connectionId) || connectionId || '未选择节点'
+    return `${connectionName} / ${scriptName || '未选择脚本'}`
+  }
   if (action?.behavior === 'control_task_cron') {
     return formatControlTaskCronData(action)
   }
@@ -2447,6 +2607,13 @@ const validateForm = () => {
       : (sessionActionStatus.reason || '会话程序当前不可用，无法保存此行为'))
     return false
   }
+  const invalidRemoteManagedScriptAction = formState.actions.find(item =>
+    item.behavior === 'run_remote_managed_script' && getRemoteManagedScriptDataError(item)
+  )
+  if (invalidRemoteManagedScriptAction) {
+    message.warning(getRemoteManagedScriptDataError(invalidRemoteManagedScriptAction))
+    return false
+  }
   const invalidMultiUserAction = formState.actions.find((item) =>
     ['start_multi_user', 'logoff_multi_user'].includes(item.behavior) && !String(item.data || '').trim()
   )
@@ -2553,6 +2720,12 @@ const startEdit = (rule) => {
   }
   if (formState.actions.some((item) => item.behavior === 'run_session_action')) {
     loadSessionActionResources()
+  }
+  if (formState.actions.some(item => item.behavior === 'run_remote_managed_script')) {
+    loadAbgiTeamConnections()
+    formState.actions.filter(item => item.behavior === 'run_remote_managed_script').forEach(item => {
+      loadRemoteManagedScripts(getRemoteManagedScriptField(item, 'connectionId'))
+    })
   }
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -3090,6 +3263,19 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
+}
+
+.remote-managed-script-fields {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr);
+  gap: 8px;
+}
+
+.remote-managed-script-hint {
+  grid-column: 1 / -1;
+  color: #946072;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .session-action-param-fields .ant-alert {
@@ -3809,6 +3995,10 @@ onBeforeUnmount(() => {
   }
 
   .session-action-param-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .remote-managed-script-fields {
     grid-template-columns: 1fr;
   }
 

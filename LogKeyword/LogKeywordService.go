@@ -58,8 +58,9 @@ const (
 	// 关键词正则匹配模式使用 Go RE2 语法。
 	keywordMatchModeRegex = "regex"
 	// 望月启停节点不接收参数，配置保存和执行使用相同的行为标识。
-	startMoongazerBehavior = "start_moongazer"
-	stopMoongazerBehavior  = "stop_moongazer"
+	startMoongazerBehavior         = "start_moongazer"
+	stopMoongazerBehavior          = "stop_moongazer"
+	runRemoteManagedScriptBehavior = "run_remote_managed_script"
 )
 
 type ruleActionRequest struct {
@@ -114,6 +115,9 @@ var CreateOnceTaskCronFunc func(data string) (string, error)
 
 // RunMaaPipelineFunc 由外部注入，复用 TaskCron 的 Maa 参数解析和后台执行逻辑。
 var RunMaaPipelineFunc func(data string) (string, error)
+
+// RunRemoteManagedScriptFunc 由外部注入，避免 LogKeyword 直接依赖团酱服务。
+var RunRemoteManagedScriptFunc func(ctx context.Context, connectionID, scriptName string) error
 
 var startRDPProfileFunc = OneRemote.StartRDPProfile
 var logoffRDPProfileFunc = OneRemote.LogoffRDPProfile
@@ -846,6 +850,29 @@ var behaviorOptions = []BehaviorOption{
 		},
 	},
 	{
+		Value:           runRemoteManagedScriptBehavior,
+		Label:           "团酱-凯瑟琳工坊",
+		Description:     "选择团酱 ABGI 节点并异步触发其凯瑟琳工坊中的脚本，立即继续后续节点",
+		DataPlaceholder: `{"connectionId":"团酱节点ID","scriptName":"脚本昵称"}`,
+		Function: func(ctx ActionContext) (string, error) {
+			if RunRemoteManagedScriptFunc == nil {
+				return "", errors.New("团酱节点远程执行服务尚未初始化")
+			}
+			cfg, err := parseRemoteManagedScriptConfig(ctx.Payload)
+			if err != nil {
+				return "", err
+			}
+			go func() {
+				requestCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				defer cancel()
+				if err := RunRemoteManagedScriptFunc(requestCtx, cfg.ConnectionID, cfg.ScriptName); err != nil {
+					autoLog.Sugar.Errorf("远端凯瑟琳工坊脚本执行失败：节点=%s 脚本=%s 原因=%v", cfg.ConnectionID, cfg.ScriptName, err)
+				}
+			}()
+			return "remote_script_scheduled", nil
+		},
+	},
+	{
 		Value:           "run_session_action",
 		Label:           "启动会话程序",
 		Description:     "在选定的 RDP 档案会话中异步启动会话程序动作模板",
@@ -1181,6 +1208,11 @@ func validateRuleRequest(req *ruleUpsertRequest) error {
 		if item.Behavior == "run_managed_script" && strings.TrimSpace(item.Data) == "" { // 脚本管理行为必须显式配置昵称或昵称模板。
 			return errors.New("凯瑟琳工坊脚本昵称不能为空") // 拒绝保存缺少脚本昵称的行为节点。
 		} // 结束脚本管理行为参数校验。
+		if item.Behavior == runRemoteManagedScriptBehavior {
+			if _, err := parseRemoteManagedScriptConfig(item.Data); err != nil {
+				return fmt.Errorf("第 %d 个远程凯瑟琳工坊脚本行为参数无效：%w", i+1, err)
+			}
+		}
 		if item.Behavior == "run_managed_queue" && strings.TrimSpace(item.Data) == "" { // 持久化队列行为必须显式配置队列名称或名称模板。
 			return errors.New("工坊队列名称不能为空") // 拒绝保存缺少脚本队列名称的行为节点。
 		} // 结束脚本队列行为参数校验。
@@ -1380,7 +1412,12 @@ func ExecuteAction(action models.LogAutomationAction, ctx ActionContext) (string
 		}
 	}
 
-	ctx.Payload = renderActionData(action.Data, ctx)
+	if action.Behavior == runRemoteManagedScriptBehavior {
+		// 远程工坊参数禁止模板渲染，保持保存时选定的固定节点和脚本。
+		ctx.Payload = action.Data
+	} else {
+		ctx.Payload = renderActionData(action.Data, ctx)
+	}
 	triggerScope := action.Behavior
 	if isMoongazerBehavior(action.Behavior) {
 		// 同一日志可能按编排先启动、关闭再启动，只对同一节点的重复命中去重。

@@ -1569,6 +1569,8 @@ const handleTeamRecommendationStrategy = (payload = {}) => {
     uid,
     mysSelection: selection,
     team: names,
+    // 保留推荐队伍名称，让 JSON 编辑器可以为新策略和文件名提供默认值。
+    teamName: String(payload.teamName || '').trim() || names.join('·'),
   };
   if (source === 'mys' && selection?.accountId && selection.uid && selection.region) {
     const currentUid = String(mysPanelSelection.value?.uid || '').trim();

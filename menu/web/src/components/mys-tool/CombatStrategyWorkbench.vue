@@ -186,6 +186,8 @@ const normalizePrefill = (value) => {
     uid: String(objectValue.uid || '').trim(),
     mysSelection: objectValue.mysSelection && typeof objectValue.mysSelection === 'object' ? { ...objectValue.mysSelection } : null,
     team: [...new Set((Array.isArray(names) ? names : []).map((name) => String(name || '').trim()).filter(Boolean))].slice(0, 4),
+    // 兼容旧数组预填，并为没有队伍名称的对象生成角色拼接名。
+    teamName: String(objectValue.teamName || '').trim() || [...new Set((Array.isArray(names) ? names : []).map((name) => String(name || '').trim()).filter(Boolean))].slice(0, 4).join('·'),
   }
 }
 
@@ -297,5 +299,181 @@ html[data-theme="dark"] .combat-toolbar-actions .ant-btn-primary {
 }
 html[data-theme="dark"] .combat-toolbar-actions .ant-btn-primary:hover {
   background: #91b4ff !important;
+}
+</style>
+
+<style scoped>
+/* 工作台与 AI 推荐页共用深藏青玻璃层级，保证顶部工具栏和编辑画布连续。 */
+.combat-strategy-workbench {
+  /* 默认粉色主题变量与 MysTool 外层保持同一组柔和玻璃层级。 */
+  --workbench-bg: rgba(255, 255, 255, 0.88);
+  --workbench-surface: rgba(255, 248, 252, 0.90);
+  --workbench-surface-soft: rgba(255, 255, 255, 0.94);
+  --workbench-surface-hover: #fff1f8;
+  --workbench-border: rgba(244, 180, 214, 0.72);
+  --workbench-text: #3f274c;
+  --workbench-text-secondary: #6f5d7a;
+  --workbench-text-muted: #9683a2;
+  --workbench-blue: #d9468f;
+  --workbench-blue-light: #b24c89;
+  min-height: calc(100vh - 106px);
+  border: 1px solid var(--workbench-border);
+  border-radius: 16px;
+  background: var(--workbench-bg);
+  color: var(--workbench-text);
+  box-shadow: 0 12px 30px rgba(112, 76, 121, .09);
+}
+
+/* 深色模式保留原有深藏青玻璃底与科技蓝强调色。 */
+:global(html[data-theme="dark"]) .combat-strategy-workbench {
+  --workbench-bg: rgba(9, 15, 27, .96);
+  --workbench-surface: rgba(15, 23, 36, .88);
+  --workbench-surface-soft: rgba(15, 23, 42, .72);
+  --workbench-surface-hover: rgba(18, 28, 45, .86);
+  --workbench-border: rgba(148, 163, 184, .18);
+  --workbench-text: #f1f5f9;
+  --workbench-text-secondary: #94a3b8;
+  --workbench-text-muted: #64748b;
+  --workbench-blue: #3b82f6;
+  background: linear-gradient(145deg, rgba(15, 23, 36, .96), rgba(9, 15, 27, .92));
+  box-shadow: 0 20px 60px rgba(2, 8, 23, .28);
+  backdrop-filter: blur(18px) saturate(125%);
+}
+
+.combat-workbench-toolbar {
+  border-bottom: 1px solid var(--workbench-border);
+  background: var(--workbench-surface);
+}
+
+.combat-toolbar-title strong,
+.combat-toolbar-actions :deep(.ant-btn:not(.ant-btn-primary)) {
+  color: var(--workbench-text) !important;
+}
+
+.combat-toolbar-icon,
+.combat-back-button,
+.combat-toolbar-left :deep(.ant-btn-link) {
+  color: var(--workbench-blue-light) !important;
+}
+
+.combat-format-badge,
+.combat-dirty-badge {
+  border: 1px solid rgba(147, 197, 253, .28);
+  background: color-mix(in srgb, var(--workbench-blue) 16%, transparent);
+  color: var(--workbench-blue-light);
+}
+
+.combat-dirty-badge {
+  border-color: rgba(251, 191, 36, .28);
+  background: rgba(245, 158, 11, .16);
+  color: #805000;
+}
+
+.combat-toolbar-actions :deep(.ant-btn) {
+  border-color: var(--workbench-border) !important;
+  background: var(--workbench-surface-soft) !important;
+  color: var(--workbench-text-secondary) !important;
+}
+
+.combat-toolbar-actions :deep(.ant-btn:hover:not(:disabled)) {
+  border-color: color-mix(in srgb, var(--workbench-blue) 68%, transparent) !important;
+  background: color-mix(in srgb, var(--workbench-blue) 12%, white) !important;
+  color: var(--workbench-text) !important;
+}
+
+.combat-toolbar-actions :deep(.ant-btn-primary) {
+  border-color: var(--workbench-blue) !important;
+  background: linear-gradient(135deg, var(--workbench-blue-light), var(--workbench-blue)) !important;
+  color: #ffffff !important;
+}
+
+.combat-toolbar-actions :deep(.ant-btn:disabled) {
+  border-color: rgba(148, 163, 184, .1) !important;
+  background: color-mix(in srgb, var(--workbench-surface-soft) 55%, transparent) !important;
+  color: var(--workbench-text-muted) !important;
+}
+
+.combat-toolbar-context :deep(.strategy-context-bar) {
+  border-color: var(--workbench-border) !important;
+  background: var(--workbench-surface-soft) !important;
+  color: var(--workbench-text) !important;
+  box-shadow: none !important;
+}
+
+.combat-toolbar-context :deep(.strategy-context-compact-summary strong),
+.combat-toolbar-context :deep(.strategy-context-compact-summary span),
+.combat-toolbar-context :deep(.strategy-context-compact-details > span) {
+  color: var(--workbench-text-secondary) !important;
+}
+
+.combat-toolbar-context :deep(.strategy-context-compact-summary strong) {
+  color: var(--workbench-text) !important;
+}
+
+.combat-toolbar-context :deep(.strategy-context-compact-divider),
+.combat-toolbar-context :deep(.strategy-context-compact-details) {
+  border-color: var(--workbench-border) !important;
+}
+
+.combat-toolbar-context :deep(.ant-radio-button-wrapper),
+.combat-toolbar-context :deep(.ant-select-selector),
+.combat-toolbar-context :deep(.ant-btn) {
+  border-color: var(--workbench-border) !important;
+  background: var(--workbench-surface-soft) !important;
+  color: var(--workbench-text-secondary) !important;
+}
+
+.combat-toolbar-context :deep(.ant-radio-button-wrapper-checked),
+.combat-toolbar-context :deep(.ant-btn-primary) {
+  border-color: var(--workbench-blue) !important;
+  background: var(--workbench-blue) !important;
+  color: #eff6ff !important;
+}
+
+.combat-workbench-body {
+  background: var(--workbench-bg);
+}
+
+.combat-workbench-canvas {
+  background: var(--workbench-bg);
+}
+
+.combat-workbench-canvas :deep(.txt-workspace--embedded),
+.combat-workbench-canvas :deep(.json-strategy-workbench--embedded) {
+  background: transparent !important;
+}
+
+.combat-strategy-workbench :deep(.ant-input),
+.combat-strategy-workbench :deep(.ant-input-affix-wrapper),
+.combat-strategy-workbench :deep(.ant-input-number),
+.combat-strategy-workbench :deep(.ant-select-selector),
+.combat-strategy-workbench :deep(textarea) {
+  border-color: var(--workbench-border) !important;
+  background: var(--workbench-surface-soft) !important;
+  color: var(--workbench-text) !important;
+  box-shadow: none !important;
+}
+
+/* 深色覆盖使用 Vue scoped 支持的全局祖先限定，避免属性选择器失效。 */
+:global(html[data-theme="dark"]) .combat-workbench-toolbar { background: rgba(15, 23, 36, .88); }
+:global(html[data-theme="dark"]) .combat-workbench-canvas { background: radial-gradient(circle at 18% 0, rgba(59, 130, 246, .1), transparent 34%), var(--workbench-bg); }
+:global(html[data-theme="dark"]) .combat-toolbar-actions :deep(.ant-btn:hover:not(:disabled)) { background: rgba(37, 99, 235, .2) !important; color: #dbeafe !important; }
+:global(html[data-theme="dark"]) .combat-strategy-workbench :deep(.ant-input),
+:global(html[data-theme="dark"]) .combat-strategy-workbench :deep(.ant-input-affix-wrapper),
+:global(html[data-theme="dark"]) .combat-strategy-workbench :deep(.ant-input-number),
+:global(html[data-theme="dark"]) .combat-strategy-workbench :deep(.ant-select-selector),
+:global(html[data-theme="dark"]) .combat-strategy-workbench :deep(textarea) { border-color: rgba(148, 163, 184, .22) !important; background: rgba(15, 23, 42, .72) !important; }
+
+.combat-strategy-workbench :deep(.ant-input::placeholder),
+.combat-strategy-workbench :deep(textarea::placeholder),
+.combat-strategy-workbench :deep(.ant-select-selection-placeholder) {
+  color: var(--workbench-text-muted) !important;
+}
+
+@media (max-width: 720px) {
+  .combat-strategy-workbench {
+    min-height: calc(100vh - 76px);
+    border-radius: 11px;
+  }
 }
 </style>

@@ -271,22 +271,6 @@
         </div>
       </div>
 
-      <!-- 保存区域固定展示版本规则和同名 TXT 优先级，避免策略写入后运行了另一份文件。 -->
-      <a-alert
-        v-if="advancedEditorVisible && versionAlertVisible"
-        class="json-strategy-bgi-version-alert"
-        type="warning"
-        show-icon
-        message="BetterGI 版本与同名 TXT 提醒"
-        closable
-        @close="versionAlertVisible = false"
-      >
-        <template #description>
-          BetterGI 0.62+ 支持 JSON 策略；<code>onfield()</code>、<code>last-check()</code>、<code>min()</code>、<code>max()</code> 需要 0.63.1+。如果 AutoFight 目录存在同名 <code>.txt</code> 文件，BetterGI 会优先加载 <code>.txt</code>，请先删除或改名同名 TXT。
-          <span v-if="sameNameTxtNotice">{{ sameNameTxtNotice }}</span>
-        </template>
-      </a-alert>
-
     <section v-if="advancedEditorVisible" class="json-strategy-universal-preset">
       <div class="json-strategy-universal-copy">
         <ThunderboltOutlined />
@@ -1214,21 +1198,6 @@
             />
           </label>
         </div>
-        <!-- 简洁保存区同步展示 BetterGI 版本和同名 TXT 优先级规则。 -->
-         <a-alert
-           v-if="versionAlertVisible"
-           class="json-strategy-bgi-version-alert"
-           type="warning"
-           show-icon
-           message="BetterGI 版本与同名 TXT 提醒"
-           closable
-           @close="versionAlertVisible = false"
-         >
-          <template #description>
-            BetterGI 0.62+ 支持 JSON 策略；<code>onfield()</code>、<code>last-check()</code>、<code>min()</code>、<code>max()</code> 需要 0.63.1+。如果 AutoFight 目录存在同名 <code>.txt</code> 文件，BetterGI 会优先加载 <code>.txt</code>，请先删除或改名同名 TXT。
-            <span v-if="sameNameTxtNotice">{{ sameNameTxtNotice }}</span>
-          </template>
-        </a-alert>
         <div class="json-strategy-simple-save-actions">
           <a-button @click="openAdvancedStrategyEditor">
             <template #icon><AppstoreOutlined /></template>
@@ -1828,10 +1797,6 @@ const commandDragIndex = ref(-1);
 const commandEdit = reactive({ index: -1, value: "", visible: false });
 // 条件引用下拉在插入后清空，避免再次打开下拉时误重复插入上一次动作名。
 const conditionActionReference = ref(undefined);
-// 保存区保留服务端可能返回的同名 TXT 检查结果；没有返回时仍显示固定的 BetterGI 优先级说明。
-const sameNameTxtNotice = ref("");
-const versionAlertVisible = ref(true);
-
 const rememberedFileNameKey = "abgi-json-strategy-file-name";
 const aiModeOptions = [
   { label: "AI 新建", value: "generate" },
@@ -2881,13 +2846,23 @@ const handlePanelCharacterSelection = (names) => {
 const normalizePrefillTeam = (value) => {
   const objectValue = value && !Array.isArray(value) && typeof value === 'object' ? value : {};
   const names = Array.isArray(value) ? value : (objectValue.team || objectValue.characterNames || []);
+  const normalizedNames = [...new Set((Array.isArray(names) ? names : []).map((name) => String(name || '').trim()).filter(Boolean))].slice(0, 4);
   return {
     nonce: Number(objectValue.nonce) || 0,
     source: objectValue.source === 'moongazer' ? 'moongazer' : 'mys',
     uid: String(objectValue.uid || '').trim(),
     mysSelection: objectValue.mysSelection && typeof objectValue.mysSelection === 'object' ? { ...objectValue.mysSelection } : null,
-    team: [...new Set((Array.isArray(names) ? names : []).map((name) => String(name || '').trim()).filter(Boolean))].slice(0, 4),
+    team: normalizedNames,
+    // 旧版本只传角色数组时用角色名生成稳定的默认策略名称。
+    teamName: String(objectValue.teamName || '').trim() || normalizedNames.join('·'),
   };
+};
+
+// 只有新建默认草稿才自动命名，已保存策略或用户自定义名称均保留原内容。
+const canAutoNamePrefill = () => {
+  const currentName = String(strategyInfo.name || '').trim();
+  const defaultNames = new Set(['', 'ABGI JSON 战斗策略', '未命名策略', '未命名草稿']);
+  return !savedDocumentSnapshot.value && defaultNames.has(currentName);
 };
 
 // 只把当前角色目录中的名称用于生成，同时保留未匹配名称并明确提示用户。
@@ -2896,6 +2871,12 @@ const applyPrefillTeam = (value) => {
   const requested = prefill.team;
   pendingPrefillTeam.value = prefill;
   pendingPrefillMissing.value = [];
+  if (prefill.teamName && canAutoNamePrefill()) {
+    // 同步填充 Info.Name 和文件名，用户之后仍可在元数据栏继续修改。
+    strategyInfo.name = prefill.teamName;
+    const suggestedFileName = prefill.teamName.replace(/[\\/:*?"<>|]/gu, '').trim().slice(0, 80);
+    strategyFileBaseName.value = suggestedFileName || '战斗策略';
+  }
   if (!requested.length || !panelCharacterOptions.value.length) return;
   const allowed = new Set(panelCharacterOptions.value.map((item) => item.value));
   const missing = requested.filter((name) => !allowed.has(name));
@@ -3809,6 +3790,8 @@ const applyTxtSource = (content, fileName = "") => {
 // 外层工作台交接 TXT 时直接进入转换流程，沿用原有大小和编码校验。
 const loadExternalStrategy = (fileName, obj) => {
   applyStrategyDocument(obj);
+  // 本机策略库打开的内容视为已保存快照，推荐队伍切入时不会改写它的名称。
+  savedDocumentSnapshot.value = jsonContent.value;
   strategyFileBaseName.value = String(fileName || "").replace(/\.json$/iu, "");
   wizardSource.value = "refine";
   aiMode.value = "refine";
@@ -3900,31 +3883,10 @@ const copyAiCandidateJSON = async () => {
   }
 };
 
-// 当前后端 TXT 读取接口只提供固定生成文件，故只在对应 JSON 同名时做精确探测，其余情况保留通用提醒。
-const checkSameNameTxtFile = async (jsonFileName) => {
-  const baseName = String(jsonFileName || "").replace(/\.json$/iu, "");
-  sameNameTxtNotice.value = "";
-  if (baseName !== "ABGI生成策略") return false;
-  try {
-    const response = await apiMethods.getGeneratedAutoFightStrategy("txt", `${baseName}.txt`);
-    const data = normalizeResponseData(response);
-    const txtBaseName = String(data.fileName || "").replace(/\.txt$/iu, "");
-    if (data.exists && txtBaseName.toLowerCase() === baseName.toLowerCase()) {
-      sameNameTxtNotice.value = `已检测到同名文件 ${data.fileName}；BetterGI 将优先加载 TXT，而非当前 JSON。`;
-      return true;
-    }
-  } catch {
-    // 文件探测失败时不影响 JSON 保存，页面上的通用规则提醒仍然有效。
-  }
-  return false;
-};
-
 const saveStrategy = async () => {
   if (!canSave.value) return;
   saving.value = true;
   try {
-    // 写入前刷新可检测的同名 TXT 状态，避免用户误以为 JSON 一定会成为运行文件。
-    await checkSameNameTxtFile(strategyFileName.value);
     const response = await apiMethods.generateAutoFightStrategy({
       format: "json",
       fileName: strategyFileName.value,
@@ -3977,14 +3939,11 @@ const loadGeneratedStrategy = async (showFeedback = true) => {
       loadError.value = "";
       if (props.rememberFileName) localStorage.setItem(rememberedFileNameKey, strategyFileBaseName.value.trim()); // 日志预览手动读取同名文件时也保持记忆隔离。
       savedDocumentSnapshot.value = jsonContent.value;
-      // 同名 TXT 优先级只在已知 JSON 文件名可精确检测时给出命中提示。
-      await checkSameNameTxtFile(strategyFileName.value);
-      wizardSource.value = "refine";
+       wizardSource.value = "refine";
       wizardStep.value = 3;
       if (showFeedback) message.success(`已读取 ${strategyFileName.value}`);
       return true;
     }
-    sameNameTxtNotice.value = "";
     if (showFeedback) message.warning(`BetterGI 中未找到 ${strategyFileName.value}`);
   } catch (error) {
     loadError.value = requestErrorMessage(
@@ -6191,8 +6150,7 @@ defineExpose({
 }
 
 .json-strategy-action-reference code,
-.json-strategy-duration-tuner code,
-.json-strategy-bgi-version-alert code {
+.json-strategy-duration-tuner code {
   color: var(--json-strategy-code);
   font-family: Consolas, "Courier New", monospace;
   font-weight: 700;
@@ -6214,38 +6172,6 @@ defineExpose({
 
 .json-strategy-duration-tuner > span {
   margin-right: auto;
-}
-
-.json-strategy-bgi-version-alert {
-  margin: 12px 22px 0;
-}
-
-/* 嵌入态只保留一行规则摘要，用户可以关闭提醒释放画布空间。 */
-.json-strategy-workbench--embedded .json-strategy-bgi-version-alert { margin: 6px 22px 0; }
-.json-strategy-workbench--embedded .json-strategy-bgi-version-alert :deep(.ant-alert-content) { display: flex; min-width: 0; align-items: baseline; gap: 8px; }
-.json-strategy-workbench--embedded .json-strategy-bgi-version-alert :deep(.ant-alert-message),
-.json-strategy-workbench--embedded .json-strategy-bgi-version-alert :deep(.ant-alert-description) { display: inline; margin: 0; min-width: 0; }
-.json-strategy-workbench--embedded .json-strategy-bgi-version-alert :deep(.ant-alert-description) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.json-strategy-workbench--embedded .json-strategy-bgi-version-alert :deep(.ant-alert-description span) { display: inline; margin-top: 0; }
-
-.json-strategy-simple-save .json-strategy-bgi-version-alert {
-  margin: 0;
-}
-
-.json-strategy-bgi-version-alert :deep(.ant-alert-message),
-.json-strategy-bgi-version-alert :deep(.ant-alert-description) {
-  color: var(--json-strategy-warning);
-}
-
-.json-strategy-bgi-version-alert :deep(.ant-alert-description) {
-  font-size: 12px;
-  line-height: 1.65;
-}
-
-.json-strategy-bgi-version-alert :deep(.ant-alert-description span) {
-  display: block;
-  margin-top: 4px;
-  font-weight: 700;
 }
 
 .json-strategy-command-edit .json-strategy-code-input {
@@ -7115,11 +7041,6 @@ html[data-theme="dark"] .json-strategy-action-reference > span { color: var(--ab
 html[data-theme="dark"] .json-strategy-action-reference,
 html[data-theme="dark"] .json-strategy-duration-tuner,
 html[data-theme="dark"] .json-strategy-command-edit { background: var(--abgi-surface-2) !important; border-color: var(--abgi-border) !important; color: var(--abgi-text) !important; }
-html[data-theme="dark"] .json-strategy-bgi-version-alert { background: var(--abgi-accent-soft) !important; border-color: var(--abgi-border) !important; }
-html[data-theme="dark"] .json-strategy-bgi-version-alert .ant-alert-message,
-html[data-theme="dark"] .json-strategy-bgi-version-alert .ant-alert-description,
-html[data-theme="dark"] .json-strategy-bgi-version-alert code { color: var(--abgi-text) !important; }
-html[data-theme="dark"] .json-strategy-bgi-version-alert .ant-alert-icon { color: var(--abgi-accent-text) !important; }
 html[data-theme="dark"] .json-strategy-embedded-drawer :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-select-selector, textarea) { background: var(--abgi-field) !important; border-color: var(--abgi-field-border) !important; color: var(--abgi-text) !important; }
 /* JSON 辅助抽屉使用 root-class-name，确保 teleport 到 body 后仍能命中。 */
 html[data-theme="dark"] .json-strategy-embedded-drawer .ant-drawer-content,
@@ -7178,5 +7099,366 @@ html[data-theme="dark"] .json-strategy-workbench .ant-segmented {
 html[data-theme="dark"] .json-strategy-workbench .ant-segmented-item-selected {
   background: #7aa2f7 !important;
   color: #ffffff !important;
+}
+</style>
+
+<style scoped>
+/* JSON 编辑器统一采用 AI 推荐页的深藏青玻璃态，覆盖独立页和嵌入工作台。 */
+.json-strategy-workbench {
+  /* 默认粉色主题变量与 MysTool 外层保持统一的浅粉白卡片和高对比文字。 */
+  --json-glass-bg: rgba(255, 255, 255, 0.88);
+  --json-glass-bg-deep: rgba(255, 248, 252, 0.90);
+  --json-glass-card: rgba(255, 255, 255, 0.94);
+  --json-glass-card-strong: #fff1f8;
+  --json-glass-border: rgba(244, 180, 214, 0.72);
+  --json-glass-border-strong: rgba(217, 70, 143, 0.34);
+  --json-glass-text: #3f274c;
+  --json-glass-text-secondary: #6f5d7a;
+  --json-glass-text-muted: #9683a2;
+  --json-glass-blue: #d9468f;
+  --json-glass-blue-light: #b24c89;
+  overflow: hidden;
+  border: 1px solid var(--json-glass-border);
+  border-radius: 16px;
+  background: var(--json-glass-bg);
+  color: var(--json-glass-text);
+  box-shadow: 0 12px 30px rgba(112, 76, 121, .09);
+}
+
+/* 深色模式完整保留深藏青玻璃态与科技蓝变量。 */
+:global(html[data-theme="dark"]) .json-strategy-workbench {
+  --json-glass-bg: rgba(15, 23, 36, .88);
+  --json-glass-bg-deep: rgba(9, 15, 27, .96);
+  --json-glass-card: rgba(15, 23, 42, .72);
+  --json-glass-card-strong: rgba(18, 28, 45, .86);
+  --json-glass-border: rgba(148, 163, 184, .18);
+  --json-glass-border-strong: rgba(148, 163, 184, .25);
+  --json-glass-text: #f1f5f9;
+  --json-glass-text-secondary: #94a3b8;
+  --json-glass-text-muted: #64748b;
+  --json-glass-blue: #3b82f6;
+  --json-glass-blue-light: #60a5fa;
+  background: linear-gradient(145deg, rgba(15, 23, 36, .96), rgba(9, 15, 27, .92));
+  box-shadow: 0 20px 60px rgba(2, 8, 23, .28);
+  backdrop-filter: blur(18px) saturate(125%);
+}
+
+.json-strategy-workbench--embedded {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.json-strategy-header {
+  border-bottom: 1px solid var(--json-glass-border);
+  background: var(--json-glass-bg);
+}
+
+.json-strategy-heading h2,
+.json-strategy-meta-summary strong,
+.json-strategy-embedded-ai-head strong,
+.json-strategy-wizard-head h3 {
+  color: var(--json-glass-text) !important;
+}
+
+.json-strategy-kicker,
+.json-strategy-guided-kicker,
+.json-strategy-section-head span,
+.json-strategy-editor-title span,
+.json-strategy-universal-copy span {
+  color: var(--json-glass-blue-light) !important;
+}
+
+.json-strategy-meta-summary,
+.json-strategy-meta,
+.json-strategy-universal-preset,
+.json-strategy-ai-agent {
+  border-color: var(--json-glass-border) !important;
+  background: var(--json-glass-card) !important;
+}
+
+.json-strategy-meta-summary {
+  margin: 10px 12px 0;
+  border: 1px solid var(--json-glass-border);
+  border-radius: 12px;
+  background: var(--json-glass-card) !important;
+}
+
+.json-strategy-meta-summary span,
+.json-strategy-embedded-ai-head small,
+.json-strategy-section-head small,
+.json-strategy-editor-title small,
+.json-strategy-universal-copy small,
+.json-strategy-field > span,
+.json-strategy-switch-field > span,
+.json-strategy-file-recommendation,
+.json-strategy-save-target > span {
+  color: var(--json-glass-text-secondary) !important;
+}
+
+.json-strategy-layout {
+  background: var(--json-glass-bg-deep);
+}
+
+.json-strategy-outline,
+.json-strategy-preview {
+  background: var(--json-glass-card) !important;
+  border-color: var(--json-glass-border) !important;
+}
+
+.json-strategy-editor {
+  background: var(--json-glass-bg-deep) !important;
+}
+
+.json-strategy-section-head,
+.json-strategy-template-row,
+.json-strategy-view-row,
+.json-strategy-outline-tools {
+  border-color: var(--json-glass-border) !important;
+}
+
+.json-strategy-tabs :deep(.ant-tabs-nav),
+.json-strategy-library-tabs :deep(.ant-tabs-nav) {
+  border-bottom: 1px solid var(--json-glass-border);
+  background: var(--json-glass-bg) !important;
+}
+
+.json-strategy-tabs :deep(.ant-tabs-tab),
+.json-strategy-library-tabs :deep(.ant-tabs-tab) {
+  color: var(--json-glass-text-secondary) !important;
+}
+
+.json-strategy-tabs :deep(.ant-tabs-tab-active .ant-tabs-tab-btn),
+.json-strategy-library-tabs :deep(.ant-tabs-tab-active .ant-tabs-tab-btn) {
+  color: var(--json-glass-blue-light) !important;
+}
+
+.json-strategy-tabs :deep(.ant-tabs-ink-bar),
+.json-strategy-library-tabs :deep(.ant-tabs-ink-bar) {
+  background: var(--json-glass-blue) !important;
+}
+
+.json-strategy-tabs :deep(.ant-tabs-content-holder),
+.json-strategy-library-tabs :deep(.ant-tabs-content-holder) {
+  background: transparent !important;
+}
+
+.json-strategy-action-item {
+  border-color: transparent !important;
+  background: var(--json-glass-bg-deep) !important;
+  color: var(--json-glass-text-secondary) !important;
+}
+
+.json-strategy-action-item:hover {
+  border-color: color-mix(in srgb, var(--json-glass-blue-light) 48%, transparent) !important;
+  background: var(--json-glass-card-strong) !important;
+}
+
+.json-strategy-action-item--active {
+  border-color: color-mix(in srgb, var(--json-glass-blue-light) 78%, transparent) !important;
+  background: color-mix(in srgb, var(--json-glass-blue) 14%, var(--json-glass-card)) !important;
+  box-shadow: inset 3px 0 0 var(--json-glass-blue) !important;
+}
+
+.json-strategy-action-priority {
+  background: color-mix(in srgb, var(--json-glass-blue) 16%, transparent) !important;
+  color: var(--json-glass-blue-light) !important;
+}
+
+.json-strategy-action-copy strong,
+.json-strategy-action-method,
+.json-strategy-action-copy small,
+.json-strategy-action-card-summary,
+.json-strategy-action-card-commands {
+  color: var(--json-glass-text) !important;
+}
+
+.json-strategy-action-copy small,
+.json-strategy-action-card-summary,
+.json-strategy-action-card-commands {
+  color: var(--json-glass-text-secondary) !important;
+}
+
+.json-strategy-condition-builder,
+.json-strategy-command-builder,
+.json-strategy-more-priority {
+  border-top-color: var(--json-glass-border) !important;
+}
+
+.json-strategy-switch-field,
+.json-strategy-action-reference,
+.json-strategy-duration-tuner,
+.json-strategy-command-edit,
+.json-strategy-token-row,
+.json-strategy-command-chips,
+.json-strategy-validation {
+  border-color: var(--json-glass-border) !important;
+  background: var(--json-glass-card) !important;
+}
+
+.json-strategy-universal-preset {
+  margin: 10px 12px;
+  border: 1px solid var(--json-glass-border) !important;
+  border-radius: 12px;
+  background: var(--json-glass-card) !important;
+}
+
+.json-strategy-universal-preset :deep(.ant-btn),
+.json-strategy-view-row :deep(.ant-btn),
+.json-strategy-outline-tools :deep(.ant-btn),
+.json-strategy-command-head-actions :deep(.ant-btn),
+.json-strategy-duration-tuner :deep(.ant-btn) {
+  border-color: var(--json-glass-border-strong) !important;
+  background: var(--json-glass-card) !important;
+  color: var(--json-glass-text-secondary) !important;
+}
+
+.json-strategy-universal-preset :deep(.ant-btn:hover),
+.json-strategy-view-row :deep(.ant-btn:hover),
+.json-strategy-outline-tools :deep(.ant-btn:hover),
+.json-strategy-command-head-actions :deep(.ant-btn:hover),
+.json-strategy-duration-tuner :deep(.ant-btn:hover) {
+  border-color: color-mix(in srgb, var(--json-glass-blue-light) 72%, transparent) !important;
+  background: color-mix(in srgb, var(--json-glass-blue) 12%, var(--json-glass-card)) !important;
+  color: var(--json-glass-text) !important;
+}
+
+.json-strategy-workbench :deep(.ant-input),
+.json-strategy-workbench :deep(.ant-input-affix-wrapper),
+.json-strategy-workbench :deep(.ant-input-number),
+.json-strategy-workbench :deep(.ant-select-selector),
+.json-strategy-workbench :deep(textarea) {
+  border-color: var(--json-glass-border-strong) !important;
+  background: var(--json-glass-card) !important;
+  color: var(--json-glass-text) !important;
+  box-shadow: none !important;
+}
+
+.json-strategy-workbench :deep(.ant-input-number-input),
+.json-strategy-workbench :deep(.ant-select-selection-item),
+.json-strategy-workbench :deep(.ant-select-selection-search-input),
+.json-strategy-workbench :deep(.ant-input),
+.json-strategy-workbench :deep(textarea) {
+  color: var(--json-glass-text) !important;
+}
+
+.json-strategy-workbench :deep(.ant-input::placeholder),
+.json-strategy-workbench :deep(textarea::placeholder),
+.json-strategy-workbench :deep(.ant-select-selection-placeholder),
+.json-strategy-workbench :deep(.ant-input-number-input::placeholder) {
+  color: var(--json-glass-text-muted) !important;
+}
+
+.json-strategy-workbench :deep(.ant-select-arrow),
+.json-strategy-workbench :deep(.ant-input-clear-icon),
+.json-strategy-workbench :deep(.ant-input-prefix),
+.json-strategy-workbench :deep(.ant-input-suffix) {
+  color: var(--json-glass-text-secondary) !important;
+}
+
+.json-strategy-workbench :deep(.ant-input:focus),
+.json-strategy-workbench :deep(.ant-input-focused),
+.json-strategy-workbench :deep(.ant-input-affix-wrapper-focused),
+.json-strategy-workbench :deep(.ant-select-focused .ant-select-selector),
+.json-strategy-workbench :deep(.ant-input-number-focused) {
+  border-color: color-mix(in srgb, var(--json-glass-blue) 80%, transparent) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--json-glass-blue) 13%, transparent) !important;
+}
+
+.json-strategy-workbench :deep(.ant-btn) {
+  border-color: var(--json-glass-border-strong) !important;
+  background: var(--json-glass-card) !important;
+  color: var(--json-glass-text-secondary) !important;
+}
+
+.json-strategy-workbench :deep(.ant-btn:hover:not(:disabled)) {
+  border-color: color-mix(in srgb, var(--json-glass-blue-light) 68%, transparent) !important;
+  background: color-mix(in srgb, var(--json-glass-blue) 12%, var(--json-glass-card)) !important;
+  color: var(--json-glass-text) !important;
+}
+
+.json-strategy-workbench :deep(.ant-btn-primary) {
+  border-color: var(--json-glass-blue) !important;
+  background: linear-gradient(135deg, var(--json-glass-blue-light), var(--json-glass-blue)) !important;
+  color: #ffffff !important;
+}
+
+/* 深色下需要更深的容器和输入底色，避免浅色主题默认值参与混色。 */
+:global(html[data-theme="dark"]) .json-strategy-workbench .json-strategy-meta-summary,
+:global(html[data-theme="dark"]) .json-strategy-workbench .json-strategy-universal-preset { background: linear-gradient(135deg, rgba(18, 28, 45, .9), rgba(15, 23, 42, .72)) !important; }
+:global(html[data-theme="dark"]) .json-strategy-workbench .json-strategy-outline { background: rgba(15, 23, 42, .72) !important; }
+:global(html[data-theme="dark"]) .json-strategy-workbench .json-strategy-editor { background: rgba(9, 15, 27, .82) !important; }
+:global(html[data-theme="dark"]) .json-strategy-workbench .json-strategy-tabs :deep(.ant-tabs-nav),
+:global(html[data-theme="dark"]) .json-strategy-workbench .json-strategy-library-tabs :deep(.ant-tabs-nav) { background: rgba(15, 23, 36, .88) !important; }
+:global(html[data-theme="dark"]) .json-strategy-workbench .json-strategy-action-item { background: rgba(15, 23, 42, .52) !important; }
+:global(html[data-theme="dark"]) .json-strategy-workbench .json-strategy-action-item--active { background: rgba(37, 99, 235, .24) !important; }
+:global(html[data-theme="dark"]) .json-strategy-workbench :deep(.ant-input),
+:global(html[data-theme="dark"]) .json-strategy-workbench :deep(.ant-input-affix-wrapper),
+:global(html[data-theme="dark"]) .json-strategy-workbench :deep(.ant-input-number),
+:global(html[data-theme="dark"]) .json-strategy-workbench :deep(.ant-select-selector),
+:global(html[data-theme="dark"]) .json-strategy-workbench :deep(textarea),
+:global(html[data-theme="dark"]) .json-strategy-workbench :deep(.ant-segmented) { background: rgba(15, 23, 42, .72) !important; }
+:global(html[data-theme="dark"]) .json-strategy-workbench :deep(.ant-btn-primary) { background: linear-gradient(135deg, #2563eb, #3b82f6) !important; color: #eff6ff !important; }
+:global(html[data-theme="dark"]) .json-strategy-workbench :deep(.ant-btn:hover:not(:disabled)) { background: rgba(37, 99, 235, .2) !important; color: #dbeafe !important; }
+
+.json-strategy-workbench :deep(.ant-btn-dangerous) {
+  border-color: rgba(248, 113, 113, .38) !important;
+  background: rgba(127, 29, 29, .24) !important;
+  color: #fca5a5 !important;
+}
+
+.json-strategy-workbench :deep(.ant-switch) {
+  background: color-mix(in srgb, var(--json-glass-text-muted) 45%, transparent) !important;
+}
+
+.json-strategy-workbench :deep(.ant-switch-checked) {
+  background: var(--json-glass-blue) !important;
+}
+
+.json-strategy-workbench :deep(.ant-segmented) {
+  background: var(--json-glass-card) !important;
+  color: var(--json-glass-text-secondary) !important;
+}
+
+.json-strategy-workbench :deep(.ant-segmented-item-selected) {
+  background: var(--json-glass-blue) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.json-strategy-workbench :deep(.ant-tag) {
+  border-color: var(--json-glass-border) !important;
+  background: color-mix(in srgb, var(--json-glass-blue) 12%, var(--json-glass-card)) !important;
+  color: var(--json-glass-blue-light) !important;
+}
+
+.json-strategy-workbench :deep(.ant-empty-description),
+.json-strategy-workbench :deep(.ant-empty-normal .ant-empty-description) {
+  color: var(--json-glass-text-muted) !important;
+}
+
+.json-strategy-workbench :deep(.ant-alert) {
+  border-color: var(--json-glass-border) !important;
+  background: var(--json-glass-card) !important;
+}
+
+.json-strategy-workbench :deep(.ant-alert-message),
+.json-strategy-workbench :deep(.ant-alert-description) {
+  color: var(--json-glass-text-secondary) !important;
+}
+
+@media (max-width: 720px) {
+  .json-strategy-workbench {
+    border-radius: 11px;
+  }
+
+  .json-strategy-meta-summary,
+  .json-strategy-universal-preset {
+    margin-right: 8px;
+    margin-left: 8px;
+  }
 }
 </style>

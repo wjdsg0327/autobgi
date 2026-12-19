@@ -69,6 +69,7 @@
     "name": "combatStrategyPath",
     "options": [
       "使用 BetterGI 默认策略",
+      "aa.json",
       "万能.json",
       "万能战斗策略（萌新推荐）.txt",
       "传奇.json",
