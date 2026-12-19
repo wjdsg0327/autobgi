@@ -250,7 +250,7 @@ func drawDarkFittedAmount(canvas *image.RGBA, parsedFont *opentype.Font, ink col
 
 // drawDoriAt 按原始比例缩放立绘并底部对齐，保留坐姿人物的长腿比例。
 func drawDoriAt(canvas *image.RGBA, target image.Rectangle) error {
-	data, err := reportAssets.ReadFile("assets/dori-casual.png")
+	data, err := reportAssets.ReadFile("assets/dori-casual.webp")
 	if err != nil {
 		return fmt.Errorf("读取收益海报人物失败：%w", err)
 	}

@@ -29,7 +29,7 @@ export default {
   width: var(--game-icon-size, 40px);
   height: var(--game-icon-size, 40px);
   flex: 0 0 auto;
-  background-image: url('@/assets/genshin-ledger-icons.png');
+  background-image: url('@/assets/genshin-ledger-icons.webp');
   background-size: 200% 200%;
   background-repeat: no-repeat;
   mix-blend-mode: multiply;
@@ -41,7 +41,7 @@ export default {
 .icon-journal { background-position: 0 100%; }
 /* 战斗图集区分总怪双剑、精英机关、小怪史莱姆和探索罗盘。 */
 .icon-combat, .icon-elite, .icon-slime, .icon-compass {
-  background-image: url('@/assets/genshin-combat-icons.png');
+  background-image: url('@/assets/genshin-combat-icons.webp');
 }
 .icon-combat { background-position: 0 0; }
 .icon-elite { background-position: 100% 0; }
@@ -52,11 +52,11 @@ export default {
 <style>
 /* 深色图集使用透明底，避免正片叠底压暗图标。 */
 html[data-theme="dark"] .genshin-ledger-icon {
-  background-image: url('@/assets/genshin-ledger-icons-dark.png');
+  background-image: url('@/assets/genshin-ledger-icons-dark.webp');
   mix-blend-mode: normal;
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
 }
 html[data-theme="dark"] .genshin-ledger-icon:is(.icon-combat, .icon-elite, .icon-slime, .icon-compass) {
-  background-image: url('@/assets/genshin-combat-icons-dark.png');
+  background-image: url('@/assets/genshin-combat-icons-dark.webp');
 }
 </style>

@@ -2,7 +2,7 @@ package abgiSSE
 
 import (
 	"auto-bgi/config"
-	"embed"
+	"auto-bgi/genshin/morale"
 	"golang.org/x/image/draw"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
@@ -14,14 +14,11 @@ import (
 	"os"
 )
 
-//go:embed abgiFont
-var abgiFont embed.FS
-
 //func NameToImage(name string) {
-//	// 读取 TTF 字体文件
-//	fontBytes, err := abgiFont.ReadFile("abgiFont/HYW.ttf")
-//	if err != nil {
-//		log.Fatal(err)
+//	// 读取 morale 包提供的共享 TTF 字体字节。
+//	fontBytes := morale.FontHYW()
+//	if len(fontBytes) == 0 {
+//		log.Fatal("读取共享嵌入字体失败")
 //	}
 //
 //	// 解析字体集合
@@ -87,9 +84,10 @@ var abgiFont embed.FS
 //}
 
 func NameToImage(name string) {
-	fontBytes, err := abgiFont.ReadFile("abgiFont/HYW.ttf")
-	if err != nil {
-		log.Fatal(err)
+	// 使用 morale 包中唯一的嵌入字体，避免 SSE 再保存一份重复资源。
+	fontBytes := morale.FontHYW()
+	if len(fontBytes) == 0 {
+		log.Fatal("读取共享嵌入字体失败")
 	}
 
 	collection, err := opentype.ParseCollection(fontBytes)
@@ -148,9 +146,10 @@ func NameToImage(name string) {
 }
 
 func NameToImageMark(name string) {
-	fontBytes, err := abgiFont.ReadFile("abgiFont/HYW.ttf")
-	if err != nil {
-		log.Fatal(err)
+	// 使用 morale 包中唯一的嵌入字体，避免 SSE 再保存一份重复资源。
+	fontBytes := morale.FontHYW()
+	if len(fontBytes) == 0 {
+		log.Fatal("读取共享嵌入字体失败")
 	}
 
 	collection, err := opentype.ParseCollection(fontBytes)

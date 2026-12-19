@@ -17,9 +17,11 @@ import (
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
+	// 注册 WebP 解码器，使嵌入的 WebP 资源可以通过 image.Decode 读取。
+	_ "golang.org/x/image/webp"
 )
 
-//go:embed assets/morale-report-bg.png assets/HYW.ttf assets/dori-casual.png
+//go:embed assets/morale-report-bg.webp assets/HYW.ttf assets/dori-casual.webp
 var reportAssets embed.FS
 
 const (
@@ -84,7 +86,7 @@ func RenderPNG(report Report, outputPath string) error {
 
 // loadBackground 读取正式嵌入背景并解码。
 func loadBackground() (image.Image, error) {
-	data, err := reportAssets.ReadFile("assets/morale-report-bg.png")
+	data, err := reportAssets.ReadFile("assets/morale-report-bg.webp")
 	if err != nil {
 		return nil, fmt.Errorf("读取收益海报背景失败：%w", err)
 	}
@@ -312,7 +314,7 @@ func drawEliteBreakdown(canvas *image.RGBA, body, small font.Face, rows []EliteB
 
 // drawDori 在海报右下角绘制成熟商会风多莉装饰，不遮挡精英明细文字。
 func drawDori(canvas *image.RGBA) {
-	data, err := reportAssets.ReadFile("assets/dori-casual.png")
+	data, err := reportAssets.ReadFile("assets/dori-casual.webp")
 	if err != nil {
 		return
 	}

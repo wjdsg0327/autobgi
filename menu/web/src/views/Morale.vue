@@ -5195,7 +5195,7 @@ export default {
   color: #ffffff;
   background:
     linear-gradient(90deg, rgba(18, 24, 26, 0.66), rgba(18, 24, 26, 0.12) 78%),
-    url('@/assets/hu-tao-morale-card.png') center 65% / cover no-repeat;
+    url('@/assets/hu-tao-morale-card.webp') center 65% / cover no-repeat;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   text-align: center;
 }
@@ -6011,7 +6011,7 @@ html[data-theme="dark"] .mora-report-page .main-income {
   border-color: var(--abgi-border);
   background:
     linear-gradient(120deg, rgba(28, 28, 30, 0.94) 0%, rgba(28, 28, 30, 0.72) 55%, rgba(11, 12, 16, 0.88) 100%),
-    url('@/assets/hu-tao-morale-card.png') center 65% / cover no-repeat;
+    url('@/assets/hu-tao-morale-card.webp') center 65% / cover no-repeat;
   box-shadow: inset 0 0 0 1px var(--abgi-border), var(--abgi-shadow);
 }
 html[data-theme="dark"] .mora-report-page :is(.report-back, .ledger-button, .ledger-select, .ledger-input) {

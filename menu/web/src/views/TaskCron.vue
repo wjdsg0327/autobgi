@@ -858,7 +858,7 @@ import {
   parseMaaCronConfig,
   serializeMaaCronConfig
 } from '@/utils/maa/maaCronConfig.mjs'
-import catherineDutyImage from '@/assets/catherine-duty.png'
+import catherineDutyImage from '@/assets/catherine-duty.webp'
 
 // --- 逻辑部分保持原样 ---
 

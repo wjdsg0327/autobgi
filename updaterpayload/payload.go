@@ -1,16 +1,17 @@
 package updaterpayload // 内嵌并按内容版本释放独立重启助手。
 
 import ( // 导入内嵌资源与完整性校验依赖。
-	"bytes"         // 从内存读取内嵌可执行文件。
-	"crypto/sha256" // 校验资源与落盘文件完整性。
-	"debug/pe"      // 检查 Windows 可执行文件结构。
-	_ "embed"       // 启用编译期文件嵌入。
-	"fmt"           // 返回可诊断的文件错误。
-	"io"            // 流式计算缓存文件摘要。
-	"os"            // 创建目录、临时文件与原子替换。
-	"path/filepath" // 处理含空格的安装路径。
-	"sync"          // 串行化同进程的缓存复用与过期清理。
-	"time"          // 为短暂文件占用提供有限重试。
+	"bytes"           // 从内存读取内嵌可执行文件。
+	"crypto/sha256"   // 校验资源与落盘文件完整性。
+	"debug/pe"        // 检查 Windows 可执行文件结构。
+	_ "embed"         // 启用编译期文件嵌入。
+	"encoding/binary" // 读取 PE 头中的小端字段。
+	"fmt"             // 返回可诊断的文件错误。
+	"io"              // 流式计算缓存文件摘要。
+	"os"              // 创建目录、临时文件与原子替换。
+	"path/filepath"   // 处理含空格的安装路径。
+	"sync"            // 串行化同进程的缓存复用与过期清理。
+	"time"            // 为短暂文件占用提供有限重试。
 ) // 结束依赖声明。
 
 // 助手由构建脚本先行编译，随后嵌入主程序，客户无需单独安装。
@@ -35,15 +36,32 @@ func Ensure(executablePath string) (string, error) { // 接收主程序位置以
 	return path, nil // 清理或续期失败不能阻断已准备好的正常重启。
 } // 结束内嵌助手入口。
 
+// validatePEExecutable 只校验 PE 与 COFF 必要字段，避免解析压缩文件残留的符号表指针。
+func validatePEExecutable(payload []byte) error { // 检查内嵌助手是否为可执行 PE 文件。
+	if len(payload) < 64 { // DOS 头至少需要包含 e_lfanew 字段。
+		return fmt.Errorf("内嵌重启助手 PE 校验失败: 文件长度不足") // 返回损坏资源诊断。
+	} // 结束 DOS 头长度检查。
+	if payload[0] != 'M' || payload[1] != 'Z' { // DOS 头必须以 MZ 标记开始。
+		return fmt.Errorf("内嵌重启助手 PE 校验失败: DOS 头无效") // 返回非 PE 资源诊断。
+	} // 结束 DOS 头标记检查。
+	peOffset := binary.LittleEndian.Uint32(payload[0x3c:]) // 读取 PE 头在文件中的偏移。
+	if uint64(peOffset)+24 > uint64(len(payload)) {        // 确保签名和 COFF 头完整且避免偏移溢出。
+		return fmt.Errorf("内嵌重启助手 PE 校验失败: PE 头偏移越界") // 返回损坏资源诊断。
+	} // 结束 PE 头范围检查。
+	if string(payload[peOffset:peOffset+4]) != "PE\x00\x00" { // PE 头必须包含标准签名。
+		return fmt.Errorf("内嵌重启助手 PE 校验失败: PE 签名无效") // 返回非 PE 资源诊断。
+	} // 结束 PE 签名检查。
+	characteristics := binary.LittleEndian.Uint16(payload[peOffset+22 : peOffset+24]) // 读取 COFF 头的 Characteristics 字段。
+	if characteristics&pe.IMAGE_FILE_EXECUTABLE_IMAGE == 0 {                          // 文件必须声明为可执行映像。
+		return fmt.Errorf("内嵌重启助手不是可执行程序") // 不尝试启动无效资源。
+	} // 结束可执行属性检查。
+	return nil // PE 头完整且声明为可执行映像。
+} // 结束内嵌助手 PE 校验。
+
 // ensurePayload 按完整摘要隔离版本，避免升级时覆盖仍在运行的助手。
 func ensurePayload(executablePath string, payload []byte) (string, error) { // 处理当前主程序携带的资源。
-	parsed, err := pe.NewFile(bytes.NewReader(payload)) // 拒绝错误的构建资源。
-	if err != nil {                                     // 资源损坏时禁止安排退出。
-		return "", fmt.Errorf("内嵌重启助手 PE 校验失败: %w", err) // 返回构建诊断。
-	} // 结束内嵌资源检查。
-	_ = parsed.Close()                                              // 释放 PE 解析资源。
-	if parsed.Characteristics&pe.IMAGE_FILE_EXECUTABLE_IMAGE == 0 { // 文件必须能作为独立进程运行。
-		return "", fmt.Errorf("内嵌重启助手不是可执行程序") // 不尝试启动无效资源。
+	if err := validatePEExecutable(payload); err != nil { // 资源损坏或不可执行时禁止安排退出。
+		return "", err // 返回内嵌资源校验诊断。
 	} // 结束可执行属性检查。
 	mainPath, err := filepath.Abs(executablePath) // 将安装路径规范化为绝对路径。
 	if err != nil {                               // 路径解析失败时保留原服务。

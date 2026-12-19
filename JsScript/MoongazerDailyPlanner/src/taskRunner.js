@@ -101,21 +101,28 @@ function formatSkippedResin(resin) {
     return details.map(item => (item.name || "未知任务") + "(" + (item.message || item.status) + ")").join("、");
 }
 
-// 只列出至少调用过一条路线的目标，并省略为零的结果项。
+// 列出调用过路线或因冷却跳过路线的目标，并省略为零的结果项。
 function formatPathingDetails(stats, maxItems = 0) {
-    const details = (stats?.details || []).filter(item => Number(item.ranRoutes) > 0);
+    const details = (stats?.details || []).filter(item =>
+        Number(item.ranRoutes) > 0 || Number(item.skippedCooling) > 0);
     if (details.length === 0) return "无";
     const formatted = details.slice(0, maxItems > 0 ? maxItems : details.length).map(item => {
         const materialName = item.materialName || item.materialKey || "未知材料";
         const ownerLabel = formatOwnerLabel(item.owners);
+        const ownerTag = ownerLabel ? "(" + ownerLabel + ")" : "";
+        const ranRoutes = Number(item.ranRoutes) || 0;
+        const skippedCooling = Number(item.skippedCooling) || 0;
+        if (ranRoutes === 0 && skippedCooling > 0) {
+            return materialName + ownerTag + "：冷却跳过" + skippedCooling + "条";
+        }
         const resultParts = [];
         if (Number(item.succeeded) > 0) resultParts.push("成" + item.succeeded);
         if (Number(item.failed) > 0) resultParts.push("失" + item.failed);
         if (Number(item.unconfirmed) > 0) resultParts.push("未确认" + item.unconfirmed);
-        if (Number(item.skippedCooling) > 0) resultParts.push("冷却跳过" + item.skippedCooling);
+        if (skippedCooling > 0) resultParts.push("冷却跳过" + skippedCooling);
         if (Number(item.unmatched) > 0) resultParts.push("无匹配" + item.unmatched);
-        return materialName + (ownerLabel ? "(" + ownerLabel + ")" : "")
-            + "：跑" + item.ranRoutes + "条"
+        return materialName + ownerTag
+            + "：跑" + ranRoutes + "条"
             + (resultParts.length > 0 ? "(" + resultParts.join("/") + ")" : "");
     });
     if (maxItems > 0 && details.length > maxItems) formatted.push("等" + (details.length - maxItems) + "项");
@@ -148,7 +155,23 @@ function formatCompletionNotification(plan, resin, gather, fight, yields, readyU
     const remainingResin = resinStatus && resinStatus.known
         ? "原粹 " + resinStatus.originalResin + " / 浓缩 " + resinStatus.condensedResin
         : "未知";
-    const itemLimit = isNotification ? 8 : 0;
+    const itemLimit = isNotification ? 5 : 0;
+    if (isNotification) {
+        // 推送通知保持紧凑并规避敏感/冗长字段，完整明细保留在 log.info 中。
+        return [
+            "ABGI每日规划结束：" + endStatus + "（耗时 " + elapsedText + "）",
+            "剩余体力：" + remainingResin,
+            "体力：" + formatResinDetails(resin, 4),
+            "采集：" + formatPathingDetails(gather, 4),
+            "讨伐：" + formatPathingDetails(fight, 4),
+            "未满额：" + formatRemainingTargets(plan, 4),
+            "收获：摩拉 " + yields.mora
+                + (yields.talentBooks?.length ? "；天赋书 " + formatYieldItems(yields.talentBooks, itemLimit) : "")
+                + (yields.materials?.length ? "；材料 " + formatYieldItems(yields.materials, itemLimit) : ""),
+            ...(readyUpgrades?.length ? ["可升级：" + formatReadyUpgrades(readyUpgrades)] : []),
+            ...(usedCachedExport ? ["（部分统计使用最近缓存计算）"] : [])
+        ].join("\n");
+    }
     return [
         "ABGI每日规划结束：" + endStatus,
         "耗时：" + elapsedText,
@@ -156,17 +179,17 @@ function formatCompletionNotification(plan, resin, gather, fight, yields, readyU
         plan.summaryText || "未提供规划摘要",
         "执行结果：",
         "树脂任务：" + countText(resin),
-        "体力执行：" + formatResinDetails(resin, isNotification ? 6 : 0),
+        "体力执行：" + formatResinDetails(resin, 0),
         "采集路线：" + countText(gather),
-        "采集执行：" + formatPathingDetails(gather, isNotification ? 6 : 0),
+        "采集执行：" + formatPathingDetails(gather, 0),
         "打怪路线：" + countText(fight),
-        "打怪执行：" + formatPathingDetails(fight, isNotification ? 6 : 0),
-        "仍未满额目标：" + formatRemainingTargets(plan, isNotification ? 6 : 0),
+        "打怪执行：" + formatPathingDetails(fight, 0),
+        "仍未满额目标：" + formatRemainingTargets(plan, 0),
         "体力跳过/失败：" + formatSkippedResin(resin),
         "收益（库存净增长）：",
         "摩拉：" + yields.mora,
-        "天赋书：" + formatYieldItems(yields.talentBooks, itemLimit),
-        "材料：" + formatYieldItems(yields.materials, itemLimit),
+        "天赋书：" + formatYieldItems(yields.talentBooks, 0),
+        "材料：" + formatYieldItems(yields.materials, 0),
         "可升级角色及项目：" + formatReadyUpgrades(readyUpgrades),
         ...(usedCachedExport ? ["最新导出读取失败，收益与可升级项目使用最近缓存计算"] : [])
     ].join("\n");

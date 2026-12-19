@@ -231,7 +231,7 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
     }
     // 按原目标顺序统一收集明细，确保每个目标只出现一次。
     for (const state of targetStates) {
-        if (state.detail && (state.detail.ranRoutes > 0 || state.detail.unmatched > 0)) stats.details.push(state.detail);
+        if (state.detail && (state.detail.ranRoutes > 0 || state.detail.unmatched > 0 || state.detail.skippedCooling > 0)) stats.details.push(state.detail);
     }
     return stats;
 }

@@ -33,7 +33,7 @@
   font-size: 13px;
   /* 生成的低对比纸张纹理只负责增加材质感，内容仍由白色工作区承载。 */
   background-color: #f2f5f8;
-  background-image: url('./bag-paper-texture.png'), radial-gradient(ellipse at 90% 0%, #e5edf4 0, transparent 46%), linear-gradient(135deg, #f5f7fa 0%, #edf1f6 100%);
+  background-image: url('./bag-paper-texture.webp'), radial-gradient(ellipse at 90% 0%, #e5edf4 0, transparent 46%), linear-gradient(135deg, #f5f7fa 0%, #edf1f6 100%);
   background-blend-mode: soft-light, normal, normal;
   background-size: 720px 720px, auto, auto;
 }

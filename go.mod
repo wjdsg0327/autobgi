@@ -35,7 +35,6 @@ require (
 	github.com/iancoleman/orderedmap v0.3.0
 	github.com/inconshreveable/go-update v0.0.0-20160112193335-8152e7eb6ccf
 	github.com/itchyny/volume-go v0.2.2
-	github.com/jinzhu/gorm v1.9.16
 	github.com/jpillora/chisel v1.11.5
 	github.com/kbinani/screenshot v0.0.0-20250624051815-089614a94018
 	github.com/larksuite/oapi-sdk-go/v3 v3.4.25

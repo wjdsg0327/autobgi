@@ -5,7 +5,6 @@ import (
 	"auto-bgi/warehouse"
 	"errors"
 	"fmt"
-	_ "github.com/jinzhu/gorm/dialects/sqlite"
 	"gorm.io/driver/sqlite" // 显式别名，避免冲突
 	"gorm.io/gorm"          // 显式别名，避免本地包名冲突
 	"gorm.io/gorm/logger"
