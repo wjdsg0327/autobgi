@@ -51,6 +51,9 @@ export const createMihoyoApi = (api) => ({
   refreshMysCharacterInfo: (params = {}) => api.post('/api/MysCharacterInfo/Refresh', null, { params, timeout: 180000 }),
   getAutoFightStrategyCharacters: () => api.get('/api/autoFightStrategy/characters'),
   getAutoFightStrategyCandidates: (name) => api.get('/api/autoFightStrategy/candidates', { params: { name } }),
+  // 统一战斗策略工作台读取 BetterGI 本机 AutoFight 目录中的 TXT 与 JSON 文件。
+  getAllAutoFightFiles: () => api.get('/api/autoFightStrategy/files'),
+  getAutoFightFileContent: (path) => api.get('/api/autoFightStrategy/file', { params: { path } }),
   // 策略工作台读取望月最新角色快照，UID 为空时由服务端返回可选账号列表。
   getMoongazerStrategyPanel: (uid) => api.get('/api/autoFightStrategy/moongazer-panel', { params: uid ? { uid } : {} }),
   // TXT 工作区的文件和主机收藏接口与旧生成接口隔离。

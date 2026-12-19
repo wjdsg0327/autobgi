@@ -86,6 +86,8 @@ func registerTaskRoutes(needAuth *gin.RouterGroup, oneLongService *OneLong.OneLo
 		autoFightStrategyController.GET("/candidates", AutoFightStrategyService.Candidates)
 		autoFightStrategyController.GET("/generated", AutoFightStrategyService.Generated)
 		autoFightStrategyController.POST("/generate", AutoFightStrategyService.Generate)
+		autoFightStrategyController.GET("/files", AutoFightStrategyService.Files)
+		autoFightStrategyController.GET("/file", AutoFightStrategyService.File)
 		AutoFightStrategyService.RegisterTXT(autoFightStrategyController) // TXT 工作区沿用现有鉴权并独立管理文件和连招。
 	}
 

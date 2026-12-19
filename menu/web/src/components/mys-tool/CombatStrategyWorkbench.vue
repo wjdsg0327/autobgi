@@ -1,0 +1,192 @@
+<template>
+  <section class="combat-strategy-workbench" aria-label="战斗策略统一工作台">
+    <!-- 顶栏只承载工作台级状态和动作，编辑器内部工具通过稳定 expose 入口接入。 -->
+    <header class="combat-workbench-toolbar">
+      <div class="combat-toolbar-left">
+        <a-button type="text" class="combat-toolbar-icon" :aria-label="sidebarCollapsed ? '展开策略库' : '折叠策略库'" @click="sidebarCollapsed = !sidebarCollapsed">{{ sidebarCollapsed ? '☰' : '‹' }}</a-button>
+        <a-button type="link" size="small" class="combat-back-button" @click="$emit('go-panel')">← 角色面板</a-button>
+        <div class="combat-toolbar-title">
+          <strong>{{ currentState.fileName || '未命名草稿' }}</strong>
+          <span class="combat-format-badge" :class="`combat-format-badge--${currentFormat}`">{{ currentFormat.toUpperCase() }}</span>
+          <span v-if="currentState.dirty" class="combat-dirty-badge">未保存</span>
+        </div>
+        <a-button size="small" type="link" @click="showEmptyGuide">新建 / 起稿</a-button>
+      </div>
+      <div class="combat-toolbar-context">
+        <StrategyContextBar
+          compact
+          :mys-records="mysRecords"
+          :mys-loaded="mysLoaded"
+          :mys-loading="mysLoading"
+          :mys-error="mysError"
+          :mys-uid="mysUid"
+          @update:context="strategyContext = $event"
+          @read-cache="$emit('read-cache')"
+          @go-panel="$emit('go-panel')"
+        />
+      </div>
+      <div class="combat-toolbar-actions">
+        <a-button size="small" :disabled="!currentState.canUndo" @click="activeEditor?.undo?.()">撤销</a-button>
+        <a-button size="small" :disabled="!currentState.canRedo" @click="activeEditor?.redo?.()">重做</a-button>
+        <a-button size="small" @click="openAuxiliary">辅助面板<span v-if="currentState.errorCount" class="combat-error-count">{{ currentState.errorCount }}</span></a-button>
+        <a-button size="small" @click="openAi">AI 生成 / 微调</a-button>
+        <a-button type="primary" size="small" :loading="currentState.busy" :disabled="!currentState.canSave" @click="saveCurrent">保存 / 写入 BetterGI</a-button>
+      </div>
+    </header>
+
+    <div class="combat-workbench-body" :class="{ 'combat-workbench-body--sidebar-collapsed': sidebarCollapsed }">
+      <CombatStrategySidebar
+        v-show="!sidebarCollapsed"
+        ref="sidebarRef"
+        @select-local="openLocalFile"
+      />
+      <main class="combat-workbench-canvas">
+        <CombatStrategyEmptyGuide
+          v-if="!activeStrategy"
+          @open-local="showLocalStrategies"
+          @panel-generate="startPanelGeneration"
+          @new-txt="newTxt"
+          @new-json="newJson"
+        />
+        <TxtCombatStrategyEditor
+          v-else-if="currentFormat === 'txt'"
+          ref="txtEditorRef"
+          embedded
+          :character-records="strategyContext.records"
+          :data-source="strategyContext.dataSource"
+          :moongazer-uid="strategyContext.moongazerUid"
+          @state-change="updateState"
+          @convert-to-json="handleTxtToJson"
+        />
+        <JsonCombatStrategyEditor
+          v-else
+          ref="jsonEditorRef"
+          embedded
+          :character-records="strategyContext.records"
+          :character-loaded="strategyContext.loaded"
+          :character-loading="strategyContext.loading"
+          :data-source="strategyContext.dataSource"
+          :moongazer-uid="strategyContext.moongazerUid"
+          :external-txt-draft="pendingTxtToJson"
+          @state-change="updateState"
+        />
+      </main>
+    </div>
+  </section>
+</template>
+
+<script setup>
+// 统一工作台只编排编辑器契约、文件选择和数据上下文，不复制编辑器内部业务。
+import { computed, nextTick, ref } from 'vue'
+import { message } from 'ant-design-vue'
+import { apiMethods } from '@/utils/api'
+import StrategyContextBar from './StrategyContextBar.vue'
+import CombatStrategySidebar from './CombatStrategySidebar.vue'
+import CombatStrategyEmptyGuide from './CombatStrategyEmptyGuide.vue'
+import TxtCombatStrategyEditor from './TxtCombatStrategyEditor.vue'
+import JsonCombatStrategyEditor from './JsonCombatStrategyEditor.vue'
+
+const props = defineProps({
+  mysRecords: { type: Array, default: () => [] },
+  mysLoaded: { type: Boolean, default: false },
+  mysLoading: { type: Boolean, default: false },
+  mysError: { type: String, default: '' },
+  mysUid: { type: [String, Number], default: '' },
+})
+const emit = defineEmits(['read-cache', 'go-panel'])
+
+const sidebarCollapsed = ref(false)
+const activeStrategy = ref(null)
+const currentFormat = ref('txt')
+const currentState = ref({ fileName: '', format: 'txt', dirty: false, canSave: false, busy: false, canUndo: false, canRedo: false, errorCount: 0, warningCount: 0 })
+const strategyContext = ref({ dataSource: 'mys', moongazerUid: '', records: [], loaded: false, loading: false, error: '' })
+const txtEditorRef = ref(null)
+const jsonEditorRef = ref(null)
+const pendingTxtToJson = ref(null)
+const activeEditor = computed(() => currentFormat.value === 'txt' ? txtEditorRef.value : jsonEditorRef.value)
+
+const unwrapData = (response) => response?.data && typeof response.data === 'object' ? response.data : response || {}
+const errorText = (error, fallback) => String(error?.message || error?.error || error?.response?.data?.message || fallback)
+
+const updateState = (state) => {
+  currentState.value = { ...currentState.value, ...(state || {}) }
+  if (state?.format) currentFormat.value = state.format
+}
+const showEmptyGuide = () => { activeStrategy.value = null; currentState.value = { ...currentState.value, fileName: '', dirty: false, canSave: false, canUndo: false, canRedo: false, errorCount: 0 } }
+// 空状态入口展开本机策略侧栏，供用户选择已有文件。
+const showLocalStrategies = () => { sidebarCollapsed.value = false }
+
+const openLocalFile = async (item) => {
+  try {
+    const data = unwrapData(await apiMethods.getAutoFightFileContent(item.path))
+    const format = String(item.format || data.format || '').toLowerCase()
+    activeStrategy.value = { fileName: item.path || item.name, format }
+    currentFormat.value = format === 'json' ? 'json' : 'txt'
+    currentState.value = { ...currentState.value, fileName: item.path || item.name, format: currentFormat.value, dirty: false }
+    await nextTick()
+    if (currentFormat.value === 'txt') {
+      txtEditorRef.value?.loadExternalContent(item.path || item.name, data.content || '')
+    } else {
+      jsonEditorRef.value?.loadExternalStrategy(item.path || item.name, JSON.parse(data.content || '{}'))
+    }
+  } catch (error) {
+    message.error(errorText(error, '打开本机策略失败'))
+  }
+}
+
+const newTxt = async () => {
+  activeStrategy.value = { fileName: '', format: 'txt' }
+  currentFormat.value = 'txt'
+  pendingTxtToJson.value = null
+  await nextTick()
+  await txtEditorRef.value?.newDocument?.()
+}
+const newJson = async () => {
+  activeStrategy.value = { fileName: '', format: 'json' }
+  currentFormat.value = 'json'
+  pendingTxtToJson.value = null
+  await nextTick()
+  jsonEditorRef.value?.resetStrategy?.()
+}
+const startPanelGeneration = async () => {
+  await newJson()
+  jsonEditorRef.value?.openAIDrawer?.('panel-generate')
+}
+const handleTxtToJson = async (draft) => {
+  pendingTxtToJson.value = draft ? { ...draft } : null
+  activeStrategy.value = { fileName: draft?.fileName || '新战斗策略.json', format: 'json' }
+  currentFormat.value = 'json'
+  await nextTick()
+  jsonEditorRef.value?.openAIDrawer?.('convert')
+}
+const openAuxiliary = () => {
+  if (currentFormat.value === 'txt') txtEditorRef.value?.openAuxDrawer?.(currentState.value.errorCount ? 'diagnostics' : 'preview')
+  else jsonEditorRef.value?.openPreviewDrawer?.(currentState.value.errorCount ? 'diagnostics' : 'preview')
+}
+const openAi = () => { if (currentFormat.value === 'json') jsonEditorRef.value?.openAIDrawer?.('refine'); else message.info('TXT 策略可先转换为 JSON，再使用 AI 生成 / 微调') }
+const saveCurrent = () => activeEditor.value?.save?.()
+
+// 保留外部传入属性的响应式引用，避免工作台包裹后丢失面板状态更新。
+void props
+</script>
+
+<style scoped>
+/* 三段式布局让顶栏、策略库和中央画布拥有稳定的视觉边界。 */
+.combat-strategy-workbench { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: calc(100vh - 106px); overflow: hidden; border: 1px solid #eadfec; border-radius: 17px; background: #fffaff; color: #3f3349; box-shadow: 0 12px 30px rgba(112, 76, 121, .09); }
+.combat-workbench-toolbar { display: grid; grid-template-columns: minmax(270px, .9fr) minmax(250px, 1fr) minmax(440px, 1.4fr); gap: 12px; align-items: center; min-height: 58px; padding: 8px 11px; border-bottom: 1px solid #eadfec; background: rgba(255,255,255,.92); }.combat-toolbar-left, .combat-toolbar-actions, .combat-toolbar-title { display: flex; align-items: center; gap: 8px; min-width: 0; }.combat-toolbar-left { overflow: hidden; }.combat-toolbar-icon { width: 30px; padding: 0; color: #704c79; font-size: 19px; }.combat-toolbar-title { overflow: hidden; }.combat-toolbar-title strong { overflow: hidden; max-width: 210px; color: #493d52; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }.combat-format-badge, .combat-dirty-badge { flex: 0 0 auto; padding: 3px 6px; border-radius: 5px; font-size: 10px; font-weight: 900; }.combat-format-badge--txt { background: #fce4f0; color: #a61d65; }.combat-format-badge--json { background: #e9e3f6; color: #5b4a8b; }.combat-dirty-badge { background: #fff0c9; color: #805000; }.combat-toolbar-left :deep(.ant-btn-link) { padding: 0 3px; color: #b24c89; font-size: 12px; }.combat-back-button { flex: 0 0 auto; }
+.combat-toolbar-context { min-width: 0; }.combat-toolbar-context :deep(.strategy-context-bar) { width: 100%; }.combat-toolbar-actions { justify-content: flex-end; flex-wrap: wrap; }.combat-toolbar-actions :deep(.ant-btn) { min-height: 29px; padding: 3px 9px; color: #493d52; font-size: 12px; }.combat-toolbar-actions :deep(.ant-btn-primary) { color: #fff; background: #b24c89; border-color: #b24c89; }.combat-error-count { display: inline-flex; min-width: 17px; height: 17px; align-items: center; justify-content: center; margin-left: 5px; border-radius: 50%; background: #a83e4b; color: #fff; font-size: 10px; }
+.combat-workbench-body { display: grid; grid-template-columns: 276px minmax(0, 1fr); min-height: 0; }.combat-workbench-body--sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }.combat-workbench-canvas { min-width: 0; min-height: 0; overflow: auto; background: linear-gradient(135deg, #fff, #fff9fd 72%, #f8f2fb); }.combat-workbench-canvas :deep(.txt-workspace--embedded), .combat-workbench-canvas :deep(.json-strategy-workbench--embedded) { min-height: 100%; padding: 18px; }
+@media (max-width: 1180px) { .combat-workbench-toolbar { grid-template-columns: minmax(260px, 1fr) minmax(220px, .9fr); }.combat-toolbar-actions { grid-column: 1 / -1; justify-content: flex-start; }.combat-strategy-workbench { min-height: calc(100vh - 76px); } }
+@media (max-width: 720px) { .combat-workbench-toolbar { grid-template-columns: 1fr; gap: 5px; }.combat-toolbar-context { order: 3; }.combat-toolbar-actions { order: 2; }.combat-workbench-body { grid-template-columns: 1fr; }.combat-workbench-canvas :deep(.txt-workspace--embedded), .combat-workbench-canvas :deep(.json-strategy-workbench--embedded) { padding: 10px; }.combat-strategy-workbench { border-radius: 11px; } }
+</style>
+
+<style>
+/* 深色主题覆盖工作台外框、顶栏、画布和按钮，避免浅色渐变透出。 */
+html[data-theme="dark"] .combat-strategy-workbench { color: var(--abgi-text); background: var(--abgi-surface) !important; border-color: var(--abgi-border) !important; box-shadow: var(--abgi-shadow) !important; }
+html[data-theme="dark"] .combat-workbench-toolbar { background: var(--abgi-surface-2) !important; border-color: var(--abgi-separator) !important; }
+html[data-theme="dark"] .combat-toolbar-title strong, html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn:not(.ant-btn-primary)) { color: var(--abgi-text) !important; }
+html[data-theme="dark"] .combat-toolbar-icon, html[data-theme="dark"] .combat-back-button, html[data-theme="dark"] .combat-toolbar-left :deep(.ant-btn-link) { color: var(--abgi-accent-text) !important; }
+html[data-theme="dark"] .combat-format-badge, html[data-theme="dark"] .combat-dirty-badge { background: var(--abgi-accent-soft) !important; color: var(--abgi-accent-text) !important; }
+html[data-theme="dark"] .combat-workbench-canvas { background: var(--abgi-bg) !important; }
+html[data-theme="dark"] .combat-toolbar-actions :deep(.ant-btn-primary) { color: var(--abgi-text) !important; background: var(--abgi-accent) !important; border-color: var(--abgi-accent) !important; }
+</style>

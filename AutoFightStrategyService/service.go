@@ -11,10 +11,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -27,6 +30,21 @@ type generateRequest struct {
 	Content        string   `json:"content"`
 	Format         string   `json:"format"`
 	FileName       string   `json:"fileName"`
+}
+
+// StrategyFileItem 是战斗策略工作台统一文件列表中的一项。
+type StrategyFileItem struct {
+	Path         string `json:"path"`
+	Name         string `json:"name"`
+	Format       string `json:"format"`
+	Size         int64  `json:"size"`
+	UpdatedAt    string `json:"updatedAt"`
+	HasTxtShadow bool   `json:"hasTxtShadow"`
+}
+
+// StrategyFileList 是统一文件列表响应的数据部分。
+type StrategyFileList struct {
+	Items []StrategyFileItem `json:"items"`
 }
 
 // Characters 返回合并 BetterGI 动态角色资产和内置策略数量的角色目录。
@@ -155,6 +173,175 @@ func Generate(c *gin.Context) {
 			"fileName":       strategyFileName,
 		},
 	})
+}
+
+// Files 递归扫描 BetterGI/User/AutoFight 下的 TXT 与 JSON 策略文件。
+func Files(c *gin.Context) {
+	items, err := listStrategyFiles()
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"status": "success", "data": StrategyFileList{Items: items}})
+}
+
+// File 读取指定策略原始内容，路径校验后不会允许访问 AutoFight 目录之外。
+func File(c *gin.Context) {
+	path, err := normalizeUnifiedStrategyPath(c.Query("path"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
+		return
+	}
+	base, err := unifiedStrategyRoot()
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
+		return
+	}
+	root, err := os.OpenRoot(base)
+	if err != nil {
+		status := http.StatusBadRequest
+		if os.IsNotExist(err) {
+			status = http.StatusNotFound
+		}
+		c.JSON(status, gin.H{"status": "error", "message": "战斗策略文件不存在或不可读取"})
+		return
+	}
+	defer root.Close()
+	file, err := root.Open(path)
+	if err != nil {
+		status := http.StatusBadRequest
+		if os.IsNotExist(err) {
+			status = http.StatusNotFound
+		}
+		c.JSON(status, gin.H{"status": "error", "message": "战斗策略文件不存在或不可读取"})
+		return
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "策略路径不是普通文件"})
+		return
+	}
+	content, err := io.ReadAll(file)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "读取战斗策略文件失败"})
+		return
+	}
+	format := strings.TrimPrefix(strings.ToLower(filepath.Ext(path)), ".")
+	c.JSON(http.StatusOK, gin.H{"status": "success", "data": gin.H{"path": path, "format": format, "content": string(content)}})
+}
+
+// listStrategyFiles 通过物理根目录遍历，跳过链接文件，避免扫描越出 AutoFight。
+func listStrategyFiles() ([]StrategyFileItem, error) {
+	root, err := unifiedStrategyRoot()
+	if err != nil {
+		return nil, err
+	}
+	items := make([]StrategyFileItem, 0)
+	if _, statErr := os.Stat(root); os.IsNotExist(statErr) {
+		return items, nil
+	} else if statErr != nil {
+		return nil, fmt.Errorf("访问战斗策略目录失败: %w", statErr)
+	}
+	known := make(map[string]struct{})
+	walkErr := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if entry.Type()&os.ModeSymlink != 0 {
+			if entry.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if entry.IsDir() {
+			return nil
+		}
+		info, statErr := entry.Info()
+		if statErr != nil || !info.Mode().IsRegular() {
+			return nil
+		}
+		extension := strings.ToLower(filepath.Ext(path))
+		if extension != ".txt" && extension != ".json" {
+			return nil
+		}
+		relative, relErr := filepath.Rel(root, path)
+		if relErr != nil {
+			return nil
+		}
+		relative = filepath.ToSlash(relative)
+		name := strings.TrimSuffix(filepath.Base(relative), filepath.Ext(relative))
+		items = append(items, StrategyFileItem{Path: relative, Name: name, Format: strings.TrimPrefix(extension, "."), Size: info.Size(), UpdatedAt: info.ModTime().UTC().Format(time.RFC3339)})
+		known[strings.ToLower(relative)] = struct{}{}
+		return nil
+	})
+	if walkErr != nil {
+		return nil, fmt.Errorf("扫描战斗策略目录失败: %w", walkErr)
+	}
+	for index := range items {
+		if items[index].Format != "json" {
+			continue
+		}
+		shadow := strings.TrimSuffix(strings.ToLower(items[index].Path), ".json") + ".txt"
+		_, items[index].HasTxtShadow = known[shadow]
+	}
+	sort.Slice(items, func(i, j int) bool { return strings.ToLower(items[i].Path) < strings.ToLower(items[j].Path) })
+	return items, nil
+}
+
+// unifiedStrategyRoot 解析 BetterGI User 目录下的 AutoFight 实际目录。
+func unifiedStrategyRoot() (string, error) {
+	betterGIRoot := strings.TrimSpace(config.Cfg.BetterGIAddress)
+	if betterGIRoot == "" {
+		return "", fmt.Errorf("BetterGIAddress 为空，无法定位战斗策略目录")
+	}
+	userRoot, err := bgipath.ResolveBetterGIUserDir(betterGIRoot)
+	if err != nil {
+		return "", fmt.Errorf("无法定位 BetterGI User 目录: %w", err)
+	}
+	strategyRoot := filepath.Join(userRoot, "AutoFight")
+	if _, err = os.Lstat(strategyRoot); os.IsNotExist(err) {
+		if _, shortcutErr := os.Lstat(strategyRoot + ".lnk"); os.IsNotExist(shortcutErr) {
+			// 尚未创建 AutoFight 目录时列表返回空数组，读取接口仍返回文件不存在。
+			return filepath.Abs(filepath.Clean(strategyRoot))
+		} else if shortcutErr != nil {
+			return "", fmt.Errorf("检查战斗策略目录快捷方式失败: %w", shortcutErr)
+		}
+	} else if err != nil {
+		return "", fmt.Errorf("检查战斗策略目录失败: %w", err)
+	}
+	root, err := bgipath.ResolveBetterGIUserSubpath(betterGIRoot, "AutoFight")
+	if err != nil {
+		return "", fmt.Errorf("无法定位战斗策略目录: %w", err)
+	}
+	return filepath.Abs(filepath.Clean(root))
+}
+
+// normalizeUnifiedStrategyPath 允许统一接口使用子目录，并严格限制扩展名。
+func normalizeUnifiedStrategyPath(raw string) (string, error) {
+	raw = strings.TrimSpace(strings.ReplaceAll(raw, "\\", "/"))
+	if raw == "" || len(raw) > 240 || strings.HasPrefix(raw, "/") || filepath.VolumeName(raw) != "" {
+		return "", fmt.Errorf("策略路径不能为空、不能为绝对路径且不能超过 240 字节")
+	}
+	for _, part := range strings.Split(raw, "/") {
+		if part == "" || part == "." || part == ".." || strings.ContainsAny(part, `<>:"|?*`) || strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
+			return "", fmt.Errorf("策略路径包含不允许的目录或文件名")
+		}
+		for _, char := range part {
+			if char < 32 {
+				return "", fmt.Errorf("策略路径不能含控制字符")
+			}
+		}
+	}
+	clean := filepath.Clean(filepath.FromSlash(raw))
+	extension := strings.ToLower(filepath.Ext(clean))
+	if extension != ".txt" && extension != ".json" {
+		return "", fmt.Errorf("战斗策略文件必须使用 .txt 或 .json 扩展名")
+	}
+	if strings.TrimSpace(strings.TrimSuffix(filepath.Base(clean), filepath.Ext(clean))) == "" {
+		return "", fmt.Errorf("战斗策略文件名不能为空")
+	}
+	return clean, nil
 }
 
 // GenerateStrategyFile 校验角色和内容后，固定覆盖写入 ABGI 生成策略文件。

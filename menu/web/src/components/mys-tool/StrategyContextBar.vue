@@ -1,5 +1,38 @@
 <template>
-  <section class="strategy-context-bar" aria-label="战斗策略数据上下文">
+  <section v-if="props.compact" class="strategy-context-bar strategy-context-bar--compact" aria-label="战斗策略数据上下文">
+    <!-- 紧凑模式把数据源、UID 和读取入口压成一行，详情面板仍复用完整读取逻辑。 -->
+    <div class="strategy-context-compact-main">
+      <a-radio-group v-model:value="dataSource" size="small" button-style="solid" aria-label="策略数据来源">
+        <a-radio-button value="mys">米游社</a-radio-button>
+        <a-radio-button value="moongazer">望月</a-radio-button>
+      </a-radio-group>
+      <span class="strategy-context-compact-divider" aria-hidden="true"></span>
+      <span class="strategy-context-compact-summary">
+        <strong>{{ dataSource === 'mys' ? (mysUid ? `UID ${mysUid}` : '米游社未选 UID') : '望月快照' }}</strong>
+        <span>{{ effectiveLoaded ? `${effectiveRecords.length} 位角色` : '未读取' }}</span>
+      </span>
+      <a-select
+        v-if="dataSource === 'moongazer' && uidOptions.length"
+        v-model:value="moongazerUid"
+        class="strategy-context-compact-uid"
+        size="small"
+        :options="uidOptions"
+        :loading="loading"
+        aria-label="望月 UID"
+        @change="selectUid"
+      />
+      <a-button type="link" size="small" @click="compactDetailsOpen = !compactDetailsOpen">{{ compactDetailsOpen ? '收起' : '详情' }}</a-button>
+    </div>
+    <div v-if="compactDetailsOpen" class="strategy-context-compact-details">
+      <span v-if="dataSource === 'mys'">{{ mysLoaded ? '已复用角色面板缓存' : '尚未加载角色面板缓存' }}</span>
+      <span v-else>{{ loaded ? '已读取望月最新角色快照' : '等待读取望月快照' }}</span>
+      <a-button v-if="dataSource === 'mys'" size="small" :loading="mysLoading" @click="$emit('read-cache')">读取缓存</a-button>
+      <a-button v-else size="small" :loading="loading" @click="loadPanel(moongazerUid)">刷新</a-button>
+      <a-button v-if="dataSource === 'mys'" type="link" size="small" @click="$emit('go-panel')">角色面板</a-button>
+      <span v-if="effectiveError" class="strategy-context-compact-error">{{ effectiveError }}</span>
+    </div>
+  </section>
+  <section v-else class="strategy-context-bar" aria-label="战斗策略数据上下文">
     <div class="strategy-context-heading">
       <div>
         <span class="strategy-context-eyebrow">STRATEGY CONTEXT</span>
@@ -81,6 +114,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { apiMethods } from '@/utils/api'
 
 const props = defineProps({
+  // 工作台顶栏使用紧凑模式，独立使用场景继续显示完整上下文卡片。
+  compact: { type: Boolean, default: false },
   // 米游社状态由父页面传入，保证原角色面板仍是唯一缓存来源。
   mysRecords: { type: Array, default: () => [] },
   mysLoaded: { type: Boolean, default: false },
@@ -103,6 +138,7 @@ const writeStorage = (key, value) => {
 }
 
 const dataSource = ref(readStorage(DATA_SOURCE_KEY, 'mys') === 'moongazer' ? 'moongazer' : 'mys')
+const compactDetailsOpen = ref(false)
 const moongazerUid = ref(readStorage(MOONGAZER_UID_KEY))
 const records = ref([])
 const uidOptions = ref([])
@@ -214,6 +250,18 @@ onMounted(() => {
 <style scoped>
 /* 上下文栏沿用工作台的粉紫色卡片，重点突出来源和当前有效角色数。 */
 .strategy-context-bar { margin-bottom: 16px; padding: 16px 18px; border: 1px solid #eadfec; border-radius: 16px; background: linear-gradient(135deg, #fffaff, #f9f3fb); color: #3f3349; box-shadow: 0 5px 18px #49335508; }
+.strategy-context-bar--compact { display: grid; gap: 8px; margin: 0; padding: 5px 8px; border-radius: 999px; box-shadow: none; }
+.strategy-context-compact-main, .strategy-context-compact-summary, .strategy-context-compact-details { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.strategy-context-compact-main { justify-content: center; }
+.strategy-context-compact-main :deep(.ant-radio-button-wrapper) { min-height: 25px; padding: 2px 9px; color: #6f6478; font-size: 12px; line-height: 20px; }
+.strategy-context-compact-main :deep(.ant-radio-button-wrapper-checked) { color: #fff; background: #704c79; border-color: #704c79; }
+.strategy-context-compact-divider { width: 1px; height: 18px; background: #decde1; }
+.strategy-context-compact-summary { overflow: hidden; white-space: nowrap; }
+.strategy-context-compact-summary strong { overflow: hidden; color: #493d52; font-size: 12px; text-overflow: ellipsis; }
+.strategy-context-compact-summary span, .strategy-context-compact-details > span { color: #6f6478; font-size: 12px; }
+.strategy-context-compact-uid { width: 118px; }
+.strategy-context-compact-details { flex-wrap: wrap; justify-content: center; padding: 5px 8px 1px; border-top: 1px solid #eadfec; }
+.strategy-context-compact-error { color: #a83e4b !important; }
 .strategy-context-heading, .strategy-context-content, .strategy-context-moongazer-row, .strategy-context-summary, .strategy-context-actions { display: flex; align-items: center; gap: 12px; }
 .strategy-context-heading { justify-content: space-between; flex-wrap: wrap; }
 .strategy-context-eyebrow { color: #704c79; font-size: 11px; font-weight: 700; letter-spacing: 1.8px; }
@@ -230,4 +278,10 @@ html[data-theme="dark"] .strategy-context-bar { background: var(--abgi-surface) 
 html[data-theme="dark"] .strategy-context-heading p, html[data-theme="dark"] .strategy-context-hint, html[data-theme="dark"] .strategy-context-summary > span:not(.strategy-context-dot) { color: var(--abgi-text-secondary) !important; }
 html[data-theme="dark"] .strategy-context-eyebrow { color: var(--abgi-accent-text) !important; }
 html[data-theme="dark"] .strategy-context-actions :deep(.ant-btn:focus-visible), html[data-theme="dark"] .strategy-context-heading :deep(.ant-radio-button-wrapper:focus-visible) { outline-color: var(--abgi-accent-text) !important; }
+html[data-theme="dark"] .strategy-context-compact-main :deep(.ant-radio-button-wrapper) { color: var(--abgi-text-secondary) !important; background: var(--abgi-surface-2) !important; border-color: var(--abgi-border) !important; }
+html[data-theme="dark"] .strategy-context-compact-main :deep(.ant-radio-button-wrapper-checked) { color: var(--abgi-text) !important; background: var(--abgi-accent) !important; border-color: var(--abgi-accent) !important; }
+html[data-theme="dark"] .strategy-context-compact-summary strong { color: var(--abgi-text) !important; }
+html[data-theme="dark"] .strategy-context-compact-summary span, html[data-theme="dark"] .strategy-context-compact-details > span { color: var(--abgi-text-secondary) !important; }
+html[data-theme="dark"] .strategy-context-compact-divider, html[data-theme="dark"] .strategy-context-compact-details { border-color: var(--abgi-separator) !important; background: transparent !important; }
+html[data-theme="dark"] .strategy-context-bar :deep(.ant-select-selector) { color: var(--abgi-text) !important; background: var(--abgi-field) !important; border-color: var(--abgi-field-border) !important; }
 </style>

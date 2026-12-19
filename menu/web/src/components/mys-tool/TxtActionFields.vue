@@ -117,4 +117,5 @@ html[data-theme="dark"] .txt-action-fields :is(.ant-input, .ant-input-affix-wrap
   border-color: var(--abgi-field-border) !important;
   color: var(--abgi-text) !important;
 }
+html[data-theme="dark"] .txt-action-fields .txt-time-stepper .ant-btn:hover { color: var(--abgi-text) !important; background: var(--abgi-surface-hover) !important; border-color: var(--abgi-accent) !important; }
 </style>

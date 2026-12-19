@@ -1,7 +1,7 @@
 <template>
-  <section class="txt-workspace" aria-label="TXT 战斗策略工作区">
+  <section class="txt-workspace" :class="{ 'txt-workspace--embedded': props.embedded }" aria-label="TXT 战斗策略工作区">
     <!-- 标题和操作始终显示文件身份，区分未保存草稿、原策略和当前会话副本。 -->
-    <header class="txt-topbar">
+    <header v-if="!props.embedded" class="txt-topbar">
       <div><span class="txt-eyebrow">TXT 战斗策略</span><h2>{{ vm.path || '新策略' }}<span v-if="vm.dirty" class="txt-dirty">未保存</span></h2><p>中文编排与文本同步，连招随选随插。</p></div>
       <div class="txt-toolbar">
         <a-button :disabled="vm.busy" @click="vm.newDocument">新建</a-button>
@@ -23,7 +23,7 @@
 
     <div class="txt-layout">
       <!-- 文件栏从 BetterGI 实际目录读取，完整相对路径用于区分子目录同名策略。 -->
-       <aside class="txt-files txt-panel" :class="{ 'txt-files--collapsed': filesCollapsed }">
+        <aside v-if="!props.embedded" class="txt-files txt-panel" :class="{ 'txt-files--collapsed': filesCollapsed }">
          <div class="txt-panel-title"><strong v-if="!filesCollapsed">策略文件</strong><a-button type="text" size="small" :aria-expanded="!filesCollapsed" aria-controls="txt-file-list" @click="filesCollapsed = !filesCollapsed">{{ filesCollapsed ? '展开' : '折叠' }}</a-button><a-button v-if="!filesCollapsed" type="text" size="small" aria-label="刷新策略文件" @click="vm.loadFiles">刷新</a-button></div>
          <template v-if="!filesCollapsed">
            <a-input v-model:value="vm.fileSearch" placeholder="搜索文件或目录" allow-clear aria-label="搜索策略文件" />
@@ -34,7 +34,7 @@
        </aside>
 
        <!-- 桌面默认分屏，小屏幕自动切换为单栏；编辑器实例始终保留。 -->
-       <div class="txt-view-switch"><span>编辑视图</span><a-radio-group v-model:value="editorView" button-style="solid" aria-label="编辑视图"><a-radio-button value="split">分屏对比</a-radio-button><a-radio-button value="visual">仅中文编排</a-radio-button><a-radio-button value="text">仅 TXT 文本</a-radio-button></a-radio-group></div>
+        <div class="txt-view-switch"><span>编辑视图</span><a-radio-group v-model:value="editorView" button-style="solid" aria-label="编辑视图"><a-radio-button value="split">分屏对比</a-radio-button><a-radio-button value="visual">仅中文编排</a-radio-button><a-radio-button value="text">仅 TXT 文本</a-radio-button></a-radio-group></div>
        <main v-show="editorView !== 'text'" class="txt-visual txt-panel">
         <div class="txt-panel-title"><strong>出场与动作</strong><span>{{ vm.parsed.segments.length }} 段</span></div>
         <div class="txt-new-character"><a-select v-model:value="vm.newCharacter" :options="vm.characterOptions" show-search placeholder="选择角色" aria-label="新增出场角色" /><a-button :disabled="!vm.catalogReady" @click="vm.appendSegment()">＋ 出场段</a-button></div>
@@ -69,7 +69,7 @@
       </section>
 
       <!-- 素材库将通用、角色和主机收藏分开，来源和适用条件在插入前展示。 -->
-       <div class="txt-bottom-tabs txt-panel">
+        <div v-if="!props.embedded" class="txt-bottom-tabs txt-panel">
        <a-tabs v-model:active-key="bottomTab" aria-label="策略辅助区">
        <a-tab-pane key="library" tab="连招库">
        <section class="txt-library">
@@ -89,8 +89,42 @@
         <section class="txt-diagnostics"><div class="txt-panel-title"><strong>检查结果</strong><a :href="vm.catalog.docUrl || 'https://www.bettergi.com/feats/task/domain.html'" target="_blank" rel="noreferrer">官方语法文档 ↗</a></div><a-alert v-if="vm.remoteError" type="warning" :message="`服务端校验暂不可用：${vm.remoteError}；保存时会再次校验`" /><ul><li v-for="(item, index) in vm.diagnostics" :key="`${item.from}-${index}`" :class="item.severity"><button @click="vm.jumpTo(item)"><strong>{{ item.severity === 'error' ? '错误' : '建议' }} · {{ item.line }}:{{ item.column }}</strong><span>{{ item.message }}</span></button><a-button v-if="item.message.includes('行尾注释')" size="small" @click="vm.fixComment(item)">移到上一行</a-button><a-button v-if="item.fixType" size="small" type="primary" @click="vm.fixDiagnostic(item)">{{ item.fixLabel }}</a-button></li></ul><p v-if="!vm.diagnostics.length" class="txt-hint">当前没有发现语法问题。</p></section>
        </a-tab-pane>
        </a-tabs>
-       </div>
-    </div>
+        </div>
+
+        <!-- 嵌入工作台把低频辅助内容放入抽屉，主画布只保留编排和源码。 -->
+        <div v-if="props.embedded" class="txt-embedded-tools">
+          <div class="txt-embedded-tool-copy"><strong>策略辅助区</strong><span>连招库、执行顺序和语法检查按需展开</span></div>
+          <div class="txt-row">
+            <a-button @click="openAuxDrawer('library')">连招库</a-button>
+            <a-button @click="openAuxDrawer('preview')">执行顺序预览</a-button>
+            <a-button :danger="vm.errors.length > 0" @click="openAuxDrawer('diagnostics')">检查结果 <a-badge v-if="vm.errors.length" :count="vm.errors.length" :overflow-count="99" /></a-button>
+          </div>
+        </div>
+
+        <!-- 抽屉内复用 TXT 的原有辅助逻辑，不改变插入、预览和诊断行为。 -->
+        <a-drawer v-if="props.embedded" v-model:open="auxDrawerOpen" :title="auxDrawerTitle" placement="right" width="min(760px, 94vw)" root-class-name="txt-aux-drawer">
+          <div class="txt-bottom-tabs txt-panel txt-bottom-tabs--drawer">
+            <a-tabs v-model:active-key="bottomTab" aria-label="策略辅助区">
+              <a-tab-pane key="library" tab="连招库">
+                <section class="txt-library">
+                  <div class="txt-panel-title"><strong>连招库</strong><a-input v-model:value="vm.librarySearch" placeholder="搜索名称、角色或说明" allow-clear style="max-width: 280px" aria-label="搜索连招" /></div>
+                  <a-tabs v-model:active-key="vm.libraryTab"><a-tab-pane key="generic" tab="通用片段" /><a-tab-pane key="character" tab="角色连招" /><a-tab-pane key="personal" tab="我的连招 · 主机共享" /></a-tabs>
+                  <p v-if="vm.libraryTab === 'character' && !vm.librarySearch" class="txt-hint">显示 {{ vm.segment?.character || vm.newCharacter || '所有角色' }} 的连招；搜索可查看其他角色。</p>
+                  <div v-if="vm.libraryTab === 'personal'" class="txt-row"><span class="txt-hint">电脑和手机共用这台 ABGI 的收藏。</span><a-button size="small" @click="vm.refreshSnippets">刷新收藏</a-button></div>
+                  <a-alert v-if="vm.snippetError" type="error" :message="vm.snippetError" />
+                  <div class="txt-snippets"><article v-for="item in vm.libraryItems" :key="item.id" class="txt-snippet"><div><strong>{{ item.name }}</strong><span v-if="item.character" class="txt-chip">{{ item.character }}</span></div><p>{{ item.description }}</p><code>{{ item.content }}</code><div class="txt-row"><a-button type="primary" size="small" @click="vm.openSnippet(item)">预览并插入</a-button><template v-if="item.category === 'personal'"><a-button size="small" @click="vm.editFavorite(item)">编辑</a-button><a-button size="small" danger @click="vm.deleteFavorite(item)">删除</a-button></template><small v-else>{{ /^https:/u.test(item.source) ? '来源：BetterGI 官方示例' : item.source }}</small></div></article><a-empty v-if="!vm.libraryItems.length" :image="simpleImage" description="暂无匹配连招" /></div>
+                </section>
+              </a-tab-pane>
+              <a-tab-pane key="preview" tab="执行顺序预览">
+                <section class="txt-bottom"><div class="txt-panel-title"><strong>执行顺序预览</strong><label>第 <a-input-number v-model:value="vm.previewRound" :min="1" :max="2147483647" :precision="0" size="small" aria-label="预览轮次" /> 轮</label></div><div class="txt-preview"><div v-for="(item, index) in vm.preview" :key="item.from"><span>{{ index + 1 }}</span><strong>{{ item.character }}</strong><code>{{ item.actions.map(action => action.text).join(' → ') }}</code></div><p v-if="!vm.preview.length" class="txt-hint">本轮没有匹配动作。</p></div><p class="txt-hint">展示语句顺序和轮次筛选；实际技能释放、冷却及结束检测以游戏与 BetterGI 为准。</p></section>
+              </a-tab-pane>
+              <a-tab-pane key="diagnostics"><template #tab>检查结果 <a-badge v-if="vm.errors.length" :count="vm.errors.length" :overflow-count="99" /></template>
+                <section class="txt-diagnostics"><div class="txt-panel-title"><strong>检查结果</strong><a :href="vm.catalog.docUrl || 'https://www.bettergi.com/feats/task/domain.html'" target="_blank" rel="noreferrer">官方语法文档 ↗</a></div><a-alert v-if="vm.remoteError" type="warning" :message="`服务端校验暂不可用：${vm.remoteError}；保存时会再次校验`" /><ul><li v-for="(item, index) in vm.diagnostics" :key="`${item.from}-${index}`" :class="item.severity"><button @click="vm.jumpTo(item)"><strong>{{ item.severity === 'error' ? '错误' : '建议' }} · {{ item.line }}:{{ item.column }}</strong><span>{{ item.message }}</span></button><a-button v-if="item.message.includes('行尾注释')" size="small" @click="vm.fixComment(item)">移到上一行</a-button><a-button v-if="item.fixType" size="small" type="primary" @click="vm.fixDiagnostic(item)">{{ item.fixLabel }}</a-button></li></ul><p v-if="!vm.diagnostics.length" class="txt-hint">当前没有发现语法问题。</p></section>
+              </a-tab-pane>
+            </a-tabs>
+          </div>
+        </a-drawer>
+     </div>
 
     <!-- 文件名与目标目录分开输入，更新模式不允许偷偷切换覆盖目标。 -->
     <a-modal v-model:open="vm.saveOpen" :title="vm.saveMode === 'update' ? '覆盖原策略' : '保存新的 TXT 策略'" ok-text="保存" cancel-text="取消" :confirm-loading="vm.busy" @ok="vm.submitSave">
@@ -112,7 +146,7 @@
 
 <script setup>
 // 编排界面只承载交互，解析、文件与收藏状态分别放在辅助模块中。
-import { defineAsyncComponent, reactive, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, reactive, ref, watch } from 'vue'
 import { Empty } from 'ant-design-vue'
 import { useTxtStrategyEditor } from './useTxtStrategyEditor.mjs'
 import TxtActionFields from './TxtActionFields.vue'
@@ -122,8 +156,10 @@ const props = defineProps({
   characterRecords: { type: Array, default: () => [] },
   dataSource: { type: String, default: 'mys' },
   moongazerUid: { type: [String, Number], default: '' },
+  // 外层 CombatStrategyWorkbench 接管统一顶栏和策略文件树时启用嵌入契约。
+  embedded: { type: Boolean, default: false },
 })
-const emit = defineEmits(['convert-to-json'])
+const emit = defineEmits(['convert-to-json', 'state-change'])
 const characterRecords = ref(props.characterRecords)
 const dataSource = ref(props.dataSource)
 const editorView = ref('split')
@@ -135,6 +171,8 @@ const vm = reactive(logic)
 const simpleImage = Empty.PRESENTED_IMAGE_SIMPLE
 const filesCollapsed = ref(false)
 const bottomTab = ref('library')
+const auxDrawerOpen = ref(false)
+const auxDrawerTitle = computed(() => ({ library: '连招库', preview: '执行顺序预览', diagnostics: '检查结果' }[bottomTab.value] || '策略辅助区'))
 let dragged = null
 
 // 转换事件携带当前文件名和正文，父页面负责切换 JSON 编辑器并注入草稿。
@@ -145,11 +183,67 @@ function startDrag(index, event) { dragged = { segment: vm.activeIndex, index };
 function dropAction(index) { if (dragged?.segment === vm.activeIndex) vm.move(dragged.index, index); dragged = null }
 function toggleChecked(index, checked) { vm.checkedActions = checked ? [...vm.checkedActions, index] : vm.checkedActions.filter(item => item !== index) }
 function changeRoundMode(value) { vm.roundInput = value === 'all' ? '' : vm.roundInput || '1'; vm.updateRounds() }
+
+// 抽屉入口统一切换底部辅助页，外层工作台也可以通过 defineExpose 触发。
+function openAuxDrawer(tab = 'library') {
+  bottomTab.value = ['library', 'preview', 'diagnostics'].includes(tab) ? tab : 'library'
+  auxDrawerOpen.value = true
+}
+
+// 外层加载 TXT 草稿时保留文件名和正文，保存仍由当前编辑器的校验与保存流程负责。
+function loadExternalContent(fileName, content) {
+  vm.path = String(fileName || '')
+  vm.owned = false
+  vm.content = String(content ?? '')
+}
+
+// 统一状态事件让工作台顶栏无需了解 TXT 编辑器内部的响应式字段。
+function emitState() {
+  emit('state-change', {
+    fileName: vm.path || vm.saveName || '',
+    format: 'txt',
+    dirty: Boolean(vm.dirty),
+    canSave: Boolean(vm.catalogReady && !vm.loading && !vm.busy && !vm.errors.length),
+    busy: Boolean(vm.busy || vm.loading),
+    canUndo: Boolean(vm.dirty),
+    canRedo: false,
+    errorCount: vm.errors.length,
+    warningCount: vm.warnings.length,
+  })
+}
+
+watch(
+  [() => vm.path, () => vm.saveName, () => vm.dirty, () => vm.catalogReady, () => vm.loading, () => vm.busy, () => vm.errors.length, () => vm.warnings.length],
+  emitState,
+  { immediate: true, flush: 'sync' },
+)
+
+// 工作台契约只暴露动作，不暴露内部 vm，避免外层依赖 TXT 实现细节。
+defineExpose({
+  openFile: vm.openFile,
+  loadExternalContent,
+  newDocument: vm.newDocument,
+  save: vm.prepareSave,
+  undo: () => code.value?.undo(),
+  redo: () => code.value?.redo(),
+  openAuxDrawer,
+  convertToJson,
+})
 </script>
 
 <style scoped>
 /* 工作区沿用页面的粉紫色与圆角，层级依靠留白和细边框区分。 */
 .txt-workspace { --txt-accent: #704c79; --txt-border: #e9e3ed; color: #3f3349; }
+.txt-workspace--embedded { min-height: 0; }
+.txt-workspace--embedded .txt-layout { grid-template-columns: minmax(320px, 1fr) minmax(340px, 1.15fr); }
+.txt-workspace--embedded .txt-view-switch,
+.txt-workspace--embedded .txt-embedded-tools { grid-column: 1 / -1; }
+.txt-workspace--embedded .txt-text-status { margin-bottom: 0; }
+.txt-embedded-tools { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border: 1px solid #e0cfe4; border-radius: 12px; background: linear-gradient(120deg, #fcf4fd, #fff8fc); }
+.txt-embedded-tool-copy { display: grid; gap: 3px; min-width: 0; }
+.txt-embedded-tool-copy strong { color: #493454; font-size: 13px; }
+.txt-embedded-tool-copy span { color: #6f6478; font-size: 11px; }
+.txt-bottom-tabs--drawer { border: 0; box-shadow: none; padding: 0; }
 .txt-topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 18px; flex-wrap: wrap; }
 .txt-eyebrow { color: #704c79; font-size: 11px; font-weight: 700; letter-spacing: 2px; }
 .txt-topbar h2 { font-size: 21px; margin: 5px 0; overflow-wrap: anywhere; }
@@ -310,6 +404,14 @@ html[data-theme="dark"] .txt-workspace .txt-preview > div {
 html[data-theme="dark"] .txt-workspace .txt-code-preview {
   background: var(--abgi-field) !important;
 }
+html[data-theme="dark"] .txt-workspace .txt-embedded-tools,
+html[data-theme="dark"] .txt-workspace .txt-batch-toolbar { background: var(--abgi-surface-2) !important; border-color: var(--abgi-border) !important; }
+html[data-theme="dark"] .txt-workspace .txt-embedded-tool-copy strong,
+html[data-theme="dark"] .txt-workspace .txt-topbar h2,
+html[data-theme="dark"] .txt-workspace .txt-action-label strong { color: var(--abgi-text) !important; }
+html[data-theme="dark"] .txt-workspace .txt-embedded-tool-copy span { color: var(--abgi-text-secondary) !important; }
+html[data-theme="dark"] .txt-workspace .txt-action-tools :deep(.ant-btn),
+html[data-theme="dark"] .txt-workspace .txt-bottom-tabs :deep(.ant-tabs-tab) { color: var(--abgi-text) !important; }
 /* 工作区沿用现有变量，深色玻璃主题同步切换蓝色边线与蓝色强调色。 */
 html[data-theme="dark"] .txt-workspace {
   --txt-accent: var(--abgi-accent-text);
@@ -337,4 +439,10 @@ html[data-theme="dark"] .txt-workspace :is(.txt-file, .txt-segments button, .txt
 html[data-theme="dark"] .txt-workspace .ant-btn:focus-visible {
   outline-color: var(--abgi-accent-text) !important;
 }
+/* 抽屉通过 teleport 挂到 body，必须使用全局选择器覆盖其内部浅色面板。 */
+html[data-theme="dark"] .txt-aux-drawer .ant-drawer-content,
+html[data-theme="dark"] .txt-aux-drawer .ant-drawer-header,
+html[data-theme="dark"] .txt-aux-drawer .ant-drawer-body { color: var(--abgi-text) !important; background: var(--abgi-surface-solid) !important; border-color: var(--abgi-border) !important; }
+html[data-theme="dark"] .txt-aux-drawer .ant-drawer-title,
+html[data-theme="dark"] .txt-aux-drawer .ant-drawer-close { color: var(--abgi-text) !important; }
 </style>
