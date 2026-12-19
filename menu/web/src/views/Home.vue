@@ -145,7 +145,19 @@
             </button>
           </div>
           <div v-else class="empty-favorite-tip">
-            {{ favoriteMenusLoading ? '常用菜单加载中...' : '还没有常用菜单，右键下面的按钮试试。' }}
+            <!-- 常用菜单根据加载状态分别显示加载中、失败重试和确实为空的提示。 -->
+            <template v-if="favoriteMenusLoading">
+              常用菜单加载中...
+            </template>
+            <template v-else-if="favoriteMenusError">
+              <div class="favorite-error-content">
+                <span>{{ favoriteMenusError }}</span>
+                <button type="button" class="favorite-retry-button" @click="loadFavoriteMenus">重试</button>
+              </div>
+            </template>
+            <template v-else>
+              还没有常用菜单，右键下面的按钮试试。
+            </template>
           </div>
         </div>
 
@@ -1227,6 +1239,7 @@ const menuContext = reactive({
 })
 const favoriteMenuKeys = ref([])
 const favoriteMenusLoading = ref(false)
+const favoriteMenusError = ref('')
 const favoriteSortSaving = ref(false)
 const maaEnabled = ref(false)
 const favoriteDrag = reactive({
@@ -1451,14 +1464,20 @@ const loadFeatureFlags = async () => {
 
 const loadFavoriteMenus = async () => {
   favoriteMenusLoading.value = true
+  favoriteMenusError.value = ''
   try {
     const res = await apiMethods.getHomeFavoriteMenus()
-    const list = Array.isArray(res?.data) ? res.data : []
+    if (!Array.isArray(res?.data)) {
+      throw new Error('常用菜单接口返回数据结构异常')
+    }
+    const list = res.data
     favoriteMenuKeys.value = list
       .map((item) => item.menuKey)
       .filter((menuKey) => allMenuMap.value.has(menuKey))
   } catch (e) {
-    console.error('load favorite menus failed', e)
+    const errorMessage = '常用菜单加载失败，请检查服务连接后重试'
+    console.error(errorMessage, e)
+    favoriteMenusError.value = errorMessage
   } finally {
     favoriteMenusLoading.value = false
   }
@@ -2384,6 +2403,33 @@ onUnmounted(() => {
   color: #d95d93;
   background: rgba(255,255,255,0.55);
   border: 1px dashed rgba(255, 102, 163, 0.45);
+}
+
+/* 常用菜单加载失败时让错误文案和重试按钮保持紧凑排列。 */
+.favorite-error-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.favorite-retry-button {
+  padding: 7px 14px;
+  border: 1px solid rgba(255, 102, 163, 0.45);
+  border-radius: 999px;
+  color: #d95d93;
+  background: rgba(255, 255, 255, 0.62);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.favorite-retry-button:hover:not(:disabled) {
+  background: rgba(255, 240, 247, 0.88);
+  border-color: rgba(255, 102, 163, 0.7);
+  transform: translateY(-1px);
 }
 
 .bg-transparent .empty-favorite-tip {

@@ -36,6 +36,23 @@ func InitDB() error {
 	if err != nil {
 		return fmt.Errorf("打开数据库失败: %v", err)
 	}
+	// SQLite 使用单连接避免 Go 进程内多连接并发写入导致 database is locked。
+	sqlDB, err := DB.DB()
+	if err != nil {
+		return fmt.Errorf("获取数据库连接失败: %v", err)
+	}
+	sqlDB.SetMaxOpenConns(1)
+	sqlDB.SetMaxIdleConns(1)
+	// 启用 WAL、设置忙等待并使用 NORMAL 同步模式，降低 SQLite 并发访问冲突。
+	if err := DB.Exec(`PRAGMA journal_mode=WAL;`).Error; err != nil {
+		return fmt.Errorf("设置 SQLite WAL 日志模式失败: %v", err)
+	}
+	if err := DB.Exec(`PRAGMA busy_timeout=5000;`).Error; err != nil {
+		return fmt.Errorf("设置 SQLite 忙等待超时失败: %v", err)
+	}
+	if err := DB.Exec(`PRAGMA synchronous=NORMAL;`).Error; err != nil {
+		return fmt.Errorf("设置 SQLite 同步模式失败: %v", err)
+	}
 	// 自动迁移模式
 	err2 := DB.AutoMigrate(
 		&ArchiveRecords{},

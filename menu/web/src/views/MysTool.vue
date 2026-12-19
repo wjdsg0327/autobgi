@@ -1,6 +1,6 @@
 <template>
-  <div class="mys-tool">
-    <header class="mys-workspace-header glass-panel">
+  <div class="mys-tool" :class="{ 'mys-tool--strategy': activeWorkspace === 'strategy' }">
+    <header v-if="activeWorkspace !== 'strategy'" class="mys-workspace-header glass-panel">
       <div class="mys-workspace-brand">
         <span>ABGI · MYS WORKSPACE</span>
         <h1>{{ workspaceTitles[activeWorkspace] || '米游社工具' }}</h1>
@@ -640,38 +640,17 @@
       </template>
     </a-modal>
 
-    <!-- 两种策略工作区并列，首次打开 TXT；切换页签保留各自编辑状态。 -->
-    <section v-show="activeWorkspace === 'strategy'" class="mys-workspace-view">
-      <StrategyContextBar
+    <!-- 统一工作台接管策略工作区的顶栏、侧栏和 TXT/JSON 主画布。 -->
+    <section v-show="activeWorkspace === 'strategy'" class="mys-workspace-view mys-strategy-workspace-view">
+      <CombatStrategyWorkbench
         :mys-records="characterRecords"
         :mys-loaded="characterLoaded"
         :mys-loading="characterLoading"
         :mys-error="characterError"
         :mys-uid="characterRole?.game_uid || mysPanelSelection?.uid"
-        @update:context="strategyContext = $event"
         @read-cache="loadCharacterInfo"
         @go-panel="switchWorkspace('characters')"
       />
-      <a-tabs v-model:active-key="strategyFormat" :destroy-inactive-tab-pane="false">
-        <a-tab-pane key="txt" tab="TXT 战斗策略">
-          <TxtCombatStrategyEditor
-            v-if="strategyVisited"
-            :character-records="strategyContext.records"
-            :data-source="strategyContext.dataSource"
-            :moongazer-uid="strategyContext.moongazerUid"
-            @convert-to-json="handleTxtToJson"
-          />
-        </a-tab-pane>
-        <a-tab-pane key="json" tab="JSON 战斗策略">
-          <JsonCombatStrategyEditor v-if="strategyVisited"
-            :character-records="strategyContext.records"
-            :character-loaded="strategyContext.loaded"
-            :character-loading="strategyContext.loading"
-            :data-source="strategyContext.dataSource"
-            :moongazer-uid="strategyContext.moongazerUid"
-            :external-txt-draft="pendingTxtToJson" />
-        </a-tab-pane>
-      </a-tabs>
     </section>
 
     <!-- 角色详情弹框：手机端优先展示圣遗物评分，桌面端保留完整信息布局。 -->
@@ -1126,7 +1105,7 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, nextTick, ref, watch, onMounted, onUnmounted } from "vue";
+import { computed, nextTick, ref, watch, onMounted, onUnmounted } from "vue";
 import { message } from "ant-design-vue";
 import {
   CheckCircleOutlined,
@@ -1153,30 +1132,15 @@ import {
 } from "@/utils/cultivation.mjs"; // 两页共用目标、来源与扫描账户记忆规则。
 import "./mysTool/cultivation-workbench.css"; // 只补充新增培养入口的布局，沿用页面原有的粉色卡片。
 import "@/components/character-plan/workbench.css"; // 新增目标编辑器与弹窗沿用原页的粉色圆角主题。
-import JsonCombatStrategyEditor from "@/components/mys-tool/JsonCombatStrategyEditor.vue";
 import MysAccountRoleSelector from "@/components/mys-tool/MysAccountRoleSelector.vue";
-import StrategyContextBar from "@/components/mys-tool/StrategyContextBar.vue";
+import CombatStrategyWorkbench from "@/components/mys-tool/CombatStrategyWorkbench.vue";
 import {
   normalizeAvatarDamageCalc,
   normalizeBackendArtifactScore,
   normalizePanelStats,
   summarizeArtifactAttributes,
 } from "@/utils/artifactScore.mjs";
-// TXT 编辑器及 CodeMirror 仅在进入策略工作区时加载。
-const TxtCombatStrategyEditor = defineAsyncComponent(() => import("@/components/mys-tool/TxtCombatStrategyEditor.vue"));
-const strategyVisited = ref(false);
-const strategyFormat = ref((() => { try { return localStorage.getItem("abgi.strategy.format") === "json" ? "json" : "txt"; } catch { return "txt"; } })());
-watch(strategyFormat, (value) => { try { localStorage.setItem("abgi.strategy.format", value); } catch { /* 浏览器禁用存储时仍允许切换页签。 */ } });
-// 策略上下文独立于米游社角色面板，确保切换数据源不会改写原页面状态。
-const strategyContext = ref({ dataSource: "mys", moongazerUid: "", records: [], loaded: false, loading: false, error: "" });
-const pendingTxtToJson = ref(null);
-const handleTxtToJson = (draft) => {
-  pendingTxtToJson.value = draft ? { ...draft } : null;
-  strategyFormat.value = "json";
-};
-
 const activeWorkspace = ref("characters");
-watch(activeWorkspace, (value) => { if (value === "strategy") strategyVisited.value = true; }); // 工作区打开后保留草稿与撤销历史。
 const workspaceTitles = { account: "米游社账户管理", characters: "角色面板与培养", strategy: "战斗策略工作台" }; // 标题与实际工作区保持一致。
 const mysRouter = useRouter();
 const mysContext = useCultivationContext();
@@ -3481,6 +3445,7 @@ onUnmounted(() => {
   background: #fff0f6;
   color: #704c79;
 }
+.mys-tool--strategy { padding: 18px 20px 28px; }
 .glass-panel {
   border-radius: 24px;
   background: rgba(255, 255, 255, 0.8);
