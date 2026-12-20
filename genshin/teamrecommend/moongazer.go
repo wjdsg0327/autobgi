@@ -7,7 +7,7 @@ func SnapshotFromMoongazer(snapshot moongazer.RecommendationSnapshot) Snapshot {
 	result := Snapshot{Source: "moongazer", UID: snapshot.UID, SnapshotID: snapshot.SnapshotID, Warnings: append([]string{}, snapshot.Warnings...)}
 	result.Characters = make([]Character, 0, len(snapshot.Characters))
 	for _, character := range snapshot.Characters {
-		item := Character{Key: character.Key, Name: character.Name, Element: character.Element, WeaponType: character.WeaponType, Constellation: character.Constellation, Level: character.Level}
+		item := Character{Key: character.Key, Name: character.Name, Element: character.Element, WeaponType: character.WeaponType, MechanicNote: characterMechanicNote(Character{Key: character.Key, Name: character.Name}), Constellation: character.Constellation, Level: character.Level}
 		if character.Weapon != nil {
 			weapon := convertRecommendationWeapon(*character.Weapon)
 			item.CurrentWeapon = &weapon
@@ -31,5 +31,7 @@ func SnapshotFromMoongazer(snapshot moongazer.RecommendationSnapshot) Snapshot {
 
 // convertRecommendationWeapon 保留望月生成的稳定实例编号和装备归属。
 func convertRecommendationWeapon(weapon moongazer.RecommendationWeapon) Weapon {
-	return Weapon{InstanceID: weapon.InstanceID, Key: weapon.Key, Name: weapon.Name, Type: weapon.Type, Level: weapon.Level, Refinement: weapon.Refinement, Rarity: weapon.Rarity, Location: weapon.Location, Unused: weapon.Unused}
+	item := Weapon{InstanceID: weapon.InstanceID, Key: weapon.Key, Name: weapon.Name, Type: weapon.Type, Level: weapon.Level, Refinement: weapon.Refinement, Rarity: weapon.Rarity, Location: weapon.Location, Unused: weapon.Unused}
+	item.MechanicNote = weaponMechanicNote(item)
+	return item
 }

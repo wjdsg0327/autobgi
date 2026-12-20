@@ -209,6 +209,7 @@ const applyPrefillTeam = async (value) => {
   pendingTxtToJson.value = null
   await nextTick()
   jsonEditorRef.value?.prefillTeam?.(prefill)
+  jsonEditorRef.value?.openAIDrawer?.('panel-generate')
 }
 
 // 只响应新的四人名单，避免策略编辑过程中的普通状态更新反复覆盖用户选择。

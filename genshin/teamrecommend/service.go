@@ -34,6 +34,8 @@ func (service *Service) Run(ctx context.Context, request Request, progress func(
 	if sourceErr != nil {
 		return Result{}, &ErrorEvent{Code: "SOURCE_ERROR", Message: sourceErr.Error()}
 	}
+	// 在所有数据源进入提示词前补充统一的机制摘要和武器功能标签。
+	EnrichSnapshotMechanics(&snapshot)
 	if err := validateRequestCharacters(request, snapshot); err != nil {
 		return Result{}, &ErrorEvent{Code: "INVALID_REQUEST", Message: err.Error()}
 	}

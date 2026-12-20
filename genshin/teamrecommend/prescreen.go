@@ -15,12 +15,15 @@ type Prescreen struct {
 // WeaponCandidate 是按角色武器类型筛选后的武器候选。
 type WeaponCandidate struct {
 	InstanceID    string `json:"instanceId"`
+	Key           string `json:"key,omitempty"`
 	Name          string `json:"name"`
+	Type          string `json:"type,omitempty"`
 	Level         int    `json:"level"`
 	Refinement    int    `json:"refinement"`
 	Rarity        int    `json:"rarity"`
 	FromCharacter string `json:"fromCharacter,omitempty"`
 	Unused        bool   `json:"unused"`
+	MechanicNote  string `json:"mechanicNote,omitempty"`
 }
 
 // BuildPrescreen 使用确定性规则压缩装备候选，避免第二阶段上下文无限增长。
@@ -40,10 +43,14 @@ func BuildPrescreen(snapshot Snapshot, unusedOnly bool) Prescreen {
 				continue
 			}
 			from := characterNames[weapon.Location]
-			candidates = append(candidates, WeaponCandidate{InstanceID: weapon.InstanceID, Name: weapon.Name, Level: weapon.Level, Refinement: weapon.Refinement, Rarity: weapon.Rarity, FromCharacter: from, Unused: weapon.Unused})
+			mechanicNote := weapon.MechanicNote
+			if mechanicNote == "" {
+				mechanicNote = weaponMechanicNote(weapon)
+			}
+			candidates = append(candidates, WeaponCandidate{InstanceID: weapon.InstanceID, Key: weapon.Key, Name: weapon.Name, Type: weapon.Type, Level: weapon.Level, Refinement: weapon.Refinement, Rarity: weapon.Rarity, FromCharacter: from, Unused: weapon.Unused, MechanicNote: mechanicNote})
 		}
 		sort.SliceStable(candidates, func(i, j int) bool {
-			left, right := weaponScore(candidates[i]), weaponScore(candidates[j])
+			left, right := weaponScore(candidates[i], character), weaponScore(candidates[j], character)
 			if left != right {
 				return left > right
 			}
@@ -206,8 +213,12 @@ func usefulMainStat(main string, character Character) bool {
 }
 
 // weaponScore 对高星级、高等级和精炼等级给予确定性排序。
-func weaponScore(weapon WeaponCandidate) int {
-	return weapon.Rarity*10000 + weapon.Level*10 + weapon.Refinement
+func weaponScore(weapon WeaponCandidate, character Character) int {
+	score := weapon.Rarity*10000 + weapon.Level*10 + weapon.Refinement
+	if characterNeedsUtility(character) && weapon.MechanicNote != "" {
+		score += 120
+	}
+	return score
 }
 
 // sameWeaponType 兼容 GOOD 英文类型和旧快照中的中文类型。

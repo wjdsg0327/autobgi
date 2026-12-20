@@ -101,6 +101,7 @@ type Character struct {
 	Name          string  `json:"name"`
 	Element       string  `json:"element"`
 	WeaponType    string  `json:"weaponType,omitempty"`
+	MechanicNote  string  `json:"mechanicNote,omitempty"`
 	Constellation int     `json:"constellation"`
 	Level         int     `json:"level"`
 	CurrentWeapon *Weapon `json:"currentWeapon,omitempty"`
@@ -108,15 +109,16 @@ type Character struct {
 
 // Weapon 保存武器实例和装备归属。
 type Weapon struct {
-	InstanceID string `json:"instanceId"`
-	Key        string `json:"key,omitempty"`
-	Name       string `json:"name"`
-	Type       string `json:"type,omitempty"`
-	Level      int    `json:"level"`
-	Refinement int    `json:"refinement"`
-	Rarity     int    `json:"rarity,omitempty"`
-	Location   string `json:"location,omitempty"`
-	Unused     bool   `json:"unused"`
+	InstanceID   string `json:"instanceId"`
+	Key          string `json:"key,omitempty"`
+	Name         string `json:"name"`
+	Type         string `json:"type,omitempty"`
+	MechanicNote string `json:"mechanicNote,omitempty"`
+	Level        int    `json:"level"`
+	Refinement   int    `json:"refinement"`
+	Rarity       int    `json:"rarity,omitempty"`
+	Location     string `json:"location,omitempty"`
+	Unused       bool   `json:"unused"`
 }
 
 // Artifact 保存圣遗物实例及其词条。

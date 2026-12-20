@@ -10,7 +10,6 @@ import (
 
 	"auto-bgi/autoLog"
 	"auto-bgi/config"
-	openaiModel "github.com/cloudwego/eino-ext/components/model/openai"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/compose"
@@ -55,60 +54,20 @@ type Service struct {
 	toolModel model.ToolCallingChatModel
 }
 
-func LoadConfig() ServiceConfig {
-	cfg := ServiceConfig{
-		Enabled:       config.Cfg.AbgiAiConfig.IsAbgiAi,
-		APIKey:        strings.TrimSpace(config.Cfg.AbgiAiConfig.ApiKey),
-		BaseURL:       strings.TrimSpace(config.Cfg.AbgiAiConfig.BaseURL),
-		Model:         strings.TrimSpace(config.Cfg.AbgiAiConfig.Model),
-		SystemPrompt:  defaultSystemPrompt,
-		ProjectRoot:   detectProjectRoot(),
-		MaxIterations: 12,
-	}
-
-	if cfg.BaseURL == "" {
-		cfg.BaseURL = "https://api.openai.com/v1"
-	}
-	if cfg.Model == "" {
-		cfg.Model = "gpt-4o-mini"
-	}
-
-	return cfg
-}
-
-func (c ServiceConfig) Validate() error {
-	if strings.TrimSpace(c.APIKey) == "" {
-		return errors.New("AI ApiKey 为空，请在 main.json 的 AbgiAiConfig.ApiKey 中配置")
-	}
-	if strings.TrimSpace(c.BaseURL) == "" {
-		return errors.New("AI BaseURL 为空")
-	}
-	if strings.TrimSpace(c.Model) == "" {
-		return errors.New("AI Model 为空")
-	}
-	if strings.TrimSpace(c.ProjectRoot) == "" {
-		return errors.New("AI ProjectRoot 为空")
-	}
-	if c.MaxIterations <= 0 {
-		c.MaxIterations = 12
-	}
-	return nil
-}
-
 func NewService(ctx context.Context) (*Service, error) {
 	cfg := LoadConfig()
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
 
-	cm, err := newOpenAIChatModel(ctx, cfg, false)
+	cm, err := NewChatModel(ctx, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("初始化 eino ChatModel 失败: %w", err)
 	}
 
 	toolModel := cm
 	if requiresDeepSeekToolCompatibilityModel(cfg) {
-		compatToolModel, compatErr := newOpenAIChatModel(ctx, cfg, true)
+		compatToolModel, compatErr := NewChatModel(ctx, cfg, WithThinkingDisabled())
 		if compatErr != nil {
 			return nil, fmt.Errorf("初始化 DeepSeek 工具兼容模型失败: %w", compatErr)
 		}
@@ -153,7 +112,8 @@ func ReloadDefaultService(ctx context.Context) (*Service, error) {
 }
 
 func InitAi() {
-	if !config.Cfg.AbgiAiConfig.IsAbgiAi {
+	cfg := LoadConfig()
+	if !cfg.Enabled {
 		autoLog.Sugar.Infof("AI 未开启，跳过初始化")
 		return
 	}
@@ -416,40 +376,4 @@ func (s *Service) toolChatModel() model.ToolCallingChatModel {
 		return s.toolModel
 	}
 	return s.chatModel
-}
-
-func newOpenAIChatModel(ctx context.Context, cfg ServiceConfig, disableDeepSeekThinking bool) (model.ToolCallingChatModel, error) {
-	modelCfg := &openaiModel.ChatModelConfig{
-		BaseURL: cfg.BaseURL,
-		APIKey:  cfg.APIKey,
-		Model:   cfg.Model,
-	}
-
-	if disableDeepSeekThinking && isDeepSeekBaseURL(cfg.BaseURL) {
-		modelCfg.ExtraFields = map[string]any{
-			"thinking": map[string]any{
-				"type": "disabled",
-			},
-		}
-	}
-
-	return openaiModel.NewChatModel(ctx, modelCfg)
-}
-
-func requiresDeepSeekToolCompatibilityModel(cfg ServiceConfig) bool {
-	if !isDeepSeekBaseURL(cfg.BaseURL) {
-		return false
-	}
-
-	switch strings.ToLower(strings.TrimSpace(cfg.Model)) {
-	case "deepseek-v4-flash", "deepseek-v4-pro", "deepseek-reasoner":
-		return true
-	default:
-		return false
-	}
-}
-
-func isDeepSeekBaseURL(baseURL string) bool {
-	baseURL = strings.ToLower(strings.TrimSpace(baseURL))
-	return strings.Contains(baseURL, "api.deepseek.com")
 }

@@ -6,8 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"auto-bgi/config"
-	openaiModel "github.com/cloudwego/eino-ext/components/model/openai"
 	"github.com/cloudwego/eino/schema"
 )
 
@@ -21,25 +19,14 @@ func NewAIClient() *AIClient {
 
 // GenerateStructured 直接读取当前全局配置并执行一次纯文本 JSON 生成。
 func (client *AIClient) GenerateStructured(ctx context.Context, systemPrompt string, userPrompt string) (string, error) {
-	if !config.Cfg.AbgiAiConfig.IsAbgiAi {
-		return "", errors.New("AI 功能未开启，请在配置中开启 AbgiAiConfig.IsAbgiAi")
-	}
-	apiKey := strings.TrimSpace(config.Cfg.AbgiAiConfig.ApiKey)
-	if apiKey == "" {
-		return "", errors.New("AI ApiKey 为空，请在 main.json 的 AbgiAiConfig.ApiKey 中配置")
+	cfg := LoadConfig()
+	if err := ValidateConfig(cfg, true); err != nil {
+		return "", err
 	}
 	// 为单次结构化生成设置最长等待时间，同时保留调用方主动取消请求的能力。
 	requestCtx, cancel := context.WithTimeout(ctx, 120*time.Second)
 	defer cancel()
-	baseURL := strings.TrimSpace(config.Cfg.AbgiAiConfig.BaseURL)
-	if baseURL == "" {
-		baseURL = "https://api.openai.com/v1"
-	}
-	modelName := strings.TrimSpace(config.Cfg.AbgiAiConfig.Model)
-	if modelName == "" {
-		modelName = "gpt-4o-mini"
-	}
-	model, err := openaiModel.NewChatModel(requestCtx, &openaiModel.ChatModelConfig{BaseURL: baseURL, APIKey: apiKey, Model: modelName})
+	model, err := NewChatModel(requestCtx, cfg)
 	if err != nil {
 		return "", err
 	}
