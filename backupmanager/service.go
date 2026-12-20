@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path"
@@ -188,6 +189,8 @@ func (service *Service) RunKinds(ctx context.Context, config Config, destination
 	}
 
 	archives := make(map[Kind]string, len(uniqueKinds))
+	// 中文注释：保留每类备份创建失败的真实错误，便于结果中说明具体原因。
+	archiveErrors := make(map[Kind]error, len(uniqueKinds))
 	defer func() {
 		for _, archivePath := range archives {
 			_ = os.Remove(archivePath)
@@ -198,6 +201,7 @@ func (service *Service) RunKinds(ctx context.Context, config Config, destination
 		if err != nil {
 			// 中文注释：某一类源文件缺失时仍允许另一类备份继续执行。
 			archives[kind] = ""
+			archiveErrors[kind] = err
 			continue
 		}
 		archives[kind] = archivePath
@@ -208,7 +212,11 @@ func (service *Service) RunKinds(ctx context.Context, config Config, destination
 		for _, kind := range uniqueKinds {
 			archivePath := archives[kind]
 			if archivePath == "" {
-				result.Errors = append(result.Errors, ItemError{Destination: destination, Kind: kind, Message: sourceMissingMessage(kind)})
+				message := sourceMissingMessage(kind)
+				if err := archiveErrors[kind]; err != nil {
+					message += ": " + archiveFailureMessage(err)
+				}
+				result.Errors = append(result.Errors, ItemError{Destination: destination, Kind: kind, Message: message})
 				continue
 			}
 			item, err := service.saveArchive(ctx, config, destination, kind, archivePath)
@@ -540,7 +548,12 @@ func (service *Service) createTemporaryArchive(ctx context.Context, config Confi
 		if resolveErr != nil {
 			createErr = fmt.Errorf("解析 BetterGI User 目录失败: %w", resolveErr)
 		} else {
-			_, createErr = webdavbackup.CreateUserArchive(userPath, tempPath)
+			// 中文注释：备份侧显式检查源目录，保持路径解析函数对恢复场景的兼容行为。
+			if _, lstatErr := os.Lstat(userPath); lstatErr != nil {
+				createErr = fmt.Errorf("读取 BetterGI User 目录失败: %w", lstatErr)
+			} else {
+				_, createErr = webdavbackup.CreateUserArchive(userPath, tempPath)
+			}
 		}
 	} else {
 		createErr = createABGIArchive(filepath.Clean(config.RuntimeRoot), tempPath)
@@ -1366,6 +1379,18 @@ func safeOperationMessage(err error) string {
 		return "备份存储位置无效"
 	}
 	return "备份操作失败，请检查路径、权限和远端配置"
+}
+
+// archiveFailureMessage 生成备份源失败原因，同时隐藏可能包含凭据的远端错误。
+func archiveFailureMessage(err error) string {
+	if err == nil {
+		return ""
+	}
+	var pathErr *fs.PathError
+	if errors.As(err, &pathErr) {
+		return fmt.Sprintf("%s %s: %v", pathErr.Op, pathErr.Path, pathErr.Err)
+	}
+	return safeOperationMessage(err)
 }
 
 // formatItemErrors 将部分失败压缩为稳定的中文提示。
