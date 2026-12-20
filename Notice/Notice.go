@@ -210,6 +210,16 @@ func SendImage(path string) error {
 	return sendImage(context.Background(), config.Cfg.Notice.Type, path, "")
 }
 
+// SendImageWithCaption 发送带说明的图片；不支持图片说明的渠道先发送文字再发送图片。
+func SendImageWithCaption(path, caption string) error {
+	channel := strings.TrimSpace(config.Cfg.Notice.Type)
+	if channel == "Wechat" || channel == "QQBot" || channel == "FeiShu" {
+		SentText(caption, channel)
+		return sendImage(context.Background(), channel, path, "")
+	}
+	return sendImage(context.Background(), channel, path, caption)
+}
+
 // SendGameNotRunningScreenshot 将“原神不在运行中”作为图片说明交给支持的渠道，整轮只产生一条消息。
 func SendGameNotRunningScreenshot(path string) error {
 	return sendImage(context.Background(), config.Cfg.Notice.Type, path, "原神不在运行中")

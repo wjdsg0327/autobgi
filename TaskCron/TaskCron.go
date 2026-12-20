@@ -1,7 +1,6 @@
 package TaskCron
 
 import (
-	"auto-bgi/AbgiBot"
 	"auto-bgi/MaaRuntime"
 	"auto-bgi/Notice"
 	"auto-bgi/OneLong"
@@ -27,7 +26,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
@@ -720,10 +718,10 @@ var TaskCronParamMetas = map[string]TaskCronParamMeta{
 		ParamTip:         "自动读取默认配置执行原神预下载；可选择发送结果通知和完成后关机。",
 	},
 	"检查画面变化": {
-		ParamPlaceholder: "可留空；需要连带执行命令时用 - 分隔",
-		ParamFormat:      "Bot 命令A-Bot 命令B",
-		ParamExample:     "截图-电脑性能",
-		ParamTip:         "会对比两次截图，画面没变化时发送通知并执行命令；命令可填“帮助”里列出的 Bot 指令。",
+		ParamPlaceholder: "可留空，或填写 JSON 配置",
+		ParamFormat:      "旧格式：Bot命令A-Bot命令B；新格式：JSON，支持 commands、confirm、sensitivity",
+		ParamExample:     `{"commands":["截图","电脑性能"],"confirm":2,"sensitivity":"中"}`,
+		ParamTip:         "每次连拍三帧并排除局部动画；检测到变化时发送当前截图并附“游戏正常”。连续确认无变化后发送停滞通知、执行配置的 Bot 命令，并在本地保存诊断图 CronJtDiff.png（诊断图不发送）。截图来源变化时只重置基准。灵敏度可选低、中、高，确认次数为1到10。",
 	},
 	"Maa Pipeline": {
 		ParamRequired:    true,
@@ -767,7 +765,7 @@ var logoffRDPProfileFunc = OneRemote.LogoffRDPProfile
 var quitProgramFunc = systray.Quit
 
 const (
-	screenChangeScreenshotPath        = "CronJt.jpg" // 定时画面检测使用独立的截图和基准文件。
+	screenChangeScreenshotPath        = "CronJt.jpg" // 保留发送图片文件名，比较过程使用内存帧。
 	screenChangeCommandIntervalSecond = 2            // 无明显变化后执行配置命令的间隔秒数。
 	bgiDesktopAvatarTaskName          = "启动BGI桌面分身"  // 凯瑟琳值班表中启动 BetterGI 桌面分身的任务名称。
 )
@@ -1496,89 +1494,6 @@ func parseMaaPipelineCronParam(data string) (string, string, string, error) {
 		return "", "", "", err
 	}
 	return cfg.target(), cfg.PipelineName, cfg.Entry, nil
-}
-
-func runScreenChangeTask(data string) error {
-	currentPath := screenChangeScreenshotPath
-	lastPath := getLastPath(currentPath)
-
-	if err := control.ScreenShot(currentPath); err != nil {
-		return fmt.Errorf("截图失败: %w", err)
-	}
-
-	if _, err := os.Stat(lastPath); err != nil {
-		if os.IsNotExist(err) {
-			if err := replaceScreenChangeSnapshot(currentPath, lastPath); err != nil {
-				return fmt.Errorf("保存首次基准截图失败: %w", err)
-			}
-			autoLog.Sugar.Infof("定时任务启动：检查画面变化-首次运行，已保存基准截图:%s", lastPath)
-			return nil
-		}
-		_ = os.Remove(currentPath)
-		return fmt.Errorf("读取基准截图失败: %w", err)
-	}
-
-	result, err := Notice.CompareSimilarity(lastPath, currentPath) // 与通知入口使用相同的游戏主体结构判断规则。
-	if err != nil {
-		if replaceErr := replaceScreenChangeSnapshot(currentPath, lastPath); replaceErr != nil {
-			return fmt.Errorf("对比截图失败:%w，重置基准截图失败:%v", err, replaceErr)
-		}
-		return fmt.Errorf("对比截图失败，已用当前截图重置基准: %w", err)
-	}
-
-	if !result.Changed { // 只有成功比较且游戏主体未发生有效变化时才允许提醒和执行配置命令。
-		msg := "通知-与上次截图相比未检测到游戏主体有效变化，请检查是否停滞"      // 两张截图提示主体停滞，不直接断言系统卡死。
-		autoLog.Sugar.Infof("%s，%s", msg, result)    // 记录主体结构相似度及有效变化区域比例。
-		Notice.SentText(msg, config.Cfg.Notice.Type) // 保持原有无明显变化时的通知行为。
-		runScreenChangeCommands(data)                // 保持用户配置的后续命令，仅在有效检测后执行。
-	} else { // 检测到主体场景或关键界面变化时只记录检测结果。
-		autoLog.Sugar.Infof("通知-检测到游戏主体有效变化，%s", result) // 不再把光照、日志和截图尺寸变化当作游戏推进。
-	} // 结束画面变化结果处理。
-
-	if err := replaceScreenChangeSnapshot(currentPath, lastPath); err != nil {
-		return fmt.Errorf("更新基准截图失败: %w", err)
-	}
-	return nil
-}
-
-func replaceScreenChangeSnapshot(src, dst string) error {
-	if err := os.Rename(src, dst); err == nil {
-		return nil
-	}
-
-	if err := os.Remove(dst); err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	return os.Rename(src, dst)
-}
-
-func runScreenChangeCommands(data string) {
-	commands := parseScreenChangeCommands(data)
-	if len(commands) == 0 {
-		return
-	}
-
-	go func() {
-		for _, command := range commands {
-			result := AbgiBot.BotCommand(command)
-			msg := fmt.Sprintf("定时任务启动：检查画面变化-执行命令[%s]结果: %s", command, result)
-			autoLog.Sugar.Info(msg)
-			Notice.SentText(msg, config.Cfg.Notice.Type)
-			time.Sleep(screenChangeCommandIntervalSecond * time.Second)
-		}
-	}()
-}
-
-func parseScreenChangeCommands(data string) []string {
-	var commands []string
-	for _, item := range strings.Split(data, "-") {
-		command := strings.TrimSpace(item)
-		if command == "" {
-			continue
-		}
-		commands = append(commands, command)
-	}
-	return commands
 }
 
 type oneDragonGroupStatusCronData struct {
