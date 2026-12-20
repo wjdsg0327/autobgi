@@ -96,7 +96,7 @@
             >
               {{ mainIncomeAmount }}
             </strong>
-            <small>{{ mainIncomeSubtitle }}</small>
+            <small>{{ mainIncomeSubtitle }}<span v-if="previousPeriodChange !== null"> · 较上期 {{ previousPeriodChange >= 0 ? '+' : '' }}{{ previousPeriodChange.toFixed(1) }}%</span></small>
           </div>
         </div>
 
@@ -128,7 +128,7 @@
         <a-popover
           v-for="row in sourceMetricCards"
           :key="row.key"
-          :trigger="row.key === 'elite' ? ['hover', 'focus'] : []"
+          :trigger="(row.key === 'elite' || (row.key === 'other' && otherMoraleBreakdown.length > 0)) ? ['hover', 'focus'] : []"
           placement="top"
         >
           <template #content>
@@ -138,25 +138,33 @@
                 <strong>{{ formatCount(item.count) }} 只</strong>
               </div>
             </div>
+            <div v-else-if="row.key === 'other' && otherMoraleBreakdown.length > 0" class="elite-breakdown-list other-breakdown-list" aria-label="探索与其他来源细分">
+              <div v-for="item in otherMoraleBreakdown" :key="item.action">
+                <span>{{ item.action }}</span>
+                <strong>{{ formatCount(item.count) }} 次 · {{ formatLedgerAmount(item.morale) }} 摩拉 · {{ formatShare(item.share) }}</strong>
+              </div>
+<!--              <small>官方札记中的“其他”未做进一步细分</small>-->
+            </div>
           </template>
 
           <article
             class="tier-card"
-            :class="{ 'tier-card-elite': row.key === 'elite' }"
+            :class="{ 'tier-card-elite': row.key === 'elite', 'tier-card-other': row.key === 'other' && otherMoraleBreakdown.length > 0 }"
             :style="{ '--tier-accent': row.color }"
-            :tabindex="row.key === 'elite' ? 0 : undefined"
+            :tabindex="(row.key === 'elite' || (row.key === 'other' && otherMoraleBreakdown.length > 0)) ? 0 : undefined"
           >
             <GenshinLedgerIcon :kind="row.key" class="tier-game-icon" />
             <div class="tier-title">
               <span class="legend-swatch" :style="{ background: row.color }"></span>
               <strong>{{ row.label }}</strong>
               <!-- 精英怪档位数量通过悬浮提示查看，卡片默认保持简洁。 -->
-              <small>{{ row.key === 'elite' ? '悬浮查看各档位数量' : row.note }}</small>
+              <small>{{ row.key === 'elite' ? '悬浮查看各档位数量' : (row.key === 'other' && otherMoraleBreakdown.length > 0 ? '悬浮查看来源细分' : row.note) }}</small>
             </div>
             <div class="tier-numbers">
               <b>{{ formatCount(row.count) }}{{ row.unit }}</b>
               <span :title="formatMorale(row.morale)">{{ formatLedgerAmount(row.morale) }} 摩拉</span>
               <em>{{ formatShare(row.share) }}</em>
+              <small>单只均值：{{ row.count > 0 ? formatLedgerAmount(row.morale / row.count) : '-' }}</small>
             </div>
             <i class="tier-track"><em :style="{ width: shareWidth(row.share), background: row.color }"></em></i>
           </article>
@@ -410,6 +418,8 @@ export default {
       isUpdating: false,
       isExportingMorale: false,
       searchRequestId: 0,
+      comparisonRequestId: 0,
+      previousTotalMorale: null,
       detailRequestId: 0,
         // 每类异步任务独立编号，账户切换和页面卸载统一使旧响应失效。
         identityEpoch: 0,
@@ -541,58 +551,6 @@ export default {
       return raw ? `${raw}年收益札记` : '摩拉收益札记'
     },
 
-    reportPrimaryRows() {
-      return [
-        {
-          key: 'current',
-          icon: 'icon-mora',
-          label: '摩拉',
-          value: this.formatLedgerAmount(this.filteredTotalMorale),
-          note: `${this.formatCount(this.filteredItems.length)} 组 / ${this.formatCount(this.totalSourceRecords)} 条`
-        },
-        {
-          key: 'peak',
-          icon: 'icon-star',
-          label: '峰值',
-          value: this.formatLedgerAmount(this.trendPeak),
-          note: this.trendRangeLabel
-        },
-        {
-          key: 'low',
-          icon: 'icon-note',
-          label: '低谷',
-          value: this.formatLedgerAmount(this.trendLowest),
-          note: this.remarkPanelSubtitle
-        }
-      ]
-    },
-
-    reportBookRows() {
-      return [
-        {
-          key: 'total',
-          icon: 'icon-kill',
-          label: '击杀',
-          value: `${this.formatCount(this.monsterBookData.total_count)} 只`,
-          note: `${this.formatLedgerAmount(this.monsterBookData.total_morale)} 摩拉`
-        },
-        {
-          key: 'elite',
-          icon: 'icon-elite',
-          label: '精英怪',
-          value: `${this.formatCount(this.monsterBookData.elite_count)} 只`,
-          note: `${this.formatShare(this.eliteShare)} / ${this.formatLedgerAmount(this.monsterBookData.elite_morale)}`
-        },
-        {
-          key: 'small',
-          icon: 'icon-small',
-          label: '小怪',
-          value: `${this.formatCount(this.monsterBookData.small_count)} 只`,
-          note: `${this.formatShare(this.smallShare)} / ${this.formatLedgerAmount(this.monsterBookData.small_morale)}`
-        }
-      ]
-    },
-
     sourceCategoryRows() {
       const categoryMap = new Map((this.incomeBookData.categories || []).map(category => [category.key, category]))
       return INCOME_CATEGORY_META.map(meta => {
@@ -625,6 +583,16 @@ export default {
           share: this.categoryShare('monster'),
           color: '#7b69b6'
         },
+        ...(Number(this.incomeBookData.monster_count || 0) - Number(this.incomeBookData.elite_count || 0) - Number(this.incomeBookData.small_count || 0) > 0 ? [{
+          key: 'other-large',
+          label: '其他大额击杀',
+          note: '未归入精英怪或小怪',
+          unit: '只',
+          count: Number(this.incomeBookData.monster_count || 0) - Number(this.incomeBookData.elite_count || 0) - Number(this.incomeBookData.small_count || 0),
+          morale: Math.max(0, Number(this.incomeBookData.monster_morale || 0) - Number(this.incomeBookData.elite_morale || 0) - Number(this.incomeBookData.small_morale || 0)),
+          share: this.shareOfTotal(Math.max(0, Number(this.incomeBookData.monster_morale || 0) - Number(this.incomeBookData.elite_morale || 0) - Number(this.incomeBookData.small_morale || 0))),
+          color: '#bd7650'
+        }] : []),
         {
           key: 'elite',
           label: '精英怪',
@@ -683,106 +651,37 @@ export default {
       return this.collectEliteMoraleBreakdown(this.filteredItems)
     },
 
-    reportGroupRows() {
-      return [
-        {
-          key: 'elite',
-          label: '精英怪',
-          count: Number(this.monsterBookData.elite_count || 0),
-          morale: Number(this.monsterBookData.elite_morale || 0),
-          share: this.eliteShare,
-          color: '#bc8d35'
-        },
-        {
-          key: 'small',
-          label: '小怪',
-          count: Number(this.monsterBookData.small_count || 0),
-          morale: Number(this.monsterBookData.small_morale || 0),
-          share: this.smallShare,
-          color: '#4da8a7'
-        }
-      ]
-    },
-
-    bentoCards() {
-      return [
-        {
-          key: 'income',
-          span: 'span-4',
-          accent: 'gold',
-          label: '当前筛选收益',
-          value: this.formatMorale(this.filteredTotalMorale),
-          note: this.resultData?.target_date || '暂无查询范围'
-        },
-        {
-          key: 'book',
-          span: 'span-4',
-          accent: 'jade',
-          label: '收益来源总账',
-          value: `${this.formatCount(this.incomeBookData.total_count)} 条`,
-          note: `${this.formatMorale(this.incomeBookData.total_morale)} 已分类收益`
-        },
-        {
-          key: 'records',
-          span: 'span-4',
-          accent: 'hydro',
-          label: '原始记录',
-          value: `${this.formatCount(this.totalSourceRecords)} 条`,
-          note: `${this.formatCount(this.filteredItems.length)} 条当前展示记录`
-        },
-        {
-          key: 'elite',
-          span: 'span-3',
-          accent: 'coral',
-          label: '精英怪收益',
-          value: `${this.formatCount(this.monsterBookData.elite_count)} 只`,
-          note: `${this.formatMorale(this.monsterBookData.elite_morale)} · ${this.formatShare(this.eliteShare)}`
-        },
-        {
-          key: 'small',
-          span: 'span-3',
-          accent: 'violet',
-          label: '小怪收益',
-          value: `${this.formatCount(this.monsterBookData.small_count)} 只`,
-          note: `${this.formatMorale(this.monsterBookData.small_morale)} · ${this.formatShare(this.smallShare)}`
-        },
-        {
-          key: 'peak',
-          span: 'span-3',
-          accent: 'pink',
-          label: '曲线峰值',
-          value: this.formatMorale(this.trendPeak),
-          note: this.trendRangeLabel
-        },
-        {
-          key: 'status',
-          span: 'span-3',
-          accent: 'paper',
-          label: '记录状态',
-          value: this.updateFlowBadge,
-          note: this.updateResult?.latest_record_time || this.updateResult?.last_record_time || '等待下一次同步'
-        }
-      ]
-    },
-
-    marqueeItems() {
-      return this.displayTiers.map(tier => `${tier.type} ${this.formatCount(tier.count)} 只`)
+    otherMoraleBreakdown() {
+      // 按后端来源分类关键词筛选探索与其他收益，并排除怪物和汇总动作。
+      const excluded = /击杀怪物奖励|击杀BOSS奖励|精英怪|小怪|BBOSS|日汇总|月汇总|击杀怪物|怪物击杀/i
+      const chestOrTask = /宝箱|任务|委托|邀约|魔神|传说/
+      const actionMap = new Map()
+      for (const row of this.incomeBookData.actions || []) {
+        const action = String(row?.action || '').trim()
+        const normalized = this.normalizeMoraleSourceText(action)
+        if (!action || excluded.test(normalized) || chestOrTask.test(normalized)) continue
+        const current = actionMap.get(action) || { action, count: 0, morale: 0 }
+        current.count += Number(row.count || 0)
+        current.morale += Number(row.morale || 0)
+        actionMap.set(action, current)
+      }
+      const rows = [...actionMap.values()].sort((a, b) => b.morale - a.morale || a.action.localeCompare(b.action))
+      const otherMorale = this.sourceCategoryRows
+        .filter(category => !['monster', 'chest', 'task'].includes(category.key))
+        .reduce((total, category) => total + Number(category.morale || 0), 0)
+      const visible = rows.slice(0, 8).map(row => ({
+        ...row,
+        share: otherMorale ? row.morale / otherMorale * 100 : 0
+      }))
+      if (rows.length > 8) {
+        const rest = rows.slice(8).reduce((total, row) => ({ count: total.count + row.count, morale: total.morale + row.morale }), { count: 0, morale: 0 })
+        visible.push({ action: '其他来源', ...rest, share: otherMorale ? rest.morale / otherMorale * 100 : 0 })
+      }
+      return visible
     },
 
     updatePanelVisible() {
       return this.isUpdating || this.updateStage !== 'idle' || Boolean(this.updateResult) || Boolean(this.updateError)
-    },
-
-    updateFlowTitle() {
-      // 当前账户主动关闭采集时显示账户状态，提示用户到统一账户管理操作。
-      if (this.updateStage === 'disabled') return '当前账户已关闭摩拉更新'
-      if (this.updateStage === 'done') return '摩拉记录已刷新'
-      if (this.updateStage === 'failed') return '摩拉记录更新失败'
-      if (this.updateStage === 'limited') return '更新请求太频繁'
-      if (this.updateStage === 'refreshing') return '正在刷新页面数据'
-      if (this.updateStage === 'queued') return '摩拉更新已排队'
-      if (this.updateStage === 'unknown') return '暂时无法获取更新进度'
-      return '正在更新摩拉记录'
     },
 
     updateFlowSubtitle() {
@@ -934,6 +833,11 @@ export default {
       return sourceText
     },
 
+    previousPeriodChange() {
+      if (this.previousTotalMorale === null || Number(this.previousTotalMorale) === 0) return null
+      return (Number(this.filteredTotalMorale || 0) - Number(this.previousTotalMorale)) / Math.abs(Number(this.previousTotalMorale)) * 100
+    },
+
     todayDetailSummaryText() {
       if (!this.todayDetailData) return '默认折叠，展开后加载'
       return `${this.formatCount(this.todayFilteredSourceCount)} 条 · ${this.formatMorale(this.todayFilteredTotalMorale)}`
@@ -1079,6 +983,13 @@ export default {
     }
   },
   methods: {
+    // 将常见繁体来源关键词归一为简体，保持与后端分类口径一致。
+    normalizeMoraleSourceText(value) {
+      return String(value || '').replace(/[寶箱任務委託邀約傳說探索派遣冒險聲望]/g, character => ({
+        寶: '宝', 箱: '箱', 任: '任', 務: '务', 委: '委', 託: '托', 邀: '邀', 約: '约',
+        傳: '传', 說: '说', 探: '探', 索: '索', 派: '派', 遣: '遣', 冒: '冒', 險: '险', 聲: '声', 望: '望'
+      })[character] || character)
+    },
     // 摩拉页的查询、趋势和更新提示共用当前角色的脱敏规则。
     maskRoleText(text) {
       return maskRoleMessage(text, this.mysSelection?.uid)
@@ -1093,6 +1004,8 @@ export default {
       this.updateJob = null
       this.identityEpoch++
       this.searchRequestId++
+      this.comparisonRequestId++
+      this.previousTotalMorale = null
       this.detailRequestId++
       this.trendRequestId++
       this.updateRequestId++
@@ -1112,6 +1025,7 @@ export default {
       this.invalidateMysRequests()
       this.resultData = null
       this.incomeBook = null
+      this.previousTotalMorale = null
       this.todayDetailData = null
       this.weekTrendPoints = []
       this.weekTrendVisible = false
@@ -1222,9 +1136,15 @@ export default {
     async searchRecords(options = {}) {
       // 无论日期是否有效，都先使旧请求失效并清除旧口径的数据。
       const requestId = ++this.searchRequestId
+      const epoch = this.identityEpoch
+      const queryType = this.getApiQueryType()
+      const targetDate = this.filters.date
+      const refreshHour = queryType === 'day' ? this.refreshHour : 0
+      const identity = this.identityParams()
       this.resetDetailState()
       this.resultData = null
       this.incomeBook = null
+      this.previousTotalMorale = null
       this.searchError = ''
       if (!this.mysSelection) {
         this.isLoading = false
@@ -1243,26 +1163,27 @@ export default {
         this.isLoading = true
         const response = await api.get('/api/BagStatistics/Morale', {
           params: {
-            ...this.identityParams(),
-            type: this.getApiQueryType(),
-            date: this.filters.date,
-            ...(this.getApiQueryType() === 'day' ? { refresh_hour: this.refreshHour } : {})
+            ...identity,
+            type: queryType,
+            date: targetDate,
+            ...(queryType === 'day' ? { refresh_hour: refreshHour } : {})
           }
         })
-        if (requestId !== this.searchRequestId) return
+        if (requestId !== this.searchRequestId || epoch !== this.identityEpoch) return
         this.resultData = this.unwrapResponse(response)
+        this.loadPreviousPeriodTotal(requestId, epoch, queryType, targetDate, refreshHour, identity)
         this.syncRemarkPeriodSelection()
         await this.loadIncomeBook(requestId)
-        if (requestId !== this.searchRequestId) return
+        if (requestId !== this.searchRequestId || epoch !== this.identityEpoch) return
         if (this.detailExpanded) {
           await this.loadTodayDetails(requestId)
         }
-        if (requestId !== this.searchRequestId) return // 等待详情期间切换身份后，旧主查询也不能再发出提示。
+        if (requestId !== this.searchRequestId || epoch !== this.identityEpoch) return // 等待详情期间切换身份后，旧主查询也不能再发出提示。
         if (!options.silent && (!this.resultData?.items || this.resultData.items.length === 0)) {
           message.info('该日期暂无摩拉记录')
         }
       } catch (error) {
-        if (requestId !== this.searchRequestId) return
+        if (requestId !== this.searchRequestId || epoch !== this.identityEpoch) return
         console.error('查询摩拉记录失败:', error)
         this.searchError = error?.error || error?.message || '查询失败，请稍后重试'
         message.error(this.maskRoleText(this.searchError))
@@ -1303,6 +1224,37 @@ export default {
           this.isIncomeBookLoading = false
         }
       }
+    },
+
+    // 异步读取前一期总额，避免影响当前账本查询。
+    async loadPreviousPeriodTotal(requestId, epoch, queryType, targetDate, refreshHour, identity) {
+      const comparisonId = ++this.comparisonRequestId
+      this.previousTotalMorale = null
+      let previousDate = targetDate
+      if (queryType === 'day') previousDate = this.previousDateKey(targetDate)
+      else if (queryType === 'month') {
+        const [year, month] = String(targetDate).split('-').map(Number)
+        const date = new Date(year, month - 2, 1)
+        previousDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+      } else previousDate = String(Number(targetDate) - 1)
+      try {
+        const response = await api.get('/api/BagStatistics/MoraleIncomeBook', {
+          params: { ...identity, type: queryType, date: previousDate, ...(queryType === 'day' ? { refresh_hour: refreshHour } : {}) }
+        })
+        if (this.disposed || epoch !== this.identityEpoch || requestId !== this.searchRequestId || comparisonId !== this.comparisonRequestId || queryType !== this.getApiQueryType() || targetDate !== this.filters.date) return
+        this.previousTotalMorale = Number(this.unwrapResponse(response).total_morale || 0)
+      } catch (error) {
+        if (epoch === this.identityEpoch && comparisonId === this.comparisonRequestId) this.previousTotalMorale = null
+      }
+    },
+
+    // 使用本地日历计算前一日，正确处理月初。
+    previousDateKey(dateKey) {
+      const parts = String(dateKey).split('-').map(Number)
+      if (parts.length !== 3 || parts.some(part => !Number.isFinite(part))) return dateKey
+      const date = new Date(parts[0], parts[1] - 1, parts[2])
+      date.setDate(date.getDate() - 1)
+      return this.formatDateKey(date)
     },
 
     resetFilters() {
@@ -2392,7 +2344,6 @@ export default {
   line-height: 1.45;
 }
 
-.bento-section,
 .monster-book-section,
 .trend-section,
 .remark-panel,
@@ -2408,97 +2359,6 @@ export default {
 
 .section-copy.compact {
   margin-bottom: 18px;
-}
-
-.bento-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-auto-flow: dense;
-  gap: 14px;
-  max-width: 1420px;
-  margin: 0 auto;
-}
-
-.bento-card {
-  min-height: 190px;
-  border: 1px solid rgba(246, 230, 188, 0.14);
-  border-radius: 24px;
-  padding: 24px;
-  background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.025)),
-    rgba(15, 19, 28, 0.88);
-  overflow: hidden;
-  transition: transform 0.28s ease, border-color 0.28s ease;
-}
-
-.bento-card:hover {
-  transform: translateY(-5px);
-  border-color: rgba(244, 199, 106, 0.42);
-}
-
-.bento-card.span-5 {
-  grid-column: span 5;
-}
-
-.bento-card.span-4 {
-  grid-column: span 4;
-}
-
-.bento-card.span-3 {
-  grid-column: span 3;
-}
-
-.bento-card span {
-  display: block;
-  color: var(--muted);
-  font-size: 0.88rem;
-  font-weight: 800;
-}
-
-.bento-card strong {
-  display: block;
-  margin-top: 18px;
-  color: var(--text);
-  font-size: clamp(2rem, 4vw, 3.4rem);
-  line-height: 0.94;
-  letter-spacing: 0;
-}
-
-.bento-card p {
-  margin: 18px 0 0;
-  color: var(--muted);
-  line-height: 1.5;
-}
-
-.accent-gold strong { color: var(--gold); }
-.accent-jade strong { color: var(--jade); }
-.accent-hydro strong { color: var(--hydro); }
-.accent-violet strong { color: var(--violet); }
-.accent-coral strong { color: var(--coral); }
-.accent-paper strong { color: var(--paper); }
-
-.tier-marquee {
-  max-width: 1420px;
-  margin: 0 auto 18px;
-  overflow: hidden;
-  border-block: 1px solid rgba(246, 230, 188, 0.1);
-}
-
-.marquee-track {
-  display: flex;
-  width: max-content;
-  animation: marquee 28s linear infinite;
-}
-
-.marquee-track span {
-  padding: 14px 26px;
-  color: rgba(246, 230, 188, 0.48);
-  font-weight: 900;
-  white-space: nowrap;
-}
-
-@keyframes marquee {
-  to { transform: translateX(-50%); }
 }
 
 .monster-accordion {
@@ -2966,16 +2826,6 @@ export default {
 
   .hero-visual {
     min-height: 470px;
-  }
-
-  .bento-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .bento-card.span-5,
-  .bento-card.span-4,
-  .bento-card.span-3 {
-    grid-column: span 1;
   }
 
   .monster-accordion {
@@ -3648,7 +3498,6 @@ export default {
   font-weight: 700;
 }
 
-.bento-section,
 .monster-book-section {
   max-width: 1440px;
   margin: 0 auto;
@@ -3671,115 +3520,6 @@ export default {
 .section-copy p {
   margin: 0;
   text-align: right;
-}
-
-.bento-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-auto-flow: dense;
-  gap: 14px;
-}
-
-.bento-card {
-  position: relative;
-  min-height: 174px;
-  overflow: hidden;
-  border: 2px solid rgba(73, 48, 63, 0.12);
-  border-radius: 8px;
-  padding: 22px;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.72)),
-    linear-gradient(135deg, rgba(255, 127, 183, 0.16), rgba(85, 184, 255, 0.12));
-  box-shadow: 8px 8px 0 rgba(73, 48, 63, 0.1);
-  transition: transform 0.24s ease, box-shadow 0.24s ease;
-}
-
-.bento-card::before {
-  content: '';
-  position: absolute;
-  right: 18px;
-  top: 18px;
-  width: 64px;
-  height: 64px;
-  border: 2px dashed rgba(73, 48, 63, 0.12);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.56);
-}
-
-.bento-card:hover {
-  transform: translate(-3px, -3px);
-  box-shadow: 12px 12px 0 rgba(73, 48, 63, 0.12);
-}
-
-.bento-card.span-5,
-.bento-card.span-4 {
-  grid-column: span 4;
-}
-
-.bento-card.span-3 {
-  grid-column: span 3;
-}
-
-.bento-card > span {
-  position: relative;
-  z-index: 1;
-  display: block;
-  color: #8a6074;
-  font-size: 0.86rem;
-  font-weight: 900;
-}
-
-.bento-card strong {
-  position: relative;
-  z-index: 1;
-  display: block;
-  margin-top: 16px;
-  color: var(--text);
-  font-size: clamp(2rem, 3.6vw, 3.6rem);
-  line-height: 0.95;
-  font-weight: 900;
-}
-
-.bento-card p {
-  position: relative;
-  z-index: 1;
-  margin: 18px 0 0;
-  color: var(--muted);
-  font-weight: 800;
-}
-
-.accent-gold strong { color: #d99a20; }
-.accent-jade strong { color: #219f83; }
-.accent-hydro strong { color: #238bd2; }
-.accent-violet strong { color: #7460dc; }
-.accent-coral strong { color: #ec637d; }
-.accent-pink strong { color: #ff5fa8; }
-.accent-paper strong { color: #49303f; }
-
-.tier-marquee {
-  max-width: 1440px;
-  margin: 0 auto 20px;
-  overflow: hidden;
-  border-block: 2px dashed rgba(255, 127, 183, 0.26);
-  color: #8a6074;
-  background: rgba(255, 255, 255, 0.54);
-}
-
-.marquee-track {
-  display: flex;
-  width: max-content;
-  animation: tierMarquee 24s linear infinite;
-}
-
-.marquee-track span {
-  padding: 12px 26px;
-  white-space: nowrap;
-  font-weight: 900;
-}
-
-@keyframes tierMarquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
 }
 
 .monster-accordion {
@@ -4215,13 +3955,8 @@ export default {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track {
-    animation: none;
-  }
-
   .solid-button,
   .ghost-button,
-  .bento-card,
   .monster-tier-card {
     transition: none;
   }
@@ -4269,16 +4004,6 @@ export default {
 
   .trend-copy {
     flex-basis: auto;
-  }
-
-  .bento-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .bento-card.span-5,
-  .bento-card.span-4,
-  .bento-card.span-3 {
-    grid-column: span 1;
   }
 
   .monster-accordion {
@@ -5382,6 +5107,11 @@ export default {
   box-shadow: 0 0 0 3px rgba(188, 141, 53, 0.18), 0 5px 14px rgba(45, 70, 94, 0.05);
 }
 
+.tier-card-other {
+  /* 有来源细分时提示卡片可通过悬浮或键盘聚焦查看。 */
+  cursor: help;
+}
+
 .elite-breakdown-list {
   display: grid;
   min-width: 168px;
@@ -5409,6 +5139,26 @@ export default {
 .elite-breakdown-list strong {
   color: #8c671d;
   font-weight: 900;
+}
+
+.other-breakdown-list {
+  min-width: 300px;
+  max-width: min(560px, calc(100vw - 48px));
+}
+
+.other-breakdown-list > div {
+  grid-template-columns: minmax(100px, 1fr) auto;
+  gap: 16px;
+}
+
+.other-breakdown-list strong {
+  text-align: right;
+}
+
+.other-breakdown-list > small {
+  padding-top: 8px;
+  color: #5f7080;
+  font-size: 0.75rem;
 }
 
 .tier-title {
@@ -6057,6 +5807,7 @@ html[data-theme="dark"] .ant-popover:has(.elite-breakdown-list) .ant-popover-inn
 html[data-theme="dark"] .elite-breakdown-list > div { border-color: var(--abgi-border); }
 html[data-theme="dark"] .elite-breakdown-list span { color: var(--abgi-text-secondary); }
 html[data-theme="dark"] .elite-breakdown-list strong { color: var(--abgi-text); }
+html[data-theme="dark"] .other-breakdown-list > small { color: var(--abgi-text-secondary); }
 
 /* 输入控件与主操作使用半透明边框和系统蓝强调，弹窗内容仍以实色面板承托。 */
 html[data-theme="dark"] .mora-report-page :is(.ledger-select, .ledger-input, .ant-select-selector, .ant-input, .ant-input-affix-wrapper, .ant-picker) { background: var(--abgi-field) !important; border-color: var(--abgi-field-border) !important; }

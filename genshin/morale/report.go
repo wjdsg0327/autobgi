@@ -42,6 +42,9 @@ type EliteBreakdown struct {
 	Count  int `json:"count"`
 }
 
+// eliteMoraleValues 是页面固定展示的六个精英怪收益档位。
+var eliteMoraleValues = []int{200, 400, 600, 800, 1200, 3000}
+
 // Report 是独立于网页响应结构的收益海报数据。
 type Report struct {
 	Date        string           `json:"date"`
@@ -227,9 +230,8 @@ func buildReport(date string, recordData, incomeData map[string]any) (Report, er
 
 // parseEliteBreakdown 复刻 Morale.vue 的精英档位统计，兼容明细和汇总备注。
 func parseEliteBreakdown(items []any) []EliteBreakdown {
-	values := []int{200, 400, 600, 800, 1200, 3000}
-	counts := make(map[int]int, len(values))
-	for _, value := range values {
+	counts := make(map[int]int, len(eliteMoraleValues))
+	for _, value := range eliteMoraleValues {
 		counts[value] = 0
 	}
 	for _, raw := range items {
@@ -250,8 +252,8 @@ func parseEliteBreakdown(items []any) []EliteBreakdown {
 			counts[morale] += count
 		}
 	}
-	result := make([]EliteBreakdown, 0, len(values))
-	for _, value := range values {
+	result := make([]EliteBreakdown, 0, len(eliteMoraleValues))
+	for _, value := range eliteMoraleValues {
 		result = append(result, EliteBreakdown{Morale: value, Count: counts[value]})
 	}
 	return result
@@ -267,7 +269,11 @@ func consumeEliteMark(mark map[string]any, counts map[int]int) {
 			}
 			morale := firstNumber(detail, "single_morale", "SingleMorale")
 			if isEliteMonsterReward(0, firstString(detail, "action", "Action"), morale) {
-				counts[morale] += firstNumber(detail, "count", "Count")
+				count := firstNumber(detail, "count", "Count")
+				if count <= 0 {
+					count = 1
+				}
+				counts[morale] += count
 			}
 		}
 		return
@@ -287,7 +293,9 @@ func consumeEliteMark(mark map[string]any, counts map[int]int) {
 			elite := normalizeMonsterType(actionText) == "精英怪" ||
 				(normalizeMonsterType(actionText) == "" && isEliteMonsterReward(0, actionText, average))
 			if elite && isEliteMorale(average) {
-				counts[average] += count
+				if count > 0 {
+					counts[average] += count
+				}
 			}
 		}
 		return
@@ -312,7 +320,9 @@ func consumeEliteMark(mark map[string]any, counts map[int]int) {
 				if count <= 0 {
 					count = 1
 				}
-				counts[morale] += count
+				if count > 0 {
+					counts[morale] += count
+				}
 			}
 		}
 	}
