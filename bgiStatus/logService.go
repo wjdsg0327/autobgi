@@ -139,6 +139,7 @@ type LatestLogLines struct {
 func GetGroupLogContent(context *gin.Context) {
 	fileName := context.Query("file")
 	groupName := context.Query("group")
+	taskType := context.DefaultQuery("type", "group")
 	if fileName == "" || groupName == "" {
 		context.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": "缺少 file 或 group 参数"})
 		return
@@ -158,6 +159,12 @@ func GetGroupLogContent(context *gin.Context) {
 	startPattern := regexp.MustCompile(fmt.Sprintf(`配置组 "%s" 加载完成`, regexp.QuoteMeta(groupName)))
 	// 指定配置组日志在取消结束时也要闭合当前分段。
 	endPattern := regexp.MustCompile(fmt.Sprintf(`配置组 "%s" (?:执行结束|未成功完成，结果:\s*Cancelled)`, regexp.QuoteMeta(groupName)))
+	builtinStartPattern := regexp.MustCompile(fmt.Sprintf(`→\s*"?%s任务启动！"?`, regexp.QuoteMeta(groupName)))
+	builtinEndPattern := regexp.MustCompile(fmt.Sprintf(`→\s*"?%s任务结束"?`, regexp.QuoteMeta(groupName)))
+	unnamedStartPattern := regexp.MustCompile(`(?:^|\s)→\s*"?任务启动！"?\s*$`)
+	unnamedEndPattern := regexp.MustCompile(`(?:^|\s)→\s*"?任务结束"?\s*$`)
+	configStartPattern := regexp.MustCompile(`配置组 "[^"]+" 加载完成`)
+	configEndPattern := regexp.MustCompile(`配置组 "[^"]+" (?:执行结束|未成功完成，结果:\s*Cancelled)`)
 	// 日志时间戳格式: [HH:MM:SS.mmm]
 	timeExtract := regexp.MustCompile(`\[(\d{2}:\d{2}:\d{2})(?:\.\d{1,3})?\]`)
 
@@ -167,6 +174,10 @@ func GetGroupLogContent(context *gin.Context) {
 	var segIndex int
 	var startTime, endTime string
 	var lastTime string // 记录上一个时间部分，用于兜底
+	var inConfigGroup bool
+	var capturingBuiltin bool
+	var unnamedBuiltin bool
+	var inferredBuiltinName string
 
 	scanner := bufio.NewScanner(file)
 	scanner.Buffer(make([]byte, 1024*1024), 1024*1024)
@@ -179,9 +190,28 @@ func GetGroupLogContent(context *gin.Context) {
 			lastTime = m[1]
 		}
 
-		if startPattern.MatchString(line) {
-			// 如果之前有未结束的段，先保存（与 LogAnalysis2 行为一致）
-			if capturing && len(currentLines) > 0 {
+		// 配置组边界优先跟踪，配置组内部的无名任务外壳不能被当作内置任务。
+		if configStartPattern.MatchString(line) {
+			inConfigGroup = true
+		}
+		if configEndPattern.MatchString(line) || strings.Contains(line, "主窗体实例化") {
+			inConfigGroup = false
+		}
+
+		isStart := startPattern.MatchString(line)
+		isEnd := endPattern.MatchString(line)
+		if taskType == "builtin" || taskType == "one_dragon" {
+			isStart = false
+			isEnd = false
+			if !inConfigGroup {
+				isStart = builtinStartPattern.MatchString(line) || unnamedStartPattern.MatchString(strings.TrimRight(line, "\r\n"))
+				isEnd = builtinEndPattern.MatchString(line) || unnamedEndPattern.MatchString(strings.TrimRight(line, "\r\n"))
+			}
+		}
+
+		if isStart {
+			// 如果之前有未结束的段，先保存（与 LogAnalysis2 行为一致）；无名内置任务仅在名称匹配时保留
+			if capturing && len(currentLines) > 0 && (!capturingBuiltin || !unnamedBuiltin || inferredBuiltinName == groupName) {
 				segIndex++
 				segments = append(segments, GroupLogSegment{
 					Index:     segIndex,
@@ -191,6 +221,11 @@ func GetGroupLogContent(context *gin.Context) {
 				})
 			}
 			capturing = true
+			if taskType == "builtin" || taskType == "one_dragon" {
+				capturingBuiltin = true
+				unnamedBuiltin = unnamedStartPattern.MatchString(strings.TrimRight(line, "\r\n"))
+				inferredBuiltinName = ""
+			}
 			currentLines = []string{line}
 			if lastTime != "" {
 				startTime = date + " " + lastTime
@@ -199,24 +234,36 @@ func GetGroupLogContent(context *gin.Context) {
 			continue
 		}
 
-		if capturing && (endPattern.MatchString(line) || strings.Contains(line, "主窗体实例化")) {
-			currentLines = append(currentLines, line)
-			if lastTime != "" {
-				endTime = date + " " + lastTime
+		if capturing && (isEnd || strings.Contains(line, "主窗体实例化")) {
+			if !capturingBuiltin || !unnamedBuiltin || inferredBuiltinName == groupName {
+				currentLines = append(currentLines, line)
+				if lastTime != "" {
+					endTime = date + " " + lastTime
+				}
+				segIndex++
+				segments = append(segments, GroupLogSegment{
+					Index:     segIndex,
+					StartTime: startTime,
+					EndTime:   endTime,
+					Lines:     currentLines,
+				})
 			}
-			segIndex++
-			segments = append(segments, GroupLogSegment{
-				Index:     segIndex,
-				StartTime: startTime,
-				EndTime:   endTime,
-				Lines:     currentLines,
-			})
 			capturing = false
+			capturingBuiltin = false
+			unnamedBuiltin = false
+			inferredBuiltinName = ""
 			currentLines = nil
 			continue
 		}
 
 		if capturing {
+			if capturingBuiltin && unnamedBuiltin && (inferredBuiltinName == "" || inferredBuiltinName == "一条龙汇总检查") {
+				if inferred := inferBuiltinTaskName(line); inferred != "" {
+					if inferred != "一条龙汇总检查" || inferredBuiltinName == "" {
+						inferredBuiltinName = inferred
+					}
+				}
+			}
 			currentLines = append(currentLines, line)
 		}
 	}
@@ -226,8 +273,8 @@ func GetGroupLogContent(context *gin.Context) {
 		return
 	}
 
-	// 文件结束时，如果有未结束的段也保存（与 LogAnalysis2 行为一致）
-	if capturing && len(currentLines) > 0 {
+	// 文件结束时，如果有未结束的段也保存（与 LogAnalysis2 行为一致）；无名内置任务仅在名称匹配时保留
+	if capturing && len(currentLines) > 0 && (!capturingBuiltin || !unnamedBuiltin || inferredBuiltinName == groupName) {
 		if lastTime != "" {
 			endTime = date + " " + lastTime
 		}

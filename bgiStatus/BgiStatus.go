@@ -1130,7 +1130,6 @@ func GroupTime(fileName string) ([]LogAnalysis2Struct, []string) {
 	startRegexp := regexp.MustCompile(`配置组 "(.*?)" 加载完成`)
 	// 配置组结束日志同时兼容正常完成和取消导致的未成功完成两种格式。
 	endRegexp := regexp.MustCompile(`配置组 "(.*?)" (?:执行结束|未成功完成，结果:\s*Cancelled)`)
-
 	// 初始化变量
 	var logAnalysis2Structs []LogAnalysis2Struct
 	var currentStruct *LogAnalysis2Struct
@@ -1185,9 +1184,10 @@ func GroupTime(fileName string) ([]LogAnalysis2Struct, []string) {
 			if matches := endRegexp.FindStringSubmatch(line); len(matches) > 1 && matches[1] == currentStruct.GroupName || strings.Contains(line, "主窗体实例化") {
 				if t, err := tools.ExtractLogTime2(date, timestampLine); err == nil {
 					segIdx := len(currentStruct.Segments) - 1
+					segStart := currentStruct.Segments[segIdx].StartTime
 					currentStruct.Segments[segIdx].EndTime = t
 					currentStruct.Segments[segIdx].Consuming =
-						tools.CalculateDuration(currentStruct.Segments[segIdx].StartTime, t)
+						tools.CalculateDuration(segStart, t)
 				}
 
 				// 🔹统计错误（按子任务聚合）
@@ -1202,6 +1202,7 @@ func GroupTime(fileName string) ([]LogAnalysis2Struct, []string) {
 			}
 		}
 
+		// 内置任务结束行独立于配置组边界处理，保留一条龙的嵌套范围。
 		lastLine = line
 	}
 
@@ -1576,6 +1577,7 @@ type ExecutionSegment struct {
 
 type LogAnalysis2Struct struct {
 	GroupName        string
+	TaskType         string
 	ArchiveDate      string
 	Segments         []ExecutionSegment // 每段执行的开始/结束/耗时
 	LogAnalysis2Json []LogAnalysis2Json
@@ -1639,6 +1641,47 @@ func durationSecondsFromSubTask(sub LogAnalysis2Json) int64 {
 	return 0
 }
 
+// inferBuiltinTaskName 从内置任务日志行识别任务名称；具体业务特征优先于通用子任务名称。
+func inferBuiltinTaskName(line string) string {
+	patterns := []struct {
+		name string
+		keys []string
+	}{
+		{"领取邮件", []string{"邮件：\"全部领取\"", "领取邮件"}},
+		{"领取尘歌壶奖励", []string{"领取尘歌壶奖励:", "领取尘歌壶奖励：", "切换到区域：\"尘歌壶\""}},
+		{"自动秘境", []string{"自动秘境任务：执行", "→ \"自动秘境", "自动秘境："}},
+		{"合成浓缩树脂", []string{"→ \"前往合成台\" 开始", "合成\"浓缩树脂\"", "合成浓缩树脂"}},
+		{"领取每日奖励", []string{"→ \"前往冒险家协会领取奖励\" 开始", "领取每日奖励"}},
+		{"自动地脉花", []string{"自动地脉花", "地脉花："}},
+		{"自动首领讨伐", []string{"自动首领讨伐", "首领讨伐"}},
+		{"自动幽境危战", []string{"自动幽境危战", "幽境危战"}},
+		{"领取纪行", []string{"领取纪行", "纪行奖励"}},
+		{"领取历练点", []string{"领取历练点"}},
+		{"自动钓鱼", []string{"自动钓鱼", "→ 钓鱼任务"}},
+		{"自动伐木", []string{"自动伐木"}},
+		{"自动烹饪", []string{"自动烹饪"}},
+		{"自动七圣召唤", []string{"自动七圣召唤", "七圣召唤"}},
+		{"自动音游", []string{"自动音游", "自动演奏"}},
+		{"自动分解圣遗物", []string{"自动分解圣遗物", "分解圣遗物"}},
+		{"自动使用兑换码", []string{"自动使用兑换码"}},
+		{"自动战斗", []string{"自动战斗"}},
+	}
+	for _, pattern := range patterns {
+		for _, key := range pattern.keys {
+			if strings.Contains(line, key) {
+				return pattern.name
+			}
+		}
+	}
+	if matches := regexp.MustCompile(`→\s*"([^"\r\n]+)"\s*开始`).FindStringSubmatch(line); len(matches) > 1 {
+		return strings.TrimSpace(matches[1])
+	}
+	if strings.Contains(line, "汇总通知：") || strings.Contains(line, "一条龙和配置组任务结束") {
+		return "一条龙汇总检查"
+	}
+	return ""
+}
+
 func LogAnalysis2EfficiencyRoutes(fileName string) []EfficiencyRoute {
 	groups := LogAnalysis2(fileName)
 	if len(groups) == 0 {
@@ -1647,7 +1690,7 @@ func LogAnalysis2EfficiencyRoutes(fileName string) []EfficiencyRoute {
 
 	routes := make([]EfficiencyRoute, 0, 128)
 	for _, g := range groups {
-		if g.GroupName == "合计" {
+		if g.GroupName == "合计" || (g.TaskType != "" && g.TaskType != "group") {
 			continue
 		}
 		for _, sub := range g.LogAnalysis2Json {
@@ -1720,9 +1763,17 @@ func LogAnalysis2(fileName string) []LogAnalysis2Struct {
 	// 配置组结束日志同时兼容正常完成和取消导致的未成功完成两种格式。
 	endRegexp := regexp.MustCompile(`配置组 "(.*?)" (?:执行结束|未成功完成，结果:\s*Cancelled)`)
 	pickupRegexp := regexp.MustCompile(`交互或拾取："(.*?)"`)
+	builtinStartRegexp := regexp.MustCompile(`→\s*"?([^"\r\n]+?)任务启动！"?`)
+	builtinEndRegexp := regexp.MustCompile(`→\s*"?([^"\r\n]+?)任务结束"?`)
+	unnamedStartRegexp := regexp.MustCompile(`(?:^|\s)→\s*"?任务启动！"?\s*$`)
+	unnamedEndRegexp := regexp.MustCompile(`(?:^|\s)→\s*"?任务结束"?\s*$`)
+	rewardRegexp := regexp.MustCompile(`本轮奖励识别结果\s*(.+)`)
+	rewardItemRegexp := regexp.MustCompile(`([^,，]+?)\s*x\s*(\d+)`)
 
 	var logAnalysis2Structs []LogAnalysis2Struct
 	var currentStruct *LogAnalysis2Struct
+	var currentBuiltin *LogAnalysis2Struct
+	var unnamedBuiltin bool
 	var lastLine string
 	var xy string
 
@@ -1734,6 +1785,18 @@ func LogAnalysis2(fileName string) []LogAnalysis2Struct {
 				// 🔹文件结束时检查是否有未结束的配置组
 				if currentStruct != nil {
 					logAnalysis2Structs = append(logAnalysis2Structs, *currentStruct)
+				}
+				if currentBuiltin != nil {
+					// 文件结束时聚合未闭合内置任务的子任务错误。
+					for _, subTask := range currentBuiltin.LogAnalysis2Json {
+						for errStr, count := range subTask.Errors {
+							currentBuiltin.ErrorSummary[errStr] += count
+						}
+					}
+					// 未识别出名称的无名内置任务直接丢弃，避免产生垃圾卡片。
+					if currentBuiltin.GroupName != "" {
+						logAnalysis2Structs = append(logAnalysis2Structs, *currentBuiltin)
+					}
 				}
 				break
 			}
@@ -1751,16 +1814,116 @@ func LogAnalysis2(fileName string) []LogAnalysis2Struct {
 			timestampLine = date + " 00:00:00"
 		}
 
+		// BetterGI 内置任务单独跟踪，允许一条龙中嵌套配置组。
+		// 无名外壳：配置组外部遇到 → "任务启动！"/→ "任务结束"，任务名靠块内特征推断。
+		if currentStruct == nil && unnamedStartRegexp.MatchString(strings.TrimRight(line, "\r\n")) {
+			// 无名外壳启动时先收录仍未闭合的上一个内置任务及其错误统计。
+			if currentBuiltin != nil && currentBuiltin.GroupName != "" {
+				for _, subTask := range currentBuiltin.LogAnalysis2Json {
+					for errStr, count := range subTask.Errors {
+						currentBuiltin.ErrorSummary[errStr] += count
+					}
+				}
+				logAnalysis2Structs = append(logAnalysis2Structs, *currentBuiltin)
+			}
+			currentBuiltin = &LogAnalysis2Struct{TaskType: "builtin", ErrorSummary: make(map[string]int), SumIncome: make(map[string]int)}
+			unnamedBuiltin = true
+			if t, timeErr := tools.ExtractLogTime2(date, timestampLine); timeErr == nil {
+				currentBuiltin.Segments = append(currentBuiltin.Segments, ExecutionSegment{StartTime: t})
+				currentBuiltin.LogAnalysis2Json = append(currentBuiltin.LogAnalysis2Json, LogAnalysis2Json{StartTime: t, Income: make(map[string]int), Errors: make(map[string]int), ErrorsMark: make(map[string]int)})
+			}
+		}
+		if currentStruct == nil && currentBuiltin != nil && unnamedBuiltin {
+			if name := inferBuiltinTaskName(line); name != "" && (currentBuiltin.GroupName == "" || currentBuiltin.GroupName == "一条龙汇总检查") && name != "一条龙汇总检查" {
+				// 首个确定下来的特征名即作为该无名内置任务的正式名称。
+				currentBuiltin.GroupName = name
+				if len(currentBuiltin.LogAnalysis2Json) > 0 {
+					currentBuiltin.LogAnalysis2Json[len(currentBuiltin.LogAnalysis2Json)-1].JsonName = "内置任务: " + name
+				}
+			}
+		}
+		// 新版有名外壳：→ "name任务启动！" 直接确定任务名和类型。
+		if currentStruct == nil {
+			if matches := builtinStartRegexp.FindStringSubmatch(line); len(matches) > 1 {
+				name := strings.Trim(strings.TrimSpace(matches[1]), "\"")
+				if name != "" {
+					if currentBuiltin != nil {
+						// 新内置任务启动时先收录仍未闭合任务及其错误统计。
+						for _, subTask := range currentBuiltin.LogAnalysis2Json {
+							for errStr, count := range subTask.Errors {
+								currentBuiltin.ErrorSummary[errStr] += count
+							}
+						}
+						logAnalysis2Structs = append(logAnalysis2Structs, *currentBuiltin)
+					}
+					taskType := "builtin"
+					if name == "一条龙" {
+						taskType = "one_dragon"
+					}
+					currentBuiltin = &LogAnalysis2Struct{GroupName: name, TaskType: taskType, ErrorSummary: make(map[string]int), SumIncome: make(map[string]int)}
+					unnamedBuiltin = false
+					if t, timeErr := tools.ExtractLogTime2(date, timestampLine); timeErr == nil {
+						currentBuiltin.Segments = append(currentBuiltin.Segments, ExecutionSegment{StartTime: t})
+						currentBuiltin.LogAnalysis2Json = append(currentBuiltin.LogAnalysis2Json, LogAnalysis2Json{JsonName: "内置任务: " + name, StartTime: t, Income: make(map[string]int), Errors: make(map[string]int), ErrorsMark: make(map[string]int)})
+					}
+				}
+			}
+		}
+
 		// 配置组开始
 		if matches := startRegexp.FindStringSubmatch(line); len(matches) > 1 {
 			currentStruct = &LogAnalysis2Struct{
 				GroupName:    matches[1],
+				TaskType:     "group",
 				ErrorSummary: make(map[string]int),
 				SumIncome:    make(map[string]int),
 			}
 			if t, err := tools.ExtractLogTime2(date, timestampLine); err == nil {
 				seg := ExecutionSegment{StartTime: t}
 				currentStruct.Segments = append(currentStruct.Segments, seg)
+			}
+		}
+
+		// 内置任务结束：即使其内部配置组已结束，也保留独立的外层边界。
+		if currentBuiltin != nil {
+			finish := strings.Contains(line, "主窗体实例化") || (unnamedBuiltin && unnamedEndRegexp.MatchString(strings.TrimRight(line, "\r\n")))
+			// 有名外壳按名称匹配结束行，无名外壳只认无名结束行。
+			if !unnamedBuiltin {
+				if matches := builtinEndRegexp.FindStringSubmatch(line); len(matches) > 1 && strings.Trim(strings.TrimSpace(matches[1]), "\"") == currentBuiltin.GroupName {
+					finish = true
+				}
+			}
+			if finish {
+				if t, timeErr := tools.ExtractLogTime2(date, timestampLine); timeErr == nil && len(currentBuiltin.Segments) > 0 {
+					idx := len(currentBuiltin.Segments) - 1
+					segStart := currentBuiltin.Segments[idx].StartTime
+					currentBuiltin.Segments[idx].EndTime = t
+					currentBuiltin.Segments[idx].Consuming = tools.CalculateDuration(segStart, t)
+					if currentBuiltin.TaskType == "builtin" {
+						for _, record := range models.MoraLogByTimeRange(segStart, t) {
+							currentBuiltin.Segments[idx].Mola += int64(record.Num)
+						}
+						if len(currentBuiltin.LogAnalysis2Json) > 0 {
+							currentBuiltin.LogAnalysis2Json[len(currentBuiltin.LogAnalysis2Json)-1].Mola = currentBuiltin.Segments[idx].Mola
+						}
+					}
+					if len(currentBuiltin.LogAnalysis2Json) > 0 {
+						sub := &currentBuiltin.LogAnalysis2Json[len(currentBuiltin.LogAnalysis2Json)-1]
+						sub.EndTime = t
+						sub.Consuming = currentBuiltin.Segments[idx].Consuming
+					}
+				}
+				for _, sub := range currentBuiltin.LogAnalysis2Json {
+					for key, count := range sub.Errors {
+						currentBuiltin.ErrorSummary[key] += count
+					}
+				}
+				// 未识别出名称的无名内置任务直接丢弃，避免产生垃圾卡片。
+				if currentBuiltin.GroupName != "" {
+					logAnalysis2Structs = append(logAnalysis2Structs, *currentBuiltin)
+				}
+				currentBuiltin = nil
+				unnamedBuiltin = false
 			}
 		}
 
@@ -1852,6 +2015,37 @@ func LogAnalysis2(fileName string) []LogAnalysis2Struct {
 				}
 			}
 		}
+		// 配置组未活动时将收入和错误归属到当前内置任务汇总子项。
+		if currentStruct == nil && currentBuiltin != nil && len(currentBuiltin.LogAnalysis2Json) > 0 {
+			sub := &currentBuiltin.LogAnalysis2Json[len(currentBuiltin.LogAnalysis2Json)-1]
+			if matches := pickupRegexp.FindStringSubmatch(line); len(matches) > 1 {
+				sub.Income[matches[1]]++
+				currentBuiltin.SumIncome[matches[1]]++
+			}
+			if matches := rewardRegexp.FindStringSubmatch(line); len(matches) > 1 {
+				for _, itemMatch := range rewardItemRegexp.FindAllStringSubmatch(matches[1], -1) {
+					if len(itemMatch) == 3 {
+						if count, parseErr := strconv.Atoi(itemMatch[2]); parseErr == nil && count > 0 {
+							item := strings.TrimSpace(itemMatch[1])
+							sub.Income[item] += count
+							currentBuiltin.SumIncome[item] += count
+						}
+					}
+				}
+			}
+			matched, isErr := isErrorLine(line)
+			if !isErr && (strings.Contains(line, "任务失败：") || strings.Contains(line, "任务失败:") || strings.Contains(line, "任务中断:") || strings.Contains(line, "任务中断：")) {
+				matched, isErr = line, true
+			}
+			if isErr {
+				sub.Errors[matched]++
+				if xy != "" {
+					sub.ErrorsMark[xy]++
+				}
+				time2, _ := tools.ExtractLogTime2(date, timestampLine)
+				sub.ErrorTime = strings.ReplaceAll(time2, date, "")
+			}
+		}
 
 		// 错误记录
 		if currentStruct != nil {
@@ -1887,7 +2081,11 @@ func LogAnalysis2(fileName string) []LogAnalysis2Struct {
 	// 🔹合并同名配置组（分段执行支持）
 	merged := make(map[string]*LogAnalysis2Struct)
 	for _, s := range logAnalysis2Structs {
-		m, ok := merged[s.GroupName]
+		if s.TaskType == "" {
+			s.TaskType = "group"
+		}
+		key := s.TaskType + "\x00" + s.GroupName
+		m, ok := merged[key]
 		if !ok {
 			copyS := s
 			if copyS.ErrorSummary == nil {
@@ -1896,7 +2094,7 @@ func LogAnalysis2(fileName string) []LogAnalysis2Struct {
 			if copyS.SumIncome == nil {
 				copyS.SumIncome = make(map[string]int)
 			}
-			merged[s.GroupName] = &copyS
+			merged[key] = &copyS
 			continue
 		}
 

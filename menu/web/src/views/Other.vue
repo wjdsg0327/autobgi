@@ -21,13 +21,13 @@
                     </div>
                 </div>
                 <div v-if="analysisData.length > 0" class="header-right-badge">
-                    <span class="header-pill">共 {{ analysisData.length }} 个配置组</span>
+                    <span class="header-pill">{{ configGroupCount }} 配置组 · {{ builtinTaskCount }} 内置任务</span>
                 </div>
             </div>
         </header>
 
         <!-- 快速书签导航（电脑端右侧悬浮玻璃抽屉 / 手机端顶部折叠卡片） -->
-        <div v-if="analysisData.length > 0" class="bookmark-nav glass-card">
+        <div v-if="analysisData.length > 0 && filteredAnalysisData.length > 0" class="bookmark-nav glass-card">
             <div class="bookmark-header" @click="toggleBookmark">
                 <span class="bookmark-title">📑 快速导航</span>
                 <span class="bookmark-toggle-hint">{{ bookmarkVisible ? '收起 ▾' : '展开 ▸' }}</span>
@@ -35,14 +35,14 @@
             <transition name="slide-left">
                 <div v-if="bookmarkVisible" class="bookmark-list">
                     <div
-                        v-for="(group, index) in analysisData"
-                        :key="group.GroupName"
+                        v-for="(group, index) in filteredAnalysisData"
+                        :key="getItemKey(group)"
                         class="bookmark-item"
-                        :class="{ 'active': currentActiveGroup === group.GroupName }"
-                        @click="scrollToGroup(group.GroupName)"
+                        :class="{ 'active': currentActiveGroup === getItemKey(group) }"
+                        @click="scrollToGroup(group)"
                     >
                         <span class="bookmark-number">{{ index + 1 }}</span>
-                        <span class="bookmark-name" :title="group.GroupName">{{ formatGroupName(group.GroupName) }}</span>
+                        <span class="bookmark-name" :title="group.GroupName">{{ isConfigGroup(group) ? '🔧' : (getTaskType(group) === 'one_dragon' ? '🐉' : '⚡') }} {{ formatGroupName(group.GroupName) }}</span>
                         <span v-if="group.Consuming" class="bookmark-time">{{ group.Consuming }}</span>
                     </div>
                 </div>
@@ -102,8 +102,8 @@
                     <div class="panel-title-left">
                         <h2>📊 日志分析结果</h2>
                         <div class="stats-badge">
-                            <span class="stats-count">{{ analysisData.length }}</span>
-                            <span class="stats-label">个配置组</span>
+                            <span class="stats-count">{{ typeFilterCounts[taskTypeFilter] }}</span>
+                            <span class="stats-label">项</span>
                         </div>
                         <div
                             class="total-mola-badge"
@@ -113,6 +113,10 @@
                             <span class="total-mola-label">💰 总摩拉收益</span>
                             <span class="total-mola-value">{{ formatMola(totalMolaRevenue) }}</span>
                         </div>
+                    </div>
+
+                    <div class="type-filter-group" role="group" aria-label="按任务类型筛选">
+                        <button v-for="item in taskTypeFilters" :key="item.value" type="button" class="type-filter-btn" :class="{ 'type-filter-active': taskTypeFilter === item.value }" :aria-pressed="taskTypeFilter === item.value" @click="taskTypeFilter = item.value">{{ item.label }} <span>{{ item.count }}</span></button>
                     </div>
 
                     <div class="panel-title-right">
@@ -140,21 +144,23 @@
                 </div>
 
                 <div class="analysis-result">
+                    <div v-if="filteredAnalysisData.length === 0" class="no-tasks">当前筛选条件下没有项目</div>
                     <div
-                        v-for="group in analysisData"
-                        :key="group.GroupName"
-                        :id="`group-${group.GroupName}`"
+                        v-for="group in filteredAnalysisData"
+                        :key="getItemKey(group)"
+                        :id="`group-${encodeURIComponent(getItemKey(group))}`"
                         class="group-card"
-                        :class="{ 'is-expanded': expandedGroups.includes(group.GroupName) }"
+                        :class="{ 'is-expanded': expandedGroups.includes(getItemKey(group)) }"
                     >
                         <!-- 卡片头部 -->
                         <div class="group-header">
-                            <div class="group-title" @click="toggleGroupDetails(group.GroupName)">
-                                <div class="group-icon">🔧</div>
+                            <div class="group-title" @click="toggleGroupDetails(group)">
+                                <div class="group-icon">{{ isConfigGroup(group) ? '🔧' : (getTaskType(group) === 'one_dragon' ? '🐉' : '⚡') }}</div>
                                 <div class="group-main-info">
                                     <h3 class="group-name">{{ group.GroupName }}</h3>
+                                    <span v-if="isBuiltinTask(group)" class="task-type-badge" :class="getTaskType(group) === 'one_dragon' ? 'one-dragon-badge' : 'builtin-badge'">{{ getTaskType(group) === 'one_dragon' ? '一条龙' : '内置任务' }}</span>
                                     <!-- 统计信息 -->
-                                    <div class="group-stats">
+                                    <div v-if="isConfigGroup(group)" class="group-stats">
                                         <span class="stat-badge stat-js" title="JS脚本数量">
                                             📜 {{ countJsScripts(group) }} 个脚本
                                         </span>
@@ -208,6 +214,7 @@
                                     ⚙️ 设置
                                 </button>
                                 <button
+                                    v-if="isConfigGroup(group)"
                                     class="btn archive-btn-always"
                                     @click="archiveGroup(group)"
                                     title="归档此配置组"
@@ -231,15 +238,15 @@
                                 <button
                                     type="button"
                                     class="btn toggle-btn"
-                                    @click="toggleGroupDetails(group.GroupName)"
+                                    @click="toggleGroupDetails(group)"
                                 >
-                                    {{ expandedGroups.includes(group.GroupName) ? '收起 ▴' : '路线详情 ▾' }}
+                                    {{ expandedGroups.includes(getItemKey(group)) ? '收起 ▴' : (isConfigGroup(group) ? '路线详情 ▾' : '任务详情 ▾') }}
                                 </button>
                             </div>
                         </div>
 
                         <!-- 卡片内容 - 可折叠 -->
-                        <div v-if="expandedGroups.includes(group.GroupName)" class="group-content">
+                        <div v-if="expandedGroups.includes(getItemKey(group))" class="group-content">
                             <div class="error-section">
                                 <h4 class="section-title">❗ 错误汇总</h4>
                                 <div v-if="errorSummaryEntries(group).length > 0" class="error-summary error-filter-summary">
@@ -271,18 +278,19 @@
                             <!-- 路线详情 -->
                             <div v-if="group.LogAnalysis2Json && group.LogAnalysis2Json.length > 0" class="tasks-section">
                                 <h4 class="section-title route-details-title">
-                                    <span>🗺️ 路线详情</span>
+                                    <span>{{ isConfigGroup(group) ? '🗺️ 路线详情' : '📌 执行记录' }}</span>
                                     <button
+                                        v-if="isConfigGroup(group)"
                                         type="button"
                                         class="route-order-btn"
-                                        :aria-pressed="!!reversedRoutesByGroup[group.GroupName]"
-                                        :title="reversedRoutesByGroup[group.GroupName] ? '切换为顺序显示' : '切换为倒序显示'"
+                                        :aria-pressed="!!reversedRoutesByGroup[getItemKey(group)]"
+                                        :title="reversedRoutesByGroup[getItemKey(group)] ? '切换为顺序显示' : '切换为倒序显示'"
                                         @click="toggleRouteOrder(group)"
                                     >
-                                        {{ reversedRoutesByGroup[group.GroupName] ? '↑ 倒序' : '↓ 顺序' }}
+                                        {{ reversedRoutesByGroup[getItemKey(group)] ? '↑ 倒序' : '↓ 顺序' }}
                                     </button>
-                                    <span v-if="selectedErrorsByGroup[group.GroupName]" class="route-filter-status">
-                                        已筛选：{{ selectedErrorsByGroup[group.GroupName] }}
+                                    <span v-if="isConfigGroup(group) && selectedErrorsByGroup[getItemKey(group)]" class="route-filter-status">
+                                        已筛选：{{ selectedErrorsByGroup[getItemKey(group)] }}
                                     </span>
                                 </h4>
                                 <div v-if="filteredRoutes(group).length > 0" class="tasks-grid">
@@ -290,10 +298,10 @@
                                         v-for="(sub, subIndex) in filteredRoutes(group)"
                                         :key="`${sub.JsonName}-${sub.StartTime}-${subIndex}`"
                                         class="task-card"
-                                        :class="{ 'task-card-short': isShortRoute(sub.Consuming) }"
+                                        :class="{ 'task-card-short': isConfigGroup(group) && isShortRoute(sub.Consuming) }"
                                     >
                                         <div class="task-header">
-                                            <span class="task-icon">{{ isShortRoute(sub.Consuming) ? '⚡' : '⚙️' }}</span>
+                                            <span class="task-icon">{{ isConfigGroup(group) && isShortRoute(sub.Consuming) ? '⚡' : '⚙️' }}</span>
                                             <h5 class="task-name">{{ sub.JsonName }}</h5>
                                         </div>
                                         <div class="task-details">
@@ -332,11 +340,11 @@
                                 </div>
                                 <div v-else class="no-tasks">
                                     <div class="no-tasks-icon">🔍</div>
-                                    <p>暂无包含“{{ selectedErrorsByGroup[group.GroupName] }}”错误的路线</p>
+                                    <p>暂无包含“{{ selectedErrorsByGroup[getItemKey(group)] }}”错误的路线</p>
                                 </div>
                             </div>
 
-                            <div v-else class="no-tasks">
+                            <div v-else-if="isConfigGroup(group)" class="no-tasks">
                                 <div class="no-tasks-icon">📭</div>
                                 <p>暂无路线记录</p>
                             </div>
@@ -665,6 +673,8 @@ export default {
             logFiles: [],
             selectedFile: '',
             analysisData: [],
+            taskTypeFilter: 'all',
+            taskTypeFilters: [],
             loading: false,
             exportingRoutes: false,
             downloadingLog: false,
@@ -757,13 +767,28 @@ export default {
         },
         totalMolaRevenue() {
             return this.analysisData.reduce((total, group) => {
+                if (this.getTaskType(group) === 'one_dragon' || group.GroupName === '合计') return total
                 const segments = Array.isArray(group.Segments) ? group.Segments : []
                 return total + segments.reduce((sum, seg) => sum + Number(seg.Mola || 0), 0)
             }, 0)
+        },
+        configGroupCount() { return this.analysisData.filter(group => this.isConfigGroup(group)).length },
+        builtinTaskCount() { return this.analysisData.filter(group => this.isBuiltinTask(group)).length },
+        typeFilterCounts() { return { all: this.analysisData.length, group: this.configGroupCount, builtin: this.builtinTaskCount } },
+        filteredAnalysisData() {
+            if (this.taskTypeFilter === 'group') return this.analysisData.filter(group => this.isConfigGroup(group))
+            if (this.taskTypeFilter === 'builtin') return this.analysisData.filter(group => this.isBuiltinTask(group))
+            return this.analysisData
         }
     },
     methods: {
+        // 统一识别任务类型，并为同名任务生成隔离状态的复合键
+        getTaskType(group) { return group?.TaskType || 'group' },
+        isConfigGroup(group) { return this.getTaskType(group) === 'group' },
+        isBuiltinTask(group) { return this.getTaskType(group) === 'builtin' || this.getTaskType(group) === 'one_dragon' },
+        getItemKey(group) { return `${this.getTaskType(group)}:${group?.GroupName || ''}` },
         canEditGroupSettings(group) {
+            if (!this.isConfigGroup(group)) return false
             const groupName = group?.GroupName
             return typeof groupName === 'string' && groupName.trim().length > 0 && groupName.trim() !== '合计'
         },
@@ -790,9 +815,15 @@ export default {
             this.loading = true
             this.selectedErrorsByGroup = {}
             this.reversedRoutesByGroup = {}
+            this.taskTypeFilter = 'all'
             try {
                 const response = await api.get(`/api/LogAnalysis2Page?file=${encodeURIComponent(this.selectedFile)}`)
                 this.analysisData = response.data || []
+                this.taskTypeFilters = [
+                    { value: 'all', label: '全部', count: this.analysisData.length },
+                    { value: 'group', label: '配置组', count: this.analysisData.filter(group => this.isConfigGroup(group)).length },
+                    { value: 'builtin', label: '内置任务', count: this.analysisData.filter(group => this.isBuiltinTask(group)).length }
+                ]
                 this.currentActiveGroup = ''
                 this.expandedGroups = []
             } catch (error) {
@@ -835,7 +866,7 @@ export default {
         toggleErrorFilter(group, errorName) {
             if (!group || !group.GroupName) return
 
-            const groupName = group.GroupName
+            const groupName = this.getItemKey(group)
             if (this.selectedErrorsByGroup[groupName] === errorName) {
                 const nextFilters = { ...this.selectedErrorsByGroup }
                 delete nextFilters[groupName]
@@ -850,12 +881,12 @@ export default {
         },
 
         isErrorSelected(group, errorName) {
-            return Boolean(group && this.selectedErrorsByGroup[group.GroupName] === errorName)
+            return Boolean(group && this.selectedErrorsByGroup[this.getItemKey(group)] === errorName)
         },
 
         toggleRouteOrder(group) {
             if (!group || !group.GroupName) return
-            const groupName = group.GroupName
+            const groupName = this.getItemKey(group)
             this.reversedRoutesByGroup[groupName] = !this.reversedRoutesByGroup[groupName]
         },
 
@@ -863,12 +894,12 @@ export default {
             const routes = Array.isArray(group && group.LogAnalysis2Json)
                 ? group.LogAnalysis2Json
                 : []
-            const selectedError = group ? this.selectedErrorsByGroup[group.GroupName] : ''
+            const selectedError = group ? this.selectedErrorsByGroup[this.getItemKey(group)] : ''
 
             const visibleRoutes = selectedError ? routes.filter(route => (
                 route.Errors && Object.prototype.hasOwnProperty.call(route.Errors, selectedError)
             )) : routes
-            return group && this.reversedRoutesByGroup[group.GroupName]
+            return group && this.reversedRoutesByGroup[this.getItemKey(group)]
                 ? [...visibleRoutes].reverse()
                 : visibleRoutes
         },
@@ -899,7 +930,8 @@ export default {
             return fileName
         },
 
-        toggleGroupDetails(groupName) {
+        toggleGroupDetails(group) {
+            const groupName = typeof group === 'string' ? group : this.getItemKey(group)
             const index = this.expandedGroups.indexOf(groupName)
             if (index > -1) {
                 this.expandedGroups.splice(index, 1)
@@ -912,9 +944,10 @@ export default {
             this.bookmarkVisible = !this.bookmarkVisible
         },
 
-        scrollToGroup(groupName) {
+        scrollToGroup(group) {
+            const groupName = this.getItemKey(group)
             this.bookmarkVisible = true
-            const element = document.getElementById(`group-${groupName}`)
+            const element = document.getElementById(`group-${encodeURIComponent(groupName)}`)
             if (element) {
                 element.scrollIntoView({
                     behavior: 'smooth',
@@ -1097,7 +1130,7 @@ export default {
             this.showGroupLogModal = true;
 
             try {
-                const response = await api.get(`/api/groupLog?file=${encodeURIComponent(this.selectedFile)}&group=${encodeURIComponent(group.GroupName)}`);
+                const response = await api.get(`/api/groupLog?file=${encodeURIComponent(this.selectedFile)}&group=${encodeURIComponent(group.GroupName)}&type=${encodeURIComponent(this.getTaskType(group))}`);
                 if (requestId !== this.groupLogRequestId || !this.showGroupLogModal) return
                 this.groupLogSegments = response.segments || [];
             } catch (error) {
@@ -1995,6 +2028,42 @@ input {
     font-size: 12.5px;
 }
 
+/* 任务类型筛选按钮沿用樱花玻璃色系 */
+.type-filter-group {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.type-filter-btn {
+    min-height: 32px;
+    padding: 4px 11px;
+    color: var(--ink-body);
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(244, 91, 143, 0.24);
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.type-filter-btn span {
+    margin-left: 3px;
+    color: var(--pink);
+    font-variant-numeric: tabular-nums;
+}
+
+.type-filter-btn.type-filter-active {
+    color: #fff;
+    background: linear-gradient(135deg, #ff7aa8, #f45b8f);
+    border-color: transparent;
+}
+
+.type-filter-btn.type-filter-active span {
+    color: #fff;
+}
+
 .total-mola-badge {
     background: #fef3c7;
     color: #92400e;
@@ -2120,6 +2189,28 @@ input {
     font-weight: 800;
     line-height: 1.35;
     word-break: break-word;
+}
+
+/* 内置任务与一条龙使用独立色彩标签 */
+.task-type-badge {
+    display: inline-flex;
+    margin: 0 0 7px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+
+.builtin-badge {
+    color: #a34d0a;
+    background: #fff3df;
+    border: 1px solid #f7c987;
+}
+
+.one-dragon-badge {
+    color: #6844a5;
+    background: #f1eaff;
+    border: 1px solid #d7c4ff;
 }
 
 .group-stats {
