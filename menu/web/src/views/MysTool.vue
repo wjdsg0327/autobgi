@@ -1575,7 +1575,7 @@ const handleTeamRecommendationStrategy = (payload = {}) => {
   if (source === 'mys' && selection?.accountId && selection.uid && selection.region) {
     const currentUid = String(mysPanelSelection.value?.uid || '').trim();
     const currentRegion = String(mysPanelSelection.value?.region || '').trim();
-    if (currentUid !== String(selection.uid) || currentRegion !== String(selection.region)) {
+    if (currentUid !== String(selection.uid) || currentRegion !== String(selection.region) || !characterLoaded.value || !characterRecords.value.length) {
       void changeMysPanelSelection(selection);
     }
   }
