@@ -66,12 +66,15 @@ export function loadRouteCooldownStore(uid) {
         },
 
         // 采集冷却 48 小时，讨伐冷却到下一个北京时间 04:00。
-        markExecuted(relPath, mode, nowMs = Date.now()) {
+        markExecuted(relPath, mode, nowMs = Date.now(), durationMs = null) {
             if (mode !== "gather" && mode !== "fight") {
                 throw new Error("路线冷却模式只支持 gather 或 fight。");
             }
             const path = normalizePath(relPath);
-            const expireAt = mode === "gather" ? nowMs + 48 * HOUR_MS : nextFightReset(nowMs);
+            // 自定义时长用于未确认路线短冷却，默认仍沿用原有模式周期。
+            const expireAt = Number.isFinite(durationMs) && durationMs > 0
+                ? nowMs + durationMs
+                : (mode === "gather" ? nowMs + 48 * HOUR_MS : nextFightReset(nowMs));
 
             // 每次执行后清理所有模式的过期记录，避免持久化文件持续增长。
             for (const savedMode of Object.keys(store)) {

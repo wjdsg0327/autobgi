@@ -30,21 +30,27 @@ function countText(stats) {
 
 // 将今日三类规划整理为适合 BetterGI 通知展示的简洁文案。
 function formatPlanNotification(plan) {
-    const resinItems = (plan.resinQueue || []).map(item => {
-        const tag = item.kind === "worldBoss" ? "Boss" : "秘境";
-        return `${tag}:${item.name}(${item.materialName}×${item.missing})`;
-    });
-    const gatherItems = (plan.gatherTargets || []).map(item => `${item.materialName}(缺${item.missing})`);
-    const fightItems = (plan.fightTargets || []).map(item => `${item.materialName}(缺${item.missing})`);
+    // 计划通知按秘境、Boss、采集和讨伐拆列，并在每项后标注养成归属。
     const joinList = (arr, limit = 5) => {
         if (arr.length === 0) return "无";
         return arr.length > limit ? `${arr.slice(0, limit).join("、")} 等${arr.length}项` : arr.join("、");
     };
+    const domainItems = (plan.resinQueue || [])
+        .filter(item => item.kind !== "worldBoss")
+        .map(item => `${item.name}${formatOwnerParen(item.owners)}×${item.missing}`);
+    const bossItems = (plan.resinQueue || [])
+        .filter(item => item.kind === "worldBoss")
+        .map(item => `${item.name}${formatOwnerParen(item.owners)}×${item.missing}`);
+    const gatherItems = (plan.gatherTargets || [])
+        .map(item => `${item.materialName}${formatOwnerParen(item.owners)}缺${item.missing}`);
+    const fightItems = (plan.fightTargets || [])
+        .map(item => `${item.materialName}${formatOwnerParen(item.owners)}缺${item.missing}`);
     return [
         plan.summaryText || "ABGI每日规划已生成",
-        `体力：${joinList(resinItems)}`,
+        `秘境：${joinList(domainItems)}`,
+        `Boss：${joinList(bossItems)}`,
         `采集：${joinList(gatherItems)}`,
-        `打怪：${joinList(fightItems)}`
+        `讨伐：${joinList(fightItems)}`
     ].join("\n");
 }
 
@@ -73,20 +79,31 @@ function formatOwnerLabel(owners) {
     return visibleOwners.join("、") + (extraCount > 0 ? "等" + extraCount + "位" : "");
 }
 
-// 体力执行明细只列出实际尝试或中断的任务，计划跳过项由独立字段说明。
-function formatResinDetails(resin, maxItems = 0) {
+// 有归属时使用中文括号附加角色或武器名称，没有归属时不添加空括号。
+function formatOwnerParen(owners) {
+    const ownerLabel = formatOwnerLabel(owners);
+    return ownerLabel ? "（" + ownerLabel + "）" : "";
+}
+
+// 统一判断树脂明细所属类型，兼容调度器使用的 domain、boss 和 worldBoss 值。
+function isResinType(item, type) {
+    if (type === "domain") return item?.type === "domain";
+    if (type === "boss") return item?.type === "boss" || item?.type === "worldBoss";
+    return false;
+}
+
+// 按秘境或 Boss 展示执行与跳过明细，跳过项使用调度器提供的具体原因。
+function formatResinDetailsByType(resin, type, maxItems = 0) {
     const details = (resin?.details || []).filter(item =>
-        ["succeeded", "failed", "unknown", "interrupted"].includes(item.status));
+        isResinType(item, type)
+        && ["succeeded", "failed", "unknown", "interrupted", "skipped"].includes(item.status)
+        && !(item.status === "skipped" && item.name === "空队列"));
     if (details.length === 0) return "无";
     const statusNames = { succeeded: "成功", failed: "失败", unknown: "未确认", interrupted: "中断" };
     const formatted = details.slice(0, maxItems > 0 ? maxItems : details.length).map(item => {
         const taskName = item.name || "未知任务";
-        const materialName = item.materialName || item.materialKey;
-        const ownerLabel = formatOwnerLabel(item.owners);
-        const attribution = materialName
-            ? "(" + materialName + (ownerLabel ? "·" + ownerLabel : "") + ")"
-            : "";
-        return taskName + attribution + "：" + statusNames[item.status];
+        const result = item.status === "skipped" ? (item.message || "已跳过") : statusNames[item.status];
+        return taskName + formatOwnerParen(item.owners) + "：" + result;
     });
     if (maxItems > 0 && details.length > maxItems) formatted.push("等" + (details.length - maxItems) + "项");
     return formatted.join("、");
@@ -98,7 +115,8 @@ function formatSkippedResin(resin) {
         .filter(item => (item.status === "skipped" || item.status === "failed")
             && !(item.status === "skipped" && item.name === "空队列"));
     if (details.length === 0) return "无";
-    return details.map(item => (item.name || "未知任务") + "(" + (item.message || item.status) + ")").join("、");
+    return details.map(item => (item.name || "未知任务") + formatOwnerParen(item.owners)
+        + "：" + (item.message || item.status)).join("、");
 }
 
 // 列出调用过路线或因冷却跳过路线的目标，并省略为零的结果项。
@@ -108,8 +126,7 @@ function formatPathingDetails(stats, maxItems = 0) {
     if (details.length === 0) return "无";
     const formatted = details.slice(0, maxItems > 0 ? maxItems : details.length).map(item => {
         const materialName = item.materialName || item.materialKey || "未知材料";
-        const ownerLabel = formatOwnerLabel(item.owners);
-        const ownerTag = ownerLabel ? "(" + ownerLabel + ")" : "";
+        const ownerTag = formatOwnerParen(item.owners);
         const ranRoutes = Number(item.ranRoutes) || 0;
         const skippedCooling = Number(item.skippedCooling) || 0;
         if (ranRoutes === 0 && skippedCooling > 0) {
@@ -140,8 +157,7 @@ function formatRemainingTargets(plan, maxItems = 0) {
     const visibleTargets = maxItems > 0 ? targets.slice(0, maxItems) : targets;
     const formattedTargets = visibleTargets.map(item => {
         const name = item.materialName || item.name || item.materialKey || "未知材料";
-        const ownerLabel = formatOwnerLabel(item.owners);
-        return name + (ownerLabel ? "(" + ownerLabel + ")" : "")
+        return name + formatOwnerParen(item.owners)
             + "：" + (item.have ?? 0) + "/" + (item.need ?? 0) + "，缺" + (item.missing ?? 0);
     });
     if (maxItems > 0 && targets.length > maxItems) {
@@ -161,7 +177,8 @@ function formatCompletionNotification(plan, resin, gather, fight, yields, readyU
         return [
             "ABGI每日规划结束：" + endStatus + "（耗时 " + elapsedText + "）",
             "剩余体力：" + remainingResin,
-            "体力：" + formatResinDetails(resin, 4),
+            "秘境：" + formatResinDetailsByType(resin, "domain", 4),
+            "Boss：" + formatResinDetailsByType(resin, "boss", 4),
             "采集：" + formatPathingDetails(gather, 4),
             "讨伐：" + formatPathingDetails(fight, 4),
             "未满额：" + formatRemainingTargets(plan, 4),
@@ -179,11 +196,12 @@ function formatCompletionNotification(plan, resin, gather, fight, yields, readyU
         plan.summaryText || "未提供规划摘要",
         "执行结果：",
         "树脂任务：" + countText(resin),
-        "体力执行：" + formatResinDetails(resin, 0),
+        "秘境执行：" + formatResinDetailsByType(resin, "domain", 0),
+        "Boss执行：" + formatResinDetailsByType(resin, "boss", 0),
         "采集路线：" + countText(gather),
         "采集执行：" + formatPathingDetails(gather, 0),
         "打怪路线：" + countText(fight),
-        "打怪执行：" + formatPathingDetails(fight, 0),
+        "讨伐执行：" + formatPathingDetails(fight, 0),
         "仍未满额目标：" + formatRemainingTargets(plan, 0),
         "体力跳过/失败：" + formatSkippedResin(resin),
         "收益（库存净增长）：",
@@ -301,9 +319,16 @@ export async function runDailyPlanner() {
         const yields = summarizeYields(initialExport, finalExport);
         const readyUpgrades = findReadyUpgrades(finalExport, latestPlannerDoc);
         const finishedAtMs = Date.now();
+        // 停止与超时优先；正常结束再汇总各阶段失败和未确认项目。
         const endStatus = ct.isCancellationRequested
             ? "已手动停止"
-            : (finishedAtMs >= deadlineMs || resin?.timedOut ? "达到时限结束" : "正常完成");
+            : (finishedAtMs >= deadlineMs || resin?.timedOut
+                ? "达到时限结束"
+                : ((resin?.failed || 0) + (gather?.failed || 0) + (fight?.failed || 0) > 0
+                    ? "部分完成（含失败项）"
+                    : ((resin?.unknown || 0) + (gather?.unconfirmed || 0) + (fight?.unconfirmed || 0) > 0
+                        ? "完成（含未确认项）"
+                        : "正常完成")));
         const elapsedSeconds = Math.max(0, Math.floor((finishedAtMs - startMs) / 1000));
         const elapsedText = elapsedSeconds >= 60
             ? Math.floor(elapsedSeconds / 60) + "分" + (elapsedSeconds % 60) + "秒"

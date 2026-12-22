@@ -24,6 +24,18 @@
     "type": "separator"
   },
   {
+    "default": false,
+    "label": "跳过含“传奇”标签的高危讨伐路线",
+    "name": "skipLegendRoutes",
+    "type": "checkbox"
+  },
+  {
+    "default": "",
+    "label": "大剑/挖矿采集队伍名称（可选，遇到“大剑”标签路线时自动切换，留空则沿用采集队伍）",
+    "name": "miningPartyName",
+    "type": "input-text"
+  },
+  {
     "default": true,
     "label": "启用树脂任务（材料秘境、世界首领及兜底任务）",
     "name": "enableResin",

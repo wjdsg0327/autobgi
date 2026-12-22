@@ -15,6 +15,35 @@ function matchPriority(path, keywords) {
     return keywords.some(keyword => path.includes(keyword)) ? 1 : -1;
 }
 
+// 安全读取路线标签；仓库路线尚未安装或宿主不支持读取时按无标签处理。
+function readRouteTags(relPath, cache) {
+    const normalizedPath = normalizePath(relPath);
+    if (cache.has(normalizedPath)) return cache.get(normalizedPath);
+    let tags = [];
+    try {
+        const text = pathingScript.readTextSync?.(relPath);
+        const parsed = typeof text === "string" && text.trim() ? JSON.parse(text) : null;
+        if (Array.isArray(parsed?.info?.tags)) tags = parsed.info.tags.filter(tag => typeof tag === "string");
+    } catch (_) {
+        tags = [];
+    }
+    cache.set(normalizedPath, tags);
+    return tags;
+}
+
+// 位置读取失败或宿主版本不支持时返回 null，兼容旧版环境。
+function readPositionSafely() {
+    try {
+        if (typeof genshin?.getPositionFromMap !== "function") return null;
+        const position = genshin.getPositionFromMap();
+        const x = Number(position?.x);
+        const y = Number(position?.y);
+        return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+    } catch (_) {
+        return null;
+    }
+}
+
 // 按材料及别名调度本地路线，本地缺失时可按需从 ABGI 仓库检索并安装路线。
 export async function runPathingTasks(targets, mode, localFiles, coolingSet, config, ct, deadlineMs, repoFallback, refreshPlan, cooldownStore, sessionAttemptedPaths = new Set()) {
     const stats = { executed: 0, skippedCooling: 0, unmatched: 0, failed: 0, unconfirmed: 0, installedFromRepo: 0, attemptedPaths: [], details: [] };
@@ -25,6 +54,7 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
 
     // 采集和战斗使用各自配置的队伍，切换后等待宿主完成界面和角色状态更新。
     const party = mode === "gather" ? config.gatherPartyName : config.combatPartyName;
+    let activeParty = party;
     if (party) {
         await genshin.switchParty(party);
         await sleep(1000);
@@ -34,6 +64,7 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
     const files = Array.isArray(localFiles) ? localFiles : [];
     let repoFilesCache = null;
     let latestTargetsMap = null;
+    const routeTagsCache = new Map();
 
     function buildTargetsMap(plan) {
         const list = mode === "gather" ? plan?.gatherTargets : plan?.fightTargets;
@@ -67,15 +98,19 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
                 continue;
             }
             const normalizedPath = normalizePath(relPath);
+            const tags = readRouteTags(relPath, routeTagsCache);
+            if (mode === "fight" && config.skipLegendRoutes === true && tags.includes("传奇")) continue;
             if (executedPaths.has(normalizedPath)) {
                 continue;
             }
             const priority = matchPriority(normalizedPath, keywords);
             if (priority >= 0) {
-                list.push({ relPath, normalizedPath, priority });
+                const hasSpecialDependency = tags.includes("传奇") || tags.includes("纳西妲")
+                    || (!String(config.miningPartyName || "").trim() && tags.includes("大剑"));
+                list.push({ relPath, normalizedPath, priority, tags, preference: hasSpecialDependency ? 1 : 0 });
             }
         }
-        list.sort((left, right) => left.priority - right.priority || left.normalizedPath.localeCompare(right.normalizedPath, "zh-CN", { numeric: true }));
+        list.sort((left, right) => left.priority - right.priority || left.preference - right.preference || left.normalizedPath.localeCompare(right.normalizedPath, "zh-CN", { numeric: true }));
         return list;
     }
 
@@ -177,9 +212,22 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
                     if (!installed) continue;
                     stats.installedFromRepo += 1;
                     files.push(relPath);
+                    // 安装完成后重新读取本地 JSON，避免仓库候选先前的空标签缓存影响排序与切队。
+                    routeTagsCache.delete(normalizedPath);
+                    candidate.tags = readRouteTags(relPath, routeTagsCache);
+                }
+                // 大剑标签路线使用挖矿队；执行其他采集路线前恢复普通采集队。
+                if (mode === "gather" && String(config.miningPartyName || "").trim()) {
+                    const targetParty = candidate.tags?.includes("大剑") ? config.miningPartyName : config.gatherPartyName;
+                    if (targetParty && targetParty !== activeParty) {
+                        await genshin.switchParty(targetParty);
+                        await sleep(700);
+                        activeParty = targetParty;
+                    }
                 }
                 executedPaths.add(normalizedPath);
                 stats.attemptedPaths.push(normalizedPath);
+                const positionBefore = readPositionSafely();
                 let res;
                 try {
                     res = await pathingScript.runFileFromUser(relPath);
@@ -187,9 +235,9 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
                     res = false;
                     log.warn("路线 {path} 执行异常，按失败记录：{reason}", relPath, String(error && error.message || error));
                 }
+                const positionAfter = readPositionSafely();
                 state.detail.ranRoutes += 1;
                 ranThisRound += 1;
-                if (!(res === false || res?.success === false)) cooldownStore?.markExecuted(normalizedPath, mode);
                 if (res === true || res?.success === true) {
                     stats.executed += 1;
                     state.detail.succeeded += 1;
@@ -219,8 +267,27 @@ export async function runPathingTasks(targets, mode, localFiles, coolingSet, con
                             if (totalNeed > 0) log.info("当前进度：{name}（{have}/{need}），已满足需求", currentTarget.materialName, totalNeed, totalNeed);
                             else log.info("材料 {name} 已满足需求", currentTarget.materialName);
                             state.done = true;
-                            break;
+                            state.cursor = state.candidates.length;
                         }
+                    }
+                }
+                // 成功写常规冷却，明确失败不写；未确认仅在原地且刷新后材料无增长时缩短冷却。
+                if (res === true || res?.success === true) {
+                    cooldownStore?.markExecuted(normalizedPath, mode);
+                } else if (!(res === false || res?.success === false)) {
+                    const positionStill = positionBefore && positionAfter
+                        && Math.hypot(positionAfter.x - positionBefore.x, positionAfter.y - positionBefore.y) < 2;
+                    const beforeHave = Number(currentTarget.have);
+                    const afterTarget = latestTargetsMap?.get(String(currentTarget.materialKey));
+                    const materialSatisfied = Boolean(latestTargetsMap) && !afterTarget;
+                    const noMaterialGrowth = !materialSatisfied
+                        && (!afterTarget || Number(afterTarget.have) <= beforeHave);
+                    if (positionStill && noMaterialGrowth) {
+                        cooldownStore?.markExecuted(normalizedPath, mode, Date.now(), 2 * 60 * 60 * 1000);
+                        state.detail.shortCooldown = (state.detail.shortCooldown || 0) + 1;
+                        log.warn("路线 {path} 结果未确认，执行前后位置几乎未变且材料未增长，仅写入 2 小时短冷却", relPath);
+                    } else {
+                        cooldownStore?.markExecuted(normalizedPath, mode);
                     }
                 }
             }
