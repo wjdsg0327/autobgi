@@ -71,6 +71,12 @@
   },
   {
     "default": "",
+    "label": "打秘境/Boss前吃的食物或药剂（中文逗号隔开，不填不吃）",
+    "name": "preCombatFoods",
+    "type": "input-text"
+  },
+  {
+    "default": "",
     "label": "采集队伍名称（留空使用当前队伍）",
     "name": "gatherPartyName",
     "type": "input-text"
@@ -98,12 +104,6 @@
   },
   {
     "type": "separator"
-  },
-  {
-    "default": "",
-    "label": "打秘境/Boss前吃的食物或药剂（中文逗号隔开，不填不吃）",
-    "name": "preCombatFoods",
-    "type": "input-text"
   },
   {
     "default": "0",

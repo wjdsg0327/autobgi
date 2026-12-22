@@ -70,6 +70,8 @@ export const createRuntimeApi = (api) => ({
   oneRemoteStartProfile: (profileId) => api.post('/api/oneRemote/start', { profileId }, { timeout: 35000 }),
   oneRemoteStopProfile: (profileId) => api.post('/api/oneRemote/stop', { profileId }),
   oneRemoteLogoffProfile: (profileId) => api.post('/api/oneRemote/logoff', { profileId }),
+  // 清理指定档案用户的断开会话，并按需重新连接。
+  oneRemoteCleanupDisconnected: (id, reconnect = true) => api.post(`/api/oneRemote/profiles/${encodeURIComponent(id)}/cleanup-disconnected`, { reconnect }, { timeout: 45000 }),
 
   // 指定 RDP 会话启动预定义程序。该子系统只接受 Bearer JWT。
   sessionActionsStatus: () => api.get('/api/session-actions/status', { sessionActionsAuth: true }),

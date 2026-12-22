@@ -33,8 +33,12 @@
       </template>
       <div v-if="state !== 'connected'" class="surface-overlay" role="status" aria-live="polite">
         <a-spin v-if="state === 'connecting'" />
-        <span>{{ refreshState === 'pending' ? '正在刷新画面…' : message || '画面已暂停' }}</span>
-        <button v-if="state === 'failed' || state === 'disconnected'" type="button" data-picture-refresh @click.stop="refreshPicture">重试画面</button>
+        <span v-if="failureInfo?.failureClass === 'max_connections' || failureInfo?.actionRequired === 'cleanup_disconnected'">检测到原会话处于断开状态并占用连接数{{ failureInfo.disconnectedSessionId != null ? `（会话 ${failureInfo.disconnectedSessionId}）` : '' }}</span>
+        <span v-else>{{ refreshState === 'pending' ? '正在刷新画面…' : failureInfo?.error || message || '画面已暂停' }}</span>
+        <span v-if="state === 'disconnected'">画面订阅正在重连 · 第 {{ retryCount }} 次 · {{ Math.ceil(nextRetryInMs / 1000) }} 秒后重试</span>
+        <button v-if="state === 'disconnected'" type="button" @click.stop="stopRetry">停止重试</button>
+        <button v-if="failureInfo?.failureClass === 'max_connections' || failureInfo?.actionRequired === 'cleanup_disconnected'" type="button" @click.stop="cleanupAndReconnect">清理断开会话并重连</button>
+        <button v-else-if="state === 'failed' || state === 'disconnected' || state === 'stopped'" type="button" data-picture-refresh @click.stop="state === 'stopped' ? startSession() : refreshPicture()">{{ state === 'stopped' ? '重新启动连接' : '手动重连' }}</button>
       </div>
       <div v-else-if="refreshState === 'done'" class="refresh-feedback" role="status">{{ label || profileId }} · 已刷新</div>
     </div>
@@ -44,6 +48,8 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useDesktopStream } from './useDesktopStream'
+import { apiMethods } from '@/utils/api'
+import { message as toast } from 'ant-design-vue'
 
 const props = defineProps({
   profileId: { type: String, required: true },
@@ -55,7 +61,7 @@ const props = defineProps({
   refreshRequest: Number,
   autofocus: Boolean
 })
-const emit = defineEmits(['state-change', 'ready', 'refresh-consumed'])
+const emit = defineEmits(['state-change', 'ready', 'refresh-consumed', 'cleanup-reconnect'])
 const canvas = ref(null)
 const root = ref(null)
 const stage = ref(null)
@@ -75,9 +81,19 @@ let compositionTimer
 let composing = false
 let committed = ''
 const sentinel = '\u200B'
-const { state, message, refreshState, refreshPicture, startSession, send } = useDesktopStream(props, canvas, resetInput,
+const { state, message, refreshState, nextRetryInMs, retryCount, failureInfo, stopRetry, refreshPicture, startSession, send } = useDesktopStream(props, canvas, resetInput,
   (width, height) => emit('ready', { width, height }), request => emit('refresh-consumed', request))
 const canInput = computed(() => props.interactive && props.active && state.value === 'connected')
+async function cleanupAndReconnect() {
+  emit('cleanup-reconnect', props.profileId)
+  try {
+    await apiMethods.oneRemoteCleanupDisconnected(props.profileId, true)
+    toast.success('已提交清理并重连')
+    await refreshPicture()
+  } catch (error) {
+    toast.error(error?.error || error?.message || '清理断开会话失败')
+  }
+}
 watch(state, value => emit('state-change', value), { immediate: true, flush: 'sync' })
 watch(canInput, enabled => {
   if (!enabled) {

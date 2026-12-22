@@ -4,11 +4,15 @@ import { oneRemoteDesktopWebSocketURL, readDesktopRectangle, validDesktopSize } 
 const timeoutMs = 15000
 const maxPendingFrames = 8
 const maxRetries = 5
+const stableWindowMs = 60000
 
 export function useDesktopStream(props, canvasRef, releaseInput, onReady, onRefreshConsumed) {
   const state = ref(props.active && props.profileId && !document.hidden ? 'connecting' : 'paused')
   const message = ref('')
   const refreshState = ref('')
+  const nextRetryInMs = ref(0)
+  const retryCount = ref(0)
+  const failureInfo = ref(null)
   let mounted = false
   let current = null
   let activeProfileId = ''
@@ -16,6 +20,22 @@ export function useDesktopStream(props, canvasRef, releaseInput, onReady, onRefr
   let retryTimer
   let feedbackTimer
   let attempts = 0
+  let retryDeadline = 0
+  let retryTick
+  let retryStopped = false
+
+  // 清除自动重连计时并保留后端结构化失败详情。
+  function stopRetry(info = failureInfo.value) {
+    clearTimeout(retryTimer)
+    clearInterval(retryTick)
+    nextRetryInMs.value = 0
+    failureInfo.value = info
+    retryStopped = true
+    if (current) {
+      close()
+      setState(info ? 'failed' : 'paused', info?.error || '已停止自动重连')
+    }
+  }
 
   function visibleProfileId() {
     return mounted && props.active && !document.hidden ? props.profileId : ''
@@ -46,6 +66,8 @@ export function useDesktopStream(props, canvasRef, releaseInput, onReady, onRefr
 
   function close() {
     clearTimeout(retryTimer)
+    clearInterval(retryTick)
+    nextRetryInMs.value = 0
     clearTimeout(feedbackTimer)
     refreshState.value = ''
     const session = current
@@ -75,8 +97,12 @@ export function useDesktopStream(props, canvasRef, releaseInput, onReady, onRefr
     }
     const delay = Math.min(1000 * 2 ** attempts, 8000)
     attempts++
+    retryCount.value = attempts
     setState('disconnected', `${error}，正在进行第 ${attempts} 次重连`)
-    retryTimer = setTimeout(() => connect('retry'), delay)
+    retryDeadline = Date.now() + delay
+    nextRetryInMs.value = delay
+    retryTick = setInterval(() => { nextRetryInMs.value = Math.max(0, retryDeadline - Date.now()) }, 100)
+    retryTimer = setTimeout(() => { clearInterval(retryTick); nextRetryInMs.value = 0; connect('retry') }, delay)
   }
 
   function showConnectedFrame(session) {
@@ -115,6 +141,7 @@ export function useDesktopStream(props, canvasRef, releaseInput, onReady, onRefr
         }
         session.sequence = rect.sequence
         session.decodeStarted = 0
+        if (Date.now() - session.connectedSince >= stableWindowMs) attempts = 0
         showConnectedFrame(session)
       }
     } catch {
@@ -152,9 +179,17 @@ export function useDesktopStream(props, canvasRef, releaseInput, onReady, onRefr
       showConnectedFrame(session)
     } else if (remoteState === 'starting' || remoteState === 'reconnecting') {
       setState('connecting', payload.error || '正在连接 Windows 会话')
-    } else if (remoteState === 'failed' || remoteState === 'stopped') {
+    }
+    if (payload.retryable === false || payload.circuitOpen === true || remoteState === 'failed' || remoteState === 'stopped') {
+      failureInfo.value = {
+        failureClass: payload.failureClass || '',
+        actionRequired: payload.actionRequired || '',
+        disconnectedSessionId: payload.disconnectedSessionId ?? null,
+        error: payload.error || (remoteState === 'stopped' ? 'RDP 会话已停止' : 'RDP 连接失败')
+      }
+      stopRetry(failureInfo.value)
       close()
-      setState(remoteState, payload.error || (remoteState === 'stopped' ? 'RDP 会话已停止' : 'RDP 连接失败'))
+      setState(remoteState === 'stopped' ? 'stopped' : 'failed', failureInfo.value.error)
     }
   }
 
@@ -163,18 +198,19 @@ export function useDesktopStream(props, canvasRef, releaseInput, onReady, onRefr
     const now = Date.now()
     if (refreshState.value === 'pending' && now - session.subscribedAt >= timeoutMs) {
       retry(session, '等待完整画面超时')
-    } else if (now - session.lastMessage >= timeoutMs) {
+    } else if (session.remoteState === 'connected' && now - session.lastMessage >= timeoutMs) {
       retry(session, session.ready ? '画面连接无响应' : '画面握手超时')
     } else if (session.decodeStarted && now - session.decodeStarted >= timeoutMs) {
       retry(session, '画面解码超时')
-    } else if (session.remoteState === 'connected' && now - session.connectedSince >= timeoutMs) {
+    } else if (session.remoteState === 'connected' && now - session.connectedSince >= stableWindowMs) {
       if (session.sequence === null) retry(session, '等待首帧超时')
-      else attempts = 0
     }
   }
 
   async function connect(reason) {
     close()
+    if (reason !== 'retry') { failureInfo.value = null; retryCount.value = 0; retryStopped = false }
+    if (reason === 'retry' && retryStopped) return
     const profileId = visibleProfileId()
     if (!profileId) {
       setState('paused', '画面已暂停')
@@ -244,6 +280,7 @@ export function useDesktopStream(props, canvasRef, releaseInput, onReady, onRefr
       close()
       setState('paused', '画面已暂停')
     } else if (changed) {
+      retryStopped = false
       attempts = 0
       void connect(reason)
     }
@@ -263,5 +300,5 @@ export function useDesktopStream(props, canvasRef, releaseInput, onReady, onRefr
     document.removeEventListener('visibilitychange', visibilityChanged)
     close()
   })
-  return { state, message, refreshState, refreshPicture, startSession, send }
+  return { state, message, refreshState, nextRetryInMs, retryCount, failureInfo, stopRetry, refreshPicture, startSession, send }
 }

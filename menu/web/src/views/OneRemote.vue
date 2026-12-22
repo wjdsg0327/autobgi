@@ -81,6 +81,7 @@
       :message="`${circuitOpenCount} 个档案的重连已熔断`"
       description="达到最大重连次数后已释放桌面资源，需要手动重新启动。"
     />
+    <a-alert v-if="statusKnown && statusData.concurrentSessions?.singleSessionPerUser === false" type="info" show-icon class="page-alert" message="建议开启单用户单会话策略以允许掉线直接接管原会话" />
 
     <a-tabs v-model:activeKey="activeSection" class="management-tabs" aria-label="远程桌面管理分类">
       <a-tab-pane key="profiles">
@@ -178,8 +179,14 @@
                   </span>
                 </div>
                 <p v-if="statusKnown && record.managedStatus?.lastError" class="card-notice is-error" :title="record.managedStatus.lastError">{{ record.managedStatus.lastError }}</p>
-                <p v-else-if="statusKnown && record.managedStatus?.sessionActionError" class="card-notice is-error" :title="record.managedStatus.sessionActionError">预定程序：{{ record.managedStatus.sessionActionError }}</p>
-                <p v-else-if="statusKnown && record.managedStatus?.windowFallback && isDesired(record)" class="card-notice" :title="record.managedStatus.windowFallback">本次连接已回退为网页查看</p>
+                <div v-if="statusKnown && record.managedStatus && (record.managedStatus.failureClass || record.managedStatus.actionRequired || record.managedStatus.circuitOpen)" class="card-notice is-error">
+                  <span v-if="record.managedStatus.disconnectedSessionId != null || record.managedStatus.failureClass === 'max_connections'">原会话断开后仍占用连接数</span>
+                  <span v-else>{{ record.managedStatus.error || record.managedStatus.lastError || '连接异常' }}</span>
+                  <span v-if="record.managedStatus.disconnectedSessionId != null">会话 ID：{{ record.managedStatus.disconnectedSessionId }}</span>
+                  <a-button v-if="record.managedStatus.disconnectedSessionId != null || record.managedStatus.failureClass === 'max_connections' || record.managedStatus.actionRequired === 'cleanup_disconnected'" size="small" :loading="isProfileBusy(record.id, 'cleanup')" :disabled="isAnyProfileBusy(record.id)" @click="cleanupDisconnected(record)">清理断开会话并重连</a-button>
+                </div>
+                <p v-if="statusKnown && !record.managedStatus?.failureClass && !record.managedStatus?.actionRequired && !record.managedStatus?.circuitOpen && record.managedStatus?.sessionActionError" class="card-notice is-error" :title="record.managedStatus.sessionActionError">预定程序：{{ record.managedStatus.sessionActionError }}</p>
+                <p v-else-if="statusKnown && !record.managedStatus?.failureClass && !record.managedStatus?.actionRequired && !record.managedStatus?.circuitOpen && record.managedStatus?.windowFallback && isDesired(record)" class="card-notice" :title="record.managedStatus.windowFallback">本次连接已回退为网页查看</p>
                 <p v-else-if="nativeView(record) && !statusData.localWindowActions" class="card-notice">在 ABGI 主机上打开本机桌面墙查看</p>
                 <div class="card-actions" :class="{ 'with-extra-actions': canRefreshPicture(record) || hasBoundBGI(record) }">
                   <a-button v-if="statusKnown && record.managedStatus?.state === 'connected'" type="primary" :disabled="isAnyProfileBusy(record.id) || (nativeView(record) && !statusData.localWindowActions)" :loading="isProfileBusy(record.id, 'window')" :aria-label="`在${nativeView(record) ? '本机' : '网页'}桌面墙查看 ${record.name}`" @click="openDesktop(record)">
@@ -354,6 +361,10 @@
         <a-form-item>
           <a-checkbox v-model:checked="profileForm.hideFromLogin">从 Windows 登录和切换用户列表隐藏</a-checkbox>
         </a-form-item>
+        <a-form-item>
+          <a-checkbox v-model:checked="profileForm.autoLogoffDisconnectedOnLimit">遇连接数上限时自动清理同用户断开会话</a-checkbox>
+          <p class="field-note">仅在连接数达到上限时尝试清理；默认关闭。</p>
+        </a-form-item>
         <a-divider orientation="left">连接后运行</a-divider>
         <a-form-item label="预定程序" extra="选择此账户要用的程序，包括 BetterGI 的一条龙和配置组。留空则只连接桌面。">
           <a-select
@@ -473,7 +484,7 @@ const statusData = ref({
   localPort: 3389,
   reachable: false,
   managedSessions: [],
-  concurrentSessions: { enforced: false, supported: false, provider: 'unknown', reason: '' },
+  concurrentSessions: { enforced: false, supported: false, provider: 'unknown', reason: '', singleSessionPerUser: undefined },
   firewall: { enforced: false, compliant: false, allowedRemoteAddresses: [] },
   protected: { accounts: [], error: '' },
   resources: {}
@@ -508,6 +519,7 @@ const profileForm = reactive({
   width: 1920,
   height: 1080,
   autoStart: false,
+  autoLogoffDisconnectedOnLimit: false,
   hideFromLogin: true,
   sessionActionIds: [],
   autoRunSessionActions: false
@@ -747,6 +759,7 @@ const resetProfileForm = () => {
     width: 1920,
     height: 1080,
     autoStart: false,
+    autoLogoffDisconnectedOnLimit: false,
     hideFromLogin: true,
     sessionActionIds: [],
     autoRunSessionActions: false
@@ -771,6 +784,7 @@ const openEditProfile = (profile) => {
     width: profile.width,
     height: profile.height,
     autoStart: profile.autoStart,
+    autoLogoffDisconnectedOnLimit: Boolean(profile.autoLogoffDisconnectedOnLimit),
     hideFromLogin: profile.hideFromLogin,
     sessionActionIds: [...(profile.sessionActionIds || [])],
     autoRunSessionActions: Boolean(profile.autoRunSessionActions)
@@ -788,6 +802,7 @@ const profilePayload = () => ({
   width: Number(profileForm.width),
   height: Number(profileForm.height),
   autoStart: profileForm.autoStart,
+  autoLogoffDisconnectedOnLimit: Boolean(profileForm.autoLogoffDisconnectedOnLimit),
   hideFromLogin: profileForm.hideFromLogin,
   autoRunSessionActions: Boolean(profileForm.sessionActionIds.length && profileForm.autoRunSessionActions)
 })
@@ -917,6 +932,9 @@ const startProfile = (profile) => runProfileAction(
   profile, 'start', () => apiMethods.oneRemoteStartProfile(profile.id), '连接请求已提交'
 )
 
+const cleanupDisconnected = (profile) => runProfileAction(profile, 'cleanup',
+  () => apiMethods.oneRemoteCleanupDisconnected(profile.id, true), '已提交清理断开会话并重连')
+
 const stopProfile = (profile) => runProfileAction(
   profile, 'stop', () => apiMethods.oneRemoteStopProfile(profile.id), '连接已停止'
 )
@@ -964,6 +982,7 @@ const updateAutoStart = async (profile, checked) => {
     width: profile.width,
     height: profile.height,
     autoStart: checked,
+    autoLogoffDisconnectedOnLimit: Boolean(profile.autoLogoffDisconnectedOnLimit),
     hideFromLogin: profile.hideFromLogin,
     autoRunSessionActions: Boolean(profile.autoRunSessionActions)
   }), '自动连接设置已更新')

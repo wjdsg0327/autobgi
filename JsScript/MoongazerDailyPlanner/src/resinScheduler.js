@@ -1,4 +1,3 @@
-// 秘境和首领任务共用战前食物处理逻辑。
 import { ensurePreCombatFoods } from "./foodBuff.js";
 
 // 将宿主返回值分为明确成功、明确失败和未知，原生任务无返回值时不推断材料收益。
@@ -310,7 +309,7 @@ export async function runResinTasks(plan, config, ct, deadlineMs, refreshPlan, f
                     log.info("未获取到望月树脂数值，按默认流程继续");
                 }
             }
-            // 树脂不足的任务已经跳过，地脉任务不消耗食物。
+            // 仅在树脂检查通过且即将执行秘境或 Boss 战斗时处理配置食物。
             if (task.type === "domain" || task.type === "boss") {
                 await ensurePreCombatFoods(config, ct, foodUsedAt);
             }

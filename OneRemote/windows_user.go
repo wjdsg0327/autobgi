@@ -4,7 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -45,6 +47,74 @@ func isWindowsUserSessionActive(profile Profile) (bool, error) {
 		}
 	}
 	return false, nil
+}
+
+// findUserDisconnectedSessions 只返回与档案账户匹配的断开会话 ID。
+func findUserDisconnectedSessions(profile Profile) ([]uint32, error) {
+	var sessions *windows.WTS_SESSION_INFO
+	var count uint32
+	if err := windows.WTSEnumerateSessions(0, 0, 1, &sessions, &count); err != nil {
+		return nil, fmt.Errorf("枚举 Windows 会话失败: %w", err)
+	}
+	if sessions == nil || count == 0 {
+		return nil, nil
+	}
+	defer windows.WTSFreeMemory(uintptr(unsafe.Pointer(sessions)))
+
+	target, targetErr := defaultIdentityProvider.AccountIdentity(profile.Domain, profile.Username)
+	result := make([]uint32, 0)
+	for _, session := range unsafe.Slice(sessions, int(count)) {
+		if session.State != windows.WTSDisconnected {
+			continue
+		}
+		identity, err := defaultIdentityProvider.SessionIdentity(session.SessionID)
+		if err == nil && targetErr == nil && target.SID != "" && strings.EqualFold(identity.SID, target.SID) {
+			result = append(result, session.SessionID)
+			continue
+		}
+		username, userErr := queryWTSString(session.SessionID, wtsUserName)
+		if userErr != nil || !strings.EqualFold(strings.TrimSpace(username), strings.TrimSpace(profile.Username)) {
+			continue
+		}
+		domain, domainErr := queryWTSString(session.SessionID, wtsDomainName)
+		if domainErr == nil && (isLocalWindowsDomain(profile.Domain) || strings.EqualFold(strings.TrimSpace(domain), strings.TrimSpace(profile.Domain))) {
+			result = append(result, session.SessionID)
+		}
+	}
+	return result, nil
+}
+
+// logoffDisconnectedSessionsForProfile 受保护账户校验后注销目标档案的断开会话。
+func logoffDisconnectedSessionsForProfile(profile Profile, timeout time.Duration) error {
+	if timeout <= 0 {
+		timeout = 30 * time.Second
+	}
+	ids, err := findUserDisconnectedSessions(profile)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := checkProtectedSession(strconv.FormatUint(uint64(id), 10)); err != nil {
+			return err
+		}
+		if err := ForceLogoff(strconv.FormatUint(uint64(id), 10)); err != nil {
+			return fmt.Errorf("注销断开会话 %d 失败: %w", id, err)
+		}
+	}
+	deadline := time.Now().Add(timeout)
+	for {
+		remaining, err := findUserDisconnectedSessions(profile)
+		if err != nil {
+			return err
+		}
+		if len(remaining) == 0 {
+			return nil
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("等待断开会话注销超时（会话 %v，限时 %s）", remaining, timeout)
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
 }
 
 // isWindowsUserSessionOccupied 把远程连接握手和接管过渡态也视为占用。

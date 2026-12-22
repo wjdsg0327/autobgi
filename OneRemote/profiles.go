@@ -40,6 +40,7 @@ type Profile struct {
 	HideFromLogin         bool      `json:"hideFromLogin"`
 	SessionActionIDs      []string  `json:"sessionActionIds,omitempty"`
 	AutoRunSessionActions bool      `json:"autoRunSessionActions,omitempty"`
+	AutoLogoffDisconnectedOnLimit bool `json:"autoLogoffDisconnectedOnLimit"`
 	CreatedAt             time.Time `json:"createdAt"`
 	UpdatedAt             time.Time `json:"updatedAt"`
 }
@@ -55,6 +56,7 @@ type ProfileInput struct {
 	HideFromLogin         bool     `json:"hideFromLogin"`
 	SessionActionIDs      []string `json:"sessionActionIds"`
 	AutoRunSessionActions bool     `json:"autoRunSessionActions"`
+	AutoLogoffDisconnectedOnLimit bool `json:"autoLogoffDisconnectedOnLimit"`
 }
 
 type ProfileView struct {
@@ -68,6 +70,7 @@ type ProfileView struct {
 	HideFromLogin         bool      `json:"hideFromLogin"`
 	SessionActionIDs      []string  `json:"sessionActionIds"`
 	AutoRunSessionActions bool      `json:"autoRunSessionActions,omitempty"`
+	AutoLogoffDisconnectedOnLimit bool `json:"autoLogoffDisconnectedOnLimit"`
 	HasPassword           bool      `json:"hasPassword"`
 	CreatedAt             time.Time `json:"createdAt"`
 	UpdatedAt             time.Time `json:"updatedAt"`
@@ -186,6 +189,7 @@ func (s *ProfileStore) create(input ProfileInput, applyVisibility func(Profile) 
 		HideFromLogin:         input.HideFromLogin,
 		SessionActionIDs:      input.SessionActionIDs,
 		AutoRunSessionActions: input.AutoRunSessionActions,
+		AutoLogoffDisconnectedOnLimit: input.AutoLogoffDisconnectedOnLimit,
 		CreatedAt:             now, UpdatedAt: now,
 	}
 	profiles = append(profiles, profile)
@@ -254,6 +258,7 @@ func (s *ProfileStore) update(id string, input ProfileInput, applyVisibility fun
 		profiles[i].HideFromLogin = input.HideFromLogin
 		profiles[i].SessionActionIDs = input.SessionActionIDs
 		profiles[i].AutoRunSessionActions = input.AutoRunSessionActions
+		profiles[i].AutoLogoffDisconnectedOnLimit = input.AutoLogoffDisconnectedOnLimit
 		profiles[i].UpdatedAt = time.Now()
 		if input.Password != "" {
 			ciphertext, err := protectPassword(input.Password)
@@ -303,6 +308,7 @@ func (p Profile) View() ProfileView {
 		HideFromLogin:         p.HideFromLogin,
 		SessionActionIDs:      append([]string{}, p.SessionActionIDs...),
 		AutoRunSessionActions: p.AutoRunSessionActions,
+		AutoLogoffDisconnectedOnLimit: p.AutoLogoffDisconnectedOnLimit,
 		HasPassword:           p.PasswordCiphertext != "", CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
 	}
 }

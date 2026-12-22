@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"errors"
 
 	"golang.org/x/sys/windows/registry"
 )
@@ -21,6 +22,7 @@ type ConcurrentRDPStatus struct {
 	ProductName      string `json:"productName,omitempty"`
 	EditionID        string `json:"editionId,omitempty"`
 	InstallationType string `json:"installationType,omitempty"`
+	SingleSessionPerUser *bool `json:"singleSessionPerUser"`
 }
 
 type concurrentRDPHostInfo struct {
@@ -57,7 +59,33 @@ func detectConcurrentRDPStatus() (ConcurrentRDPStatus, error) {
 	if err != nil {
 		return ConcurrentRDPStatus{}, err
 	}
-	return evaluateConcurrentRDPHost(info), nil
+	status := evaluateConcurrentRDPHost(info)
+	status.SingleSessionPerUser = readSingleSessionPerUserPolicy()
+	return status, nil
+}
+
+// readSingleSessionPerUserPolicy 只读查询系统和策略位置的会话限制值。
+func readSingleSessionPerUserPolicy() *bool {
+	paths := []string{
+		`SYSTEM\CurrentControlSet\Control\Terminal Server`,
+		`SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services`,
+	}
+	for _, path := range paths {
+		key, err := registry.OpenKey(registry.LOCAL_MACHINE, path, registry.QUERY_VALUE)
+		if err != nil {
+			continue
+		}
+		value, _, err := key.GetIntegerValue("fSingleSessionPerUser")
+		_ = key.Close()
+		if err == nil {
+			result := value != 0
+			return &result
+		}
+		if !errors.Is(err, registry.ErrNotExist) {
+			continue
+		}
+	}
+	return nil
 }
 
 func readConcurrentRDPHostInfo() (concurrentRDPHostInfo, error) {
