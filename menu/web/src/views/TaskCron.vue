@@ -2245,7 +2245,6 @@ const loadMaaCronOptions = async () => {
 
 const handleTaskNameChange = name => {
   resetAiMonitorForm() // 结束上一个监控任务的编辑，清空未提交的密钥。
-  // resetVersionUpdateForm()
   resetZzzCronForm() // 切换任务时取消旧绝区零配置读取。
   if (name === 'ZZZ一条龙') loadZzzCronOptions() // 选择绝区零任务后加载默认配置和账号。
   formState.data = ''
@@ -2415,7 +2414,6 @@ const getTaskCronApiError = error => {
 
 const resetForm = () => {
   resetAiMonitorForm() // 取消或保存成功后立即清空新密钥。
-  resetVersionUpdateForm()
   resetGenshinUpdateForm()
   resetZzzCronForm() // 新建或保存成功后清理绝区零专用状态。
   resetScheduleForm() // 新建或保存成功后恢复默认 Cron 调度方式。

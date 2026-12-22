@@ -1,3 +1,6 @@
+// 秘境和首领任务共用战前食物处理逻辑。
+import { ensurePreCombatFoods } from "./foodBuff.js";
+
 // 将宿主返回值分为明确成功、明确失败和未知，原生任务无返回值时不推断材料收益。
 function readTaskResult(value) {
     if (value === true || (value && value.success === true)) {
@@ -200,6 +203,8 @@ export async function runResinTasks(plan, config, ct, deadlineMs, refreshPlan, f
     };
     let queue = plan.resinQueue;
     const satisfiedMaterialKeys = new Set();
+    // 仅在本次树脂调度内按名称记录使用时间。
+    const foodUsedAt = new Map();
 
     // 仅在真实计划任务后刷新当前材料；ABGI 暂不可用时不影响剩余调度。
     async function refreshMaterialNeed(entry, task) {
@@ -304,6 +309,10 @@ export async function runResinTasks(plan, config, ct, deadlineMs, refreshPlan, f
                 } else if (resinStatus && resinStatus.known === false) {
                     log.info("未获取到望月树脂数值，按默认流程继续");
                 }
+            }
+            // 树脂不足的任务已经跳过，地脉任务不消耗食物。
+            if (task.type === "domain" || task.type === "boss") {
+                await ensurePreCombatFoods(config, ct, foodUsedAt);
             }
             if (!await prepareParty(task.partyName, ct, deadlineMs, stats)) {
                 recordInterruptedTask(stats, attachPlannedMaterial({

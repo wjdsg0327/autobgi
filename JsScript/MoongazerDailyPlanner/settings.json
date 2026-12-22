@@ -16,7 +16,8 @@
     "label": "目标账号 UID（默认自动选择望月最新快照）",
     "name": "targetUid",
     "options": [
-      "自动选择最新快照"
+      "自动选择最新快照",
+      "103740894"
     ],
     "type": "select"
   },
@@ -97,6 +98,12 @@
   },
   {
     "type": "separator"
+  },
+  {
+    "default": "",
+    "label": "打秘境/Boss前吃的食物或药剂（中文逗号隔开，不填不吃）",
+    "name": "preCombatFoods",
+    "type": "input-text"
   },
   {
     "default": "0",
