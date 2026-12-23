@@ -4,7 +4,11 @@ version = "0.1.0"
 edition = "2021"
 
 [lib]
+# 固定动态库输出名称，Windows 下生成 BgiDesktopAvatar.dll
+name = "BgiDesktopAvatar"
 crate-type = ["cdylib"]
 
 [dependencies]
-uiautomation = "0.16"
+uiautomation = "0.26.0"
+
+#cargo build --release --locked
