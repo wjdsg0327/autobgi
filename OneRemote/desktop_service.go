@@ -79,6 +79,11 @@ func ServeDesktop(context *gin.Context) {
 			select {
 			case frame, ok := <-frames:
 				if !ok {
+					// 桌面随熔断释放时，尽力发送最终状态后再关闭 WebSocket。
+					if status, exists := defaultManager.Status(profileID); exists {
+						connection.SetWriteDeadline(time.Now().Add(10 * time.Second))
+						_ = connection.WriteJSON(desktopStatusMessage(status))
+					}
 					return
 				}
 				connection.SetWriteDeadline(time.Now().Add(10 * time.Second))
@@ -92,11 +97,14 @@ func ServeDesktop(context *gin.Context) {
 				}
 			case <-statusUpdates.C:
 				status, ok := defaultManager.Status(profileID)
-				if !ok || !status.Desired {
+				if !ok {
 					return
 				}
 				connection.SetWriteDeadline(time.Now().Add(10 * time.Second))
-				if err := connection.WriteJSON(gin.H{"type": "status", "state": status.State, "error": status.LastError}); err != nil {
+				if err := connection.WriteJSON(desktopStatusMessage(status)); err != nil {
+					return
+				}
+				if !status.Desired {
 					return
 				}
 			case <-done:
@@ -136,6 +144,16 @@ func ServeDesktop(context *gin.Context) {
 	}
 	close(done)
 	<-writerDone
+}
+
+// desktopStatusMessage 统一透传普通更新及终止连接时的结构化会话状态。
+func desktopStatusMessage(status ManagedSessionStatus) gin.H {
+	return gin.H{
+		"type": "status", "state": status.State, "error": status.LastError,
+		"failureClass": status.FailureClass, "retryable": status.Retryable,
+		"actionRequired": status.ActionRequired, "disconnectedSessionId": status.DisconnectedSessionID,
+		"circuitOpen": status.CircuitOpen, "reconnectAttempts": status.ReconnectAttempts,
+	}
 }
 
 func encodeDesktopFrame(frame DesktopFrame) []byte {

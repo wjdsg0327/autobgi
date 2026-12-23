@@ -37,6 +37,8 @@ func registerRuntimeRoutes(ginServer *gin.Engine, needAuth *gin.RouterGroup) {
 		oneRemoteController.POST("/profiles", auth.RDPFeatureMiddleware(), OneRemote.CreateProfile)
 		oneRemoteController.PUT("/profiles/:id", auth.RDPFeatureMiddleware(), OneRemote.UpdateProfile)
 		oneRemoteController.DELETE("/profiles/:id", auth.RDPFeatureMiddleware(), OneRemote.DeleteProfile)
+		// 断开会话清理接口复用 RDP 功能鉴权。
+		oneRemoteController.POST("/profiles/:id/cleanup-disconnected", auth.RDPFeatureMiddleware(), OneRemote.CleanupDisconnectedProfile)
 		oneRemoteController.PUT("/profiles/:id/window-preference", auth.RDPFeatureMiddleware(), OneRemote.RequireLocalWindow, OneRemote.SetWindowPreference)
 		oneRemoteController.GET("/profiles/:id/password-policy", auth.RDPFeatureMiddleware(), OneRemote.GetProfilePasswordPolicy)
 		oneRemoteController.POST("/profiles/:id/password-never-expires", auth.RDPFeatureMiddleware(), OneRemote.SetProfilePasswordNeverExpires)

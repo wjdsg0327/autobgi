@@ -1,10 +1,10 @@
 package OneRemote
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
-	"errors"
 
 	"golang.org/x/sys/windows/registry"
 )
@@ -15,22 +15,23 @@ const (
 )
 
 type ConcurrentRDPStatus struct {
-	Enforced         bool   `json:"enforced"`
-	Supported        bool   `json:"supported"`
-	Provider         string `json:"provider"`
-	Reason           string `json:"reason"`
-	ProductName      string `json:"productName,omitempty"`
-	EditionID        string `json:"editionId,omitempty"`
-	InstallationType string `json:"installationType,omitempty"`
-	SingleSessionPerUser *bool `json:"singleSessionPerUser"`
+	Enforced             bool   `json:"enforced"`
+	Supported            bool   `json:"supported"`
+	Provider             string `json:"provider"`
+	Reason               string `json:"reason"`
+	ProductName          string `json:"productName,omitempty"`
+	EditionID            string `json:"editionId,omitempty"`
+	InstallationType     string `json:"installationType,omitempty"`
+	SingleSessionPerUser *bool  `json:"singleSessionPerUser"`
 }
 
 type concurrentRDPHostInfo struct {
-	ProductName       string
-	EditionID         string
-	InstallationType  string
-	ServiceDLL        string
-	ListenerAvailable bool
+	ProductName          string
+	EditionID            string
+	InstallationType     string
+	ServiceDLL           string
+	ListenerAvailable    bool
+	SingleSessionPerUser *bool
 }
 
 func ensureConcurrentRDPSessions() error {
@@ -55,34 +56,42 @@ func currentConcurrentRDPStatus() ConcurrentRDPStatus {
 }
 
 func detectConcurrentRDPStatus() (ConcurrentRDPStatus, error) {
+	policy := readSingleSessionPerUserPolicy()
 	info, err := readConcurrentRDPHostInfo()
 	if err != nil {
-		return ConcurrentRDPStatus{}, err
+		return ConcurrentRDPStatus{SingleSessionPerUser: policy}, err
 	}
+	info.SingleSessionPerUser = policy
 	status := evaluateConcurrentRDPHost(info)
-	status.SingleSessionPerUser = readSingleSessionPerUserPolicy()
 	return status, nil
 }
 
 // readSingleSessionPerUserPolicy 只读查询系统和策略位置的会话限制值。
 func readSingleSessionPerUserPolicy() *bool {
 	paths := []string{
-		`SYSTEM\CurrentControlSet\Control\Terminal Server`,
+		// 组策略覆盖系统配置；无法读取覆盖项时保守返回未知。
 		`SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services`,
+		`SYSTEM\CurrentControlSet\Control\Terminal Server`,
 	}
 	for _, path := range paths {
 		key, err := registry.OpenKey(registry.LOCAL_MACHINE, path, registry.QUERY_VALUE)
 		if err != nil {
-			continue
+			if errors.Is(err, registry.ErrNotExist) {
+				continue
+			}
+			return nil
 		}
 		value, _, err := key.GetIntegerValue("fSingleSessionPerUser")
 		_ = key.Close()
 		if err == nil {
+			if value > 1 {
+				return nil
+			}
 			result := value != 0
 			return &result
 		}
 		if !errors.Is(err, registry.ErrNotExist) {
-			continue
+			return nil
 		}
 	}
 	return nil
@@ -126,9 +135,10 @@ func readConcurrentRDPHostInfo() (concurrentRDPHostInfo, error) {
 
 func evaluateConcurrentRDPHost(info concurrentRDPHostInfo) ConcurrentRDPStatus {
 	status := ConcurrentRDPStatus{
-		ProductName:      info.ProductName,
-		EditionID:        info.EditionID,
-		InstallationType: info.InstallationType,
+		ProductName:          info.ProductName,
+		EditionID:            info.EditionID,
+		InstallationType:     info.InstallationType,
+		SingleSessionPerUser: info.SingleSessionPerUser,
 	}
 	installationType := strings.ToLower(strings.TrimSpace(info.InstallationType))
 	productName := strings.ToLower(strings.TrimSpace(info.ProductName))

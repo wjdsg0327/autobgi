@@ -1,0 +1,18 @@
+# Rust 编译产物与构建缓存
+/target/
+
+# 本地 IDE 与编辑器配置
+/.idea/
+/.vscode/
+
+# Rust 工具生成的源码备份
+*.rs.bk
+
+# 操作系统生成的本地文件
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# 保留项目清单和依赖锁定文件，覆盖上级目录的宽泛忽略规则
+!/Cargo.toml
+!/Cargo.lock

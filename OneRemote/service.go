@@ -2,8 +2,10 @@ package OneRemote
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -240,7 +242,11 @@ func GetRDPStatus(context *gin.Context) {
 }
 
 func writeProfileError(context *gin.Context, err error) {
+	// 统一补充协议错误的业务标记，保证直接返回的底层错误也可映射。
+	err = normalizeRDPError(err)
 	switch {
+	case errors.Is(err, ErrRDPMaxConnections):
+		context.JSON(http.StatusConflict, gin.H{"error": err.Error()})
 	case errors.Is(err, errNativeDesktop), errors.Is(err, errWindowBusy), errors.Is(err, errWindowMode):
 		context.JSON(http.StatusConflict, gin.H{"error": err.Error()})
 	case errors.Is(err, errWindowUnavailable):
@@ -274,6 +280,64 @@ func writeProfileError(context *gin.Context, err error) {
 	default:
 		context.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 	}
+}
+
+// CleanupDisconnectedProfile 安全清理档案的断开会话，并按请求重新启动。
+func CleanupDisconnectedProfile(context *gin.Context) {
+	var request struct {
+		Reconnect bool `json:"reconnect"`
+	}
+	if err := context.ShouldBindJSON(&request); err != nil && !errors.Is(err, io.EOF) {
+		context.JSON(http.StatusBadRequest, gin.H{"error": "请求参数格式错误"})
+		return
+	}
+	id := strings.TrimSpace(context.Param("id"))
+	if err := defaultManager.cleanupDisconnectedProfile(id); err != nil {
+		writeProfileError(context, err)
+		return
+	}
+	if request.Reconnect {
+		if err := defaultManager.connectProfile(id, false, true); err != nil {
+			writeProfileError(context, err)
+			return
+		}
+	}
+	context.JSON(http.StatusOK, gin.H{"message": "success"})
+}
+
+// cleanupDisconnectedProfile 串行化档案修改与清理，取消后台重连以避免清理期间抢回会话。
+func (m *SessionManager) cleanupDisconnectedProfile(id string) error {
+	m.profileRequests.RLock()
+	defer m.profileRequests.RUnlock()
+	profile, err := m.store.Get(id)
+	if err != nil {
+		return err
+	}
+	m.mu.Lock()
+	current := m.sessions[id]
+	busy := current != nil && current.Desired && (current.State == SessionStarting || current.State == SessionConnected)
+	m.mu.Unlock()
+	if busy {
+		return ErrProfileBusy
+	}
+	if release, err := m.stopProfile(id, nil); err != nil {
+		return err
+	} else if release != nil {
+		release()
+	}
+	if err := m.disconnectedSessionCleanup(profile, 30*time.Second); err != nil {
+		return err
+	}
+	m.mu.Lock()
+	if current := m.sessions[id]; current != nil {
+		clearRDPFailure(&current.ManagedSessionStatus)
+		current.CircuitOpen = false
+		current.LastError = ""
+		current.UpdatedAt = time.Now()
+	}
+	m.mu.Unlock()
+	notifyWindowProfiles()
+	return nil
 }
 
 // 电脑性能查询

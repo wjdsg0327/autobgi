@@ -29,51 +29,51 @@ var (
 )
 
 type Profile struct {
-	ID                    string    `json:"id"`
-	Name                  string    `json:"name"`
-	Username              string    `json:"username"`
-	Domain                string    `json:"domain,omitempty"`
-	PasswordCiphertext    string    `json:"passwordCiphertext"`
-	Width                 int       `json:"width"`
-	Height                int       `json:"height"`
-	AutoStart             bool      `json:"autoStart"`
-	HideFromLogin         bool      `json:"hideFromLogin"`
-	SessionActionIDs      []string  `json:"sessionActionIds,omitempty"`
-	AutoRunSessionActions bool      `json:"autoRunSessionActions,omitempty"`
-	AutoLogoffDisconnectedOnLimit bool `json:"autoLogoffDisconnectedOnLimit"`
-	CreatedAt             time.Time `json:"createdAt"`
-	UpdatedAt             time.Time `json:"updatedAt"`
+	ID                            string    `json:"id"`
+	Name                          string    `json:"name"`
+	Username                      string    `json:"username"`
+	Domain                        string    `json:"domain,omitempty"`
+	PasswordCiphertext            string    `json:"passwordCiphertext"`
+	Width                         int       `json:"width"`
+	Height                        int       `json:"height"`
+	AutoStart                     bool      `json:"autoStart"`
+	HideFromLogin                 bool      `json:"hideFromLogin"`
+	SessionActionIDs              []string  `json:"sessionActionIds,omitempty"`
+	AutoRunSessionActions         bool      `json:"autoRunSessionActions,omitempty"`
+	AutoLogoffDisconnectedOnLimit bool      `json:"autoLogoffDisconnectedOnLimit"`
+	CreatedAt                     time.Time `json:"createdAt"`
+	UpdatedAt                     time.Time `json:"updatedAt"`
 }
 
 type ProfileInput struct {
-	Name                  string   `json:"name"`
-	Username              string   `json:"username"`
-	Domain                string   `json:"domain"`
-	Password              string   `json:"password"`
-	Width                 int      `json:"width"`
-	Height                int      `json:"height"`
-	AutoStart             bool     `json:"autoStart"`
-	HideFromLogin         bool     `json:"hideFromLogin"`
-	SessionActionIDs      []string `json:"sessionActionIds"`
-	AutoRunSessionActions bool     `json:"autoRunSessionActions"`
-	AutoLogoffDisconnectedOnLimit bool `json:"autoLogoffDisconnectedOnLimit"`
+	Name                          string   `json:"name"`
+	Username                      string   `json:"username"`
+	Domain                        string   `json:"domain"`
+	Password                      string   `json:"password"`
+	Width                         int      `json:"width"`
+	Height                        int      `json:"height"`
+	AutoStart                     bool     `json:"autoStart"`
+	HideFromLogin                 bool     `json:"hideFromLogin"`
+	SessionActionIDs              []string `json:"sessionActionIds"`
+	AutoRunSessionActions         bool     `json:"autoRunSessionActions"`
+	AutoLogoffDisconnectedOnLimit bool     `json:"autoLogoffDisconnectedOnLimit"`
 }
 
 type ProfileView struct {
-	ID                    string    `json:"id"`
-	Name                  string    `json:"name"`
-	Username              string    `json:"username"`
-	Domain                string    `json:"domain,omitempty"`
-	Width                 int       `json:"width"`
-	Height                int       `json:"height"`
-	AutoStart             bool      `json:"autoStart"`
-	HideFromLogin         bool      `json:"hideFromLogin"`
-	SessionActionIDs      []string  `json:"sessionActionIds"`
-	AutoRunSessionActions bool      `json:"autoRunSessionActions,omitempty"`
-	AutoLogoffDisconnectedOnLimit bool `json:"autoLogoffDisconnectedOnLimit"`
-	HasPassword           bool      `json:"hasPassword"`
-	CreatedAt             time.Time `json:"createdAt"`
-	UpdatedAt             time.Time `json:"updatedAt"`
+	ID                            string    `json:"id"`
+	Name                          string    `json:"name"`
+	Username                      string    `json:"username"`
+	Domain                        string    `json:"domain,omitempty"`
+	Width                         int       `json:"width"`
+	Height                        int       `json:"height"`
+	AutoStart                     bool      `json:"autoStart"`
+	HideFromLogin                 bool      `json:"hideFromLogin"`
+	SessionActionIDs              []string  `json:"sessionActionIds"`
+	AutoRunSessionActions         bool      `json:"autoRunSessionActions,omitempty"`
+	AutoLogoffDisconnectedOnLimit bool      `json:"autoLogoffDisconnectedOnLimit"`
+	HasPassword                   bool      `json:"hasPassword"`
+	CreatedAt                     time.Time `json:"createdAt"`
+	UpdatedAt                     time.Time `json:"updatedAt"`
 }
 
 // ProfileIdentityView is the password-free Windows identity used by local
@@ -186,11 +186,11 @@ func (s *ProfileStore) create(input ProfileInput, applyVisibility func(Profile) 
 	profile := Profile{
 		ID: uuid.NewString(), Name: input.Name, Username: input.Username, Domain: input.Domain,
 		PasswordCiphertext: ciphertext, Width: input.Width, Height: input.Height, AutoStart: input.AutoStart,
-		HideFromLogin:         input.HideFromLogin,
-		SessionActionIDs:      input.SessionActionIDs,
-		AutoRunSessionActions: input.AutoRunSessionActions,
+		HideFromLogin:                 input.HideFromLogin,
+		SessionActionIDs:              input.SessionActionIDs,
+		AutoRunSessionActions:         input.AutoRunSessionActions,
 		AutoLogoffDisconnectedOnLimit: input.AutoLogoffDisconnectedOnLimit,
-		CreatedAt:             now, UpdatedAt: now,
+		CreatedAt:                     now, UpdatedAt: now,
 	}
 	profiles = append(profiles, profile)
 	if err := s.saveLocked(profiles); err != nil {
@@ -305,11 +305,11 @@ func (p Profile) View() ProfileView {
 	return ProfileView{
 		ID: p.ID, Name: p.Name, Username: p.Username, Domain: p.Domain,
 		Width: p.Width, Height: p.Height, AutoStart: p.AutoStart,
-		HideFromLogin:         p.HideFromLogin,
-		SessionActionIDs:      append([]string{}, p.SessionActionIDs...),
-		AutoRunSessionActions: p.AutoRunSessionActions,
+		HideFromLogin:                 p.HideFromLogin,
+		SessionActionIDs:              append([]string{}, p.SessionActionIDs...),
+		AutoRunSessionActions:         p.AutoRunSessionActions,
 		AutoLogoffDisconnectedOnLimit: p.AutoLogoffDisconnectedOnLimit,
-		HasPassword:           p.PasswordCiphertext != "", CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
+		HasPassword:                   p.PasswordCiphertext != "", CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
 	}
 }
 

@@ -77,7 +77,11 @@ func findUserDisconnectedSessions(profile Profile) ([]uint32, error) {
 			continue
 		}
 		domain, domainErr := queryWTSString(session.SessionID, wtsDomainName)
-		if domainErr == nil && (isLocalWindowsDomain(profile.Domain) || strings.EqualFold(strings.TrimSpace(domain), strings.TrimSpace(profile.Domain))) {
+		// SID 已经解析成功却不匹配时不能回退到同名账户。
+		if err == nil && targetErr == nil && identity.SID != "" && target.SID != "" {
+			continue
+		}
+		if domainErr == nil && ((isLocalWindowsDomain(profile.Domain) && isLocalWindowsDomain(domain)) || strings.EqualFold(strings.TrimSpace(domain), strings.TrimSpace(profile.Domain))) {
 			result = append(result, session.SessionID)
 		}
 	}
@@ -89,23 +93,56 @@ func logoffDisconnectedSessionsForProfile(profile Profile, timeout time.Duration
 	if timeout <= 0 {
 		timeout = 30 * time.Second
 	}
+	deadline := time.Now().Add(timeout)
+	if err := checkProtectedAccount(profile.Domain, profile.Username); err != nil {
+		return err
+	}
+	target, err := defaultIdentityProvider.AccountIdentity(profile.Domain, profile.Username)
+	if err != nil || target.SID == "" {
+		return fmt.Errorf("无法可靠解析清理目标账户 SID: %w", ErrProtectedAccount)
+	}
 	ids, err := findUserDisconnectedSessions(profile)
 	if err != nil {
 		return err
 	}
 	for _, id := range ids {
-		if err := checkProtectedSession(strconv.FormatUint(uint64(id), 10)); err != nil {
-			return err
-		}
-		if err := ForceLogoff(strconv.FormatUint(uint64(id), 10)); err != nil {
-			return fmt.Errorf("注销断开会话 %d 失败: %w", id, err)
-		}
-	}
-	deadline := time.Now().Add(timeout)
-	for {
-		remaining, err := findUserDisconnectedSessions(profile)
+		identity, err := validatedSessionIdentity(strconv.FormatUint(uint64(id), 10))
 		if err != nil {
 			return err
+		}
+		if !strings.EqualFold(identity.SID, target.SID) {
+			return fmt.Errorf("%w: 会话 %d 的账户已改变", ErrProfileSessionMismatch, id)
+		}
+		// 临近注销再核对状态，拒绝清理已重新连接的会话。
+		state, exists, err := queryWindowsSessionState(id)
+		if err != nil {
+			return err
+		}
+		if !exists {
+			continue
+		}
+		if state != windows.WTSDisconnected {
+			return fmt.Errorf("%w: 会话 %d 已重新连接", ErrRDPExternalSessionActive, id)
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("清理断开会话超时（限时 %s）", timeout)
+		}
+		// 异步 WTS 注销调用由后面的枚举轮询确认完成，避免阻塞命令进程。
+		result, _, callErr := wtsapi32DLL.NewProc("WTSLogoffSession").Call(0, uintptr(id), 0)
+		if result == 0 {
+			return fmt.Errorf("注销断开会话 %d 失败: %w", id, callErr)
+		}
+	}
+	for {
+		remaining := make([]uint32, 0)
+		for _, id := range ids {
+			_, exists, err := queryWindowsSessionState(id)
+			if err != nil {
+				return err
+			}
+			if exists {
+				remaining = append(remaining, id)
+			}
 		}
 		if len(remaining) == 0 {
 			return nil
@@ -113,8 +150,27 @@ func logoffDisconnectedSessionsForProfile(profile Profile, timeout time.Duration
 		if time.Now().After(deadline) {
 			return fmt.Errorf("等待断开会话注销超时（会话 %v，限时 %s）", remaining, timeout)
 		}
-		time.Sleep(200 * time.Millisecond)
+		time.Sleep(min(200*time.Millisecond, max(0, time.Until(deadline))))
 	}
+}
+
+// queryWindowsSessionState 通过重新枚举确认会话是否仍存在，而非仅确认断开状态。
+func queryWindowsSessionState(id uint32) (uint32, bool, error) {
+	var sessions *windows.WTS_SESSION_INFO
+	var count uint32
+	if err := windows.WTSEnumerateSessions(0, 0, 1, &sessions, &count); err != nil {
+		return 0, false, fmt.Errorf("枚举 Windows 会话失败: %w", err)
+	}
+	if sessions == nil {
+		return 0, false, nil
+	}
+	defer windows.WTSFreeMemory(uintptr(unsafe.Pointer(sessions)))
+	for _, session := range unsafe.Slice(sessions, int(count)) {
+		if session.SessionID == id {
+			return session.State, true, nil
+		}
+	}
+	return 0, false, nil
 }
 
 // isWindowsUserSessionOccupied 把远程连接握手和接管过渡态也视为占用。

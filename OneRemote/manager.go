@@ -41,21 +41,26 @@ var (
 	ErrRDPStartTimeout                  = errors.New("RDP 登录超时")
 	ErrRDPStartCanceled                 = errors.New("RDP 启动已取消")
 	ErrRDPExternalSessionActive         = errors.New("RDP 用户会话正由其他远程客户端使用")
+	ErrRDPMaxConnections                = errors.New("RDP 已达到允许的最大连接数")
 )
 
 type ManagedSessionStatus struct {
-	ProfileID          string     `json:"profileId"`
-	State              string     `json:"state"`
-	Desired            bool       `json:"desired"`
-	LastError          string     `json:"lastError,omitempty"`
-	StartedAt          *time.Time `json:"startedAt,omitempty"`
-	UpdatedAt          time.Time  `json:"updatedAt"`
-	ReconnectAttempts  int        `json:"reconnectAttempts"`
-	CircuitOpen        bool       `json:"circuitOpen"`
-	ReservedBytes      uint64     `json:"reservedBytes"`
-	SessionActionError string     `json:"sessionActionError,omitempty"`
-	DesktopBackend     string     `json:"desktopBackend,omitempty"`
-	WindowFallback     string     `json:"windowFallback,omitempty"`
+	ProfileID             string     `json:"profileId"`
+	State                 string     `json:"state"`
+	Desired               bool       `json:"desired"`
+	LastError             string     `json:"lastError,omitempty"`
+	StartedAt             *time.Time `json:"startedAt,omitempty"`
+	UpdatedAt             time.Time  `json:"updatedAt"`
+	ReconnectAttempts     int        `json:"reconnectAttempts"`
+	CircuitOpen           bool       `json:"circuitOpen"`
+	ReservedBytes         uint64     `json:"reservedBytes"`
+	SessionActionError    string     `json:"sessionActionError,omitempty"`
+	DesktopBackend        string     `json:"desktopBackend,omitempty"`
+	WindowFallback        string     `json:"windowFallback,omitempty"`
+	FailureClass          string     `json:"failureClass,omitempty"`
+	Retryable             bool       `json:"retryable"`
+	ActionRequired        string     `json:"actionRequired,omitempty"`
+	DisconnectedSessionID uint32     `json:"disconnectedSessionId,omitempty"`
 }
 
 type managedSession struct {
@@ -69,6 +74,8 @@ type managedSession struct {
 	actionContext context.Context
 	actionCancel  context.CancelFunc
 	stopping      *sessionStart
+	// cleanupAttempted 限制同一段不稳定连接期间最多自动清理一次。
+	cleanupAttempted bool
 }
 
 type sessionStart struct {
@@ -102,6 +109,10 @@ type SessionManager struct {
 	sessionArbitrationDelay     time.Duration
 	externalSessionConfirmDelay time.Duration
 	externalSessionPollDelay    time.Duration
+	externalSessionWaitTimeout  time.Duration
+	stableConnectionWindow      time.Duration
+	disconnectedSessionFinder   func(Profile) ([]uint32, error)
+	disconnectedSessionCleanup  func(Profile, time.Duration) error
 	ensureFirewall              func() error
 	ensureRDPReady              func() error
 	ensureFeatureEnabled        func() error
@@ -125,6 +136,10 @@ func NewSessionManager(store *ProfileStore, port func() int, factory sessionClie
 		sessionArbitrationDelay:     2 * time.Second,
 		externalSessionConfirmDelay: 250 * time.Millisecond,
 		externalSessionPollDelay:    5 * time.Second,
+		externalSessionWaitTimeout:  3 * time.Minute,
+		stableConnectionWindow:      60 * time.Second,
+		disconnectedSessionFinder:   findUserDisconnectedSessions,
+		disconnectedSessionCleanup:  logoffDisconnectedSessionsForProfile,
 		ensureFirewall:              func() error { return nil },
 		ensureRDPReady:              func() error { return nil },
 		ensureFeatureEnabled:        func() error { return nil },
@@ -276,6 +291,8 @@ func (m *SessionManager) connectProfile(profileID string, showWindow, runOnConne
 	current.Desired = true
 	current.State = SessionStarting
 	current.LastError = ""
+	clearRDPFailure(&current.ManagedSessionStatus)
+	current.cleanupAttempted = false
 	current.SessionActionError = ""
 	current.StartedAt = nil
 	current.ReconnectAttempts = 0
@@ -310,6 +327,7 @@ func (m *SessionManager) connectProfile(profileID string, showWindow, runOnConne
 		return err
 	}
 	if err := m.ensureConcurrentSessions(); err != nil {
+		setInitialFailureClass(m, profileID, generation, err)
 		m.failInitial(profileID, generation, err)
 		return err
 	}
@@ -327,6 +345,7 @@ func (m *SessionManager) connectProfile(profileID string, showWindow, runOnConne
 		return err
 	}
 	if err := m.ensureConcurrentSessions(); err != nil {
+		setInitialFailureClass(m, profileID, generation, err)
 		m.failInitial(profileID, generation, err)
 		return err
 	}
@@ -393,6 +412,16 @@ func (m *SessionManager) connectProfile(profileID string, showWindow, runOnConne
 	}
 	go m.waitForDisconnect(profileID, generation, cancel, events)
 	return nil
+}
+
+// setInitialFailureClass 在初次启动返回错误前保存分类及下一步操作。
+func setInitialFailureClass(m *SessionManager, profileID string, generation uint64, err error) {
+	class, retryable, action := classifyRDPError(err)
+	m.mu.Lock()
+	if current := m.sessions[profileID]; current != nil && current.generation == generation {
+		current.FailureClass, current.Retryable, current.ActionRequired = class, retryable, action
+	}
+	m.mu.Unlock()
 }
 
 func (m *SessionManager) joinActiveStartLocked(current *managedSession) (*sessionStart, bool) {
@@ -807,17 +836,51 @@ func (m *SessionManager) newClient(profile Profile, desktop *DesktopHub, window 
 
 func (m *SessionManager) login(client sessionClient, profile Profile, password string) error {
 	result := make(chan error, 1)
-	go func() { result <- client.Login(profile.Domain, profile.Username, password) }()
-	timer := time.NewTimer(m.loginTimeout)
-	defer timer.Stop()
+	finished := make(chan struct{})
+	ctx, cancel := context.WithTimeout(context.Background(), m.loginTimeout)
+	defer cancel()
+	go func() {
+		defer close(finished)
+		var err error
+		// 支持上下文的客户端可及时取消；兼容客户端由 Close 解除底层传输等待。
+		if contextual, ok := client.(interface {
+			LoginContext(context.Context, string, string, string) error
+		}); ok {
+			err = contextual.LoginContext(ctx, profile.Domain, profile.Username, password)
+		} else {
+			err = client.Login(profile.Domain, profile.Username, password)
+		}
+		select {
+		case result <- err:
+		case <-ctx.Done():
+		}
+	}()
 	select {
 	case err := <-result:
 		if err != nil {
-			return fmt.Errorf("%w: %v", ErrRDPConnect, err)
+			return fmt.Errorf("%w: %w", ErrRDPConnect, normalizeRDPError(err))
 		}
 		return nil
-	case <-timer.C:
+	case <-finished:
+		select {
+		case err := <-result:
+			if err != nil {
+				return fmt.Errorf("%w: %w", ErrRDPConnect, normalizeRDPError(err))
+			}
+			return nil
+		case <-ctx.Done():
+			client.Close()
+			return fmt.Errorf("%w（最长等待 %s）", ErrRDPStartTimeout, m.loginTimeout)
+		}
+	case <-ctx.Done():
 		client.Close()
+		// 有界等待登录任务退出，避免超时后立刻开启下一次登录。
+		join := time.NewTimer(250 * time.Millisecond)
+		defer join.Stop()
+		select {
+		case <-finished:
+		case <-join.C:
+		}
 		return fmt.Errorf("%w（最长等待 %s）", ErrRDPStartTimeout, m.loginTimeout)
 	}
 }
@@ -835,6 +898,8 @@ func (m *SessionManager) failInitial(profileID string, generation uint64, err er
 	current.LastError = err.Error()
 	current.UpdatedAt = time.Now()
 	m.completeStartLocked(current, err)
+	setRDPFailure(&current.ManagedSessionStatus, err)
+	current.CircuitOpen = !current.Retryable
 	client, desktop := m.releaseSessionLocked(current)
 	m.mu.Unlock()
 	notifyWindowProfiles()
@@ -937,7 +1002,7 @@ func (m *SessionManager) waitForDisconnect(profileID string, generation uint64, 
 	current.cancel = make(chan struct{})
 	current.State = SessionReconnecting
 	current.LastError = err.Error()
-	current.ReconnectAttempts = 0
+	setRDPFailure(&current.ManagedSessionStatus, err)
 	current.UpdatedAt = time.Now()
 	m.mu.Unlock()
 	notifyWindowProfiles()
@@ -977,9 +1042,32 @@ func (m *SessionManager) reconnectLoop(profileID string, generation uint64, disc
 	}
 
 	maxAttempts := m.maxReconnectAttempts()
+	if maxAttempts < 1 {
+		maxAttempts = 1
+	}
 	requireSessionArbitration := requiresSessionArbitration(disconnectErr)
-	var lastErr error
-	for attempt := 1; attempt <= maxAttempts; attempt++ {
+	lastErr := disconnectErr
+	cleanupRetry := false
+	if _, retryable, _ := classifyRDPError(disconnectErr); !retryable {
+		var cleanupErr error
+		cleanupRetry, cleanupErr = m.tryCleanupOnLimit(profileID, generation, profile, disconnectErr)
+		if !cleanupRetry {
+			m.failReconnect(profileID, generation, errors.Join(disconnectErr, cleanupErr), true)
+			return
+		}
+	}
+	for {
+		m.mu.Lock()
+		current := m.sessions[profileID]
+		if current == nil || current.generation != generation || !current.Desired {
+			m.mu.Unlock()
+			return
+		}
+		attempt := current.ReconnectAttempts + 1
+		m.mu.Unlock()
+		if attempt > maxAttempts && !cleanupRetry {
+			break
+		}
 		if !m.waitReconnectDelay(profileID, generation, m.reconnectDelayForCause(disconnectErr, attempt)) {
 			return
 		}
@@ -1000,13 +1088,17 @@ func (m *SessionManager) reconnectLoop(profileID string, generation uint64, disc
 		}
 
 		m.mu.Lock()
-		current := m.sessions[profileID]
+		current = m.sessions[profileID]
 		if current == nil || current.generation != generation || !current.Desired {
 			m.mu.Unlock()
 			return
 		}
 		desktop := current.desktop
 		window := current.window
+		if !cleanupRetry {
+			current.ReconnectAttempts = attempt
+		}
+		current.UpdatedAt = time.Now()
 		m.mu.Unlock()
 
 		client, events, connectErr := m.newClient(profile, desktop, window)
@@ -1023,27 +1115,7 @@ func (m *SessionManager) reconnectLoop(profileID string, generation uint64, disc
 			connectErr = m.login(client, profile, password)
 		}
 		if connectErr == nil {
-			m.mu.Lock()
-			current = m.sessions[profileID]
-			if current == nil || current.generation != generation || !current.Desired {
-				m.mu.Unlock()
-				client.Close()
-				return
-			}
-			now := time.Now()
-			current.client = client
-			current.State = SessionConnected
-			current.LastError = ""
-			current.StartedAt = &now
-			current.ReconnectAttempts = 0
-			current.UpdatedAt = now
-			m.resetSessionActionContextLocked(current)
-			cancel := current.cancel
-			m.mu.Unlock()
-			notifyWindowProfiles()
-			autoLog.Sugar.Infof("[OneRemote] RDP 重连成功: profile=%s user=%s", profile.Name, profile.Username)
-			go m.runAutoOnConnect(profileID, generation, profile)
-			go m.waitForDisconnect(profileID, generation, cancel, events)
+			m.markReconnectConnected(profileID, generation, client, events, profile)
 			return
 		}
 		if client != nil {
@@ -1052,6 +1124,23 @@ func (m *SessionManager) reconnectLoop(profileID string, generation uint64, disc
 		lastErr = connectErr
 		if lastErr == nil {
 			lastErr = ErrRDPConnect
+		}
+		cleanedRetry := cleanupRetry
+		cleanupRetry = false
+		if cleanedRetry {
+			m.failReconnect(profileID, generation, lastErr, true)
+			return
+		}
+		if _, retryable, _ := classifyRDPError(lastErr); !retryable {
+			var cleanupErr error
+			cleanupRetry, cleanupErr = m.tryCleanupOnLimit(profileID, generation, profile, lastErr)
+			if !cleanupRetry {
+				m.failReconnect(profileID, generation, errors.Join(lastErr, cleanupErr), true)
+				return
+			}
+			// 清理成功后进入一次额外登录尝试。
+			cleanupRetry = true
+			continue
 		}
 
 		m.mu.Lock()
@@ -1062,6 +1151,7 @@ func (m *SessionManager) reconnectLoop(profileID string, generation uint64, disc
 		}
 		current.State = SessionReconnecting
 		current.LastError = lastErr.Error()
+		setRDPFailure(&current.ManagedSessionStatus, lastErr)
 		current.client = nil
 		current.ReconnectAttempts = attempt
 		current.UpdatedAt = time.Now()
@@ -1072,6 +1162,43 @@ func (m *SessionManager) reconnectLoop(profileID string, generation uint64, disc
 		lastErr = ErrRDPConnect
 	}
 	m.failReconnect(profileID, generation, fmt.Errorf("重连 %d 次后熔断: %w", maxAttempts, lastErr), true)
+}
+
+// tryCleanupOnLimit 只有连接上限错误且显式启用时才允许一次安全清理。
+func (m *SessionManager) tryCleanupOnLimit(profileID string, generation uint64, profile Profile, cause error) (bool, error) {
+	class, _, _ := classifyRDPError(cause)
+	if class != "max_connections" {
+		return false, nil
+	}
+	// 清理期间阻止新连接和档案身份更新，停止操作仍可取消当前代。
+	m.profileRequests.RLock()
+	defer m.profileRequests.RUnlock()
+	if !m.isDesiredGeneration(profileID, generation) {
+		return false, ErrRDPStartCanceled
+	}
+	ids, err := m.disconnectedSessionFinder(profile)
+	if err != nil {
+		return false, err
+	}
+	m.mu.Lock()
+	current := m.sessions[profileID]
+	if current == nil || current.generation != generation || !current.Desired {
+		m.mu.Unlock()
+		return false, ErrRDPStartCanceled
+	}
+	if len(ids) > 0 {
+		current.DisconnectedSessionID = ids[0]
+	}
+	if !profile.AutoLogoffDisconnectedOnLimit || len(ids) == 0 || current.cleanupAttempted {
+		m.mu.Unlock()
+		return false, nil
+	}
+	current.cleanupAttempted = true
+	m.mu.Unlock()
+	if err := m.disconnectedSessionCleanup(profile, 30*time.Second); err != nil {
+		return false, err
+	}
+	return m.isDesiredGeneration(profileID, generation), nil
 }
 
 func (m *SessionManager) reconnectDelayForCause(disconnectErr error, attempt int) time.Duration {
@@ -1099,10 +1226,32 @@ func requiresSessionArbitration(disconnectErr error) bool {
 }
 
 func (m *SessionManager) waitForExternalSessionRelease(profileID string, generation uint64, profile Profile, confirmInactive bool) bool {
+	waitTimeout := m.externalSessionWaitTimeout
+	if waitTimeout <= 0 {
+		waitTimeout = 3 * time.Minute
+	}
+	deadline := time.Now().Add(waitTimeout)
+	// 每次等待均受同一截止时间约束，轮询间隔不能延长仲裁上限。
+	wait := func(delay time.Duration) bool {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return true
+		}
+		return m.waitReconnectDelay(profileID, generation, min(delay, remaining))
+	}
 	detected := false
 	activeConfirmed := false
 	inactiveConfirmed := !confirmInactive
 	for {
+		if !time.Now().Before(deadline) {
+			m.mu.Lock()
+			if current := m.sessions[profileID]; current != nil && current.generation == generation {
+				current.FailureClass, current.Retryable, current.ActionRequired = "timeout", false, "manual_restart"
+			}
+			m.mu.Unlock()
+			m.failReconnect(profileID, generation, fmt.Errorf("等待外部 RDP 会话释放超过 %s", waitTimeout), true)
+			return false
+		}
 		active, err := m.isUserSessionActive(profile)
 		if err != nil {
 			if !confirmInactive {
@@ -1114,7 +1263,7 @@ func (m *SessionManager) waitForExternalSessionRelease(profileID string, generat
 			if delay <= 0 {
 				delay = 250 * time.Millisecond
 			}
-			if !m.waitReconnectDelay(profileID, generation, delay) {
+			if !wait(delay) {
 				return false
 			}
 			continue
@@ -1128,7 +1277,7 @@ func (m *SessionManager) waitForExternalSessionRelease(profileID string, generat
 					delay = 250 * time.Millisecond
 				}
 				// 会话仲裁期间 WTS 可能短暂查不到新客户端，必须连续两次未占用才允许抢回。
-				if !m.waitReconnectDelay(profileID, generation, delay) {
+				if !wait(delay) {
 					return false
 				}
 				continue
@@ -1148,7 +1297,7 @@ func (m *SessionManager) waitForExternalSessionRelease(profileID string, generat
 				delay = 250 * time.Millisecond
 			}
 			// 断线瞬间 WTS 可能仍短暂保留 Active，复查后再判定为外部客户端接管。
-			if !m.waitReconnectDelay(profileID, generation, delay) {
+			if !wait(delay) {
 				return false
 			}
 			continue
@@ -1162,6 +1311,7 @@ func (m *SessionManager) waitForExternalSessionRelease(profileID string, generat
 		}
 		current.State = SessionReconnecting
 		current.LastError = fmt.Sprintf("%s: %s", ErrRDPExternalSessionActive, profile.Username)
+		setRDPFailure(&current.ManagedSessionStatus, ErrRDPExternalSessionActive)
 		current.UpdatedAt = time.Now()
 		m.mu.Unlock()
 		notifyWindowProfiles()
@@ -1174,7 +1324,7 @@ func (m *SessionManager) waitForExternalSessionRelease(profileID string, generat
 		if delay <= 0 {
 			delay = 5 * time.Second
 		}
-		if !m.waitReconnectDelay(profileID, generation, delay) {
+		if !wait(delay) {
 			return false
 		}
 	}
@@ -1200,9 +1350,13 @@ func (m *SessionManager) waitReconnectDelay(profileID string, generation uint64,
 }
 
 func (m *SessionManager) failReconnect(profileID string, generation uint64, err error, circuitOpen bool) {
+	class, _, action := classifyRDPError(err)
+	if action == "" {
+		action = "manual_restart"
+	}
 	m.mu.Lock()
 	current := m.sessions[profileID]
-	if current == nil || current.generation != generation {
+	if current == nil || current.generation != generation || !current.Desired {
 		m.mu.Unlock()
 		return
 	}
@@ -1211,12 +1365,146 @@ func (m *SessionManager) failReconnect(profileID string, generation uint64, err 
 	current.State = SessionFailed
 	current.LastError = err.Error()
 	current.CircuitOpen = circuitOpen
+	current.FailureClass = class
+	current.Retryable = false
+	current.ActionRequired = action
 	current.UpdatedAt = time.Now()
 	finish := m.beginSessionStopLocked(current)
 	m.mu.Unlock()
 	notifyWindowProfiles()
 	release := finish()
 	release()
+}
+
+// classifyRDPError 把协议、凭据和本机能力错误归类为可重试状态。
+func classifyRDPError(err error) (string, bool, string) {
+	if err == nil {
+		return "unknown", true, ""
+	}
+	if errors.Is(err, ErrRDPMaxConnections) {
+		return "max_connections", false, "cleanup_disconnected"
+	}
+	if errors.Is(err, windows.ERROR_CONNECTION_COUNT_LIMIT) {
+		return "max_connections", false, "cleanup_disconnected"
+	}
+	if errors.Is(err, ErrRDPExternalSessionActive) {
+		return "external_session", true, ""
+	}
+	if errors.Is(err, ErrRDPCredentialsRejected) {
+		return "credentials", false, "reauth"
+	}
+	if errors.Is(err, ErrRDPConcurrentSessionsUnavailable) {
+		return "concurrent_unsupported", false, "manual_restart"
+	}
+	var infoErr *pdu.ErrorInfoError
+	if errors.As(err, &infoErr) && infoErr != nil {
+		// 服务端拒绝连接或缺少远程连接许可时停止自动重试，避免误判后自动注销。
+		if infoErr.Code == 0x00000007 || infoErr.Code == 0x0000010A {
+			return "max_connections", false, "cleanup_disconnected"
+		}
+		if infoErr.Code == 0x0000000A {
+			return "credentials", false, "reauth"
+		}
+		if infoErr.Code == 0x00000009 {
+			return "concurrent_unsupported", false, "manual_restart"
+		}
+	}
+	message := strings.ToLower(err.Error())
+	if strings.Contains(message, "等待外部 rdp 会话释放超过") {
+		return "timeout", false, "manual_restart"
+	}
+	for _, marker := range []string{"exceeded the maximum number of connections", "maximum number of allowed connections", "maximum number of connections", "maximum number of sessions", "超过最大连接数", "达到会话上限", "errinfo_max_", "max_connections"} {
+		if strings.Contains(message, marker) {
+			return "max_connections", false, "cleanup_disconnected"
+		}
+	}
+	for _, marker := range []string{"credentials rejected", "credentials were rejected", "logon failure", "wrong password", "authentication rejected", "status_logon_failure", "status_wrong_password", "凭据被拒绝", "密码错误"} {
+		if strings.Contains(message, marker) {
+			return "credentials", false, "reauth"
+		}
+	}
+	if errors.Is(err, ErrRDPStartTimeout) {
+		return "timeout", true, ""
+	}
+	var networkErr net.Error
+	if errors.As(err, &networkErr) {
+		if networkErr.Timeout() {
+			return "timeout", true, ""
+		}
+		return "network", true, ""
+	}
+	if strings.Contains(message, "network") || strings.Contains(message, "connection reset") || strings.Contains(message, "connection refused") {
+		return "network", true, ""
+	}
+	if errors.Is(err, ErrRDPConnect) || errors.Is(err, ErrRDPUnavailable) {
+		return "network", true, ""
+	}
+	return "unknown", true, ""
+}
+
+// normalizeRDPError 补充可供 errors.Is 识别的业务错误，同时保留协议原始错误。
+func normalizeRDPError(err error) error {
+	class, _, _ := classifyRDPError(err)
+	switch class {
+	case "max_connections":
+		return errors.Join(ErrRDPMaxConnections, err)
+	case "credentials":
+		return errors.Join(ErrRDPCredentialsRejected, err)
+	default:
+		return err
+	}
+}
+
+// setRDPFailure 在持有管理器锁时同步结构化错误状态。
+func setRDPFailure(status *ManagedSessionStatus, err error) {
+	status.FailureClass, status.Retryable, status.ActionRequired = classifyRDPError(err)
+}
+
+// clearRDPFailure 清除上一次连接的错误提示。
+func clearRDPFailure(status *ManagedSessionStatus) {
+	status.FailureClass, status.ActionRequired = "", ""
+	status.Retryable = false
+	status.DisconnectedSessionID = 0
+}
+
+// markReconnectConnected 更新连接状态并启动稳定窗口后的重试计数清零。
+func (m *SessionManager) markReconnectConnected(profileID string, generation uint64, client sessionClient, events <-chan error, profile Profile) {
+	m.mu.Lock()
+	current := m.sessions[profileID]
+	if current == nil || current.generation != generation || !current.Desired {
+		m.mu.Unlock()
+		client.Close()
+		return
+	}
+	now := time.Now()
+	current.client, current.State, current.LastError, current.StartedAt = client, SessionConnected, "", &now
+	clearRDPFailure(&current.ManagedSessionStatus)
+	current.UpdatedAt = now
+	m.resetSessionActionContextLocked(current)
+	cancel := current.cancel
+	m.mu.Unlock()
+	window := m.stableConnectionWindow
+	if window <= 0 {
+		window = 60 * time.Second
+	}
+	go func() {
+		timer := time.NewTimer(window)
+		defer timer.Stop()
+		select {
+		case <-timer.C:
+			m.mu.Lock()
+			if s := m.sessions[profileID]; s != nil && s.generation == generation && s.Desired && s.State == SessionConnected {
+				s.ReconnectAttempts = 0
+				s.cleanupAttempted = false
+				s.UpdatedAt = time.Now()
+			}
+			m.mu.Unlock()
+		case <-cancel:
+		}
+	}()
+	notifyWindowProfiles()
+	go m.runAutoOnConnect(profileID, generation, profile)
+	go m.waitForDisconnect(profileID, generation, cancel, events)
 }
 
 type grdpSessionClient struct {
@@ -1585,7 +1873,10 @@ func (c *grdpSessionClient) Login(domain, username, password string) error {
 	if err != nil && strings.Contains(err.Error(), "tls: internal error") {
 		return fmt.Errorf("RDP CredSSP/NLA 协商被远端中止：请先使用系统远程桌面 mstsc 连接同一地址和同一账户；若同样失败，请检查账户密码、远程桌面 NLA 设置、证书及事件查看器中的 Schannel/TerminalServices 日志；若仅 ABGI 失败，请反馈 Windows 版本和相关日志。原始错误：%w", err)
 	}
-	return err
+	if err == nil {
+		return nil
+	}
+	return normalizeRDPError(err)
 }
 
 func (c *grdpSessionClient) Close() {

@@ -3,6 +3,7 @@ package OneRemote
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -381,5 +382,68 @@ func TestEmbeddedProfileStartEndpointHonorsRDPFeatureSwitch(t *testing.T) {
 
 	if recorder.Code != http.StatusForbidden {
 		t.Fatalf("status code = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+}
+
+// TestCleanupDisconnectedProfile 验证可选请求体、重新启动以及错误映射。
+func TestCleanupDisconnectedProfile(t *testing.T) {
+	for _, test := range []struct {
+		name, body            string
+		cleanupErr            error
+		missing               bool
+		wantCode, wantClients int
+	}{
+		{name: "空请求", wantCode: 200},
+		{name: "重新连接", body: `{"reconnect":true}`, wantCode: 200, wantClients: 1},
+		{name: "保护账户", cleanupErr: ErrProtectedAccount, wantCode: 403},
+		{name: "清理失败不重连", body: `{"reconnect":true}`, cleanupErr: errors.New("清理超时"), wantCode: 500},
+		{name: "无效请求", body: `{`, wantCode: 400},
+		{name: "不存在", missing: true, wantCode: 404},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			factory := &fakeClientFactory{}
+			manager, id := newTestManager(t, factory)
+			original := defaultManager
+			defaultManager = manager
+			t.Cleanup(func() { defaultManager = original })
+			calls := 0
+			manager.disconnectedSessionCleanup = func(profile Profile, timeout time.Duration) error {
+				calls++
+				if profile.ID != id || timeout <= 0 {
+					t.Fatal("清理目标或超时无效")
+				}
+				return test.cleanupErr
+			}
+			if test.missing {
+				id = "missing"
+			}
+			recorder := httptest.NewRecorder()
+			context, _ := gin.CreateTestContext(recorder)
+			context.Params = gin.Params{{Key: "id", Value: id}}
+			context.Request = httptest.NewRequest(http.MethodPost, "/profiles/"+id+"/cleanup-disconnected", bytes.NewBufferString(test.body))
+			context.Request.Header.Set("Content-Type", "application/json")
+			CleanupDisconnectedProfile(context)
+			if recorder.Code != test.wantCode || factory.count() != test.wantClients {
+				t.Fatalf("code=%d clients=%d body=%s", recorder.Code, factory.count(), recorder.Body.String())
+			}
+			if (test.missing || test.wantCode == 400) && calls != 0 {
+				t.Fatal("无效请求触发了清理")
+			}
+		})
+	}
+}
+
+// TestMaxConnectionsHTTPAndDesktopStatus 验证 HTTP 冲突和 WebSocket 状态字段透传。
+func TestMaxConnectionsHTTPAndDesktopStatus(t *testing.T) {
+	recorder := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(recorder)
+	writeProfileError(context, errors.Join(ErrRDPConnect, ErrRDPMaxConnections))
+	if recorder.Code != http.StatusConflict {
+		t.Fatalf("code=%d", recorder.Code)
+	}
+	status := ManagedSessionStatus{FailureClass: "max_connections", ActionRequired: "cleanup_disconnected", DisconnectedSessionID: 42, CircuitOpen: true, ReconnectAttempts: 2}
+	message := desktopStatusMessage(status)
+	if message["failureClass"] != "max_connections" || message["retryable"] != false || message["actionRequired"] != "cleanup_disconnected" || message["disconnectedSessionId"] != uint32(42) || message["circuitOpen"] != true || message["reconnectAttempts"] != 2 {
+		t.Fatalf("状态字段未透传: %+v", message)
 	}
 }

@@ -810,3 +810,157 @@ func TestDesktopShortcutKeyActions(t *testing.T) {
 		t.Fatal("desktopShortcutKeyActions(unknown) error = nil")
 	}
 }
+
+// TestReconnectPermanentFailure 验证协议与业务不可恢复错误立即熔断。
+func TestReconnectPermanentFailure(t *testing.T) {
+	for _, cause := range []error{
+		ErrRDPMaxConnections, ErrRDPCredentialsRejected, ErrRDPConcurrentSessionsUnavailable,
+		errors.New("exceeded the maximum number of connections"),
+		&pdu.ErrorInfoError{Code: 0x00000007},
+	} {
+		t.Run(cause.Error(), func(t *testing.T) {
+			first := newFakeSessionClient(nil)
+			factory := &fakeClientFactory{queue: []*fakeSessionClient{first}}
+			manager, id := newTestManager(t, factory)
+			manager.disconnectedSessionFinder = func(Profile) ([]uint32, error) { return []uint32{42}, nil }
+			if err := manager.StartProfile(id); err != nil {
+				t.Fatal(err)
+			}
+			first.triggerDisconnect(cause)
+			waitFor(t, func() bool { return sessionState(manager, id).CircuitOpen })
+			status := sessionState(manager, id)
+			class, _, action := classifyRDPError(cause)
+			if factory.count() != 1 || status.Desired || status.Retryable || status.FailureClass != class || status.ActionRequired != action {
+				t.Fatalf("不可恢复错误未立即熔断: %+v, clients=%d", status, factory.count())
+			}
+		})
+	}
+}
+
+// TestReconnectLoginPermanentFailure 验证登录错误链及仅一次自动清理后的重试上限。
+func TestReconnectLoginPermanentFailure(t *testing.T) {
+	for _, enabled := range []bool{false, true} {
+		t.Run(fmt.Sprint(enabled), func(t *testing.T) {
+			first := newFakeSessionClient(nil)
+			limit := errors.New("maximum number of allowed connections")
+			factory := &fakeClientFactory{queue: []*fakeSessionClient{first,
+				newFakeSessionClient(func() error { return limit }),
+				newFakeSessionClient(func() error { return errors.New("temporary network failure") }),
+			}}
+			manager, id := newTestManager(t, factory)
+			profile, _ := manager.store.Get(id)
+			profile.AutoLogoffDisconnectedOnLimit = enabled
+			if err := manager.store.restore(profile); err != nil {
+				t.Fatal(err)
+			}
+			manager.disconnectedSessionFinder = func(Profile) ([]uint32, error) { return []uint32{42}, nil }
+			cleanups := 0
+			manager.disconnectedSessionCleanup = func(Profile, time.Duration) error { cleanups++; return nil }
+			if err := manager.StartProfile(id); err != nil {
+				t.Fatal(err)
+			}
+			first.triggerDisconnect(errors.New("network lost"))
+			waitFor(t, func() bool { return sessionState(manager, id).CircuitOpen })
+			want := 2
+			if enabled {
+				want = 3
+			}
+			if factory.count() != want || cleanups != want-2 {
+				t.Fatalf("clients=%d cleanups=%d", factory.count(), cleanups)
+			}
+			err := manager.login(newFakeSessionClient(func() error { return limit }), profile, "pw")
+			if !errors.Is(err, limit) || !errors.Is(err, ErrRDPMaxConnections) {
+				t.Fatalf("登录错误链丢失: %v", err)
+			}
+		})
+	}
+}
+
+// TestExternalSessionWaitDeadline 验证活动会话和 WTS 查询失败都受仲裁总时限约束。
+func TestExternalSessionWaitDeadline(t *testing.T) {
+	for _, queryFails := range []bool{false, true} {
+		t.Run(fmt.Sprint(queryFails), func(t *testing.T) {
+			first := newFakeSessionClient(nil)
+			factory := &fakeClientFactory{queue: []*fakeSessionClient{first}}
+			manager, id := newTestManager(t, factory)
+			manager.externalSessionWaitTimeout = 25 * time.Millisecond
+			manager.externalSessionConfirmDelay = 2 * time.Millisecond
+			manager.externalSessionPollDelay = time.Second
+			manager.sessionArbitrationDelay = time.Millisecond
+			if err := manager.StartProfile(id); err != nil {
+				t.Fatal(err)
+			}
+			manager.isUserSessionActive = func(Profile) (bool, error) {
+				if queryFails {
+					return false, errors.New("WTS unavailable")
+				}
+				return true, nil
+			}
+			started := time.Now()
+			first.triggerDisconnect(&pdu.ErrorInfoError{Code: pdu.ERRINFO_DISCONNECTED_BY_OTHER_CONNECTION})
+			waitFor(t, func() bool { return sessionState(manager, id).CircuitOpen })
+			status := sessionState(manager, id)
+			if time.Since(started) > 250*time.Millisecond || status.FailureClass != "timeout" || status.Retryable || factory.count() != 1 {
+				t.Fatalf("仲裁未按时熔断: %+v", status)
+			}
+		})
+	}
+}
+
+// TestFlappingConnectionsKeepRetryBudget 验证闪断保留重试预算，最终无法无限重连。
+func TestFlappingConnectionsKeepRetryBudget(t *testing.T) {
+	clients := []*fakeSessionClient{newFakeSessionClient(nil), newFakeSessionClient(nil), newFakeSessionClient(nil)}
+	factory := &fakeClientFactory{queue: clients}
+	manager, id := newTestManager(t, factory)
+	manager.maxReconnectAttempts = func() int { return 2 }
+	manager.stableConnectionWindow = time.Second
+	if err := manager.StartProfile(id); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		clients[i].triggerDisconnect(errors.New("network lost"))
+		waitFor(t, func() bool { return factory.count() == i+2 && sessionState(manager, id).State == SessionConnected })
+		if got := sessionState(manager, id).ReconnectAttempts; got != i+1 {
+			t.Fatalf("闪断预算重置: got=%d want=%d", got, i+1)
+		}
+	}
+	clients[2].triggerDisconnect(errors.New("network lost"))
+	waitFor(t, func() bool { return sessionState(manager, id).CircuitOpen })
+	if factory.count() != 3 {
+		t.Fatalf("已耗尽预算仍重连: %d", factory.count())
+	}
+}
+
+// TestStableConnectionResetsRetryBudget 验证持续稳定连接后才清零重试计数。
+func TestStableConnectionResetsRetryBudget(t *testing.T) {
+	first := newFakeSessionClient(nil)
+	factory := &fakeClientFactory{queue: []*fakeSessionClient{first, newFakeSessionClient(nil)}}
+	manager, id := newTestManager(t, factory)
+	manager.stableConnectionWindow = 40 * time.Millisecond
+	if err := manager.StartProfile(id); err != nil {
+		t.Fatal(err)
+	}
+	first.triggerDisconnect(errors.New("network lost"))
+	waitFor(t, func() bool { return sessionState(manager, id).State == SessionConnected && factory.count() == 2 })
+	if sessionState(manager, id).ReconnectAttempts != 1 {
+		t.Fatal("重连成功后过早清零")
+	}
+	waitFor(t, func() bool { return sessionState(manager, id).ReconnectAttempts == 0 })
+}
+
+// TestProfileCleanupOptionPersists 验证档案级自动清理授权默认关闭并能持久化。
+func TestProfileCleanupOptionPersists(t *testing.T) {
+	manager, id := newTestManager(t, &fakeClientFactory{})
+	profile, err := manager.store.Get(id)
+	if err != nil || profile.AutoLogoffDisconnectedOnLimit {
+		t.Fatalf("清理授权默认状态错误: %+v %v", profile, err)
+	}
+	input := ProfileInput{Name: profile.Name, Username: profile.Username, AutoLogoffDisconnectedOnLimit: true}
+	if _, err := manager.store.Update(id, input); err != nil {
+		t.Fatal(err)
+	}
+	profile, err = manager.store.Get(id)
+	if err != nil || !profile.AutoLogoffDisconnectedOnLimit {
+		t.Fatalf("清理授权未持久化: %+v %v", profile, err)
+	}
+}
