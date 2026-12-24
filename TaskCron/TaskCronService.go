@@ -3,10 +3,12 @@ package TaskCron
 import (
 	"auto-bgi/ScriptManagement" // 读取持久化脚本队列供定时任务选择。
 	"auto-bgi/autoLog"
+	"auto-bgi/models"
 	"github.com/gin-gonic/gin"
 	"net/http"
 	"sort"
 	"strconv"
+	"strings"
 )
 
 // 列出任务
@@ -200,6 +202,26 @@ func AtOnceRun(c *gin.Context) {
 	if typeName == genshinUpdateTaskName || typeName == genshinPreloadTaskName || typeName == bgiLogCleanupTaskName || typeName == bgiDesktopAvatarOneDragonTaskName || typeName == moongazerTodayArtifactTaskName {
 		if err := validateTaskCronDataForSave(typeName, data); err != nil {
 			c.String(400, "任务参数错误: %v", err)
+			return
+		}
+	}
+	// 今日胚子检测传入任务 ID 时沿用保存的备注；无 ID 的兼容调用保持空备注。
+	if typeName == moongazerTodayArtifactTaskName {
+		idText := c.Query("id")
+		if idText != "" {
+			id, err := strconv.Atoi(idText)
+			if err != nil || id < 1 {
+				c.String(http.StatusBadRequest, "望月今日胚子检测任务 ID 无效")
+				return
+			}
+			var saved models.TaskCron
+			if err := models.DB.Where("id = ? AND name = ?", id, moongazerTodayArtifactTaskName).First(&saved).Error; err != nil {
+				c.String(http.StatusNotFound, "未找到望月今日胚子检测任务")
+				return
+			}
+			autoLog.Sugar.Infof("值班表触发: trigger=manual, Name=%s, DBID=%d", typeName, id)
+			go runMoongazerTodayArtifactWithMark(data, strings.TrimSpace(saved.Mark))
+			c.String(http.StatusAccepted, "望月今日胚子检测已开始执行")
 			return
 		}
 	}

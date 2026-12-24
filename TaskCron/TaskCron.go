@@ -246,6 +246,11 @@ func (tm *TaskManager) executeTask(id uuid.UUID, fn func(string), data string) {
 		}
 		return
 	}
+	// 今日胚子检测由定时排班携带备注执行，通用 Task 绑定仍保留给旧调用方。
+	if job.Name == moongazerTodayArtifactTaskName {
+		runMoongazerTodayArtifactWithMark(data, strings.TrimSpace(job.Mark))
+		return
+	}
 	fn(data)
 }
 

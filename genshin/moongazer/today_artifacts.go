@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -60,6 +61,37 @@ type goodTodayExport struct {
 var todayArtifactAllowedValues = map[string][]float64{
 	"hp_": {4.1, 4.7, 5.3, 5.8}, "atk_": {4.1, 4.7, 5.3, 5.8}, "def_": {5.1, 5.8, 6.6, 7.3},
 	"eleMas": {16, 19, 21, 23}, "enerRech_": {4.5, 5.2, 5.8, 6.5}, "critRate_": {2.7, 3.1, 3.5, 3.9}, "critDMG_": {5.4, 6.2, 7.0, 7.8},
+}
+
+// FormatTodayArtifactOptions 将今日胚子检测条件格式化为便于通知识别的中文摘要。
+func FormatTodayArtifactOptions(options TodayArtifactOptions) string {
+	account := "全部账号"
+	if options.UID != 0 {
+		account = "UID " + maskTodayArtifactUID(options.UID)
+	}
+	conditions := make([]string, 0, len(options.Substats))
+	for _, item := range options.Substats {
+		// 面板名称已标明百分比单位，摘要中将单位放在阈值后。
+		name, percent := strings.CutSuffix(combatPanelStatName(item.Key), "%")
+		if percent {
+			conditions = append(conditions, fmt.Sprintf("%s ≥ %.1f%%", name, item.MinValue))
+		} else {
+			conditions = append(conditions, fmt.Sprintf("%s ≥ %g", name, item.MinValue))
+		}
+	}
+	if len(conditions) == 0 {
+		return account
+	}
+	return account + " · " + strings.Join(conditions, " 且 ")
+}
+
+// maskTodayArtifactUID 按账号通知规则隐藏 UID 前缀，仅保留末四位。
+func maskTodayArtifactUID(uid int64) string {
+	value := strconv.FormatInt(uid, 10)
+	if len(value) <= 4 {
+		return strings.Repeat("*", len(value))
+	}
+	return strings.Repeat("*", len(value)-4) + value[len(value)-4:]
 }
 
 // ValidateTodayArtifactOptions 校验非空、无重复且取值属于五星初始副词条档位的条件。
@@ -234,5 +266,5 @@ func FormatTodayArtifact(artifact TodayArtifact) string {
 	for _, stat := range artifact.Substats {
 		substats = append(substats, fmt.Sprintf("%s %.1f", combatPanelStatName(stat.Key), stat.Value))
 	}
-	return fmt.Sprintf("账号：%s（UID %d）\n圣遗物：%s·%s +%d\n主词条：%s\n副词条：%s", account, artifact.UID, setName, combatPanelRelicPosition(artifact.SlotKey), artifact.Level, combatPanelStatName(artifact.MainStat), strings.Join(substats, "、"))
+	return fmt.Sprintf("账号：%s（UID %s）\n圣遗物：%s·%s +%d\n主词条：%s\n副词条：%s", account, maskTodayArtifactUID(artifact.UID), setName, combatPanelRelicPosition(artifact.SlotKey), artifact.Level, combatPanelStatName(artifact.MainStat), strings.Join(substats, "、"))
 }

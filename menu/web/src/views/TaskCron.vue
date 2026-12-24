@@ -847,6 +847,7 @@ import {
   ReloadOutlined
 } from '@ant-design/icons-vue'
 import { apiMethods } from '@/utils/api'
+import { maskRoleUID } from '@/utils/mysPrivacy' // 任务摘要只脱敏展示 UID，提交参数仍保留原值。
 import { getTaskDisplayName } from '@/utils/workshopDisplay.mjs' // 统一展示工坊队列名称，保留原有任务标识。
 import ZzzRunOptions from '@/components/ZzzRunOptions.vue' // 复用绝区零运行选项组件。
 import { zzzDefaultOptions, zzzErrorMessage, zzzOneDragonApi, zzzOptionsError } from '@/utils/zzzOneDragonApi' // 复用已鉴权的绝区零配置接口。
@@ -1762,7 +1763,7 @@ const formatMoongazerArtifactDescription = data => {
   try {
     const parsed = JSON.parse(String(data || '{}'))
     const uid = Number(parsed?.uid)
-    const account = Number.isInteger(uid) && uid > 0 ? `UID ${uid}` : '全部账号'
+    const account = Number.isInteger(uid) && uid > 0 ? `UID ${maskRoleUID(uid)}` : '全部账号'
     const conditions = Array.isArray(parsed?.substats)
       ? parsed.substats.map(item => {
         const definition = MOONGAZER_SUBSTAT_LABELS[item?.key]

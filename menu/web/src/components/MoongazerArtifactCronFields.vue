@@ -64,6 +64,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { api } from '@/utils/api'
+import { maskRoleUID } from '@/utils/mysPrivacy'
 
 // 固定使用后端契约中的副词条 key 和四档最低值。
 const substatDefinitions = [
@@ -92,8 +93,8 @@ const accountOptions = computed(() => [
   ...accounts.value.map(account => ({
     value: Number(account.uid),
     label: account.nickname
-      ? `${account.nickname} · UID ${account.uid}`
-      : `UID ${account.uid}`
+      ? `${account.nickname} · UID ${maskRoleUID(account.uid)}`
+      : `UID ${maskRoleUID(account.uid)}`
   }))
 ])
 

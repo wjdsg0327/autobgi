@@ -13,10 +13,13 @@ export const createAutomationApi = (api) => ({
   resumeTaskCron: (id) => api.post(`/api/taskCron/resume?id=${id}`),
   // 删除定时任务
   removeTaskCron: (id, entryID) => api.post(`/api/taskCron/remove?id=${id}&EntryID=${encodeURIComponent(entryID || '')}`),
-  // 监控按保存记录取凭据，其他任务继续使用原有的 data 参数。
+  // 监控只传记录编号；其他任务传 data，有记录编号时一并传给后端以读取备注。
   AtOnceRunTaskCron: (type, data, id) => {
-    const param = type === AI_MONITOR_TASK ? `id=${encodeURIComponent(id)}` : `data=${encodeURIComponent(data || '')}`
-    return api.post(`/api/taskCron/AtOnceRun?type=${encodeURIComponent(type)}&${param}`)
+    const url = `/api/taskCron/AtOnceRun?type=${encodeURIComponent(type)}`
+    if (type === AI_MONITOR_TASK) return api.post(`${url}&id=${encodeURIComponent(id)}`)
+
+    const idParam = id !== undefined && id !== null && id !== '' ? `&id=${encodeURIComponent(id)}` : ''
+    return api.post(`${url}&data=${encodeURIComponent(data || '')}${idParam}`)
   },
 
   // 脚本管理：读取脚本列表。
