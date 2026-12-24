@@ -13,7 +13,7 @@ import (
 type wallToolbarLayout struct {
 	title, grid, focus, minimize, maximize, close win.RECT
 	account, mode, control, program, run, more    win.RECT
-	gameMouse                                     win.RECT
+	gameMouse, shortcut                           win.RECT
 	height                                        int32
 }
 
@@ -42,6 +42,7 @@ func nativeWallToolbarLayout(width, dpi int32) wallToolbarLayout {
 	bar.program = take(min(px(244), max(px(136), width/4)), top, bottom, px(12))
 	bar.control = take(px(76), top, bottom, px(14))
 	bar.gameMouse = take(px(96), top, bottom, px(8))
+	bar.shortcut = take(px(88), top, bottom, px(8))
 	bar.mode = take(px(56), rowEnd+px(17), bar.height-px(17), px(10))
 	bar.account = win.RECT{Left: px(18), Top: rowEnd + px(5), Right: right, Bottom: bar.height - px(5)}
 	return bar
@@ -56,6 +57,7 @@ func (bar wallToolbarLayout) placeButtons(wall *nativeDesktopWall) {
 		{wall.minimizeButton, bar.minimize}, {wall.maximizeButton, bar.maximize}, {wall.closeButton, bar.close},
 		{wall.controlButton, bar.control}, {wall.programButton, bar.program}, {wall.runButton, bar.run}, {wall.moreButton, bar.more},
 		{wall.gameMouseButton, bar.gameMouse},
+		{wall.shortcutButton, bar.shortcut},
 	} {
 		bounds := slot.bounds
 		win.SetWindowPos(slot.button, 0, bounds.Left, bounds.Top, bounds.Right-bounds.Left, bounds.Bottom-bounds.Top, win.SWP_NOZORDER|win.SWP_NOACTIVATE)
@@ -211,6 +213,8 @@ func (wall *nativeDesktopWall) drawToolbarButton(item *win.DRAWITEMSTRUCT, dpi i
 		case wall.gameMouseMode == gameMouseModeAuto:
 			fill, text = nativeColorAccentSoft, nativeColorPendingText
 		}
+	case uint32(nativeWallShortcutsCommand):
+		parent, fill, label, dropdown = nativeColorToolbar, nativeColorSurface, "组合键", true
 	case uint32(nativeWallMinimizeCommand):
 		label, font = "—", wall.iconFont
 	case uint32(nativeWallMaximizeCommand):
@@ -390,7 +394,7 @@ func (wall *nativeDesktopWall) handleNavigation(msg *win.MSG) bool {
 	case win.VK_TAB:
 		if down {
 			targets := []win.HWND{wall.gridButton, wall.focusButton, wall.minimizeButton, wall.maximizeButton,
-				wall.closeButton, wall.controlButton, wall.programButton, wall.runButton, wall.moreButton, wall.gameMouseButton}
+				wall.closeButton, wall.controlButton, wall.programButton, wall.runButton, wall.moreButton, wall.gameMouseButton, wall.shortcutButton}
 			for _, client := range wall.clients {
 				targets = append(targets, client.top)
 			}

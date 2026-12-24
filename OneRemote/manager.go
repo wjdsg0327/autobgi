@@ -292,6 +292,7 @@ func (m *SessionManager) connectProfile(profileID string, showWindow, runOnConne
 	current.State = SessionStarting
 	current.LastError = ""
 	clearRDPFailure(&current.ManagedSessionStatus)
+	current.Retryable = true
 	current.cleanupAttempted = false
 	current.SessionActionError = ""
 	current.StartedAt = nil
@@ -398,6 +399,7 @@ func (m *SessionManager) connectProfile(profileID string, showWindow, runOnConne
 	current.client = client
 	current.State = SessionConnected
 	current.LastError = ""
+	current.Retryable = true
 	current.StartedAt = &now
 	current.UpdatedAt = now
 	m.resetSessionActionContextLocked(current)
@@ -631,13 +633,27 @@ func (m *SessionManager) SendDesktopInput(profileID string, input DesktopInput) 
 }
 
 const (
-	desktopShortcutShowDesktop = "showDesktop"
-	desktopShortcutTaskView    = "taskView"
-	maxDesktopTextUTF16Units   = 512
+	desktopShortcutAltTab       = "altTab"
+	desktopShortcutAltShiftTab  = "altShiftTab"
+	desktopShortcutAltF4        = "altF4"
+	desktopShortcutTaskManager  = "taskManager"
+	desktopShortcutShowDesktop  = "showDesktop"
+	desktopShortcutTaskView     = "taskView"
+	desktopShortcutStartMenu    = "startMenu"
+	desktopShortcutRunDialog    = "runDialog"
+	desktopShortcutFileExplorer = "fileExplorer"
+	maxDesktopTextUTF16Units    = 512
 
-	scanCodeLeftWindows = 0xE05B
+	scanCodeEscape      = 0x01
+	scanCodeLeftCtrl    = 0x1D
+	scanCodeLeftShift   = 0x2A
+	scanCodeLeftAlt     = 0x38
+	scanCodeF4          = 0x3E
+	scanCodeR           = 0x13
+	scanCodeE           = 0x12
 	scanCodeD           = 0x20
 	scanCodeTab         = 0x0F
+	scanCodeLeftWindows = 0xE05B
 )
 
 func validateDesktopTextInput(text string) error {
@@ -656,21 +672,40 @@ type desktopKeyAction struct {
 }
 
 func desktopShortcutKeyActions(shortcut string) ([]desktopKeyAction, error) {
-	keyScanCode := 0
 	switch shortcut {
+	case desktopShortcutAltTab:
+		return buildShortcutKeyActions(scanCodeLeftAlt, scanCodeTab), nil
+	case desktopShortcutAltShiftTab:
+		return buildShortcutKeyActions(scanCodeLeftAlt, scanCodeLeftShift, scanCodeTab), nil
+	case desktopShortcutAltF4:
+		return buildShortcutKeyActions(scanCodeLeftAlt, scanCodeF4), nil
+	case desktopShortcutTaskManager:
+		return buildShortcutKeyActions(scanCodeLeftCtrl, scanCodeLeftShift, scanCodeEscape), nil
 	case desktopShortcutShowDesktop:
-		keyScanCode = scanCodeD
+		return buildShortcutKeyActions(scanCodeLeftWindows, scanCodeD), nil
 	case desktopShortcutTaskView:
-		keyScanCode = scanCodeTab
+		return buildShortcutKeyActions(scanCodeLeftWindows, scanCodeTab), nil
+	case desktopShortcutStartMenu:
+		return buildShortcutKeyActions(scanCodeLeftWindows), nil
+	case desktopShortcutRunDialog:
+		return buildShortcutKeyActions(scanCodeLeftWindows, scanCodeR), nil
+	case desktopShortcutFileExplorer:
+		return buildShortcutKeyActions(scanCodeLeftWindows, scanCodeE), nil
 	default:
 		return nil, errors.New("不支持的远程桌面快捷命令")
 	}
-	return []desktopKeyAction{
-		{scanCode: scanCodeLeftWindows, keyDown: true},
-		{scanCode: keyScanCode, keyDown: true},
-		{scanCode: keyScanCode, keyDown: false},
-		{scanCode: scanCodeLeftWindows, keyDown: false},
-	}, nil
+}
+
+// buildShortcutKeyActions 按给定顺序按下按键，并严格逆序松开所有按键。
+func buildShortcutKeyActions(scanCodes ...int) []desktopKeyAction {
+	actions := make([]desktopKeyAction, 0, len(scanCodes)*2)
+	for _, scanCode := range scanCodes {
+		actions = append(actions, desktopKeyAction{scanCode: scanCode, keyDown: true})
+	}
+	for i := len(scanCodes) - 1; i >= 0; i-- {
+		actions = append(actions, desktopKeyAction{scanCode: scanCodes[i], keyDown: false})
+	}
+	return actions
 }
 
 func (m *SessionManager) Statuses() []ManagedSessionStatus {
@@ -1151,7 +1186,7 @@ func (m *SessionManager) reconnectLoop(profileID string, generation uint64, disc
 		}
 		current.State = SessionReconnecting
 		current.LastError = lastErr.Error()
-		setRDPFailure(&current.ManagedSessionStatus, lastErr)
+		current.Retryable = true
 		current.client = nil
 		current.ReconnectAttempts = attempt
 		current.UpdatedAt = time.Now()
@@ -1463,7 +1498,7 @@ func setRDPFailure(status *ManagedSessionStatus, err error) {
 // clearRDPFailure 清除上一次连接的错误提示。
 func clearRDPFailure(status *ManagedSessionStatus) {
 	status.FailureClass, status.ActionRequired = "", ""
-	status.Retryable = false
+	status.Retryable = true
 	status.DisconnectedSessionID = 0
 }
 

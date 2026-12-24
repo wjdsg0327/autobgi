@@ -72,7 +72,7 @@ func nativeWindowDPI(hwnd win.HWND) int32 {
 func (c *nativeRDPClient) refreshChromeDPI() {
 	c.releaseChromeResources()
 	c.initializeChromeResources()
-	for _, control := range []win.HWND{c.actionCombo, c.runButton, c.logoutButton, c.minButton, c.maximizeButton, c.closeButton, c.wallButton, c.gameMouseButton} {
+	for _, control := range []win.HWND{c.actionCombo, c.runButton, c.logoutButton, c.minButton, c.maximizeButton, c.closeButton, c.wallButton, c.gameMouseButton, c.shortcutButton} {
 		if control != 0 {
 			c.styleToolbarControl(control)
 		}
@@ -272,7 +272,7 @@ func (c *nativeRDPClient) drawItem(item *win.DRAWITEMSTRUCT) bool {
 		c.drawActionItem(item)
 		return true
 	case uint32(nativeCommandRunActions), uint32(nativeCommandLogoff),
-		uint32(nativeCommandMinimize), uint32(nativeCommandMaximize), uint32(nativeCommandClose), uint32(nativeCommandWall), uint32(nativeCommandGameMouse):
+		uint32(nativeCommandMinimize), uint32(nativeCommandMaximize), uint32(nativeCommandClose), uint32(nativeCommandWall), uint32(nativeCommandGameMouse), uint32(nativeCommandShortcuts):
 		c.drawButtonItem(item)
 		return true
 	default:
@@ -393,6 +393,9 @@ func (c *nativeRDPClient) drawButtonItem(item *win.DRAWITEMSTRUCT) {
 		} else if c.gameMouseMode == gameMouseModeAuto {
 			background, textColor = nativeColorAccentSoft, nativeColorPendingText
 		}
+	case uint32(nativeCommandShortcuts):
+		label = "组合键"
+		background = nativeColorSurface
 	}
 
 	if disabled {
@@ -408,7 +411,16 @@ func (c *nativeRDPClient) drawButtonItem(item *win.DRAWITEMSTRUCT) {
 		nativePaintFill(item.HDC, rect, parentColor, 0)
 		nativePaintFill(item.HDC, rect, background, (7*dpi+48)/96)
 	}
-	nativeDrawLabel(item.HDC, label, rect, textColor, font,
+	labelRect := rect
+	if item.CtlID == uint32(nativeCommandShortcuts) {
+		dpi := nativeWindowDPI(c.top)
+		labelRect.Right -= (18*dpi + 48) / 96
+		arrow := rect
+		arrow.Left = rect.Right - (20*dpi+48)/96
+		nativeDrawLabel(item.HDC, "▾", arrow, textColor, win.HGDIOBJ(c.smallFont),
+			win.DT_CENTER|win.DT_VCENTER|win.DT_SINGLELINE|win.DT_NOPREFIX)
+	}
+	nativeDrawLabel(item.HDC, label, labelRect, textColor, font,
 		win.DT_CENTER|win.DT_VCENTER|win.DT_SINGLELINE|win.DT_NOPREFIX)
 	if item.ItemState&win.ODS_FOCUS != 0 && item.ItemState&ownerDrawNoFocusRect == 0 {
 		dpi := nativeWindowDPI(c.top)
@@ -440,6 +452,8 @@ func (c *nativeRDPClient) handleChromeCommand(command uint16) bool {
 		}
 	case nativeCommandGameMouse:
 		c.toggleGameMouseButton()
+	case nativeCommandShortcuts:
+		c.showShortcutMenu(c.shortcutButton)
 	case nativeCommandMinimize:
 		win.ShowWindow(c.top, win.SW_MINIMIZE)
 	case nativeCommandMaximize:

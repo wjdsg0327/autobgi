@@ -27,6 +27,7 @@ const (
 	nativeWallRunCommand              = 2108
 	nativeWallMoreCommand             = 2109
 	nativeWallGameMouseCommand uint16 = 2110
+	nativeWallShortcutsCommand uint16 = 2111
 )
 
 var nativeWallOwners sync.Map
@@ -43,6 +44,7 @@ type nativeDesktopWall struct {
 	runButton           win.HWND
 	moreButton          win.HWND
 	gameMouseButton     win.HWND
+	shortcutButton      win.HWND
 	minimizeButton      win.HWND
 	maximizeButton      win.HWND
 	closeButton         win.HWND
@@ -225,6 +227,7 @@ func (wall *nativeDesktopWall) create() error {
 		{&wall.runButton, nativeWallRunCommand, "运行所选程序"},
 		{&wall.moreButton, nativeWallMoreCommand, "更多"},
 		{&wall.gameMouseButton, nativeWallGameMouseCommand, "游戏鼠标"},
+		{&wall.shortcutButton, nativeWallShortcutsCommand, "组合键"},
 		{&wall.minimizeButton, nativeWallMinimizeCommand, "最小化"},
 		{&wall.maximizeButton, nativeWallMaximizeCommand, "最大化"},
 		{&wall.closeButton, nativeWallCloseCommand, "关闭"},
@@ -273,7 +276,7 @@ func (wall *nativeDesktopWall) attach(client *nativeRDPClient) error {
 	}
 	client.wall = wall
 	for _, control := range []win.HWND{client.wallButton, client.gameMouseButton, client.minButton, client.maximizeButton, client.closeButton,
-		client.actionCombo, client.runButton, client.logoutButton} {
+		client.shortcutButton, client.actionCombo, client.runButton, client.logoutButton} {
 		win.ShowWindow(control, win.SW_HIDE)
 	}
 	if !client.view.wallMember.Swap(true) {
@@ -290,6 +293,9 @@ func (wall *nativeDesktopWall) attach(client *nativeRDPClient) error {
 		win.SWP_NOMOVE|win.SWP_NOSIZE|win.SWP_NOZORDER|win.SWP_NOACTIVATE|win.SWP_FRAMECHANGED)
 	client.resizeControl()
 	win.EnableWindow(client.child, false)
+	if wall.visible && wall.activated {
+		win.SetFocus(wall.controlButton)
+	}
 	wall.chooseActive()
 	wall.layout()
 	return nil
@@ -436,7 +442,7 @@ func (wall *nativeDesktopWall) detach(client *nativeRDPClient) {
 	exclusiveStyle := uint32(win.WS_EX_APPWINDOW)
 	win.SetWindowLong(client.top, win.GWL_EXSTYLE, int32(exclusiveStyle))
 	for _, control := range []win.HWND{client.wallButton, client.gameMouseButton, client.minButton, client.maximizeButton, client.closeButton,
-		client.actionCombo, client.runButton, client.logoutButton} {
+		client.shortcutButton, client.actionCombo, client.runButton, client.logoutButton} {
 		win.ShowWindow(control, win.SW_SHOW)
 	}
 	win.EnableWindow(client.child, true)
@@ -581,6 +587,7 @@ func (wall *nativeDesktopWall) updateCommands() {
 	nativeSetText(wall.maximizeButton, maximize)
 	win.EnableWindow(wall.controlButton, target != nil && target.canControlDesktop())
 	win.EnableWindow(wall.gameMouseButton, target != nil && target.canControlDesktop())
+	win.EnableWindow(wall.shortcutButton, wall.controlling && target != nil && target.canControlDesktop())
 	win.EnableWindow(wall.programButton, target != nil && len(target.actionItems) != 0 && !target.actionBusy.Load())
 	win.EnableWindow(wall.runButton, target != nil && target.canRunSelectedAction())
 	win.EnableWindow(wall.moreButton, target != nil)
@@ -589,7 +596,7 @@ func (wall *nativeDesktopWall) updateCommands() {
 		win.InvalidateRect(client.top, nil, false)
 	}
 	win.InvalidateRect(wall.hwnd, nil, false)
-	for _, button := range []win.HWND{wall.gridButton, wall.focusButton, wall.controlButton, wall.programButton, wall.runButton, wall.moreButton, wall.gameMouseButton, wall.maximizeButton} {
+	for _, button := range []win.HWND{wall.gridButton, wall.focusButton, wall.controlButton, wall.programButton, wall.runButton, wall.moreButton, wall.gameMouseButton, wall.shortcutButton, wall.maximizeButton} {
 		win.InvalidateRect(button, nil, false)
 	}
 }
@@ -726,7 +733,7 @@ func (wall *nativeDesktopWall) refreshDPI() {
 	wall.iconFont = nativeCreateFont((15*dpi+48)/96, 400)
 	for _, button := range []win.HWND{
 		wall.gridButton, wall.focusButton, wall.controlButton, wall.programButton, wall.runButton, wall.moreButton,
-		wall.minimizeButton, wall.maximizeButton, wall.closeButton, wall.gameMouseButton,
+		wall.minimizeButton, wall.maximizeButton, wall.closeButton, wall.gameMouseButton, wall.shortcutButton,
 	} {
 		win.SendMessage(button, win.WM_SETFONT, uintptr(wall.buttonFont), 1)
 	}
@@ -1085,6 +1092,10 @@ func (wall *nativeDesktopWall) windowProc(hwnd win.HWND, message uint32, word, d
 				wall.showMoreMenu()
 			case nativeWallGameMouseCommand:
 				wall.toggleGameMouseButton()
+			case nativeWallShortcutsCommand:
+				if wall.controlling && wall.active != nil && wall.active.canControlDesktop() {
+					wall.active.showShortcutMenu(wall.shortcutButton)
+				}
 			case nativeWallMinimizeCommand:
 				win.ShowWindow(wall.hwnd, win.SW_MINIMIZE)
 			case nativeWallMaximizeCommand:

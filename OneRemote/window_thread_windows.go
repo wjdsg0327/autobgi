@@ -426,7 +426,10 @@ func rdpWindowProc(hwnd win.HWND, message uint32, word, data uintptr) uintptr {
 			win.InvalidateRect(hwnd, nil, false)
 		case win.WM_SETFOCUS:
 			if client.wall != nil && (!client.wall.controlling || client.wall.active != client) {
+				// 只读桌面墙把焦点留在本机工具栏，避免禁用画面接收宿主机系统键。
 				client.wall.activate(client)
+				win.EnableWindow(client.child, false)
+				win.SetFocus(client.wall.controlButton)
 			} else if client.child != 0 {
 				win.SetFocus(client.child)
 			}

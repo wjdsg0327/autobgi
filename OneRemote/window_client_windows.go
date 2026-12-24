@@ -30,6 +30,7 @@ type nativeRDPClient struct {
 	wall                *nativeDesktopWall
 	wallButton          win.HWND
 	gameMouseButton     win.HWND
+	shortcutButton      win.HWND
 	actionCombo         win.HWND
 	runButton           win.HWND
 	logoutButton        win.HWND
@@ -88,6 +89,7 @@ const (
 	nativeCommandClose           uint16 = 2006
 	nativeCommandWall            uint16 = 2007
 	nativeCommandGameMouse       uint16 = 2008
+	nativeCommandShortcuts       uint16 = 2009
 	nativeToolbarActionDropWidth int32  = 900
 	nativeComboDropHeight        int32  = 300
 	nativeComboSetMinVisible     uint32 = 0x1701
@@ -210,8 +212,11 @@ func (c *nativeRDPClient) create() error {
 	c.gameMouseButton = win.CreateWindowEx(0, windows.StringToUTF16Ptr("BUTTON"), windows.StringToUTF16Ptr("游戏鼠标"),
 		win.WS_CHILD|win.WS_VISIBLE|win.WS_TABSTOP|win.BS_OWNERDRAW, 0, 0, 0, 0, c.top,
 		win.HMENU(nativeCommandGameMouse), instance, nil)
+	c.shortcutButton = win.CreateWindowEx(0, windows.StringToUTF16Ptr("BUTTON"), windows.StringToUTF16Ptr("组合键"),
+		win.WS_CHILD|win.WS_VISIBLE|win.WS_TABSTOP|win.BS_OWNERDRAW, 0, 0, 0, 0, c.top,
+		win.HMENU(nativeCommandShortcuts), instance, nil)
 	if c.actionCombo == 0 || c.runButton == 0 || c.logoutButton == 0 ||
-		c.minButton == 0 || c.maximizeButton == 0 || c.closeButton == 0 || c.wallButton == 0 || c.gameMouseButton == 0 {
+		c.minButton == 0 || c.maximizeButton == 0 || c.closeButton == 0 || c.wallButton == 0 || c.gameMouseButton == 0 || c.shortcutButton == 0 {
 		return errors.New("无法创建 RDP 小窗快捷按钮")
 	}
 	c.styleToolbarControl(c.actionCombo)
@@ -222,6 +227,7 @@ func (c *nativeRDPClient) create() error {
 	c.styleToolbarControl(c.closeButton)
 	c.styleToolbarControl(c.wallButton)
 	c.styleToolbarControl(c.gameMouseButton)
+	c.styleToolbarControl(c.shortcutButton)
 	c.populateActionCombo()
 	c.updateActionCommands()
 	toolbarHeight := c.resizeToolbar(clientArea.Right)
@@ -256,6 +262,27 @@ func (c *nativeRDPClient) create() error {
 	}
 	if c.control == nil {
 		return errors.Join(causes...)
+	}
+	// 仅在连接前启用系统组合键接管；旧控件或不支持该属性时记录警告并继续。
+	if rdpEnvironmentEnabled("ABGI_RDP_KEYBOARD_HOOK") {
+		secured, propertyErr := oleutil.GetProperty(c.control, "SecuredSettings2")
+		if propertyErr != nil || secured == nil || secured.ToIDispatch() == nil {
+			if secured != nil {
+				_ = secured.Clear()
+			}
+			secured, propertyErr = oleutil.GetProperty(c.control, "SecuredSettings")
+		}
+		if propertyErr == nil && secured != nil {
+			object := secured.ToIDispatch()
+			if object == nil {
+				autoLog.Sugar.Warnf("[OneRemote] 控件未返回 SecuredSettings IDispatch")
+			} else if settingErr := putRDPProperty(object, "KeyboardHookMode", int32(1)); settingErr != nil {
+				autoLog.Sugar.Warnf("[OneRemote] 控件未接受 KeyboardHookMode: %v", settingErr)
+			}
+			_ = secured.Clear()
+		} else {
+			autoLog.Sugar.Warnf("[OneRemote] 无法读取 RDP 安全设置: %v", propertyErr)
+		}
 	}
 	_ = c.control.PutQueryInterface((*ole.GUID)(unsafe.Pointer(&win.IID_IOleInPlaceActiveObject)), &c.keyboard)
 	c.settings, err = oleutil.GetProperty(c.control, "AdvancedSettings7")
@@ -306,6 +333,123 @@ func (c *nativeRDPClient) create() error {
 		return wall.attach(c)
 	}
 	return nil
+}
+
+// nativeRDPNonScriptableVtbl 保留继承接口的十个槽位，使 SendKeys 对应 slot 14。
+type nativeRDPNonScriptableVtbl struct {
+	IUnknown                   ole.IUnknownVtbl
+	Inherited                  [10]uintptr
+	NotifyRedirectDeviceChange uintptr
+	SendKeys                   uintptr
+}
+
+// nativeShortcut 描述菜单显示文本及按扫描码排列的组合键。
+type nativeShortcut struct {
+	label string
+	keys  []uint16
+}
+
+// nativeShortcuts 是独立小窗和桌面墙共用的本机组合键菜单。
+var nativeShortcuts = []nativeShortcut{
+	{label: "切换窗口 (Alt+Tab)", keys: []uint16{0x38, 0x0F}},
+	{label: "反向切换 (Alt+Shift+Tab)", keys: []uint16{0x38, 0x2A, 0x0F}},
+	{label: "关闭窗口 (Alt+F4)", keys: []uint16{0x38, 0x3E}},
+	{label: ""},
+	{label: "显示桌面 (Win+D)", keys: []uint16{0xE05B, 0x20}},
+	{label: "任务视图 (Win+Tab)", keys: []uint16{0xE05B, 0x0F}},
+	{label: "任务管理器 (Ctrl+Shift+Esc)", keys: []uint16{0x1D, 0x2A, 0x01}},
+	{label: "开始菜单 (Win)", keys: []uint16{0xE05B}},
+	{label: "运行 (Win+R)", keys: []uint16{0xE05B, 0x13}},
+	{label: "资源管理器 (Win+E)", keys: []uint16{0xE05B, 0x12}},
+}
+
+// sendShortcut 仅向当前可控的远端画面提交成对的按下与松开事件。
+func (c *nativeRDPClient) sendShortcut(index int) bool {
+	if index < 0 || index >= len(nativeShortcuts) || len(nativeShortcuts[index].keys) == 0 || !c.canControlDesktop() ||
+		(c.wall != nil && (!c.wall.controlling || c.wall.active != c)) || c.control == nil || c.child == 0 {
+		return false
+	}
+	var object *ole.IUnknown
+	if err := c.control.PutQueryInterface(ole.NewGUID("{2F079C4C-87B2-4AFD-97AB-20CDB43038AE}"), &object); err != nil {
+		autoLog.Sugar.Warnf("[OneRemote] 控件未提供 IMsRdpClientNonScriptable: %v", err)
+		return false
+	}
+	if object == nil {
+		autoLog.Sugar.Warnf("[OneRemote] 控件未返回 IMsRdpClientNonScriptable")
+		return false
+	}
+	defer object.Release()
+	win.SetFocus(c.child)
+	table := (*nativeRDPNonScriptableVtbl)(unsafe.Pointer(object.RawVTable))
+	keys := nativeShortcuts[index].keys
+	ups := make([]int16, 0, len(keys)*2)
+	data := make([]int32, 0, len(keys)*2)
+	altDown := false
+	appendKey := func(scan uint16, up bool) {
+		high := uint32(scan & 0xFF)
+		if scan&0xFF00 == 0xE000 {
+			high |= 0x0100
+		}
+		if altDown {
+			high |= 0x2000
+		}
+		if up {
+			high |= 0xC000
+		}
+		ups = append(ups, 0)
+		if up {
+			ups[len(ups)-1] = -1
+		}
+		data = append(data, int32(uint32(1)|(high<<16)))
+	}
+	for _, scan := range keys {
+		appendKey(scan, false)
+		if scan == 0x38 {
+			altDown = true
+		}
+	}
+	for i := len(keys) - 1; i >= 0; i-- {
+		appendKey(keys[i], true)
+		if keys[i] == 0x38 {
+			altDown = false
+		}
+	}
+	result, _, _ := syscall.SyscallN(table.SendKeys, uintptr(unsafe.Pointer(object)), uintptr(int32(len(ups))), uintptr(unsafe.Pointer(&ups[0])), uintptr(unsafe.Pointer(&data[0])))
+	win.SetFocus(c.child)
+	return int32(result) >= 0
+}
+
+// showShortcutMenu 显示本机组合键菜单，并通过同一发送入口校验接管状态。
+func (c *nativeRDPClient) showShortcutMenu(button win.HWND) {
+	if !c.canControlDesktop() || (c.wall != nil && (!c.wall.controlling || c.wall.active != c)) {
+		return
+	}
+	menu := win.CreatePopupMenu()
+	if menu == 0 {
+		return
+	}
+	defer win.DestroyMenu(menu)
+	for i, shortcut := range nativeShortcuts {
+		item := win.MENUITEMINFO{FMask: win.MIIM_FTYPE, FType: win.MFT_SEPARATOR}
+		item.CbSize = uint32(unsafe.Sizeof(item))
+		if shortcut.label != "" {
+			item.FMask |= win.MIIM_ID | win.MIIM_STRING
+			item.FType = win.MFT_STRING
+			item.WID = uint32(i + 1)
+			item.DwTypeData = windows.StringToUTF16Ptr(shortcut.label)
+		}
+		if !win.InsertMenuItem(menu, uint32(i), true, &item) {
+			return
+		}
+	}
+	var rect win.RECT
+	if !win.GetWindowRect(button, &rect) {
+		return
+	}
+	choice := win.TrackPopupMenuEx(menu, win.TPM_RETURNCMD|win.TPM_NONOTIFY, rect.Left, rect.Bottom, c.top, nil)
+	if choice > 0 {
+		c.sendShortcut(int(choice) - 1)
+	}
 }
 
 func putRDPProperty(object *ole.IDispatch, name string, value any) error {
@@ -493,7 +637,7 @@ func (c *nativeRDPClient) styleToolbarControl(hwnd win.HWND) {
 	theme := windows.StringToUTF16Ptr("")
 	nativeSetWindowTheme.Call(uintptr(hwnd), uintptr(unsafe.Pointer(theme)), uintptr(unsafe.Pointer(theme)))
 	var font win.HGDIOBJ = win.HGDIOBJ(c.bodyFont)
-	if hwnd == c.runButton || hwnd == c.logoutButton || hwnd == c.gameMouseButton {
+	if hwnd == c.runButton || hwnd == c.logoutButton || hwnd == c.gameMouseButton || hwnd == c.shortcutButton {
 		font = win.HGDIOBJ(c.buttonFont)
 	}
 	if hwnd == c.minButton || hwnd == c.maximizeButton || hwnd == c.closeButton {
@@ -958,6 +1102,9 @@ func (c *nativeRDPClient) updateActionCommands() {
 		nativeSetText(c.gameMouseButton, c.gameMouseLabel())
 		win.InvalidateRect(c.gameMouseButton, nil, false)
 	}
+	if c.shortcutButton != 0 {
+		win.EnableWindow(c.shortcutButton, c.canControlDesktop() && (c.wall == nil || c.wall.controlling && c.wall.active == c))
+	}
 	if c.wall != nil {
 		c.wall.updateCommands()
 	}
@@ -1123,6 +1270,8 @@ func (c *nativeRDPClient) resizeToolbar(width int32) int32 {
 	gameMouseWidth := px(96)
 	gameMouseX := width - padding - windowButtonWidth*3 - px(78) - gap - gameMouseWidth
 	win.SetWindowPos(c.gameMouseButton, 0, gameMouseX, windowButtonY, gameMouseWidth, controlHeight, win.SWP_NOZORDER|win.SWP_NOACTIVATE)
+	shortcutWidth := px(88)
+	win.SetWindowPos(c.shortcutButton, 0, gameMouseX-gap-shortcutWidth, windowButtonY, shortcutWidth, controlHeight, win.SWP_NOZORDER|win.SWP_NOACTIVATE)
 	actionY := titleHeight + px(8)
 	logoutX := width - padding - logoutWidth
 	runX := logoutX - gap - runWidth
@@ -1251,6 +1400,10 @@ func (c *nativeRDPClient) Close() {
 				if c.closeButton != 0 {
 					win.DestroyWindow(c.closeButton)
 					c.closeButton = 0
+				}
+				if c.shortcutButton != 0 {
+					win.DestroyWindow(c.shortcutButton)
+					c.shortcutButton = 0
 				}
 				c.releaseChromeResources()
 				win.DestroyWindow(c.top)

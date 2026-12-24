@@ -179,11 +179,12 @@
                   </span>
                 </div>
                 <p v-if="statusKnown && record.managedStatus?.lastError" class="card-notice is-error" :title="record.managedStatus.lastError">{{ record.managedStatus.lastError }}</p>
-                <div v-if="statusKnown && record.managedStatus && (record.managedStatus.failureClass || record.managedStatus.actionRequired || record.managedStatus.circuitOpen)" class="card-notice is-error">
-                  <span v-if="record.managedStatus.disconnectedSessionId != null || record.managedStatus.failureClass === 'max_connections'">原会话断开后仍占用连接数</span>
+                <!-- 失败详情仅在失败或熔断时展示，自动重连期间不闪烁报错；会话 ID 必须为正数。 -->
+                <div v-if="statusKnown && record.managedStatus && (record.managedStatus.state === 'failed' || record.managedStatus.circuitOpen) && (record.managedStatus.failureClass || record.managedStatus.actionRequired || record.managedStatus.circuitOpen)" class="card-notice is-error">
+                  <span v-if="Number(record.managedStatus.disconnectedSessionId) > 0 || record.managedStatus.failureClass === 'max_connections'">原会话断开后仍占用连接数</span>
                   <span v-else>{{ record.managedStatus.error || record.managedStatus.lastError || '连接异常' }}</span>
-                  <span v-if="record.managedStatus.disconnectedSessionId != null">会话 ID：{{ record.managedStatus.disconnectedSessionId }}</span>
-                  <a-button v-if="record.managedStatus.disconnectedSessionId != null || record.managedStatus.failureClass === 'max_connections' || record.managedStatus.actionRequired === 'cleanup_disconnected'" size="small" :loading="isProfileBusy(record.id, 'cleanup')" :disabled="isAnyProfileBusy(record.id)" @click="cleanupDisconnected(record)">清理断开会话并重连</a-button>
+                  <span v-if="Number(record.managedStatus.disconnectedSessionId) > 0">会话 ID：{{ record.managedStatus.disconnectedSessionId }}</span>
+                  <a-button v-if="Number(record.managedStatus.disconnectedSessionId) > 0 || record.managedStatus.failureClass === 'max_connections' || record.managedStatus.actionRequired === 'cleanup_disconnected'" size="small" :loading="isProfileBusy(record.id, 'cleanup')" :disabled="isAnyProfileBusy(record.id)" @click="cleanupDisconnected(record)">清理断开会话并重连</a-button>
                 </div>
                 <p v-if="statusKnown && !record.managedStatus?.failureClass && !record.managedStatus?.actionRequired && !record.managedStatus?.circuitOpen && record.managedStatus?.sessionActionError" class="card-notice is-error" :title="record.managedStatus.sessionActionError">预定程序：{{ record.managedStatus.sessionActionError }}</p>
                 <p v-else-if="statusKnown && !record.managedStatus?.failureClass && !record.managedStatus?.actionRequired && !record.managedStatus?.circuitOpen && record.managedStatus?.windowFallback && isDesired(record)" class="card-notice" :title="record.managedStatus.windowFallback">本次连接已回退为网页查看</p>

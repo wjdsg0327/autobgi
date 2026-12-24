@@ -148,12 +148,20 @@ func ServeDesktop(context *gin.Context) {
 
 // desktopStatusMessage 统一透传普通更新及终止连接时的结构化会话状态。
 func desktopStatusMessage(status ManagedSessionStatus) gin.H {
-	return gin.H{
-		"type": "status", "state": status.State, "error": status.LastError,
-		"failureClass": status.FailureClass, "retryable": status.Retryable,
-		"actionRequired": status.ActionRequired, "disconnectedSessionId": status.DisconnectedSessionID,
-		"circuitOpen": status.CircuitOpen, "reconnectAttempts": status.ReconnectAttempts,
+	retryable := status.Retryable
+	if (status.State == SessionStarting || status.State == SessionConnected || status.State == SessionReconnecting) && !status.CircuitOpen {
+		retryable = true
 	}
+	message := gin.H{
+		"type": "status", "state": status.State, "error": status.LastError,
+		"failureClass": status.FailureClass, "retryable": retryable,
+		"actionRequired": status.ActionRequired,
+		"circuitOpen":    status.CircuitOpen, "reconnectAttempts": status.ReconnectAttempts,
+	}
+	if status.DisconnectedSessionID > 0 {
+		message["disconnectedSessionId"] = status.DisconnectedSessionID
+	}
+	return message
 }
 
 func encodeDesktopFrame(frame DesktopFrame) []byte {

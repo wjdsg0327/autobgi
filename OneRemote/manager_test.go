@@ -784,10 +784,17 @@ func TestDesktopShortcutKeyActions(t *testing.T) {
 	tests := []struct {
 		name     string
 		shortcut string
-		key      int
+		keys     []int
 	}{
-		{name: "show desktop", shortcut: desktopShortcutShowDesktop, key: scanCodeD},
-		{name: "task view", shortcut: desktopShortcutTaskView, key: scanCodeTab},
+		{name: "alt tab", shortcut: desktopShortcutAltTab, keys: []int{scanCodeLeftAlt, scanCodeTab}},
+		{name: "alt shift tab", shortcut: desktopShortcutAltShiftTab, keys: []int{scanCodeLeftAlt, scanCodeLeftShift, scanCodeTab}},
+		{name: "alt f4", shortcut: desktopShortcutAltF4, keys: []int{scanCodeLeftAlt, scanCodeF4}},
+		{name: "task manager", shortcut: desktopShortcutTaskManager, keys: []int{scanCodeLeftCtrl, scanCodeLeftShift, scanCodeEscape}},
+		{name: "show desktop", shortcut: desktopShortcutShowDesktop, keys: []int{scanCodeLeftWindows, scanCodeD}},
+		{name: "task view", shortcut: desktopShortcutTaskView, keys: []int{scanCodeLeftWindows, scanCodeTab}},
+		{name: "start menu", shortcut: desktopShortcutStartMenu, keys: []int{scanCodeLeftWindows}},
+		{name: "run dialog", shortcut: desktopShortcutRunDialog, keys: []int{scanCodeLeftWindows, scanCodeR}},
+		{name: "file explorer", shortcut: desktopShortcutFileExplorer, keys: []int{scanCodeLeftWindows, scanCodeE}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -795,12 +802,7 @@ func TestDesktopShortcutKeyActions(t *testing.T) {
 			if err != nil {
 				t.Fatalf("desktopShortcutKeyActions() error = %v", err)
 			}
-			want := []desktopKeyAction{
-				{scanCode: scanCodeLeftWindows, keyDown: true},
-				{scanCode: test.key, keyDown: true},
-				{scanCode: test.key, keyDown: false},
-				{scanCode: scanCodeLeftWindows, keyDown: false},
-			}
+			want := buildShortcutKeyActions(test.keys...)
 			if !reflect.DeepEqual(actions, want) {
 				t.Fatalf("desktopShortcutKeyActions() = %+v, want %+v", actions, want)
 			}

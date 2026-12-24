@@ -446,4 +446,11 @@ func TestMaxConnectionsHTTPAndDesktopStatus(t *testing.T) {
 	if message["failureClass"] != "max_connections" || message["retryable"] != false || message["actionRequired"] != "cleanup_disconnected" || message["disconnectedSessionId"] != uint32(42) || message["circuitOpen"] != true || message["reconnectAttempts"] != 2 {
 		t.Fatalf("状态字段未透传: %+v", message)
 	}
+	connectedMessage := desktopStatusMessage(ManagedSessionStatus{State: SessionConnected})
+	if connectedMessage["retryable"] != true {
+		t.Fatalf("连接状态应可重试: %+v", connectedMessage)
+	}
+	if _, exists := connectedMessage["disconnectedSessionId"]; exists {
+		t.Fatalf("零值断开会话 ID 不应透传: %+v", connectedMessage)
+	}
 }

@@ -185,16 +185,18 @@ export function useDesktopStream(props, canvasRef, releaseInput, onReady, onRefr
     const remoteState = payload.state
     if (remoteState === 'connected' && session.remoteState !== 'connected') session.connectedSince = Date.now()
     session.remoteState = remoteState
+    // 已连接心跳中的 retryable 不代表失败，仅真正终态或熔断才停止连接。
     if (remoteState === 'connected') {
+      failureInfo.value = null
       showConnectedFrame(session)
-    } else if (remoteState === 'starting' || remoteState === 'reconnecting') {
+    } else if ((remoteState === 'starting' || remoteState === 'reconnecting') && !payload.circuitOpen) {
       setState('connecting', payload.error || '正在连接 Windows 会话')
-    }
-    if (payload.retryable === false || payload.circuitOpen === true || remoteState === 'failed' || remoteState === 'stopped') {
+    } else if (remoteState === 'failed' || remoteState === 'stopped' || payload.circuitOpen === true) {
       failureInfo.value = {
         failureClass: payload.failureClass || '',
         actionRequired: payload.actionRequired || '',
-        disconnectedSessionId: payload.disconnectedSessionId ?? null,
+        // 仅正数表示可清理的断开会话，零值及无效值统一视为无会话。
+        disconnectedSessionId: Number(payload.disconnectedSessionId) > 0 ? Number(payload.disconnectedSessionId) : null,
         error: payload.error || (remoteState === 'stopped' ? 'RDP 会话已停止' : 'RDP 连接失败')
       }
       stopRetry(failureInfo.value)

@@ -2,8 +2,15 @@
   <div ref="root" class="desktop-surface" @focusout="onFocusOut">
     <div v-if="interactive && active" class="surface-tools" role="toolbar" aria-label="桌面操作">
       <a-segmented v-model:value="scale" size="small" :options="scaleOptions" />
-      <button type="button" :disabled="!canInput" title="显示桌面 (Win+D)" @click="shortcut('showDesktop')">显示桌面</button>
-      <button type="button" :disabled="!canInput" title="任务视图 (Win+Tab)" @click="shortcut('taskView')">任务视图</button>
+      <button type="button" :disabled="!canInput" title="切换窗口 (Alt+Tab)" @pointerdown.prevent @click="shortcut('altTab')">Alt+Tab</button>
+      <button type="button" :disabled="!canInput" title="显示桌面 (Win+D)" @pointerdown.prevent @click="shortcut('showDesktop')">显示桌面</button>
+      <button type="button" :disabled="!canInput" title="任务视图 (Win+Tab)" @pointerdown.prevent @click="shortcut('taskView')">任务视图</button>
+      <div class="shortcut-menu">
+        <button type="button" :disabled="!canInput" :aria-expanded="shortcutMenuOpen" @pointerdown.prevent @click="shortcutMenuOpen = !shortcutMenuOpen">组合键 ▾</button>
+        <div v-if="shortcutMenuOpen" class="shortcut-menu-list" role="menu">
+          <button v-for="item in shortcutItems" :key="item.key" type="button" role="menuitem" :disabled="!canInput" @pointerdown.prevent @click="runMenuShortcut(item.key)">{{ item.label }}</button>
+        </div>
+      </div>
     </div>
     <div ref="stage" class="surface-stage" :style="{ '--inset': `${inset}px` }">
       <div :class="['surface-scroll', { fit: !interactive || scale === 'fit' }]">
@@ -17,10 +24,17 @@
       <template v-if="interactive && active">
         <textarea ref="ime" class="surface-ime" aria-label="远程桌面键盘输入" tabindex="-1"
           inputmode="text" enterkeyhint="enter" autocomplete="off" autocorrect="off"
-          autocapitalize="off" spellcheck="false" @keydown="imeKey" @beforeinput="beforeInput"
+          autocapitalize="off" spellcheck="false" @keydown="imeKey" @keyup="keyUp" @beforeinput="beforeInput"
           @input="imeInput" @compositionstart="startComposition" @compositionend="endComposition"
           @blur="resetInput" />
         <div v-if="keyboardOpen" class="surface-keys" role="toolbar" aria-label="远程桌面功能键">
+          <div class="modifier-row">
+            <button v-for="modifier in modifiers" :key="modifier.code" type="button" :disabled="!canInput"
+              :aria-pressed="lockedModifiers.has(modifier.code)" :class="{ locked: lockedModifiers.has(modifier.code) }"
+              @pointerdown.prevent @click="toggleModifier(modifier)">{{ modifier.label }}</button>
+            <button v-if="lockedModifiers.size" type="button" :disabled="!canInput" @pointerdown.prevent @click="releaseModifiers">释放修饰键</button>
+            <span v-if="lockedModifiers.size" class="modifier-hint">15 秒无操作自动释放</span>
+          </div>
           <div v-for="(row, index) in keyRows" :key="index">
             <button v-for="[code, name] in row" :key="code" type="button" :aria-label="code"
               @pointerdown.prevent @click="tapKey(scanCodes[code])">{{ name }}</button>
@@ -33,7 +47,8 @@
       </template>
       <div v-if="state !== 'connected'" class="surface-overlay" role="status" aria-live="polite">
         <a-spin v-if="state === 'connecting'" />
-        <span v-if="failureInfo?.failureClass === 'max_connections' || failureInfo?.actionRequired === 'cleanup_disconnected'">检测到原会话处于断开状态并占用连接数{{ failureInfo.disconnectedSessionId != null ? `（会话 ${failureInfo.disconnectedSessionId}）` : '' }}</span>
+        <!-- 仅展示有效的正数会话 ID，避免将后端零值显示为断开会话。 -->
+        <span v-if="failureInfo?.failureClass === 'max_connections' || failureInfo?.actionRequired === 'cleanup_disconnected'">检测到原会话处于断开状态并占用连接数{{ Number(failureInfo?.disconnectedSessionId) > 0 ? `（会话 ${failureInfo.disconnectedSessionId}）` : '' }}</span>
         <span v-else>{{ refreshState === 'pending' ? '正在刷新画面…' : failureInfo?.error || message || '画面已暂停' }}</span>
         <span v-if="state === 'disconnected'">画面订阅正在重连 · 第 {{ retryCount }} 次 · {{ Math.ceil(nextRetryInMs / 1000) }} 秒后重试</span>
         <button v-if="state === 'disconnected'" type="button" @click.stop="stopRetry">停止重试</button>
@@ -69,6 +84,22 @@ const ime = ref(null)
 const scale = ref('fit')
 const scaleOptions = [{ label: '适应窗口', value: 'fit' }, { label: '原始尺寸', value: 'actual' }]
 const keyboardOpen = ref(false)
+// 组合键菜单仅属于当前桌面根节点，避免全屏时被裁切或挂到全屏层外。
+const shortcutMenuOpen = ref(false)
+const shortcutItems = [
+  { key: 'altTab', label: '切换窗口 (Alt+Tab)' }, { key: 'altShiftTab', label: '反向切换 (Alt+Shift+Tab)' },
+  { key: 'altF4', label: '关闭窗口 (Alt+F4)' }, { key: 'taskManager', label: '任务管理器 (Ctrl+Shift+Esc)' },
+  { key: 'showDesktop', label: '显示桌面 (Win+D)' }, { key: 'taskView', label: '任务视图 (Win+Tab)' },
+  { key: 'startMenu', label: '开始菜单 (Win)' }, { key: 'runDialog', label: '运行 (Win+R)' },
+  { key: 'fileExplorer', label: '资源管理器 (Win+E)' }
+]
+// 修饰键扫描码与远端协议保持一致；锁定期间普通按键不会清除这些状态。
+const modifiers = [
+  { code: 'ControlLeft', scanCode: 0x1D, label: 'Ctrl' }, { code: 'AltLeft', scanCode: 0x38, label: 'Alt' },
+  { code: 'ShiftLeft', scanCode: 0x2A, label: 'Shift' }, { code: 'MetaLeft', scanCode: 0xE05B, label: 'Win' }
+]
+const lockedModifiers = ref(new Set())
+let modifierTimer
 const inset = ref(0)
 const heldKeys = new Map()
 const heldButtons = new Set()
@@ -141,15 +172,53 @@ function input(payload) {
   return canInput.value && !document.hidden && send(payload)
 }
 function shortcut(shortcutName) {
-  if (input({ type: 'shortcut', shortcut: shortcutName })) canvas.value.focus({ preventScroll: true })
+  if (!canInput.value) return
+  if (input({ type: 'shortcut', shortcut: shortcutName })) canvas.value?.focus({ preventScroll: true })
+  shortcutMenuOpen.value = false
+}
+// 菜单项统一走受控快捷键入口，并刷新锁定修饰键的闲置计时。
+function runMenuShortcut(name) { touchModifiers(); shortcut(name) }
+function touchModifiers() {
+  clearTimeout(modifierTimer)
+  if (lockedModifiers.value.size) modifierTimer = setTimeout(releaseModifiers, 15000)
+}
+// 释放函数同时处理状态与远端 keyUp，作为所有清理路径的共同出口。
+function releaseModifiers() {
+  clearTimeout(modifierTimer)
+  modifierTimer = undefined
+  for (const code of lockedModifiers.value) {
+    const scanCode = heldKeys.get(code)
+    if (scanCode) send({ type: 'keyUp', scanCode })
+    heldKeys.delete(code)
+  }
+  lockedModifiers.value = new Set()
+}
+function toggleModifier(modifier) {
+  if (!canInput.value) return
+  if (lockedModifiers.value.has(modifier.code)) {
+    lockedModifiers.value.delete(modifier.code)
+    send({ type: 'keyUp', scanCode: heldKeys.get(modifier.code) || modifier.scanCode })
+    heldKeys.delete(modifier.code)
+    lockedModifiers.value = new Set(lockedModifiers.value)
+    touchModifiers()
+    return
+  }
+  if (input({ type: 'keyDown', scanCode: modifier.scanCode })) {
+    heldKeys.set(modifier.code, modifier.scanCode)
+    lockedModifiers.value = new Set([...lockedModifiers.value, modifier.code])
+    touchModifiers()
+  }
 }
 function tapKey(scanCode) {
   if (input({ type: 'keyDown', scanCode })) input({ type: 'keyUp', scanCode })
+  touchModifiers()
 }
 function keyDown(event) {
   const scanCode = scanCodes[event.code]
   if (!canInput.value || !scanCode) return
   event.preventDefault()
+  touchModifiers()
+  if (lockedModifiers.value.has(event.code)) return
   if (!event.repeat && !heldKeys.has(event.code) && input({ type: 'keyDown', scanCode })) {
     heldKeys.set(event.code, scanCode)
   }
@@ -160,6 +229,11 @@ function keyUp(event) {
   event.preventDefault()
   heldKeys.delete(event.code)
   input({ type: 'keyUp', scanCode })
+  if (lockedModifiers.value.has(event.code)) {
+    lockedModifiers.value.delete(event.code)
+    lockedModifiers.value = new Set(lockedModifiers.value)
+    touchModifiers()
+  }
 }
 function pointerPoint(event) {
   const target = canvas.value
@@ -172,6 +246,7 @@ function pointerPoint(event) {
 function pointerDown(event) {
   if (!canInput.value || !event.isPrimary || event.button < 0) return
   if (!keyboardOpen.value) canvas.value.focus({ preventScroll: true })
+  shortcutMenuOpen.value = false
   point = pointerPoint(event)
   if (!input({ type: 'mouseDown', button: event.button, ...point })) return
   heldButtons.add(event.button)
@@ -218,8 +293,13 @@ function releasePointer() {
   if (previous !== null && canvas.value?.hasPointerCapture(previous)) canvas.value.releasePointerCapture(previous)
 }
 function resetInput() {
+  // 失焦、结束控制、隐藏标签页及卸载时统一释放所有可能残留的键。
+  clearTimeout(modifierTimer)
+  modifierTimer = undefined
   for (const scanCode of heldKeys.values()) send({ type: 'keyUp', scanCode })
   heldKeys.clear()
+  lockedModifiers.value = new Set()
+  shortcutMenuOpen.value = false
   releasePointer()
   clearTimeout(compositionTimer)
   cancelAnimationFrame(insetFrame)
@@ -274,7 +354,10 @@ function updateInset() {
 }
 function toggleKeyboard() {
   if (keyboardOpen.value) {
-    resetInput()
+    releaseModifiers()
+    keyboardOpen.value = false
+    inset.value = 0
+    resetText()
     return
   }
   if (!canInput.value || !ime.value) return
@@ -286,12 +369,21 @@ function toggleKeyboard() {
 }
 function imeKey(event) {
   if (!keyboardOpen.value || composing || event.isComposing || event.keyCode === 229) return
+  // 锁定修饰键时，将物理键盘的有效扫描码按组合键发送到远端。
+  const scanCode = scanCodes[event.code]
+  const isModifier = modifiers.some(modifier => modifier.code === event.code)
+  if (lockedModifiers.value.has(event.code)) {
+    event.preventDefault()
+    touchModifiers()
+    return
+  }
   const code = [event.code, event.key].find(key => imeControlKeys.has(key))
+    || (lockedModifiers.value.size > 0 && scanCode && !isModifier ? event.code : null)
   if (!code) return
   event.preventDefault()
   sendText(committed || imeValue())
   resetText()
-  tapKey(scanCodes[code])
+  tapKey(scanCode || scanCodes[code])
 }
 const editKeys = {
   deleteContentBackward: 'Backspace', deleteContentForward: 'Delete', insertLineBreak: 'Enter', insertParagraph: 'Enter'
@@ -353,6 +445,9 @@ onBeforeUnmount(resetInput)
 <style scoped>
 .desktop-surface { display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; min-height: 0; color: #d8dfe6; background: #050607; }
 .surface-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 4px 8px; background: #181d22; }
+.shortcut-menu { position: relative; }
+.shortcut-menu-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; display: grid; min-width: 230px; padding: 4px; gap: 2px; background: #181d22; border: 1px solid #505b65; border-radius: 6px; box-shadow: 0 8px 24px #0008; }
+.shortcut-menu-list button { text-align: left; white-space: nowrap; }
 .desktop-surface button { padding: 4px 8px; border: 1px solid #505b65; border-radius: 4px; color: inherit; background: #293139; cursor: pointer; }
 .desktop-surface button:disabled { opacity: .55; cursor: default; }
 .surface-stage { position: relative; flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
@@ -366,6 +461,9 @@ onBeforeUnmount(resetInput)
 .keyboard-toggle.open { margin-bottom: 128px; }
 .surface-keys { display: grid; gap: 4px; padding: 5px; width: min(360px, calc(100% - 16px)); box-sizing: border-box; background: #181d22; border-radius: 6px; }
 .surface-keys > div { display: flex; gap: 3px; }
+.surface-keys .modifier-row { flex-wrap: wrap; align-items: center; }
+.surface-keys .modifier-row button.locked { color: #fff; background: #1677ff; border-color: #69a7ff; box-shadow: 0 0 0 2px #1677ff55; }
+.modifier-hint { font-size: 11px; opacity: .75; }
 .surface-keys button { flex: 1; min-width: 0; padding: 0; height: 34px; font-size: 12px; }
 .surface-overlay { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; text-align: center; padding: 8px; background: rgba(5,6,7,.88); }
 .refresh-feedback { position: absolute; top: 8px; left: 8px; max-width: calc(100% - 16px); padding: 3px 8px; border-radius: 4px; color: #d7f7e4; background: #203b30; font-size: 12px; overflow-wrap: anywhere; pointer-events: none; }
@@ -399,6 +497,16 @@ html[data-theme="dark"] .desktop-surface .refresh-feedback {
 html[data-theme="dark"] .desktop-surface .surface-keys {
   background: var(--abgi-surface-solid);
   box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .desktop-surface .shortcut-menu-list {
+  background: var(--abgi-surface-solid);
+  border-color: var(--abgi-field-border);
+  box-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .desktop-surface .surface-keys .modifier-row button.locked {
+  color: var(--abgi-accent-text);
+  background: var(--abgi-accent);
+  border-color: var(--abgi-accent);
 }
 html[data-theme="dark"] .desktop-surface button:not(:disabled):hover {
   color: var(--abgi-accent-text);
