@@ -26,14 +26,15 @@ type TodayArtifactOptions struct {
 
 // TodayArtifact 保存一件今日新增且通过筛选的五星圣遗物。
 type TodayArtifact struct {
-	UID      int64                           `json:"uid"`
-	Nickname string                          `json:"nickname"`
-	SetKey   string                          `json:"setKey"`
-	SlotKey  string                          `json:"slotKey"`
-	Rarity   int                             `json:"rarity"`
-	Level    int                             `json:"level"`
-	MainStat string                          `json:"mainStat"`
-	Substats []RecommendationArtifactSubStat `json:"substats"`
+	UID                 int64                           `json:"uid"`
+	Nickname            string                          `json:"nickname"`
+	SetKey              string                          `json:"setKey"`
+	SlotKey             string                          `json:"slotKey"`
+	Rarity              int                             `json:"rarity"`
+	Level               int                             `json:"level"`
+	MainStat            string                          `json:"mainStat"`
+	Substats            []RecommendationArtifactSubStat `json:"substats"`
+	UnactivatedSubstats []RecommendationArtifactSubStat `json:"unactivatedSubstats,omitempty"`
 }
 
 // TodayArtifactResult 保存今日新增圣遗物总数及满足筛选条件的五星圣遗物。
@@ -48,13 +49,14 @@ type goodTodayExport struct {
 		Nickname string `json:"nickname"`
 	} `json:"gi_player"`
 	Artifacts []struct {
-		GIGUID      string                          `json:"gi_guid"`
-		SetKey      string                          `json:"setKey"`
-		SlotKey     string                          `json:"slotKey"`
-		Rarity      int                             `json:"rarity"`
-		Level       int                             `json:"level"`
-		MainStatKey string                          `json:"mainStatKey"`
-		Substats    []RecommendationArtifactSubStat `json:"substats"`
+		GIGUID              string                          `json:"gi_guid"`
+		SetKey              string                          `json:"setKey"`
+		SlotKey             string                          `json:"slotKey"`
+		Rarity              int                             `json:"rarity"`
+		Level               int                             `json:"level"`
+		MainStatKey         string                          `json:"mainStatKey"`
+		Substats            []RecommendationArtifactSubStat `json:"substats"`
+		UnactivatedSubstats []RecommendationArtifactSubStat `json:"unactivatedSubstats"`
 	} `json:"artifacts"`
 }
 
@@ -229,19 +231,23 @@ func DetectTodayArtifacts(ctx context.Context, configDB *sql.DB, options TodayAr
 				continue
 			}
 			result.TotalNew++
-			if artifact.Rarity == 5 && todayArtifactMatches(artifact.Substats, options.Substats) {
-				result.Matched = append(result.Matched, TodayArtifact{UID: uid, Nickname: entry.nickname, SetKey: artifact.SetKey, SlotKey: artifact.SlotKey, Rarity: artifact.Rarity, Level: artifact.Level, MainStat: artifact.MainStatKey, Substats: append([]RecommendationArtifactSubStat(nil), artifact.Substats...)})
+			if artifact.Rarity == 5 && todayArtifactMatches(artifact.Substats, artifact.UnactivatedSubstats, options.Substats) {
+				result.Matched = append(result.Matched, TodayArtifact{UID: uid, Nickname: entry.nickname, SetKey: artifact.SetKey, SlotKey: artifact.SlotKey, Rarity: artifact.Rarity, Level: artifact.Level, MainStat: artifact.MainStatKey, Substats: append([]RecommendationArtifactSubStat(nil), artifact.Substats...), UnactivatedSubstats: append([]RecommendationArtifactSubStat(nil), artifact.UnactivatedSubstats...)})
 			}
 		}
 	}
 	return result, nil
 }
 
-// todayArtifactMatches 要求已激活副词条逐项满足所有配置阈值。
-func todayArtifactMatches(stats []RecommendationArtifactSubStat, conditions []TodayArtifactSubstat) bool {
+// todayArtifactMatches 要求已激活与待激活副词条合并后满足所有配置阈值。
+func todayArtifactMatches(stats, unactivatedStats []RecommendationArtifactSubStat, conditions []TodayArtifactSubstat) bool {
 	values := make(map[string]float64, len(stats))
-	for _, stat := range stats {
-		values[stat.Key] = stat.Value
+	for _, group := range [][]RecommendationArtifactSubStat{stats, unactivatedStats} {
+		for _, stat := range group {
+			if value, ok := values[stat.Key]; !ok || stat.Value > value {
+				values[stat.Key] = stat.Value
+			}
+		}
 	}
 	for _, condition := range conditions {
 		value, ok := values[condition.Key]
@@ -265,6 +271,9 @@ func FormatTodayArtifact(artifact TodayArtifact) string {
 	substats := make([]string, 0, len(artifact.Substats))
 	for _, stat := range artifact.Substats {
 		substats = append(substats, fmt.Sprintf("%s %.1f", combatPanelStatName(stat.Key), stat.Value))
+	}
+	for _, stat := range artifact.UnactivatedSubstats {
+		substats = append(substats, fmt.Sprintf("%s %.1f（待激活）", combatPanelStatName(stat.Key), stat.Value))
 	}
 	return fmt.Sprintf("账号：%s（UID %s）\n圣遗物：%s·%s +%d\n主词条：%s\n副词条：%s", account, maskTodayArtifactUID(artifact.UID), setName, combatPanelRelicPosition(artifact.SlotKey), artifact.Level, combatPanelStatName(artifact.MainStat), strings.Join(substats, "、"))
 }
