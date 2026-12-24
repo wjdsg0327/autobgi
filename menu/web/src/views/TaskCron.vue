@@ -182,6 +182,7 @@
                 <a-form-item :label="taskParamLabel" :required="selectedTaskMeta?.param_required">
                   <!-- 监控凭据单独编辑，通用参数输入框和示例不会接触密钥。 -->
                   <AiMonitorCronFields v-if="isAiMonitorTask" :draft="aiMonitorForm" :saved="savedAiMonitor" />
+                  <MoongazerArtifactCronFields v-else-if="isMoongazerArtifactTask" :draft="moongazerArtifactForm" />
                   <div v-else-if="isGenshinUpdateTask" class="maa-cron-fields">
                     <a-checkbox v-model:checked="genshinUpdateForm.notify" @change="syncGenshinUpdateData">发送结果通知</a-checkbox>
                     <a-checkbox v-model:checked="genshinUpdateForm.shutdown" @change="syncGenshinUpdateData">完成后关机</a-checkbox>
@@ -599,7 +600,7 @@
                     allow-clear
                     class="pink-input"
                   />
-                  <div v-if="selectedTaskMeta && !isMaaPipelineTask && !isMysSignInTask && !isZzzTask && !isAutomationFlowTask && !isAiMonitorTask" class="param-guide"> <!-- 桌面分身任务沿用这里显示群文件下载和放置说明。 -->
+                  <div v-if="selectedTaskMeta && !isMaaPipelineTask && !isMysSignInTask && !isZzzTask && !isAutomationFlowTask && !isAiMonitorTask && !isMoongazerArtifactTask" class="param-guide"> <!-- 桌面分身任务沿用这里显示群文件下载和放置说明。 -->
                     <div class="param-guide-head">
                       <a-tag :color="selectedTaskMeta.param_required ? 'red' : 'green'" class="param-required-tag">
                         {{ selectedTaskMeta.param_required ? '必填' : '可留空' }}
@@ -723,7 +724,7 @@
                           </div>
 
                           <!-- 监控参数保存在专用字段，data 为空时仍显示公开配置摘要。 -->
-                          <div class="info-row data-row" v-if="item.data || item.name === '米游社签到' || item.name === AI_MONITOR_TASK">
+                           <div class="info-row data-row" v-if="item.data || item.name === '米游社签到' || item.name === AI_MONITOR_TASK || item.name === MOONGAZER_ARTIFACT_TASK">
                             <code-outlined class="icon" />
                             <span class="sub-text text-truncate" :title="formatTaskData(item)">{{ formatTaskData(item) }}</span>
                           </div>
@@ -830,6 +831,7 @@ import dayjs from 'dayjs' // 用于统一处理调度表单的本地日期时间
 import TaskSchedulePicker from '@/components/TaskSchedulePicker.vue' // 在手机端失焦或关闭面板时提交合法时间输入。
 // 监控表单及校验规则共用后端的任务名称和公开配置结构。
 import AiMonitorCronFields from '@/components/AiMonitorCronFields.vue'
+import MoongazerArtifactCronFields from '@/components/MoongazerArtifactCronFields.vue'
 import { AI_MONITOR_TASK, aiMonitorDraft, aiMonitorDraftError, aiMonitorNotePromptTemplate, aiMonitorPayload, aiMonitorSummary } from '@/utils/aiMonitorCron.mjs'
 import { 
   PlusCircleOutlined, 
@@ -866,6 +868,17 @@ const MAA_PIPELINE_TASK = 'Maa Pipeline'
 const MAA_AUTO_ENTRY = '__auto__'
 // 调度器与页面使用同一个任务名称，规则的名称可在自动化管理中独立修改。
 const AUTOMATION_FLOW_TASK = '启动自动化流程'
+// 望月任务名称与后端注册任务保持一致，任务元数据缺失时仍由页面提供兜底选项。
+const MOONGAZER_ARTIFACT_TASK = '望月今日胚子检测'
+const MOONGAZER_SUBSTAT_LABELS = {
+  hp_: { label: '生命值', percent: true, values: [4.1, 4.7, 5.3, 5.8] },
+  atk_: { label: '攻击力', percent: true, values: [4.1, 4.7, 5.3, 5.8] },
+  def_: { label: '防御力', percent: true, values: [5.1, 5.8, 6.6, 7.3] },
+  eleMas: { label: '元素精通', percent: false, values: [16, 19, 21, 23] },
+  enerRech_: { label: '元素充能效率', percent: true, values: [4.5, 5.2, 5.8, 6.5] },
+  critRate_: { label: '暴击率', percent: true, values: [2.7, 3.1, 3.5, 3.9] },
+  critDMG_: { label: '暴击伤害', percent: true, values: [5.4, 6.2, 7.0, 7.8] }
+}
 
 const formState = reactive({
   id: 0,
@@ -1279,6 +1292,45 @@ const syncGenshinUpdateData = () => {
   genshinUpdateParseError.value = ''
   formState.data = serializeGenshinUpdateData(genshinUpdateForm)
 }
+// 判断当前是否为望月今日胚子检测任务。
+const isMoongazerArtifactTask = computed(() => formState.name === MOONGAZER_ARTIFACT_TASK)
+const moongazerArtifactForm = reactive({ uid: 0, substats: [] })
+const resetMoongazerArtifactForm = () => {
+  Object.assign(moongazerArtifactForm, { uid: 0, substats: [] })
+}
+// 将望月可视化表单序列化为后端约定的 data JSON。
+const syncMoongazerArtifactData = () => {
+  if (!isMoongazerArtifactTask.value) return
+  const uid = Number(moongazerArtifactForm.uid)
+  const substats = Array.isArray(moongazerArtifactForm.substats)
+    ? moongazerArtifactForm.substats.map(item => ({ key: String(item?.key || ''), minValue: Number(item?.minValue) }))
+    : []
+  formState.data = JSON.stringify({
+    uid: Number.isInteger(uid) && uid >= 0 ? uid : 0,
+    substats
+  })
+}
+// 编辑历史任务时回显 UID 和副词条；无效记录保留空条件并交给提交校验提示。
+const applyMoongazerArtifactData = data => {
+  let parsed = {}
+  try {
+    parsed = JSON.parse(String(data || '{}'))
+  } catch (error) {
+    parsed = {}
+  }
+  const uid = Number(parsed?.uid)
+  const substats = Array.isArray(parsed?.substats)
+    ? parsed.substats
+      .filter(item => MOONGAZER_SUBSTAT_LABELS[item?.key])
+      .map(item => ({ key: item.key, minValue: Number(item.minValue) }))
+      .filter(item => MOONGAZER_SUBSTAT_LABELS[item.key].values.includes(item.minValue))
+    : []
+  Object.assign(moongazerArtifactForm, {
+    uid: Number.isInteger(uid) && uid >= 0 ? uid : 0,
+    substats
+  })
+  syncMoongazerArtifactData()
+}
 const isMaaPipelineTask = computed(() => isMaaPipelineName(formState.name))
 
 const isSessionActionTask = computed(() => formState.name === '启动会话程序')
@@ -1579,6 +1631,7 @@ const rdpProfileOptions = computed(() => rdpProfiles.value.map((item) => {
 
 const taskParamLabel = computed(() => {
   if (isAiMonitorTask.value) return 'AI 监控配置' // 说明端点、模型和密钥属于当前任务。
+  if (isMoongazerArtifactTask.value) return '胚子检测条件'
   if (isAutomationFlowTask.value) return '自动化流程'
   if (isZzzTask.value) return '绝区零运行选项' // 为绝区零表单提供明确的参数标题。
   if (!formState.name) {
@@ -1603,6 +1656,7 @@ const taskParamPlaceholder = computed(() => {
 const submitDisabled = computed(() => {
   if (!formState.name || getScheduleFormError()) return true
   if (isAutomationFlowTask.value) return Boolean(automationBindingError.value)
+  if (isMoongazerArtifactTask.value) return false
   if (!isMysSignInTask.value) return false
   if (mysSignAccountsLoading.value || mysSignAccountsError.value || !mysSignAccountsLoaded.value) return true
   if (!mysSignAccountIDs.value.length) return true
@@ -1652,6 +1706,7 @@ const compareTaskCronByNextTime = (a, b) => {
 const formatTaskData = item => {
   if (item?.name === '更新原神') return formatGenshinUpdateDescription(item.data)
   if (item?.name === AI_MONITOR_TASK) return aiMonitorSummary(item.aiMonitor) // 卡片和悬浮提示共用公开内容。
+  if (item?.name === MOONGAZER_ARTIFACT_TASK) return formatMoongazerArtifactDescription(item.data)
   // 名称实时取自规则目录，改名或停用后均保留相同的排班引用。
   if (item?.name === AUTOMATION_FLOW_TASK) return automationFlowLabel(item.data)
   if (item?.name === '启动会话程序') {
@@ -1700,6 +1755,26 @@ const formatTaskData = item => {
   const config = parseMaaCronConfig(item?.data)
   const controller = config.controller === 'adb' ? 'ADB' : 'Windows'
   return [controller, config.target, config.pipeline, config.entry || '自动入口'].filter(Boolean).join(' · ')
+}
+
+// 将望月任务 JSON 转换为列表卡片可直接阅读的条件摘要。
+const formatMoongazerArtifactDescription = data => {
+  try {
+    const parsed = JSON.parse(String(data || '{}'))
+    const uid = Number(parsed?.uid)
+    const account = Number.isInteger(uid) && uid > 0 ? `UID ${uid}` : '全部账号'
+    const conditions = Array.isArray(parsed?.substats)
+      ? parsed.substats.map(item => {
+        const definition = MOONGAZER_SUBSTAT_LABELS[item?.key]
+        const value = Number(item?.minValue)
+        if (!definition || !Number.isFinite(value)) return ''
+        return `${definition.label} ≥ ${value}${definition.percent ? '%' : ''}`
+      }).filter(Boolean)
+      : []
+    return conditions.length ? `${account} · ${conditions.join(' 且 ')}` : `${account} · 未选择副词条`
+  } catch (error) {
+    return '参数无效，请编辑任务'
+  }
 }
 
 // 将任务调度配置转换为列表卡片中的简短中文说明，旧任务继续显示原始 Cron。
@@ -1789,8 +1864,28 @@ const fetchTaskNameOptions = async () => {
     taskOptions.value = Array.isArray(options)
       ? options.map(normalizeTaskOption).filter((item) => item.name)
       : []
+    // 后端元数据暂未包含望月任务时，先提供完整的前端表单入口。
+    if (!taskOptions.value.some(item => item.name === MOONGAZER_ARTIFACT_TASK)) {
+      taskOptions.value.push({
+        name: MOONGAZER_ARTIFACT_TASK,
+        param_required: true,
+        param_placeholder: '选择账号和至少一个副词条',
+        param_format: '{"uid":0,"substats":[{"key":"critRate_","minValue":3.1}]}',
+        param_example: '{"uid":0,"substats":[{"key":"critRate_","minValue":3.1}]}',
+        param_tip: '检测望月账号中的圣遗物胚子，所有已勾选副词条都必须达到最低档位。'
+      })
+    }
   } catch (error) {
     message.error('获取可用任务名称失败')
+    // 任务元数据接口失败时仍保留望月表单入口，方便已知任务直接配置。
+    taskOptions.value = [{
+      name: MOONGAZER_ARTIFACT_TASK,
+      param_required: true,
+      param_placeholder: '选择账号和至少一个副词条',
+      param_format: '{"uid":0,"substats":[{"key":"critRate_","minValue":3.1}]}',
+      param_example: '{"uid":0,"substats":[{"key":"critRate_","minValue":3.1}]}',
+      param_tip: '检测望月账号中的圣遗物胚子，所有已勾选副词条都必须达到最低档位。'
+    }]
   } finally {
     dropdownLoading.value = false
   }
@@ -2254,6 +2349,7 @@ const handleTaskNameChange = name => {
   resetMaaCronForm()
   resetOneDragonGroupCronForm()
   resetMysSignInCronForm()
+  resetMoongazerArtifactForm()
   if (isMaaPipelineName(name)) {
     syncMaaCronData()
     loadMaaCronOptions()
@@ -2265,6 +2361,9 @@ const handleTaskNameChange = name => {
   if (name === '米游社签到') {
     syncMysSignInCronData()
     fetchMysSignAccounts({ silent: true })
+  }
+  if (name === MOONGAZER_ARTIFACT_TASK) {
+    syncMoongazerArtifactData()
   }
   if (name === '启动会话程序') {
     syncSessionActionData()
@@ -2285,6 +2384,11 @@ watch(oneDragonGroupCronForm, () => {
 
 watch(mysSignAccountIDs, () => {
   syncMysSignInCronData()
+}, { deep: true })
+
+// 望月表单每次变更都同步为后端要求的 JSON 字符串。
+watch(moongazerArtifactForm, () => {
+  syncMoongazerArtifactData()
 }, { deep: true })
 
 watch(sessionActionForm, () => {
@@ -2355,6 +2459,7 @@ const handleSubmitTask = async () => {
   syncMaaCronData()
   syncOneDragonGroupCronData()
   syncMysSignInCronData()
+  syncMoongazerArtifactData()
   syncScriptQueueCronData()
   syncSessionActionData()
   const dataError = getTaskDataError()
@@ -2430,6 +2535,7 @@ const resetForm = () => {
   resetMaaCronForm()
   resetOneDragonGroupCronForm()
   resetMysSignInCronForm()
+  resetMoongazerArtifactForm()
 }
 
 const startEdit = (record) => {
@@ -2463,10 +2569,13 @@ const startEdit = (record) => {
   } else if (record.name === '米游社签到') {
     applyMysSignInCronData(record.data || '')
     fetchMysSignAccounts({ silent: true })
+  } else if (record.name === MOONGAZER_ARTIFACT_TASK) {
+    applyMoongazerArtifactData(record.data || '')
   } else {
     resetMaaCronForm()
     resetOneDragonGroupCronForm()
     resetMysSignInCronForm()
+    resetMoongazerArtifactForm()
   }
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -2478,6 +2587,7 @@ const applyPreset = (spec) => {
 const applyParamExample = () => {
   if (isGenshinUpdateTask.value) { applyGenshinUpdateData(selectedTaskMeta.value?.param_example || ''); return }
   if (isZzzTask.value) { applyZzzCronData(selectedTaskMeta.value?.param_example || ''); return } // 示例参数同步到专用选项控件。
+  if (isMoongazerArtifactTask.value) { applyMoongazerArtifactData(selectedTaskMeta.value?.param_example || ''); return }
   if (!selectedTaskMeta.value?.param_example) {
     return
   }
@@ -2530,6 +2640,18 @@ const getTaskDataError = () => {
     })
     if (unavailable.length) return '请移除已停用或已删除的米游社账号后再保存'
     syncMysSignInCronData()
+  }
+  if (isMoongazerArtifactTask.value) {
+    const substats = Array.isArray(moongazerArtifactForm.substats) ? moongazerArtifactForm.substats : []
+    if (!substats.length) return '至少选择 1 个望月检测副词条'
+    if (substats.some(item => {
+      const definition = MOONGAZER_SUBSTAT_LABELS[item?.key]
+      return !definition || !definition.values.includes(Number(item?.minValue))
+    })) {
+      return '望月检测副词条参数无效，请重新选择'
+    }
+    syncMoongazerArtifactData()
+    return ''
   }
   if (isScriptQueueTask.value) { // 脚本队列任务要求选择一个已保存队列。
     syncScriptQueueCronData() // 提交前同步最新选择值。

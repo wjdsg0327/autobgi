@@ -22,6 +22,15 @@ func RegisterRoutes(authenticated *gin.RouterGroup) {
 func RegisterRoutesWithConfig(authenticated *gin.RouterGroup, db *sql.DB) {
 	group := authenticated.Group("/moongazer")
 	cfg := &projectConfig{db: db}
+	group.GET("/accounts", func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		accounts, err := ListAccounts(c.Request.Context(), db)
+		if err != nil {
+			readError(c, err)
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"accounts": accounts})
+	})
 	group.GET("/config", func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
 		dir, err := cfg.load(c.Request.Context())

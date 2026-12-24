@@ -169,6 +169,9 @@ func validateTaskCronDataForSave(name, data string) error {
 		_, err := parseBGILogRetentionDays(data)
 		return err
 	}
+	if name == moongazerTodayArtifactTaskName {
+		return validateMoongazerTodayArtifactTaskData(data)
+	}
 	if name != mysSignInTaskName {
 		return nil
 	}

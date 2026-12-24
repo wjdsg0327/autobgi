@@ -453,6 +453,11 @@ var TaskCronParamMetas = map[string]TaskCronParamMeta{
 		ParamPlaceholder: "通常留空",
 		ParamTip:         "触发后备份 ABGI 的 main.json 和 archive.db。",
 	},
+	moongazerTodayArtifactTaskName: {
+		ParamRequired: true, ParamPlaceholder: `{"uid":0,"substats":[{"key":"critRate_","minValue":3.1}]}`,
+		ParamFormat: `JSON：uid（可选，0 表示全部账号）、substats（非空副词条条件数组）`,
+		ParamTip:    "只检查今天最早完整快照之后新出现的五星圣遗物；全部条件均须满足。",
+	},
 	"定时关机": {
 		ParamPlaceholder: "通常留空",
 		ParamTip:         "触发后会先关闭相关软件，然后 60 秒后关机。",
@@ -780,6 +785,7 @@ const (
 )
 
 func InitTaskCron() {
+	Task[moongazerTodayArtifactTaskName] = runMoongazerTodayArtifact
 	// 通用回调没有任务身份，监控只允许值班表调度或按数据库 ID 立即执行。
 	Task[aiMonitorTaskName] = func(string) { autoLog.Sugar.Warn("AI监控需要选择已保存的值班表任务") }
 	// 到点时同步等待流程结束，再由统一调度器释放运行标记并处理一次性任务。
