@@ -1,24 +1,14 @@
-use std::ffi::{CStr, CString, OsStr};
+// 将进程匹配和连接核验拆开，导出层只有在真实连接证据成立后才返回成功。
+mod connection;
+mod matching;
+
+use std::ffi::{CStr, CString};
 use std::os::raw::c_char;
-use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 use std::thread;
 use std::time::Duration;
-use uiautomation::controls::ControlType;
 use uiautomation::patterns::UIInvokePattern;
 use uiautomation::{UIAutomation, UIElement};
-
-#[link(name = "shell32")]
-extern "system" {
-    fn ShellExecuteW(
-        hwnd: isize,
-        lp_operation: *const u16,
-        lp_file: *const u16,
-        lp_parameters: *const u16,
-        lp_directory: *const u16,
-        n_show_cmd: i32,
-    ) -> isize;
-}
 
 #[link(name = "user32")]
 extern "system" {
@@ -37,10 +27,6 @@ extern "system" {
     ) -> i32;
     fn SwitchToThisWindow(hwnd: isize, f_alt_tab: i32);
     fn keybd_event(b_vk: u8, b_scan: u8, dw_flags: u32, dw_extra_info: usize);
-}
-
-fn to_wide(s: &OsStr) -> Vec<u16> {
-    s.encode_wide().chain(std::iter::once(0)).collect()
 }
 
 /// 强行将窗口提到最前并获取焦点（专治无窗口后台进程被 Windows 前台锁拦截）
@@ -88,65 +74,23 @@ fn run_bgi_task(bgi_path: &str) -> Result<(), String> {
         return Err(format!("找不到文件: {}", bgi_path));
     }
 
-    // 1. 通过 ShellExecuteW 启动 BGI（彻底断绝父进程控制台/管道句柄继承）
-    let verb = to_wide(OsStr::new("open"));
-    let file = to_wide(path.as_os_str());
-    let dir = path.parent().map(|p| to_wide(p.as_os_str()));
-    let dir_ptr = dir.as_ref().map_or(std::ptr::null(), |v| v.as_ptr());
-
-    let ret = unsafe {
-        ShellExecuteW(
-            0,
-            verb.as_ptr(),
-            file.as_ptr(),
-            std::ptr::null(),
-            dir_ptr,
-            1, // SW_SHOWNORMAL
-        )
-    };
-    if ret <= 32 {
-        return Err(format!("ShellExecuteW 启动 BGI 失败，错误码: {}", ret));
-    }
+    // 1. 保留 Shell 启动方式并保存启动 PID，单实例接管只允许唯一同路径、同会话进程。
+    let launch = matching::start_bgi(path)?;
 
     // 2. 初始化 UI Automation
     let automation = UIAutomation::new().map_err(|e| format!("初始化 UIA 失败: {}", e))?;
 
-    // 3. 等待 BGI 主窗口出现并强制置顶聚焦
-    let main_window = automation
-        .create_matcher()
-        .control_type(ControlType::Window)
-        .contains_name("更好的原神")
-        .timeout(15000)
-        .find_first()
-        .map_err(|e| format!("等待 BGI 主窗口超时: {}", e))?;
+    // 3. 主窗口必须属于校验过的目标进程，拒绝仅凭相同标题选择其他 BetterGI。
+    let main_window = matching::find_main_window(&automation, &launch)?;
+    let process_id = main_window
+        .get_process_id()
+        .map_err(|error| format!("读取 BetterGI 主窗进程失败: {}", error))?;
 
     force_focus_window(&main_window);
     thread::sleep(Duration::from_millis(500));
 
-    // 4. 在主窗口内查找最靠右的「打开」控件并点击
-    let open_elements = automation
-        .create_matcher()
-        .from(main_window)
-        .depth(25)
-        .name("打开")
-        .timeout(10000)
-        .find_all()
-        .map_err(|e| format!("未找到「打开」控件: {}", e))?;
-
-    let open_target = open_elements
-        .iter()
-        .filter_map(|el| {
-            let r = el.get_bounding_rectangle().ok()?;
-            let width = r.get_right() - r.get_left();
-            if width > 0 {
-                Some((r.get_left(), el))
-            } else {
-                None
-            }
-        })
-        .max_by_key(|(left, _)| *left)
-        .map(|(_, el)| el)
-        .ok_or_else(|| "匹配到的「打开」控件不可见或坐标无效".to_string())?;
+    // 4. 只允许桌面分身卡片内唯一的打开按钮，避免全页面坐标排序造成误点击。
+    let open_target = matching::find_open_button(&automation, &main_window)?;
 
     open_target
         .click()
@@ -155,64 +99,26 @@ fn run_bgi_task(bgi_path: &str) -> Result<(), String> {
     // 5. 等待「BetterGI 桌面分身」窗口完全弹出并强制置顶聚焦
     thread::sleep(Duration::from_millis(1000));
 
-    let clone_window = automation
-        .create_matcher()
-        .control_type(ControlType::Window)
-        .contains_name("桌面分身")
-        .timeout(10000)
-        .find_first()
-        .map_err(|e| format!("等待「桌面分身」窗口超时: {}", e))?;
+    // 桌面分身控制窗必须属于刚确认的主窗进程，标题相似的其他会话窗口不参与匹配。
+    let clone_window = matching::find_clone_window(&automation, process_id)?;
 
     force_focus_window(&clone_window);
     thread::sleep(Duration::from_millis(800));
 
-    // 6. 查找「启动并连接」控件（兼容图标/空格，同时排除上方提示段落）
-    let connect_elements = automation
-        .create_matcher()
-        .from(clone_window)
-        .depth(25)
-        .contains_name("启动并连接")
-        .timeout(10000)
-        .find_all()
-        .map_err(|e| format!("未找到「启动并连接」控件: {}", e))?;
-
-    let mut connect_target = None;
-    for el in &connect_elements {
-        let name = el.get_name().unwrap_or_default();
-        let ctype = el.get_control_type().ok();
-        let rect = el.get_bounding_rectangle().ok();
-
-        // 排除上方提示文字
-        if name.contains("RDP") || name.contains("独立桌面") {
-            continue;
-        }
-
-        if let Some(r) = rect {
-            if (r.get_right() - r.get_left()) > 0 && (r.get_bottom() - r.get_top()) > 0 {
-                connect_target = Some(el.clone());
-                if ctype == Some(ControlType::Button) {
-                    break;
-                }
-            }
-        }
+    // 6. 点击前记录子会话基线，已有明确连接证据时直接返回，避免重复启动。
+    let mut monitor = connection::ConnectionMonitor::capture_before(&clone_window)?;
+    if monitor.is_confirmed_connected(&automation, &clone_window)? {
+        return Ok(());
     }
 
-    let target =
-        connect_target.ok_or_else(|| "未找到可见的「启动并连接」按钮".to_string())?;
+    // 优先稳定的 StartButton 标识，兼容旧版精确动作文本，但不执行提示段落。
+    let target = matching::find_connect_button(&automation, &clone_window)?;
 
-    // 7. 优先通过 Invoke 触发（自身或父级按钮），失败则回退到物理鼠标点击
+    // 7. 只执行已校验的目标按钮，不再向未知父级控件转发调用。
     let mut invoked = false;
     if let Ok(invoke) = target.get_pattern::<UIInvokePattern>() {
         if invoke.invoke().is_ok() {
             invoked = true;
-        }
-    } else if let Ok(walker) = automation.get_control_view_walker() {
-        if let Ok(parent) = walker.get_parent(&target) {
-            if let Ok(invoke) = parent.get_pattern::<UIInvokePattern>() {
-                if invoke.invoke().is_ok() {
-                    invoked = true;
-                }
-            }
         }
     }
 
@@ -222,7 +128,8 @@ fn run_bgi_task(bgi_path: &str) -> Result<(), String> {
             .map_err(|e| format!("点击「启动并连接」失败: {}", e))?;
     }
 
-    Ok(())
+    // 8. 按钮命令已发出还不算连接成功；活动子会话和目标 RDP 窗口均需通过验证。
+    monitor.wait_for_connection(&automation, &clone_window)
 }
 
 /// 导出给 Go 调用的函数

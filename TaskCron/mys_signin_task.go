@@ -12,6 +12,7 @@ import (
 	"auto-bgi/MysSignIn"
 	"auto-bgi/ScriptManagement" // 校验脚本队列定时任务使用的持久化配置。
 	"auto-bgi/SessionActions"
+	"auto-bgi/genshin/sessiontask" // 保存与立即执行均复用分身任务的配置名称校验。
 )
 
 const mysSignInTaskName = "米游社签到"
@@ -147,6 +148,11 @@ func validateTaskCronDataForSave(name, data string) error {
 	}
 	if name == sessionActionTaskName {
 		_, err := parseSessionActionCronData(data)
+		return err
+	}
+	// 分身一条龙只能使用有效配置名称，防止路径、扩展名或命令行参数混入。
+	if name == bgiDesktopAvatarOneDragonTaskName {
+		_, _, err := sessiontask.NormalizeTargets(sessiontask.OneDragon, data, nil)
 		return err
 	}
 	if name == "启动脚本队列" { // 脚本队列任务必须绑定已经持久化的队列。

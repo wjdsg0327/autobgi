@@ -11,4 +11,5 @@ crate-type = ["cdylib"]
 [dependencies]
 uiautomation = "0.26.0"
 
-#cargo build --release --locked
+# 构建并部署到 ABGI 的 bin 目录：./publish.ps1（详细说明见 README.md）
+# 只构建而不部署：./publish.ps1 -BuildOnly

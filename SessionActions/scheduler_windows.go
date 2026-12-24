@@ -21,12 +21,15 @@ import (
 )
 
 const (
-	taskFolderPath            = `\ABGI\InteractiveLaunch`
-	taskPathPrefix            = taskFolderPath + `\`
+	// InteractiveLaunchTaskFolder 是普通 RDP 会话任务使用的计划任务目录。
+	InteractiveLaunchTaskFolder = `\ABGI\InteractiveLaunch`
+	// ChildSessionTaskFolder 是桌面分身任务使用的独立计划任务目录。
+	ChildSessionTaskFolder    = `\ABGI\ChildSession`
 	taskActionExec            = 0
 	taskCreate                = 2
 	taskLogonInteractiveToken = 3
 	taskRunLevelLUA           = 0
+	taskRunLevelHighest       = 1
 	taskInstancesIgnoreNew    = 2
 	taskRunUseSessionID       = 0x4
 	taskRunUserSID            = 0x8
@@ -59,6 +62,7 @@ const (
 	hresultPathNotFound     = uint32(0x80070003)
 	hresultAccessDenied     = uint32(0x80070005)
 	hresultInvalidArg       = uint32(0x80070057)
+	hresultAlreadyExists    = uint32(0x800700b7) // 同名任务已存在时，预检不能删除此前的注册项。
 	hresultLogonFailure     = uint32(0x8007052e)
 	schedETaskNotReady      = uint32(0x8004130a)
 	schedETaskNotRunning    = uint32(0x8004130b)
@@ -82,25 +86,85 @@ type schedulerResponse struct {
 	err   error
 }
 
+// taskSchedulerConfig 保存某一类会话任务的目录、运行级别和会话校验器。
+// 配置在构造调度器后保持不变，避免两个目录的任务相互访问。
+type taskSchedulerConfig struct {
+	folderPath           string
+	pathPrefix           string
+	runLevel             int
+	verifySession        sessionVerifier
+	stopRunningOnCleanup bool
+}
+
+// defaultTaskSchedulerConfig 保持既有 RDP 调度器的目录、低权限和会话选择规则。
+func defaultTaskSchedulerConfig() taskSchedulerConfig {
+	return taskSchedulerConfig{
+		folderPath:           InteractiveLaunchTaskFolder,
+		pathPrefix:           InteractiveLaunchTaskFolder + `\`,
+		runLevel:             taskRunLevelLUA,
+		verifySession:        ValidateRDPSessionBySID,
+		stopRunningOnCleanup: true,
+	}
+}
+
 // TaskScheduler serializes every Task Scheduler COM operation on one locked
 // STA thread. COM interface pointers never leave its worker goroutine.
 type TaskScheduler struct {
-	mu            sync.RWMutex
-	closed        bool
-	requests      chan schedulerRequest
-	stopping      chan struct{}
-	done          chan struct{}
-	verifySession sessionVerifier
+	mu       sync.RWMutex
+	closed   bool
+	requests chan schedulerRequest
+	stopping chan struct{}
+	done     chan struct{}
+	config   taskSchedulerConfig
 }
 
 var _ Scheduler = (*TaskScheduler)(nil)
 
+// NewTaskScheduler 创建普通 RDP 调度器，不改变已有会话任务的执行权限。
 func NewTaskScheduler() (*TaskScheduler, error) {
+	return newTaskScheduler(defaultTaskSchedulerConfig())
+}
+
+// NewChildSessionTaskScheduler 创建只操作桌面分身会话的计划任务调度器。
+// childSessionID 必须由调用方先通过 ResolveChildSession 获取并核对用户 SID。
+// 该调度器使用更高运行级别和独立目录，不会触碰普通 RDP 会话任务。
+func NewChildSessionTaskScheduler(childSessionID uint32, userSID string) (*TaskScheduler, error) {
+	userSID = strings.TrimSpace(userSID)
+	if childSessionID == 0 || childSessionID == ^uint32(0) {
+		return nil, fmt.Errorf("child session ID must be greater than zero")
+	}
+	if userSID == "" {
+		return nil, errors.New("child session account SID is empty")
+	}
+	if _, err := windows.StringToSid(userSID); err != nil {
+		return nil, fmt.Errorf("invalid child session account SID: %w", err)
+	}
+	config := taskSchedulerConfig{
+		folderPath:           ChildSessionTaskFolder,
+		pathPrefix:           ChildSessionTaskFolder + `\`,
+		runLevel:             taskRunLevelHighest,
+		stopRunningOnCleanup: false,
+	}
+	// 将会话 ID 和 SID 固定在调度器内，避免调用方误把另一个会话传入同一实例。
+	config.verifySession = func(ctx context.Context, sessionID uint32, expectedSID string) (SessionInfo, error) {
+		if sessionID != childSessionID {
+			return SessionInfo{}, fmt.Errorf("child session ID changed from %d to %d", childSessionID, sessionID)
+		}
+		if !strings.EqualFold(strings.TrimSpace(expectedSID), userSID) {
+			return SessionInfo{}, errors.New("child session account SID changed")
+		}
+		return ValidateChildSessionBySID(ctx, childSessionID, userSID)
+	}
+	return newTaskScheduler(config)
+}
+
+// newTaskScheduler 统一初始化单线程 COM 工作器，构造差异只保留在不可变配置中。
+func newTaskScheduler(config taskSchedulerConfig) (*TaskScheduler, error) {
 	scheduler := &TaskScheduler{
-		requests:      make(chan schedulerRequest),
-		stopping:      make(chan struct{}),
-		done:          make(chan struct{}),
-		verifySession: ValidateRDPSessionBySID,
+		requests: make(chan schedulerRequest),
+		stopping: make(chan struct{}),
+		done:     make(chan struct{}),
+		config:   config,
 	}
 	ready := make(chan error, 1)
 	go scheduler.worker(ready)
@@ -128,21 +192,34 @@ func (s *TaskScheduler) Close() error {
 	return nil
 }
 
+// Launch 在当前目录规则和会话身份均核验通过后，通过单线程工作器启动任务。
 func (s *TaskScheduler) Launch(ctx context.Context, spec LaunchSpec) (ScheduledLaunch, error) {
-	if err := validateLaunchSpec(spec); err != nil {
+	if err := validateLaunchSpec(spec, s.config.pathPrefix); err != nil {
 		return ScheduledLaunch{}, fmt.Errorf("%w: %w", ErrSchedulerRequestNotSubmitted, err)
 	}
-	verifySession := s.verifySession
+	verifySession := s.config.verifySession
 	if verifySession == nil {
 		verifySession = ValidateRDPSessionBySID
 	}
 	value, err := s.submit(ctx, func(service *ole.IDispatch) (any, error) {
-		return launchCOM(ctx, service, spec, verifySession)
+		return launchCOM(ctx, service, spec, verifySession, s.config)
 	})
 	if value == nil {
 		return ScheduledLaunch{}, err
 	}
 	return value.(ScheduledLaunch), err
+}
+
+// Preflight 通过注册并删除禁用任务，提前检查目录、执行级别和账号的注册权限。
+// 预检从不调用 RunEx，不启动程序；它不能保证后续投递时系统状态仍然不变。
+func (s *TaskScheduler) Preflight(ctx context.Context, spec LaunchSpec) error {
+	if err := validateLaunchSpec(spec, s.config.pathPrefix); err != nil {
+		return fmt.Errorf("%w: %w", ErrSchedulerRequestNotSubmitted, err)
+	}
+	_, err := s.submit(ctx, func(service *ole.IDispatch) (any, error) {
+		return nil, preflightCOM(ctx, service, spec, s.config)
+	})
+	return err
 }
 
 func (s *TaskScheduler) IsTaskRunning(ctx context.Context, taskPath, instanceGUID string) (bool, error) {
@@ -160,12 +237,13 @@ func (s *TaskScheduler) Inspect(ctx context.Context, taskPath, instanceGUID stri
 	return s.inspect(ctx, taskPath, instanceGUID)
 }
 
+// inspect 只检查当前调度器目录下的指定任务，不接受其他目录的任务路径。
 func (s *TaskScheduler) inspect(ctx context.Context, taskPath, instanceGUID string) (ScheduledLaunch, error) {
-	if _, err := taskName(taskPath); err != nil {
+	if _, err := s.taskName(taskPath); err != nil {
 		return ScheduledLaunch{}, err
 	}
 	value, err := s.submit(ctx, func(service *ole.IDispatch) (any, error) {
-		return inspectCOM(ctx, service, taskPath, instanceGUID)
+		return inspectCOM(ctx, service, taskPath, instanceGUID, s.config)
 	})
 	if err != nil {
 		return ScheduledLaunch{}, err
@@ -173,12 +251,13 @@ func (s *TaskScheduler) inspect(ctx context.Context, taskPath, instanceGUID stri
 	return value.(ScheduledLaunch), nil
 }
 
+// DeleteTaskIfIdle 仅删除当前目录内已经空闲的注册项，不会终止运行中的程序。
 func (s *TaskScheduler) DeleteTaskIfIdle(ctx context.Context, taskPath string) (bool, error) {
-	if _, err := taskName(taskPath); err != nil {
+	if _, err := s.taskName(taskPath); err != nil {
 		return false, err
 	}
 	value, err := s.submit(ctx, func(service *ole.IDispatch) (any, error) {
-		return deleteTaskIfIdleCOM(ctx, service, taskPath)
+		return deleteTaskIfIdleCOM(ctx, service, taskPath, s.config)
 	})
 	if err != nil {
 		return false, err
@@ -186,15 +265,16 @@ func (s *TaskScheduler) DeleteTaskIfIdle(ctx context.Context, taskPath string) (
 	return value.(bool), nil
 }
 
+// CleanupLaunch 仅回滚当前调度器目录下、本次投递所持有的任务实例。
 func (s *TaskScheduler) CleanupLaunch(ctx context.Context, launch ScheduledLaunch) (bool, error) {
-	name, err := taskName(launch.TaskPath)
+	name, err := s.taskName(launch.TaskPath)
 	if err != nil {
 		return false, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, launchCleanupTimeout)
 	defer cancel()
 	value, err := s.submit(ctx, func(service *ole.IDispatch) (any, error) {
-		folder, err := getTaskFolder(service)
+		folder, err := getTaskFolder(service, s.config.folderPath)
 		if err != nil {
 			if isTaskMissingError(err) {
 				return true, nil
@@ -202,7 +282,16 @@ func (s *TaskScheduler) CleanupLaunch(ctx context.Context, launch ScheduledLaunc
 			return false, err
 		}
 		defer folder.Release()
-		return cleanupTaskFromFolder(ctx, folder, name, launch.InstanceGUID, nil)
+		if s.config.stopRunningOnCleanup {
+			// 普通 RDP 回滚继续停止本次捕获的实例，再尝试删除注册项。
+			return cleanupTaskFromFolder(ctx, folder, name, launch.InstanceGUID, nil)
+		}
+		// 分身可能已经启动 BetterGI，清理只能删除空闲任务，绝不能调用 Stop。
+		cleaned, cleanupErr := deleteTaskIfIdleFromFolder(ctx, folder, name)
+		if !cleaned && cleanupErr == nil {
+			return false, ErrTaskRunning
+		}
+		return cleaned, cleanupErr
 	})
 	if err != nil {
 		return false, err
@@ -221,9 +310,10 @@ func (s *TaskScheduler) Delete(ctx context.Context, taskPath string) error {
 	return nil
 }
 
+// CleanupStale 清理当前目录下超过指定时间且已经空闲的 ABGI 注册项。
 func (s *TaskScheduler) CleanupStale(ctx context.Context, before time.Time) (CleanupResult, error) {
 	value, err := s.submit(ctx, func(service *ole.IDispatch) (any, error) {
-		return cleanupStaleCOM(ctx, service, before)
+		return cleanupStaleCOM(ctx, service, before, s.config)
 	})
 	if err != nil {
 		return CleanupResult{}, err
@@ -326,11 +416,79 @@ func connectTaskService() (*ole.IDispatch, error) {
 	return service, nil
 }
 
-func launchCOM(ctx context.Context, service *ole.IDispatch, spec LaunchSpec, verifySession sessionVerifier) (launch ScheduledLaunch, resultErr error) {
+// preflightCOM 使用真实任务定义验证注册权限，但把任务禁用以保证预检没有启动副作用。
+func preflightCOM(ctx context.Context, service *ole.IDispatch, spec LaunchSpec, config taskSchedulerConfig) (resultErr error) {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if _, err := config.verifySession(ctx, spec.SessionID, spec.UserID); err != nil {
+		return fmt.Errorf("%w: preflight identity check: %w", ErrSessionChanged, err)
+	}
+	folder, err := ensureTaskFolder(service, config.folderPath)
+	if err != nil {
+		return fmt.Errorf("%w: preflight task folder: %w", ErrLaunchFailed, err)
+	}
+	defer folder.Release()
+	definition, err := callDispatch(service, "NewTask", 0)
+	if err != nil {
+		return fmt.Errorf("%w: preflight task definition: %w", ErrLaunchFailed, err)
+	}
+	defer definition.Release()
+	if err := configureTaskDefinition(definition, spec, config.runLevel); err != nil {
+		return fmt.Errorf("%w: preflight task definition: %w", ErrLaunchFailed, err)
+	}
+	settings, err := getDispatch(definition, "Settings")
+	if err != nil {
+		return fmt.Errorf("%w: preflight task settings: %w", ErrLaunchFailed, err)
+	}
+	err = put(settings, "Enabled", false)
+	settings.Release()
+	if err != nil {
+		return fmt.Errorf("%w: disable preflight task: %w", ErrLaunchFailed, err)
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	name, _ := taskNameForPrefix(spec.TaskPath, config.pathPrefix)
+	registered, registerErr := callDispatch(folder, "RegisterTaskDefinition", name, definition,
+		taskCreate, spec.UserID, nil, taskLogonInteractiveToken, nil)
+	if registered != nil {
+		defer registered.Release()
+	}
+	// TASK_CREATE 的同名冲突未创建本次任务，不能把原有空闲项当作失败残留删除。
+	if isTaskAlreadyExistsError(registerErr) {
+		return fmt.Errorf("%w: preflight task already exists: %w", ErrLaunchFailed, registerErr)
+	}
+	// 注册调用即使返回错误也可能已经写入定义，先登记兜底清理，再处理返回值。
+	defer func() {
+		cleanupCtx, cancel := context.WithTimeout(context.Background(), launchCleanupTimeout)
+		defer cancel()
+		deleted, cleanupErr := deleteTaskIfIdleFromFolder(cleanupCtx, folder, name)
+		if cleanupErr != nil {
+			resultErr = errors.Join(resultErr, fmt.Errorf("cleanup disabled preflight task: %w", cleanupErr))
+		} else if !deleted {
+			resultErr = errors.Join(resultErr, ErrTaskRunning)
+		}
+	}()
+	if registerErr != nil && !errors.Is(registerErr, errAutomationObjectMissing) {
+		return fmt.Errorf("%w: register disabled preflight task: %w", ErrLaunchFailed, registerErr)
+	}
+	if registerErr != nil {
+		return fmt.Errorf("%w: inspect disabled preflight registration: %w", ErrLaunchFailed, registerErr)
+	}
+	return ctx.Err()
+}
+
+// launchCOM 依照实例配置注册并启动任务；每次系统投递前都重新核对目标会话。
+func launchCOM(ctx context.Context, service *ole.IDispatch, spec LaunchSpec, verifySession sessionVerifier, config taskSchedulerConfig) (launch ScheduledLaunch, resultErr error) {
 	if err := ctx.Err(); err != nil {
 		return ScheduledLaunch{}, err
 	}
-	folder, err := ensureTaskFolder(service)
+	// 在注册任何计划任务前核对目标身份，断开的分身不会留下无效任务。
+	if _, err := verifySession(ctx, spec.SessionID, spec.UserID); err != nil {
+		return ScheduledLaunch{}, fmt.Errorf("%w: session %d failed the pre-registration identity check: %w", ErrSessionChanged, spec.SessionID, err)
+	}
+	folder, err := ensureTaskFolder(service, config.folderPath)
 	if err != nil {
 		return ScheduledLaunch{}, fmt.Errorf("%w: %w", ErrLaunchFailed, err)
 	}
@@ -341,14 +499,14 @@ func launchCOM(ctx context.Context, service *ole.IDispatch, spec LaunchSpec, ver
 		return ScheduledLaunch{}, fmt.Errorf("%w: create task definition: %w", ErrLaunchFailed, err)
 	}
 	defer definition.Release()
-	if err := configureTaskDefinition(definition, spec); err != nil {
+	if err := configureTaskDefinition(definition, spec, config.runLevel); err != nil {
 		return ScheduledLaunch{}, fmt.Errorf("%w: %w", ErrLaunchFailed, err)
 	}
 	if err := ctx.Err(); err != nil {
 		return ScheduledLaunch{}, err
 	}
 
-	name, _ := taskName(spec.TaskPath)
+	name, _ := taskNameForPrefix(spec.TaskPath, config.pathPrefix)
 	registered, registerErr := callDispatch(folder, "RegisterTaskDefinition", name, definition,
 		taskCreate, spec.UserID, nil, taskLogonInteractiveToken, nil)
 	if registerErr != nil {
@@ -378,7 +536,18 @@ func launchCOM(ctx context.Context, service *ole.IDispatch, spec LaunchSpec, ver
 		if resultErr != nil {
 			cleanupCtx, cancel := context.WithTimeout(context.Background(), launchCleanupTimeout)
 			defer cancel()
-			cleaned, err := cleanupTaskFromFolder(cleanupCtx, folder, name, launch.InstanceGUID, running)
+			var cleaned bool
+			var err error
+			if config.stopRunningOnCleanup {
+				// 普通 RDP 任务失败时沿用原有的停止实例回滚。
+				cleaned, err = cleanupTaskFromFolder(cleanupCtx, folder, name, launch.InstanceGUID, running)
+			} else {
+				// 分身任务失败原因可能只是确认超时，禁止停止可能已经运行的 BetterGI。
+				cleaned, err = deleteTaskIfIdleFromFolder(cleanupCtx, folder, name)
+				if !cleaned && err == nil {
+					err = ErrTaskRunning
+				}
+			}
 			resultErr = withLaunchCleanupResult(resultErr, cleaned, err)
 		}
 	}()
@@ -528,7 +697,8 @@ func canRetryUnstartedTask(lastResult uint32, activeInstances int32) bool {
 	return lastResult == schedSTaskHasNotRun && activeInstances == 0
 }
 
-func configureTaskDefinition(definition *ole.IDispatch, spec LaunchSpec) error {
+// configureTaskDefinition 设置交互式任务，普通 RDP 与分身仅使用各自约定的运行级别。
+func configureTaskDefinition(definition *ole.IDispatch, spec LaunchSpec, runLevel int) error {
 	registration, err := getDispatch(definition, "RegistrationInfo")
 	if err != nil {
 		return fmt.Errorf("get task registration info: %w", err)
@@ -552,7 +722,7 @@ func configureTaskDefinition(definition *ole.IDispatch, spec LaunchSpec) error {
 		err = put(principal, "LogonType", taskLogonInteractiveToken)
 	}
 	if err == nil {
-		err = put(principal, "RunLevel", taskRunLevelLUA)
+		err = put(principal, "RunLevel", runLevel)
 	}
 	principal.Release()
 	if err != nil {
@@ -608,13 +778,14 @@ func configureTaskDefinition(definition *ole.IDispatch, spec LaunchSpec) error {
 	return nil
 }
 
-func inspectCOM(ctx context.Context, service *ole.IDispatch, taskPath, instanceGUID string) (ScheduledLaunch, error) {
-	folder, err := getTaskFolder(service)
+// inspectCOM 在实例配置的目录下读取任务状态，避免跨目录误识别同名任务。
+func inspectCOM(ctx context.Context, service *ole.IDispatch, taskPath, instanceGUID string, config taskSchedulerConfig) (ScheduledLaunch, error) {
+	folder, err := getTaskFolder(service, config.folderPath)
 	if err != nil {
 		return ScheduledLaunch{}, err
 	}
 	defer folder.Release()
-	name, _ := taskName(taskPath)
+	name, _ := taskNameForPrefix(taskPath, config.pathPrefix)
 	result := ScheduledLaunch{TaskPath: taskPath, InstanceGUID: instanceGUID}
 	err = visitTaskInstances(ctx, folder, name, instanceGUID, func(instance *ole.IDispatch, guid string) (bool, error) {
 		state, err := getInt32(instance, "State")
@@ -737,8 +908,9 @@ func cleanupTaskFromFolder(ctx context.Context, folder *ole.IDispatch, name, ins
 	}
 }
 
-func deleteTaskIfIdleCOM(ctx context.Context, service *ole.IDispatch, taskPath string) (bool, error) {
-	folder, err := getTaskFolder(service)
+// deleteTaskIfIdleCOM 只在实例目录中执行空闲删除，不会访问其他计划任务目录。
+func deleteTaskIfIdleCOM(ctx context.Context, service *ole.IDispatch, taskPath string, config taskSchedulerConfig) (bool, error) {
+	folder, err := getTaskFolder(service, config.folderPath)
 	if err != nil {
 		if isTaskMissingError(err) {
 			return true, nil
@@ -746,7 +918,7 @@ func deleteTaskIfIdleCOM(ctx context.Context, service *ole.IDispatch, taskPath s
 		return false, err
 	}
 	defer folder.Release()
-	name, _ := taskName(taskPath)
+	name, _ := taskNameForPrefix(taskPath, config.pathPrefix)
 	return deleteTaskIfIdleFromFolder(ctx, folder, name)
 }
 
@@ -787,8 +959,9 @@ func deleteTaskIfIdleFromFolder(ctx context.Context, folder *ole.IDispatch, name
 	return true, nil
 }
 
-func cleanupStaleCOM(ctx context.Context, service *ole.IDispatch, before time.Time) (CleanupResult, error) {
-	folder, err := getTaskFolder(service)
+// cleanupStaleCOM 通过 ABGI 标记及创建时间筛选当前目录内可回收的历史任务。
+func cleanupStaleCOM(ctx context.Context, service *ole.IDispatch, before time.Time, config taskSchedulerConfig) (CleanupResult, error) {
+	folder, err := getTaskFolder(service, config.folderPath)
 	if err != nil {
 		if isTaskMissingError(err) {
 			return CleanupResult{}, nil
@@ -849,7 +1022,8 @@ func cleanupStaleCOM(ctx context.Context, service *ole.IDispatch, before time.Ti
 	return result, nil
 }
 
-func ensureTaskFolder(service *ole.IDispatch) (*ole.IDispatch, error) {
+// ensureTaskFolder 仅创建当前调度器使用的二级目录，分身和普通任务互不混用。
+func ensureTaskFolder(service *ole.IDispatch, folderPath string) (*ole.IDispatch, error) {
 	root, err := callDispatch(service, "GetFolder", `\`)
 	if err != nil {
 		return nil, fmt.Errorf("get Task Scheduler root folder: %w", err)
@@ -863,27 +1037,30 @@ func ensureTaskFolder(service *ole.IDispatch) (*ole.IDispatch, error) {
 		}
 	}
 	defer abgi.Release()
-	folder, err := callDispatch(service, "GetFolder", taskFolderPath)
+	folder, err := callDispatch(service, "GetFolder", folderPath)
 	if err == nil {
 		return folder, nil
 	}
-	folder, err = callDispatch(abgi, "CreateFolder", "InteractiveLaunch", nil)
+	childFolderName := strings.TrimPrefix(folderPath, `\ABGI\`)
+	folder, err = callDispatch(abgi, "CreateFolder", childFolderName, nil)
 	if err != nil {
-		return nil, fmt.Errorf("create Task Scheduler folder %s: %w", taskFolderPath, err)
+		return nil, fmt.Errorf("create Task Scheduler folder %s: %w", folderPath, err)
 	}
 	return folder, nil
 }
 
-func getTaskFolder(service *ole.IDispatch) (*ole.IDispatch, error) {
-	folder, err := callDispatch(service, "GetFolder", taskFolderPath)
+// getTaskFolder 只读访问当前目录，清理流程不能顺带创建新计划任务目录。
+func getTaskFolder(service *ole.IDispatch, folderPath string) (*ole.IDispatch, error) {
+	folder, err := callDispatch(service, "GetFolder", folderPath)
 	if err != nil {
-		return nil, fmt.Errorf("get Task Scheduler folder %s: %w", taskFolderPath, err)
+		return nil, fmt.Errorf("get Task Scheduler folder %s: %w", folderPath, err)
 	}
 	return folder, nil
 }
 
-func validateLaunchSpec(spec LaunchSpec) error {
-	if _, err := taskName(spec.TaskPath); err != nil {
+// validateLaunchSpec 同时校验所属目录、本机可执行路径和独立参数，拒绝不完整请求。
+func validateLaunchSpec(spec LaunchSpec, pathPrefix string) error {
+	if _, err := taskNameForPrefix(spec.TaskPath, pathPrefix); err != nil {
 		return err
 	}
 	if spec.SessionID == 0 {
@@ -929,6 +1106,11 @@ func validateLaunchSpec(spec LaunchSpec) error {
 		return errors.New("task arguments exceed the Windows command line limit")
 	}
 	return nil
+}
+
+// isTaskAlreadyExistsError 同时识别系统错误和 COM 封装后的同名注册冲突。
+func isTaskAlreadyExistsError(err error) bool {
+	return errors.Is(err, windows.ERROR_ALREADY_EXISTS) || matchesCOMHRESULT(err, hresultAlreadyExists)
 }
 
 func isTaskMissingError(err error) bool {
@@ -990,12 +1172,18 @@ func isLocalAbsolutePath(path string) bool {
 	return len(volume) == 2 && volume[1] == ':'
 }
 
-func taskName(taskPath string) (string, error) {
+// taskName 限制公开操作只能访问当前调度器自己的目录。
+func (s *TaskScheduler) taskName(taskPath string) (string, error) {
+	return taskNameForPrefix(taskPath, s.config.pathPrefix)
+}
+
+// taskNameForPrefix 只允许单层安全任务名，防止路径穿越或跨目录操作。
+func taskNameForPrefix(taskPath, pathPrefix string) (string, error) {
 	taskPath = strings.TrimSpace(taskPath)
-	if !strings.HasPrefix(strings.ToLower(taskPath), strings.ToLower(taskPathPrefix)) {
-		return "", fmt.Errorf("task path must be below %s", taskFolderPath)
+	if pathPrefix == "" || !strings.HasPrefix(strings.ToLower(taskPath), strings.ToLower(pathPrefix)) {
+		return "", fmt.Errorf("task path must be below %s", strings.TrimSuffix(pathPrefix, "\\"))
 	}
-	name := taskPath[len(taskPathPrefix):]
+	name := taskPath[len(pathPrefix):]
 	if name == "" || strings.ContainsAny(name, `\/`) || name == "." || name == ".." || len(name) > 128 {
 		return "", errors.New("task name is invalid")
 	}

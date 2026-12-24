@@ -196,8 +196,8 @@ func AtOnceRun(c *gin.Context) {
 		return
 	}
 
-	// 立即运行更新原神和日志清理任务都先完整校验，错误参数在受理前直接返回。
-	if typeName == genshinUpdateTaskName || typeName == genshinPreloadTaskName || typeName == bgiLogCleanupTaskName {
+	// 更新、日志清理和分身一条龙都先校验参数，错误输入在受理前直接返回。
+	if typeName == genshinUpdateTaskName || typeName == genshinPreloadTaskName || typeName == bgiLogCleanupTaskName || typeName == bgiDesktopAvatarOneDragonTaskName {
 		if err := validateTaskCronDataForSave(typeName, data); err != nil {
 			c.String(400, "任务参数错误: %v", err)
 			return
@@ -217,7 +217,7 @@ func AtOnceRun(c *gin.Context) {
 		c.String(http.StatusAccepted, "自动化流程已受理，可在自动化管理的运行记录中查看结果")
 		return
 	}
-	if typeName == "Maa Pipeline" || typeName == "启动会话程序" || typeName == genshinUpdateTaskName || typeName == genshinPreloadTaskName {
+	if typeName == "Maa Pipeline" || typeName == "启动会话程序" || typeName == genshinUpdateTaskName || typeName == genshinPreloadTaskName || typeName == bgiDesktopAvatarOneDragonTaskName {
 		// 这些任务都可能等待外部会话或运行很久，立即执行接口只负责受理，避免前端超时后重复触发。
 		go func() {
 			defer func() {
@@ -227,7 +227,12 @@ func AtOnceRun(c *gin.Context) {
 			}()
 			f(data)
 		}()
-		c.String(202, "%s 已开始执行，请在运行日志中查看结果", typeName)
+		if typeName == bgiDesktopAvatarOneDragonTaskName {
+			// DLL 与桌面会话连接可能耗时或无法被 context 强制中断，只确认受理并引导查看运行日志。
+			c.String(http.StatusAccepted, "%s 已受理，请在运行日志中查看结果", typeName)
+		} else {
+			c.String(202, "%s 已开始执行，请在运行日志中查看结果", typeName)
+		}
 		return
 	}
 

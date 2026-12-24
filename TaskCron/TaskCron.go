@@ -433,6 +433,14 @@ var TaskCronParamMetas = map[string]TaskCronParamMeta{
 		ParamPlaceholder: "通常留空",
 		ParamTip:         "触发时启动 BetterGI 并连接桌面分身。首次使用前请去群里下载 BgiDesktopAvatar.dll，放到 ABGI 程序目录下的 bin 文件夹中。",
 	},
+	// 分身一条龙使用独立任务入口，只接收配置名称，不接收路径或命令行参数。
+	bgiDesktopAvatarOneDragonTaskName: {
+		ParamRequired:    true,
+		ParamPlaceholder: "填写 BetterGI 中的一条龙配置名称",
+		ParamFormat:      "一条龙名称",
+		ParamExample:     "每日一条龙",
+		ParamTip:         "请以管理员身份运行 ABGI。只填名称，不需要带 .json。先启动并连接桌面分身，再仅重启分身中的 BetterGI 并传入一条龙参数，不关闭主桌面的 BetterGI。首次使用请将 BgiDesktopAvatar.dll 放到 ABGI 程序目录下的 bin 文件夹，程序不会自动下载 DLL。",
+	},
 	// 清理 BetterGI 日志任务的参数说明。
 	bgiLogCleanupTaskName: {
 		ParamRequired:    true,
@@ -765,9 +773,10 @@ var logoffRDPProfileFunc = OneRemote.LogoffRDPProfile
 var quitProgramFunc = systray.Quit
 
 const (
-	screenChangeScreenshotPath        = "CronJt.jpg" // 保留发送图片文件名，比较过程使用内存帧。
-	screenChangeCommandIntervalSecond = 2            // 无明显变化后执行配置命令的间隔秒数。
-	bgiDesktopAvatarTaskName          = "启动BGI桌面分身"  // 凯瑟琳值班表中启动 BetterGI 桌面分身的任务名称。
+	screenChangeScreenshotPath        = "CronJt.jpg"    // 保留发送图片文件名，比较过程使用内存帧。
+	screenChangeCommandIntervalSecond = 2               // 无明显变化后执行配置命令的间隔秒数。
+	bgiDesktopAvatarTaskName          = "启动BGI桌面分身"     // 凯瑟琳值班表中启动 BetterGI 桌面分身的任务名称。
+	bgiDesktopAvatarOneDragonTaskName = "启动BGI桌面分身并一条龙" // 独立注册分身一条龙，保持旧分身任务和普通一条龙不变。
 )
 
 func InitTaskCron() {
@@ -828,6 +837,17 @@ func InitTaskCron() {
 			return
 		}
 		autoLog.Sugar.Info("BGI桌面分身已启动并连接")
+	}
+	// 仅通过分身编排服务提交一条龙，成功只代表带指定参数的新进程已核验。
+	Task[bgiDesktopAvatarOneDragonTaskName] = func(data string) {
+		data = strings.TrimSpace(data)
+		autoLog.Sugar.Infof("定时任务启动：%s-现在时间:%s 参数:[%s]", bgiDesktopAvatarOneDragonTaskName, time.Now().Format("15:04:05"), data)
+		if err := startBgiDesktopAvatarOneDragon(data); err != nil {
+			autoLog.Sugar.Errorf("%s失败: %v", bgiDesktopAvatarOneDragonTaskName, err)
+			go Notice.SentText(fmt.Sprintf("%s失败: %v", bgiDesktopAvatarOneDragonTaskName, err), config.Cfg.Notice.Type)
+			return
+		}
+		autoLog.Sugar.Infof("BGI桌面分身的新进程及一条龙启动参数已核验: 配置=[%s]；不代表游戏内任务已执行或完成", data)
 	}
 	Task["备份user"] = func(data string) {
 		autoLog.Sugar.Infof("定时任务启动：备份user-现在时间:%s 参数:[%s]", time.Now().Format("15:04:05"), data)
