@@ -2,7 +2,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { oneRemoteDesktopWebSocketURL, readDesktopRectangle, validDesktopSize } from '@/utils/oneRemoteDesktop'
 
 const timeoutMs = 15000
-const maxPendingFrames = 8
+const maxPendingFrames = 16
 const maxRetries = 5
 const stableWindowMs = 60000
 
@@ -125,9 +125,7 @@ export function useDesktopStream(props, canvasRef, releaseInput, onReady, onRefr
         const fullFrame = rect.x === 0 && rect.y === 0 &&
           rect.width === canvas.width && rect.height === canvas.height
         if (session.sequence === null && !fullFrame) continue
-        if (session.sequence !== null && rect.sequence !== ((session.sequence + 1) >>> 0) && !fullFrame) {
-          throw new Error('画面更新不连续')
-        }
+        // 跳帧后继续绘制增量帧，并以收到的序号作为新的同步基准。
         session.decodeStarted = Date.now()
         const image = await createImageBitmap(new Blob([new Uint8Array(buffer, 16)], { type: 'image/jpeg' }))
         try {
@@ -155,7 +153,19 @@ export function useDesktopStream(props, canvasRef, releaseInput, onReady, onRefr
     if (!isCurrent(session)) return
     if (typeof data !== 'string') {
       if (!session.ready || !(data instanceof ArrayBuffer)) throw new Error('画面协议无效')
-      if (session.frames.length + Number(session.decoding) >= maxPendingFrames) throw new Error('画面处理积压')
+      // 队列积压时优先清除旧帧，遇到新全帧则清掉其前面的全部待处理帧。
+      const canvas = canvasRef.value
+      const rect = readDesktopRectangle(data, canvas)
+      const isFullFrame = rect.x === 0 && rect.y === 0 && rect.width === canvas.width && rect.height === canvas.height
+      if (isFullFrame) {
+        session.frames.length = 0
+      } else if (session.frames.length >= maxPendingFrames) {
+        const oldFrameIndex = session.frames.findIndex((frame) => {
+          const oldRect = readDesktopRectangle(frame, canvas)
+          return !(oldRect.x === 0 && oldRect.y === 0 && oldRect.width === canvas.width && oldRect.height === canvas.height)
+        })
+        session.frames.splice(oldFrameIndex >= 0 ? oldFrameIndex : 0, 1)
+      }
       session.lastMessage = Date.now()
       session.frames.push(data)
       if (!session.decoding) void drawQueuedFrames(session)
@@ -196,14 +206,16 @@ export function useDesktopStream(props, canvasRef, releaseInput, onReady, onRefr
   function checkProgress(session) {
     if (!isCurrent(session)) return
     const now = Date.now()
-    if (refreshState.value === 'pending' && now - session.subscribedAt >= timeoutMs) {
+    if (!session.ready && now - session.subscribedAt >= timeoutMs) {
+      retry(session, '画面握手超时')
+    } else if (refreshState.value === 'pending' && now - session.subscribedAt >= timeoutMs) {
       retry(session, '等待完整画面超时')
     } else if (session.remoteState === 'connected' && now - session.lastMessage >= timeoutMs) {
-      retry(session, session.ready ? '画面连接无响应' : '画面握手超时')
+      retry(session, '画面连接无响应')
     } else if (session.decodeStarted && now - session.decodeStarted >= timeoutMs) {
       retry(session, '画面解码超时')
-    } else if (session.remoteState === 'connected' && now - session.connectedSince >= stableWindowMs) {
-      if (session.sequence === null) retry(session, '等待首帧超时')
+    } else if (session.remoteState === 'connected' && session.sequence === null && now - session.connectedSince >= timeoutMs) {
+      retry(session, '等待首帧超时')
     }
   }
 

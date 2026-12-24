@@ -149,6 +149,77 @@ func TestDesktopHubRetainsCachedFrameAcrossIdle(t *testing.T) {
 	}
 }
 
+func TestDesktopHubKeepsSubscriberWhenFrameChannelIsFull(t *testing.T) {
+	hub := NewDesktopHub(32, 24)
+	defer hub.Close()
+	frames, unsubscribe := hub.Subscribe()
+	defer unsubscribe()
+
+	hub.mu.Lock()
+	// 直接准备一个已完成覆盖的桌面，避免异步编码干扰背压场景。
+	hub.coverage.remaining = 0
+	hub.coverage.words = nil
+	var channel chan DesktopFrame
+	for candidate := range hub.subscribers {
+		channel = candidate
+		break
+	}
+	revision := hub.frameRevision
+	hub.mu.Unlock()
+	if channel == nil {
+		t.Fatal("desktop subscriber channel was not registered")
+	}
+
+	pixels := image.NewRGBA(image.Rect(0, 0, 32, 24))
+	for sequence := uint32(1); sequence <= 6; sequence++ {
+		hub.publishBatch(desktopFrameBatch{
+			pixels: pixels, recipients: []chan DesktopFrame{channel},
+			revision: revision, sequence: sequence,
+		})
+	}
+
+	first := receiveDesktopFrame(t, frames)
+	if first.Sequence != 5 {
+		t.Fatalf("first queued sequence = %d, want 5 after draining old frames", first.Sequence)
+	}
+	latest := receiveDesktopFrame(t, frames)
+	if latest.Sequence != 6 {
+		t.Fatalf("latest queued sequence = %d, want 6", latest.Sequence)
+	}
+	if latest.X != 0 || latest.Y != 0 || latest.Width != 32 || latest.Height != 24 {
+		t.Fatalf("latest frame bounds = (%d,%d %dx%d), want full desktop", latest.X, latest.Y, latest.Width, latest.Height)
+	}
+	if !hub.HasSubscribers() {
+		t.Fatal("subscriber was removed after frame channel backpressure")
+	}
+}
+
+func TestDesktopHubPublishesPartialInitialFrameAfterCoverageGrace(t *testing.T) {
+	hub := NewDesktopHub(32, 24)
+	defer hub.Close()
+	frames, unsubscribe := hub.Subscribe()
+	defer unsubscribe()
+
+	hub.Update(0, 0, image.NewRGBA(image.Rect(0, 0, 8, 8)))
+	select {
+	case frame := <-frames:
+		t.Fatalf("partial initial update published too early: %+v", frame)
+	case <-time.After(100 * time.Millisecond):
+	}
+
+	select {
+	case frame, ok := <-frames:
+		if !ok {
+			t.Fatal("desktop frame subscription closed during coverage grace")
+		}
+		if frame.X != 0 || frame.Y != 0 || frame.Width != 32 || frame.Height != 24 {
+			t.Fatalf("fallback frame bounds = (%d,%d %dx%d), want full desktop", frame.X, frame.Y, frame.Width, frame.Height)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for fallback initial frame")
+	}
+}
+
 func TestEncodeDesktopFrameHeader(t *testing.T) {
 	frame := DesktopFrame{X: 7, Y: 8, Width: 640, Height: 480, Sequence: 99, JPEG: []byte{1, 2, 3}}
 	payload := encodeDesktopFrame(frame)

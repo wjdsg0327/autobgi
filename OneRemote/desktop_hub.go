@@ -13,6 +13,9 @@ import (
 
 var ErrDesktopUnavailable = errors.New("RDP 桌面当前不可用")
 
+// desktopCoverageGrace 防止首帧因远端只上报局部区域而长期等待。
+const desktopCoverageGrace = 1500 * time.Millisecond
+
 type DesktopFrame struct {
 	X        int
 	Y        int
@@ -37,6 +40,7 @@ type DesktopHub struct {
 	mu                       sync.Mutex
 	frame                    *image.RGBA
 	coverage                 desktopFrameCoverage
+	coverageDeadline         time.Time
 	frameRevision            uint64
 	dirty                    image.Rectangle
 	sequence                 uint32
@@ -137,6 +141,12 @@ func (h *DesktopHub) Resize(width, height int) {
 	h.coverage = coverage
 	h.frame = next
 	h.frameRevision++
+	if len(h.subscribers) > 0 && coverage.remaining > 0 {
+		// 订阅期间发生尺寸变化时，同样给首帧兜底一个宽限期。
+		h.coverageDeadline = time.Now().Add(desktopCoverageGrace)
+	} else if coverage.remaining == 0 {
+		h.coverageDeadline = time.Time{}
+	}
 	if h.coverage.remaining == 0 {
 		h.dirty = next.Bounds()
 		if len(h.subscribers) > 0 {
@@ -168,8 +178,17 @@ func (h *DesktopHub) Update(x, y int, update *image.RGBA) {
 	if h.coverage.remaining > 0 {
 		h.coverage.add(destination, nil)
 		if h.coverage.remaining > 0 {
+			if h.coverageDeadline.IsZero() {
+				h.coverageDeadline = time.Now().Add(desktopCoverageGrace)
+			}
+			// 未凑满整屏覆盖时保持编码循环苏醒，宽限期结束后发布兜底首帧。
+			select {
+			case h.wake <- struct{}{}:
+			default:
+			}
 			return
 		}
+		h.coverageDeadline = time.Time{}
 		h.dirty = h.frame.Bounds()
 	} else if h.dirty.Empty() {
 		h.dirty = destination
@@ -183,7 +202,8 @@ func (h *DesktopHub) Update(x, y int, update *image.RGBA) {
 }
 
 func (h *DesktopHub) Subscribe() (<-chan DesktopFrame, func()) {
-	channel := make(chan DesktopFrame, 2)
+	// 缓冲适当放大，轻微的发送背压不至于触发丢帧恢复逻辑。
+	channel := make(chan DesktopFrame, 4)
 	h.mu.Lock()
 	select {
 	case <-h.stop:
@@ -199,6 +219,10 @@ func (h *DesktopHub) Subscribe() (<-chan DesktopFrame, func()) {
 	}
 	wasIdle := len(h.subscribers) == 0
 	h.subscribers[channel] = true
+	if h.coverage.remaining > 0 && h.coverageDeadline.IsZero() {
+		// 新订阅进入时若整屏覆盖尚未凑齐，开启首帧宽限期计时。
+		h.coverageDeadline = time.Now().Add(desktopCoverageGrace)
+	}
 	handler := h.subscriberChangeHandler
 	h.mu.Unlock()
 	select {
@@ -305,13 +329,39 @@ func (h *DesktopHub) encodeLoop() {
 				timerC = timer.C
 			}
 		case <-timerC:
+			h.releaseInitialCoverageIfDue()
 			h.encodeDirtyFrame()
 			timer = nil
 			timerC = nil
+			h.mu.Lock()
+			coverageDeadline := h.coverageDeadline
+			coveragePending := h.frame != nil && h.coverage.remaining > 0 && len(h.subscribers) > 0
+			h.mu.Unlock()
+			if coveragePending && !coverageDeadline.IsZero() {
+				delay := time.Until(coverageDeadline)
+				if delay < 0 {
+					delay = 0
+				}
+				timer = time.NewTimer(delay)
+				timerC = timer.C
+			}
 		case <-h.stop:
 			return
 		}
 	}
+}
+
+// releaseInitialCoverageIfDue 在首帧覆盖等待超时后发布当前缓存画面。
+func (h *DesktopHub) releaseInitialCoverageIfDue() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.frame == nil || h.coverage.remaining == 0 || len(h.subscribers) == 0 || h.coverageDeadline.IsZero() || time.Now().Before(h.coverageDeadline) {
+		return
+	}
+	h.coverage.remaining = 0
+	h.coverage.words = nil
+	h.coverageDeadline = time.Time{}
+	h.dirty = h.frame.Bounds()
 }
 
 type desktopFrameBatch struct {
@@ -373,7 +423,6 @@ func (h *DesktopHub) publishBatch(batch desktopFrameBatch) {
 		h.mu.Unlock()
 		return
 	}
-	var onIdle func()
 	for _, channel := range batch.recipients {
 		if _, exists := h.subscribers[channel]; !exists {
 			continue
@@ -384,14 +433,24 @@ func (h *DesktopHub) publishBatch(batch desktopFrameBatch) {
 				h.subscribers[channel] = false
 				continue
 			default:
+				// 浏览器短暂卡顿时丢弃积压帧，保留订阅并要求下一次发送全帧。
+				for len(channel) > 0 {
+					<-channel
+				}
+				h.subscribers[channel] = true
+				// 排空后通道必然有空间，先送出最新帧；部分帧仍保留全帧标记。
+				channel <- frame
+				if frame.X == 0 && frame.Y == 0 && h.frame != nil {
+					bounds := h.frame.Bounds()
+					if frame.Width == bounds.Dx() && frame.Height == bounds.Dy() {
+						h.subscribers[channel] = false
+					}
+				}
 			}
+			continue
 		}
-		onIdle = h.removeSubscriberLocked(channel)
 	}
 	h.mu.Unlock()
-	if onIdle != nil {
-		go onIdle()
-	}
 }
 
 func (h *DesktopHub) encodeDirtyFrame() {
