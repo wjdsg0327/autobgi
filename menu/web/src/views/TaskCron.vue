@@ -189,6 +189,30 @@
                     <a-alert v-if="genshinUpdateParseError" type="warning" show-icon :message="genshinUpdateParseError" />
                     <span class="maa-field-help">自动读取 BetterGI / ABGI 默认游戏目录执行正式更新；无论是否有新版本或更新是否成功，结束后按开关执行通知和关机。</span>
                   </div>
+                  <div v-else-if="isSendTextNoticeTask" class="maa-cron-fields">
+                    <div class="maa-cron-field">
+                      <span class="maa-field-label">消息渠道</span>
+                      <a-select
+                        v-model:value="sendTextNoticeForm.channel"
+                        :options="SEND_TEXT_NOTICE_CHANNEL_OPTIONS"
+                        class="pink-input"
+                        @change="syncSendTextNoticeData"
+                      />
+                    </div>
+                    <div class="maa-cron-field">
+                      <span class="maa-field-label">消息内容 <em>*</em></span>
+                      <a-textarea
+                        v-model:value="sendTextNoticeForm.text"
+                        :rows="4"
+                        placeholder="填写要原样发送的纯文本消息"
+                        allow-clear
+                        class="pink-input"
+                        @change="syncSendTextNoticeData"
+                      />
+                    </div>
+                    <a-alert v-if="sendTextNoticeParseError" type="warning" show-icon :message="sendTextNoticeParseError" />
+                    <span class="maa-field-help">复用全局通知配置中的接收目标，按原样发送纯文本，不附加时间戳或模板。</span>
+                  </div>
                   <div v-else-if="isZzzTask" class="maa-cron-fields"> <!-- 为绝区零任务提供可视化运行参数。 -->
                     <a-checkbox v-model:checked="zzzUseDefaults" :disabled="zzzLoading" @change="handleZzzDefaultsChange">使用绝区零模块已保存的默认选项</a-checkbox> <!-- 留空任务参数时由后端读取最新默认配置。 -->
                     <ZzzRunOptions v-model="zzzCronForm" :instances="zzzInstances" :loading="zzzLoading" :disabled="zzzUseDefaults || zzzLoading" @update:model-value="zzzParseError = ''" /> <!-- 复用多账号和关闭游戏控件。 -->
@@ -852,6 +876,13 @@ import { getTaskDisplayName } from '@/utils/workshopDisplay.mjs' // 统一展示
 import ZzzRunOptions from '@/components/ZzzRunOptions.vue' // 复用绝区零运行选项组件。
 import { zzzDefaultOptions, zzzErrorMessage, zzzOneDragonApi, zzzOptionsError } from '@/utils/zzzOneDragonApi' // 复用已鉴权的绝区零配置接口。
 import { parseGenshinUpdateData, serializeGenshinUpdateData, formatGenshinUpdateDescription } from '@/utils/genshinUpdateCron.mjs'
+import {
+  SEND_TEXT_NOTICE_TASK,
+  SEND_TEXT_NOTICE_CHANNEL_OPTIONS,
+  parseSendTextNoticeData,
+  serializeSendTextNoticeData,
+  formatSendTextNoticeDescription
+} from '@/utils/sendTextNoticeCron.mjs'
 import { parseOBSActionData, serializeOBSActionData, validateOBSActionData } from '@/utils/obsAutomation.mjs'
 import { resolveEntry } from '@/utils/maa/maaPipeline'
 import {
@@ -1294,6 +1325,23 @@ const syncGenshinUpdateData = () => {
   formState.data = serializeGenshinUpdateData(genshinUpdateForm)
 }
 // 判断当前是否为望月今日胚子检测任务。
+const isSendTextNoticeTask = computed(() => formState.name === SEND_TEXT_NOTICE_TASK)
+const sendTextNoticeForm = reactive({ channel: '', text: '' })
+const sendTextNoticeParseError = ref('')
+const resetSendTextNoticeForm = () => {
+  Object.assign(sendTextNoticeForm, { channel: '', text: '' })
+  sendTextNoticeParseError.value = ''
+}
+const applySendTextNoticeData = data => {
+  const parsed = parseSendTextNoticeData(data)
+  Object.assign(sendTextNoticeForm, { channel: parsed.channel, text: parsed.text })
+  sendTextNoticeParseError.value = parsed.error
+}
+const syncSendTextNoticeData = () => {
+  if (!isSendTextNoticeTask.value) return
+  sendTextNoticeParseError.value = ''
+  formState.data = serializeSendTextNoticeData(sendTextNoticeForm)
+}
 const isMoongazerArtifactTask = computed(() => formState.name === MOONGAZER_ARTIFACT_TASK)
 const moongazerArtifactForm = reactive({ uid: 0, substats: [] })
 const resetMoongazerArtifactForm = () => {
@@ -1706,6 +1754,7 @@ const compareTaskCronByNextTime = (a, b) => {
 
 const formatTaskData = item => {
   if (item?.name === '更新原神') return formatGenshinUpdateDescription(item.data)
+  if (item?.name === SEND_TEXT_NOTICE_TASK) return formatSendTextNoticeDescription(item.data)
   if (item?.name === AI_MONITOR_TASK) return aiMonitorSummary(item.aiMonitor) // 卡片和悬浮提示共用公开内容。
   if (item?.name === MOONGAZER_ARTIFACT_TASK) return formatMoongazerArtifactDescription(item.data)
   // 名称实时取自规则目录，改名或停用后均保留相同的排班引用。
@@ -2341,6 +2390,7 @@ const loadMaaCronOptions = async () => {
 
 const handleTaskNameChange = name => {
   resetAiMonitorForm() // 结束上一个监控任务的编辑，清空未提交的密钥。
+  resetSendTextNoticeForm()
   resetZzzCronForm() // 切换任务时取消旧绝区零配置读取。
   if (name === 'ZZZ一条龙') loadZzzCronOptions() // 选择绝区零任务后加载默认配置和账号。
   formState.data = ''
@@ -2520,6 +2570,7 @@ const getTaskCronApiError = error => {
 
 const resetForm = () => {
   resetAiMonitorForm() // 取消或保存成功后立即清空新密钥。
+  resetSendTextNoticeForm()
   resetGenshinUpdateForm()
   resetZzzCronForm() // 新建或保存成功后清理绝区零专用状态。
   resetScheduleForm() // 新建或保存成功后恢复默认 Cron 调度方式。
@@ -2543,6 +2594,8 @@ const startEdit = (record) => {
   resetAiMonitorForm(record.name === AI_MONITOR_TASK ? record.aiMonitor : null) // 编辑时密钥一律留空。
   resetGenshinUpdateForm()
   if (record.name === '更新原神') applyGenshinUpdateData(record.data || '')
+  resetSendTextNoticeForm()
+  if (record.name === SEND_TEXT_NOTICE_TASK) applySendTextNoticeData(record.data || '')
   resetZzzCronForm() // 切换编辑目标时取消旧绝区零账号请求。
   editingTaskId.value = record.id
   formState.id = record.id
@@ -2587,6 +2640,7 @@ const applyPreset = (spec) => {
 
 const applyParamExample = () => {
   if (isGenshinUpdateTask.value) { applyGenshinUpdateData(selectedTaskMeta.value?.param_example || ''); return }
+  if (isSendTextNoticeTask.value) { applySendTextNoticeData(selectedTaskMeta.value?.param_example || ''); syncSendTextNoticeData(); return }
   if (isZzzTask.value) { applyZzzCronData(selectedTaskMeta.value?.param_example || ''); return } // 示例参数同步到专用选项控件。
   if (isMoongazerArtifactTask.value) { applyMoongazerArtifactData(selectedTaskMeta.value?.param_example || ''); return }
   if (!selectedTaskMeta.value?.param_example) {
@@ -2608,6 +2662,12 @@ const getTaskDataError = () => {
     if (genshinUpdateParseError.value) return genshinUpdateParseError.value
     syncGenshinUpdateData()
     return parseGenshinUpdateData(formState.data).error
+  }
+  if (isSendTextNoticeTask.value) {
+    if (sendTextNoticeParseError.value) return sendTextNoticeParseError.value
+    if (!String(sendTextNoticeForm.text || '').trim()) return '请填写要发送的消息内容'
+    syncSendTextNoticeData()
+    return parseSendTextNoticeData(formState.data).error
   }
   if (isAiMonitorTask.value) return aiMonitorDraftError(aiMonitorForm, savedAiMonitor.value) // 按当前任务校验独立模型配置。
   if (isAutomationFlowTask.value) return automationBindingError.value

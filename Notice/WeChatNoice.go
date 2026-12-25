@@ -9,52 +9,57 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
+	"strings"
 )
 
 // 向企业微信发送通知（文本）
 func sendWeChatNotification(content string) {
+	if err := sendWeChatTextMessage(content); err != nil {
+		autoLog.Sugar.Error("企业微信文本发送失败:", err)
+	} else {
+		autoLog.Sugar.Info("企业微信机器人配置成功: 200 OK")
+	}
+}
 
-	// 通知内容
+func sendWeChatTextMessage(content string) error {
+	webhook := strings.TrimSpace(config.Cfg.Notice.Wechat)
+	if webhook == "" {
+		return errors.New("企业微信 Webhook 地址未配置")
+	}
+
 	message := map[string]interface{}{
 		"msgtype": "text",
 		"text": map[string]string{
-			//"content": "BetterGI 已经关闭:\n" + Config.Content + "/test",
 			"content": content,
 		},
 	}
 	jsonData, err := json.Marshal(message)
 	if err != nil {
-		autoLog.Sugar.Error("Error marshaling JSON:", err)
-		return
+		return fmt.Errorf("marshal JSON: %w", err)
 	}
 
 	client := &http.Client{}
-
-	req, err := http.NewRequest("POST", config.Cfg.Notice.Wechat, bytes.NewBuffer(jsonData))
+	req, err := http.NewRequest("POST", webhook, bytes.NewBuffer(jsonData))
 	if err != nil {
-
-		autoLog.Sugar.Error("sendWeChatNotification Error creating request:", err)
-		return
+		return fmt.Errorf("create request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := client.Do(req)
 	if err != nil {
-		autoLog.Sugar.Error("sendWeChatNotification Error sending request:", err)
-		return
+		return fmt.Errorf("send request: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != 200 {
-		autoLog.Sugar.Error("企业微信机器人配置错误:", resp.Status)
-
-	} else {
-		autoLog.Sugar.Info("企业微信机器人配置成功:", resp.Status)
+		return fmt.Errorf("企业微信机器人返回状态码: %s", resp.Status)
 	}
+	return nil
 }
 
 // 向企业微信发送通知（图片）
