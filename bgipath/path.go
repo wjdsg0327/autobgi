@@ -55,7 +55,7 @@ func ResolveBetterGIUserSubpath(betterGIAddress string, elem ...string) (string,
 					return "", err
 				}
 			}
-			if current, err = filepath.EvalSymlinks(current); err != nil {
+			if current, err = EvalPath(current); err != nil {
 				return "", err
 			}
 		} else if !errors.Is(statErr, os.ErrNotExist) {
@@ -68,7 +68,7 @@ func ResolveBetterGIUserSubpath(betterGIAddress string, elem ...string) (string,
 				if resolveErr != nil {
 					return "", resolveErr
 				}
-				current, err = filepath.EvalSymlinks(target)
+				current, err = EvalPath(target)
 				if err != nil {
 					return "", err
 				}
@@ -90,7 +90,7 @@ func UserDirOrDefault(betterGIAddress string) string {
 
 // resolveDirectory 解析链接并确认目标是现存目录。
 func resolveDirectory(path string) (string, error) {
-	real, err := filepath.EvalSymlinks(path)
+	real, err := EvalPath(path)
 	if err != nil {
 		return "", err
 	}
@@ -151,13 +151,13 @@ func walkFollow(physical, logical string, ancestors map[string]bool, fn fs.WalkD
 			}
 			continue
 		}
-		if info.Mode()&os.ModeSymlink != 0 {
+		if isPathLink(child, info) {
 			target, targetErr := os.Stat(child)
 			if targetErr != nil {
 				continue
 			}
 			if target.IsDir() {
-				real, evalErr := filepath.EvalSymlinks(child)
+				real, evalErr := EvalPath(child)
 				if evalErr != nil || ancestors[real] {
 					continue
 				}
@@ -185,7 +185,7 @@ func walkFollow(physical, logical string, ancestors map[string]bool, fn fs.WalkD
 			return err
 		}
 		if info.IsDir() {
-			real, evalErr := filepath.EvalSymlinks(child)
+			real, evalErr := EvalPath(child)
 			if evalErr != nil {
 				continue
 			}

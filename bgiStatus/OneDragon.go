@@ -621,7 +621,7 @@ func writeOneDragonConfig(configData OneDragonConfig, expectedRevision string) (
 	}
 	// 与原生任务设置同样使用同目录原子替换，避免读取到不完整的一条龙文件。
 	// 写入实际目标，避免将用户同步配置用的文件链接替换成普通文件。
-	path, err = filepath.EvalSymlinks(path)
+	path, err = bgipath.EvalPath(path)
 	if err != nil {
 		return OneDragonConfigRevision{}, err
 	}

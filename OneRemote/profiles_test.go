@@ -110,6 +110,49 @@ func TestProfileStorePreservesPasswordAndMasksCiphertext(t *testing.T) {
 	}
 }
 
+func TestProfileStorePersistsDisableMachineStartup(t *testing.T) {
+	store := NewProfileStore(filepath.Join(t.TempDir(), "profiles.json"))
+	defaultProfile, err := store.Create(ProfileInput{Name: "Default", Username: "default-user", Password: "pw"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if defaultProfile.DisableMachineStartup {
+		t.Fatal("DisableMachineStartup default should be false")
+	}
+
+	created, err := store.Create(ProfileInput{
+		Name: "Startup", Username: "startup-user", Password: "pw", DisableMachineStartup: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored, err := store.Get(created.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !stored.DisableMachineStartup || !created.DisableMachineStartup {
+		t.Fatalf("created DisableMachineStartup was not persisted: stored=%+v view=%+v", stored, created)
+	}
+
+	updated, err := store.Update(created.ID, ProfileInput{
+		Name: "Startup", Username: "startup-user", Width: 1920, Height: 1080,
+		DisableMachineStartup: false,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.DisableMachineStartup {
+		t.Fatal("updated DisableMachineStartup should be false")
+	}
+	stored, err = store.Get(created.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stored.DisableMachineStartup {
+		t.Fatal("updated DisableMachineStartup was not persisted")
+	}
+}
+
 func TestProfileStoreReadsTransitionalVersionTwoAndRewritesCurrentVersion(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "one_remote_profiles.json")
 	data := `{

@@ -85,16 +85,16 @@ func resolveRouteCooldownRecord(name string) (string, error) { // 校验账户�
 	if address == "" || !filepath.IsAbs(address) {           // 禁止空配置或相对目录回退到当前工作目录。
 		return "", newRouteCooldownError(http.StatusServiceUnavailable, "collection_script_unavailable", "请先配置有效的 BetterGI 绝对路径", nil) // 提示修复基础配置。
 	} // 结束配置检查。
-	scriptPath, err := filepath.EvalSymlinks(filepath.Join(bgipath.UserDirOrDefault(address), "JsScript", "采集cd管理")) // 解析脚本根目录的真实位置。
-	if err != nil {                                                                                                  // 脚本不存在或无法访问时停止操作。
+	scriptPath, err := bgipath.EvalPath(filepath.Join(bgipath.UserDirOrDefault(address), "JsScript", "采集cd管理")) // 解析脚本根目录的真实位置。
+	if err != nil {                                                                                             // 脚本不存在或无法访问时停止操作。
 		return "", newRouteCooldownError(http.StatusServiceUnavailable, "collection_script_unavailable", "无法访问采集cd管理脚本", err) // 返回脚本不可用错误。
 	} // 结束脚本目录检查。
 	pathingInfo, err := os.Lstat(filepath.Join(scriptPath, "pathing")) // 直接检查根目录类型，识别 Windows 上不标记为符号链接的目录联接。
 	if err != nil || !pathingInfo.IsDir() {                            // 路线根目录必须是普通目录，不能借目录联接扩大操作范围。
 		return "", newRouteCooldownError(http.StatusServiceUnavailable, "collection_script_unavailable", "采集路线目录必须是普通文件夹，不能使用目录链接", err) // 在处理路线之前明确拒绝异常根目录。
 	} // 结束路线根目录类型校验。
-	pathingPath, err := filepath.EvalSymlinks(filepath.Join(scriptPath, "pathing")) // 校验路线根目录本身的链接目标。
-	if err != nil || !routeCooldownPathWithin(scriptPath, pathingPath) {            // 禁止路线根目录链接到配置脚本目录之外。
+	pathingPath, err := bgipath.EvalPath(filepath.Join(scriptPath, "pathing")) // 校验路线根目录本身的链接目标。
+	if err != nil || !routeCooldownPathWithin(scriptPath, pathingPath) {       // 禁止路线根目录链接到配置脚本目录之外。
 		return "", newRouteCooldownError(http.StatusServiceUnavailable, "collection_script_unavailable", "采集路线目录不存在或真实路径超出脚本范围", err) // 拒绝不受当前脚本管理的路线根目录。
 	} // 结束路线根目录范围检查。
 	recordInfo, err := os.Lstat(filepath.Join(scriptPath, "record")) // 检查记录根目录，避免依赖目录联接的隐式解析行为。
@@ -104,8 +104,8 @@ func resolveRouteCooldownRecord(name string) (string, error) { // 校验账户�
 	if !recordInfo.IsDir() { // 拒绝记录根目录上的符号链接和 Windows 目录联接。
 		return "", newRouteCooldownError(http.StatusBadRequest, "invalid_cooldown_name", "采集记录目录必须是普通文件夹，不能使用目录链接", nil) // 保证记录根目录具有明确的存储范围。
 	} // 结束记录根目录类型校验。
-	recordRoot, err := filepath.EvalSymlinks(filepath.Join(scriptPath, "record")) // 解析记录根目录并检查符号链接目标。
-	if err != nil {                                                               // 缺少记录目录时不创建任何记录。
+	recordRoot, err := bgipath.EvalPath(filepath.Join(scriptPath, "record")) // 解析记录根目录并检查符号链接目标。
+	if err != nil {                                                          // 缺少记录目录时不创建任何记录。
 		return "", newRouteCooldownError(http.StatusNotFound, "cooldown_record_not_found", "未找到采集账户记录目录", err) // 保持原有文件结构不变。
 	} // 结束记录目录读取检查。
 	if !routeCooldownPathWithin(scriptPath, recordRoot) { // 禁止记录目录链接到脚本目录之外。
@@ -118,15 +118,15 @@ func resolveRouteCooldownRecord(name string) (string, error) { // 校验账户�
 	if !accountInfo.IsDir() { // 仅允许真实的账户文件夹作为写入位置。
 		return "", newRouteCooldownError(http.StatusBadRequest, "invalid_cooldown_name", "账户记录目录必须是普通文件夹，不能使用目录链接", nil) // 明确拒绝跨账户目录别名。
 	} // 结束账户目录类型校验。
-	accountPath, err := filepath.EvalSymlinks(filepath.Join(recordRoot, name)) // 解析所选账户的真实目录。
-	if err != nil {                                                            // 不存在的账户没有可供重置的记录。
+	accountPath, err := bgipath.EvalPath(filepath.Join(recordRoot, name)) // 解析所选账户的真实目录。
+	if err != nil {                                                       // 不存在的账户没有可供重置的记录。
 		return "", newRouteCooldownError(http.StatusNotFound, "cooldown_record_not_found", "未找到所选账户的记录目录", err) // 返回账户记录不存在。
 	} // 结束账户目录解析检查。
 	if !routeCooldownPathWithin(recordRoot, accountPath) || !samePath(filepath.Join(recordRoot, name), accountPath) { // 防止账户目录通过链接切换到其他账户或外部目录。
 		return "", newRouteCooldownError(http.StatusBadRequest, "invalid_cooldown_name", "账户记录目录的真实路径与所选账户不一致", nil) // 保证不同账户的记录目录相互隔离。
 	} // 结束账户目录范围检查。
-	recordPath, err := filepath.EvalSymlinks(filepath.Join(accountPath, "record.json")) // 解析最终记录文件的真实位置。
-	if err != nil {                                                                     // 缺少当前格式记录时不生成或迁移旧文件。
+	recordPath, err := bgipath.EvalPath(filepath.Join(accountPath, "record.json")) // 解析最终记录文件的真实位置。
+	if err != nil {                                                                // 缺少当前格式记录时不生成或迁移旧文件。
 		return "", newRouteCooldownError(http.StatusNotFound, "cooldown_record_not_found", "未找到当前账户的 record.json，请先运行采集脚本生成记录", err) // 明确说明缺少可重置文件。
 	} // 结束记录文件解析检查。
 	if !routeCooldownPathWithin(accountPath, recordPath) { // 防止记录文件链接到其他账户或外部目录。

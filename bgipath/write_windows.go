@@ -33,7 +33,7 @@ func WriteFilePreserveHardlink(path string, data []byte, perm os.FileMode) error
 			return closeErr
 		}
 		if info.NumberOfLinks > 1 {
-			real, evalErr := filepath.EvalSymlinks(path)
+			real, evalErr := EvalPath(path)
 			if evalErr != nil {
 				return evalErr
 			}

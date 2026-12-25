@@ -427,7 +427,7 @@ func resolveCollectionBlacklistFile(root *os.Root, fileName string) (*collection
 	}
 
 	linkPath := filepath.Join(root.Name(), fileName)
-	resolvedPath, err := filepath.EvalSymlinks(linkPath)
+	resolvedPath, err := bgipath.EvalPath(linkPath)
 	if err != nil {
 		return nil, newCollectionBlacklistError(http.StatusUnprocessableEntity, "invalid_blacklist_file", "黑名单软链接目标不存在或无法访问", err)
 	}

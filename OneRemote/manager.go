@@ -409,11 +409,24 @@ func (m *SessionManager) connectProfile(profileID string, showWindow, runOnConne
 	notifyWindowProfiles()
 
 	autoLog.Sugar.Infof("[OneRemote] 内置 RDP 已连接: profile=%s user=%s", profile.Name, profile.Username)
+	if profile.DisableMachineStartup {
+		go m.ensureProfileMachineStartupPolicy(profile)
+	}
 	if runOnConnect {
 		go m.runAutoOnConnect(profileID, generation, profile)
 	}
 	go m.waitForDisconnect(profileID, generation, cancel, events)
 	return nil
+}
+
+// ensureProfileMachineStartupPolicy 在用户配置单元生成后尽力补写机器级启动策略。
+func (m *SessionManager) ensureProfileMachineStartupPolicy(profile Profile) {
+	if !profile.DisableMachineStartup {
+		return
+	}
+	if err := setWindowsUserMachineStartupFunc(profile.Domain, profile.Username, true); err != nil {
+		autoLog.Sugar.Warnf("[OneRemote] 写入档案机器级开机自启策略失败，继续保持 RDP 连接: profile=%s user=%s err=%v", profile.ID, profile.Username, err)
+	}
 }
 
 // setInitialFailureClass 在初次启动返回错误前保存分类及下一步操作。
@@ -1538,6 +1551,9 @@ func (m *SessionManager) markReconnectConnected(profileID string, generation uin
 		}
 	}()
 	notifyWindowProfiles()
+	if profile.DisableMachineStartup {
+		go m.ensureProfileMachineStartupPolicy(profile)
+	}
 	go m.runAutoOnConnect(profileID, generation, profile)
 	go m.waitForDisconnect(profileID, generation, cancel, events)
 }

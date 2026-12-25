@@ -106,13 +106,13 @@ func settingsGroupPath(root, groupName string) (string, error) { // 将组名限
 	if err != nil {
 		return "", fmt.Errorf("解析配置组目录失败：%w", err)
 	}
-	path := filepath.Join(directory, groupName+".json")      // 组名按文件名解析而非 JSON 展示名称。
-	actualDirectory, err := filepath.EvalSymlinks(directory) // 解析配置组目录的真实位置。
-	if err != nil {                                          // 处理配置组目录不存在等情况。
+	path := filepath.Join(directory, groupName+".json") // 组名按文件名解析而非 JSON 展示名称。
+	actualDirectory, err := bgipath.EvalPath(directory) // 解析包含 Junction 的配置组目录真实位置。
+	if err != nil {                                     // 处理配置组目录不存在等情况。
 		return "", fmt.Errorf("读取配置组目录失败：%w", err) // 提供明确读取原因。
 	} // 完成目录解析检查。
-	actualPath, err := filepath.EvalSymlinks(path) // 确认目标文件已存在并解析符号链接。
-	if os.IsNotExist(err) {                        // 不允许保存时自动新建配置组。
+	actualPath, err := bgipath.EvalPath(path) // 确认目标文件已存在并解析符号链接及 Junction。
+	if os.IsNotExist(err) {                   // 不允许保存时自动新建配置组。
 		return "", settingsError(404, "配置组不存在，请重新选择") // 要求前端刷新已有实例。
 	} // 完成目标不存在检查。
 	if err != nil { // 处理无法访问配置文件的情况。

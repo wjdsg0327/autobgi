@@ -210,7 +210,7 @@ func pickupDirectories(root string) (string, string, error) { // 计算源模板
 
 func listPickupFiles(directory string, added map[string]bool) ([]PickupItem, error) { // 遍历一个拾取模板目录。
 	result := []PickupItem{}                      // 初始化稳定数组。
-	if _, err := os.Stat(directory); err != nil { // 检查目录是否存在。
+	if _, err := os.Stat(directory); err != nil { // 跟随父级 Junction 检查模板目录是否存在。
 		if errors.Is(err, os.ErrNotExist) { // 缺少目录视为空模板目录。
 			return result, nil // 返回空列表。
 		} // 结束缺少目录处理。
@@ -286,7 +286,7 @@ func rejectPickupSymlinkComponents(directory, target string) error { // 检查�
 	if err != nil {                                  // 检查相对路径计算。
 		return newHoeingManagementError(http.StatusBadRequest, "拾取模板路径不能越界") // 返回路径错误。
 	} // 结束相对路径计算。
-	current := directory                                                       // 从模板根目录开始检查。
+	current := directory                                                       // 从模板根目录内部开始检查，不拒绝其父级 Junction。
 	for _, part := range strings.Split(relative, string(filepath.Separator)) { // 逐级检查路径组件。
 		if part == "" || part == "." { // 跳过空组件和当前目录。
 			continue // 继续检查后续组件。

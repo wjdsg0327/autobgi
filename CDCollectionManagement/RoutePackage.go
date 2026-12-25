@@ -2,6 +2,7 @@ package CDCollectionManagement
 
 import (
 	"archive/zip"
+	"auto-bgi/bgipath"
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
@@ -762,7 +763,7 @@ func resolvePathingRoot() (string, error) {
 	if !info.IsDir() {
 		return "", newRoutePackageError(http.StatusInternalServerError, "pathing_unavailable", "采集路线根路径不是目录", nil)
 	}
-	resolvedPath, err := filepath.EvalSymlinks(rootPath)
+	resolvedPath, err := bgipath.EvalPath(rootPath)
 	if err != nil {
 		return "", newRoutePackageError(http.StatusInternalServerError, "pathing_unavailable", "解析采集路线根目录失败", err)
 	}
@@ -775,7 +776,7 @@ func resolveExistingDirectoryInRoot(rootPath, requestedPath string) (string, err
 		cleanPath = rootPath
 	}
 	cleanPath = filepath.Clean(cleanPath)
-	resolvedPath, err := filepath.EvalSymlinks(cleanPath)
+	resolvedPath, err := bgipath.EvalPath(cleanPath)
 	if err != nil {
 		return "", newRoutePackageError(http.StatusBadRequest, "invalid_target_path", "目标目录不存在或无法访问", err)
 	}
@@ -802,7 +803,7 @@ func resolveExistingRegularFileInRoot(rootPath, requestedPath string) (string, e
 	if lstatInfo.Mode()&os.ModeSymlink != 0 || !lstatInfo.Mode().IsRegular() {
 		return "", newRoutePackageError(http.StatusBadRequest, "invalid_file_path", "导出路线必须是普通文件且不能是符号链接", nil)
 	}
-	resolvedPath, err := filepath.EvalSymlinks(cleanPath)
+	resolvedPath, err := bgipath.EvalPath(cleanPath)
 	if err != nil {
 		return "", newRoutePackageError(http.StatusBadRequest, "invalid_file_path", "解析导出路线失败", err)
 	}

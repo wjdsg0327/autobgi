@@ -1,6 +1,7 @@
 package CDCollectionManagement
 
 import (
+	"auto-bgi/bgipath"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -211,11 +212,11 @@ func resolveAutomationRouteFolder(folderID string) (string, error) {
 		return "", fmt.Errorf("采集文件夹标识不是普通文件夹")
 	}
 
-	resolvedRoot, err := filepath.EvalSymlinks(rootPath)
+	resolvedRoot, err := bgipath.EvalPath(rootPath)
 	if err != nil {
 		return "", fmt.Errorf("解析采集根目录失败: %w", err)
 	}
-	resolvedFolder, err := filepath.EvalSymlinks(folderPath)
+	resolvedFolder, err := bgipath.EvalPath(folderPath)
 	if err != nil {
 		return "", fmt.Errorf("解析采集文件夹失败: %w", err)
 	}

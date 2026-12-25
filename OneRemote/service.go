@@ -169,10 +169,10 @@ func WriteRDPProfile(context *gin.Context, id string, input ProfileInput) {
 	var err error
 	status := http.StatusOK
 	if id == "" {
-		profile, err = defaultProfileStore.create(input, applyCreatedProfileVisibility)
+		profile, err = defaultProfileStore.create(input, applyCreatedProfileSystemSettings)
 		status = http.StatusCreated
 	} else {
-		profile, err = defaultManager.UpdateProfile(id, input, applyUpdatedProfileVisibility)
+		profile, err = defaultManager.UpdateProfile(id, input, applyUpdatedProfileSystemSettings)
 	}
 	if err != nil {
 		writeProfileError(context, err)
@@ -189,15 +189,31 @@ func DeleteProfile(context *gin.Context) {
 		writeProfileError(context, err)
 		return
 	}
+	hiddenRestored := false
+	startupRestored := false
 	if profile.HideFromLogin {
-		if err := setWindowsUserHidden(profile.Domain, profile.Username, false); err != nil {
+		if err := setWindowsUserHiddenFunc(profile.Domain, profile.Username, false); err != nil {
 			writeProfileError(context, err)
 			return
 		}
+		hiddenRestored = true
+	}
+	if profile.DisableMachineStartup {
+		if err := setWindowsUserMachineStartupFunc(profile.Domain, profile.Username, false); err != nil {
+			if hiddenRestored {
+				_ = setWindowsUserHiddenFunc(profile.Domain, profile.Username, true)
+			}
+			writeProfileError(context, err)
+			return
+		}
+		startupRestored = true
 	}
 	if err := defaultManager.deleteStoredProfile(id); err != nil {
-		if profile.HideFromLogin {
-			_ = setWindowsUserHidden(profile.Domain, profile.Username, true)
+		if startupRestored {
+			_ = setWindowsUserMachineStartupFunc(profile.Domain, profile.Username, true)
+		}
+		if hiddenRestored {
+			_ = setWindowsUserHiddenFunc(profile.Domain, profile.Username, true)
 		}
 		writeProfileError(context, err)
 		return
@@ -236,7 +252,8 @@ func GetRDPStatus(context *gin.Context) {
 				"accounts": protectedAccounts,
 				"error":    protectionError,
 			},
-			"resources": defaultManager.ResourceStatus(),
+			"resources":     defaultManager.ResourceStatus(),
+			"commonStartup": inspectCommonStartupFolder(),
 		},
 	})
 }

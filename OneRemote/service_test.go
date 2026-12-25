@@ -454,3 +454,33 @@ func TestMaxConnectionsHTTPAndDesktopStatus(t *testing.T) {
 		t.Fatalf("零值断开会话 ID 不应透传: %+v", connectedMessage)
 	}
 }
+
+func TestGetRDPStatusIncludesCommonStartup(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	originalManager := defaultManager
+	defaultManager = NewSessionManager(NewProfileStore(filepath.Join(t.TempDir(), "profiles.json")), func() int { return 3389 }, (&fakeClientFactory{}).create)
+	t.Cleanup(func() { defaultManager = originalManager })
+	withIdentityProvider(t, &fakeIdentityProvider{})
+
+	recorder := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(recorder)
+	context.Request = httptest.NewRequest(http.MethodGet, "/api/oneRemote/status", nil)
+	GetRDPStatus(context)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status code = %d, body = %s", recorder.Code, recorder.Body.String())
+	}
+	var response struct {
+		Data struct {
+			CommonStartup struct {
+				Path  string   `json:"path"`
+				Items []string `json:"items"`
+			} `json:"commonStartup"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
+		t.Fatal(err)
+	}
+	if response.Data.CommonStartup.Path == "" || response.Data.CommonStartup.Items == nil {
+		t.Fatalf("commonStartup = %+v, want path and items", response.Data.CommonStartup)
+	}
+}

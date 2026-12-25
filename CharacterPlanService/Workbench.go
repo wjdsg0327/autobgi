@@ -116,7 +116,7 @@ func checkedGroupPath(group string) (string, error) {
 		return "", fmt.Errorf("配置组名称不合法")
 	}
 	root := filepath.Join(bgipath.UserDirOrDefault(config.Cfg.BetterGIAddress), "ScriptGroup")
-	resolvedRoot, err := filepath.EvalSymlinks(root)
+	resolvedRoot, err := bgipath.EvalPath(root)
 	if err != nil {
 		return "", fmt.Errorf("读取配置组目录失败: %w", err)
 	}
@@ -128,7 +128,7 @@ func checkedGroupPath(group string) (string, error) {
 	if !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 {
 		return "", fmt.Errorf("配置组 %s 必须是普通 JSON 文件", group)
 	}
-	resolved, err := filepath.EvalSymlinks(path)
+	resolved, err := bgipath.EvalPath(path)
 	if err != nil {
 		return "", err
 	}

@@ -1,6 +1,7 @@
 package CDCollectionManagement
 
 import (
+	"auto-bgi/bgipath"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -123,11 +124,11 @@ func validateRouteTogglePath(rawPath string, disabled bool) (sourcePath, targetP
 	}
 
 	// 解析真实路径，防止父级目录中的符号链接把操作引到采集根目录之外。
-	resolvedRoot, err := filepath.EvalSymlinks(rootPath)
+	resolvedRoot, err := bgipath.EvalPath(rootPath)
 	if err != nil {
 		return "", "", fmt.Errorf("解析采集路线根目录失败: %w", err)
 	}
-	resolvedSource, err := filepath.EvalSymlinks(cleanPath)
+	resolvedSource, err := bgipath.EvalPath(cleanPath)
 	if err != nil {
 		return "", "", fmt.Errorf("解析路线文件失败: %w", err)
 	}

@@ -38,6 +38,7 @@ type Profile struct {
 	Height                        int       `json:"height"`
 	AutoStart                     bool      `json:"autoStart"`
 	HideFromLogin                 bool      `json:"hideFromLogin"`
+	DisableMachineStartup         bool      `json:"disableMachineStartup"`
 	SessionActionIDs              []string  `json:"sessionActionIds,omitempty"`
 	AutoRunSessionActions         bool      `json:"autoRunSessionActions,omitempty"`
 	AutoLogoffDisconnectedOnLimit bool      `json:"autoLogoffDisconnectedOnLimit"`
@@ -54,6 +55,7 @@ type ProfileInput struct {
 	Height                        int      `json:"height"`
 	AutoStart                     bool     `json:"autoStart"`
 	HideFromLogin                 bool     `json:"hideFromLogin"`
+	DisableMachineStartup         bool     `json:"disableMachineStartup"`
 	SessionActionIDs              []string `json:"sessionActionIds"`
 	AutoRunSessionActions         bool     `json:"autoRunSessionActions"`
 	AutoLogoffDisconnectedOnLimit bool     `json:"autoLogoffDisconnectedOnLimit"`
@@ -68,6 +70,7 @@ type ProfileView struct {
 	Height                        int       `json:"height"`
 	AutoStart                     bool      `json:"autoStart"`
 	HideFromLogin                 bool      `json:"hideFromLogin"`
+	DisableMachineStartup         bool      `json:"disableMachineStartup"`
 	SessionActionIDs              []string  `json:"sessionActionIds"`
 	AutoRunSessionActions         bool      `json:"autoRunSessionActions,omitempty"`
 	AutoLogoffDisconnectedOnLimit bool      `json:"autoLogoffDisconnectedOnLimit"`
@@ -187,6 +190,7 @@ func (s *ProfileStore) create(input ProfileInput, applyVisibility func(Profile) 
 		ID: uuid.NewString(), Name: input.Name, Username: input.Username, Domain: input.Domain,
 		PasswordCiphertext: ciphertext, Width: input.Width, Height: input.Height, AutoStart: input.AutoStart,
 		HideFromLogin:                 input.HideFromLogin,
+		DisableMachineStartup:         input.DisableMachineStartup,
 		SessionActionIDs:              input.SessionActionIDs,
 		AutoRunSessionActions:         input.AutoRunSessionActions,
 		AutoLogoffDisconnectedOnLimit: input.AutoLogoffDisconnectedOnLimit,
@@ -256,6 +260,7 @@ func (s *ProfileStore) update(id string, input ProfileInput, applyVisibility fun
 		profiles[i].Height = input.Height
 		profiles[i].AutoStart = input.AutoStart
 		profiles[i].HideFromLogin = input.HideFromLogin
+		profiles[i].DisableMachineStartup = input.DisableMachineStartup
 		profiles[i].SessionActionIDs = input.SessionActionIDs
 		profiles[i].AutoRunSessionActions = input.AutoRunSessionActions
 		profiles[i].AutoLogoffDisconnectedOnLimit = input.AutoLogoffDisconnectedOnLimit
@@ -306,6 +311,7 @@ func (p Profile) View() ProfileView {
 		ID: p.ID, Name: p.Name, Username: p.Username, Domain: p.Domain,
 		Width: p.Width, Height: p.Height, AutoStart: p.AutoStart,
 		HideFromLogin:                 p.HideFromLogin,
+		DisableMachineStartup:         p.DisableMachineStartup,
 		SessionActionIDs:              append([]string{}, p.SessionActionIDs...),
 		AutoRunSessionActions:         p.AutoRunSessionActions,
 		AutoLogoffDisconnectedOnLimit: p.AutoLogoffDisconnectedOnLimit,

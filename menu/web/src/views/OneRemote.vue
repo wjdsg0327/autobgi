@@ -82,6 +82,13 @@
       description="达到最大重连次数后已释放桌面资源，需要手动重新启动。"
     />
     <a-alert v-if="statusKnown && statusData.concurrentSessions?.singleSessionPerUser === false" type="info" show-icon class="page-alert" message="建议开启单用户单会话策略以允许掉线直接接管原会话" />
+    <a-alert
+      v-if="statusKnown && statusData.commonStartup?.items?.length > 0 && profiles.some((item) => item.disableMachineStartup)"
+      type="info"
+      show-icon
+      class="page-alert"
+      :message="commonStartupNotice"
+    />
 
     <a-tabs v-model:activeKey="activeSection" class="management-tabs" aria-label="远程桌面管理分类">
       <a-tab-pane key="profiles">
@@ -171,6 +178,7 @@
                     <dd><a-switch size="small" :aria-label="`${record.name} 随 ABGI 启动时自动连接`" :checked="record.autoStart" :loading="isProfileBusy(record.id, 'autoStart')" :disabled="isAnyProfileBusy(record.id)" @change="(checked) => updateAutoStart(record, checked)" /><span>{{ record.autoStart ? '开启' : '关闭' }}</span></dd>
                   </div>
                   <div><dt>Windows 登录列表</dt><dd>{{ record.hideFromLogin ? '已隐藏' : '可见' }}</dd></div>
+                  <div><dt>系统级开机自启</dt><dd>{{ record.disableMachineStartup ? '已屏蔽' : '默认' }}</dd></div>
                 </dl>
                 <div class="profile-programs">
                   <span><PlaySquareOutlined />预定程序 <b>{{ record.sessionActionIds?.length || 0 }}</b></span>
@@ -366,6 +374,10 @@
           <a-checkbox v-model:checked="profileForm.autoLogoffDisconnectedOnLimit">遇连接数上限时自动清理同用户断开会话</a-checkbox>
           <p class="field-note">仅在连接数达到上限时尝试清理；默认关闭。</p>
         </a-form-item>
+        <a-form-item>
+          <a-checkbox v-model:checked="profileForm.disableMachineStartup">屏蔽系统级开机自启（仅对该 RDP 账户生效）</a-checkbox>
+          <p class="field-note">屏蔽该账户的机器级注册表自启项（不影响主用户），需注销并重新登录后生效；默认关闭。</p>
+        </a-form-item>
         <a-divider orientation="left">连接后运行</a-divider>
         <a-form-item label="预定程序" extra="选择此账户要用的程序，包括 BetterGI 的一条龙和配置组。留空则只连接桌面。">
           <a-select
@@ -488,7 +500,8 @@ const statusData = ref({
   concurrentSessions: { enforced: false, supported: false, provider: 'unknown', reason: '', singleSessionPerUser: undefined },
   firewall: { enforced: false, compliant: false, allowedRemoteAddresses: [] },
   protected: { accounts: [], error: '' },
-  resources: {}
+  resources: {},
+  commonStartup: { path: '', items: [] }
 })
 const performanceData = ref({ CPUUsage: '-', MemoryUsage: '-', GPUUsage: '-' })
 const profilesLoading = ref(false)
@@ -521,6 +534,7 @@ const profileForm = reactive({
   height: 1080,
   autoStart: false,
   autoLogoffDisconnectedOnLimit: false,
+  disableMachineStartup: false,
   hideFromLogin: true,
   sessionActionIds: [],
   autoRunSessionActions: false
@@ -617,6 +631,17 @@ const resourceUsageText = computed(() => {
   const used = Number(resources.reservedBytes || 0) / 1024 / 1024
   const maximum = Number(resources.maxReservedBytes || 0) / 1024 / 1024
   return `${resources.activeSessions || 0}/${resources.maxActiveSessions || 8} 会话 · ${used.toFixed(1)}/${maximum.toFixed(0)} MiB`
+})
+// 将公共启动目录条目统一转换为可读名称，兼容字符串和对象两种状态返回格式。
+const commonStartupNotice = computed(() => {
+  const startup = statusData.value.commonStartup || { path: '', items: [] }
+  const items = startup.items || []
+  const names = items.slice(0, 3).map((item) => {
+    if (typeof item === 'string') return item
+    return item?.name || item?.Name || item?.path || item?.Path || '未命名自启项'
+  })
+  const suffix = items.length > 3 ? '等' : ''
+  return `检测到公共启动目录（${startup.path}）中仍有 ${items.length} 个自启项：${names.join('、')}${suffix}。这些快捷方式对所有用户生效，如需彻底阻止其在 RDP 子用户启动，可手动移至主用户的个人启动目录（shell:startup）。`
 })
 const refreshLoading = computed(() => profilesLoading.value || sessionsLoading.value || statusLoading.value || performanceLoading.value)
 const filteredSessions = computed(() => {
@@ -761,6 +786,7 @@ const resetProfileForm = () => {
     height: 1080,
     autoStart: false,
     autoLogoffDisconnectedOnLimit: false,
+    disableMachineStartup: false,
     hideFromLogin: true,
     sessionActionIds: [],
     autoRunSessionActions: false
@@ -786,6 +812,7 @@ const openEditProfile = (profile) => {
     height: profile.height,
     autoStart: profile.autoStart,
     autoLogoffDisconnectedOnLimit: Boolean(profile.autoLogoffDisconnectedOnLimit),
+    disableMachineStartup: Boolean(profile.disableMachineStartup),
     hideFromLogin: profile.hideFromLogin,
     sessionActionIds: [...(profile.sessionActionIds || [])],
     autoRunSessionActions: Boolean(profile.autoRunSessionActions)
@@ -804,6 +831,7 @@ const profilePayload = () => ({
   height: Number(profileForm.height),
   autoStart: profileForm.autoStart,
   autoLogoffDisconnectedOnLimit: Boolean(profileForm.autoLogoffDisconnectedOnLimit),
+  disableMachineStartup: Boolean(profileForm.disableMachineStartup),
   hideFromLogin: profileForm.hideFromLogin,
   autoRunSessionActions: Boolean(profileForm.sessionActionIds.length && profileForm.autoRunSessionActions)
 })
@@ -984,6 +1012,7 @@ const updateAutoStart = async (profile, checked) => {
     height: profile.height,
     autoStart: checked,
     autoLogoffDisconnectedOnLimit: Boolean(profile.autoLogoffDisconnectedOnLimit),
+    disableMachineStartup: Boolean(profile.disableMachineStartup),
     hideFromLogin: profile.hideFromLogin,
     autoRunSessionActions: Boolean(profile.autoRunSessionActions)
   }), '自动连接设置已更新')
