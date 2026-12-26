@@ -172,8 +172,8 @@ func validateTaskCronDataForSave(name, data string) error {
 	if name == moongazerTodayArtifactTaskName {
 		return validateMoongazerTodayArtifactTaskData(data)
 	}
-	if name == sendTextNoticeTaskName {
-		_, err := parseSendTextNoticeData(data)
+	if name == botCommandTaskName {
+		_, err := parseBotCommandCronData(data)
 		return err
 	}
 	if name != mysSignInTaskName {

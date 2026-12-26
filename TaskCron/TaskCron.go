@@ -752,12 +752,12 @@ var TaskCronParamMetas = map[string]TaskCronParamMeta{
 		ParamPlaceholder: "通常留空",
 		ParamTip:         "触发后执行 aBgi 更新任务。",
 	},
-	sendTextNoticeTaskName: {
+	botCommandTaskName: {
 		ParamRequired:    true,
-		ParamPlaceholder: "填写要发送的纯文本消息",
-		ParamFormat:      "JSON：{\"channel\":\"\",\"text\":\"消息内容\"}（channel 留空表示跟随全局通知渠道）",
-		ParamExample:     `{"channel":"","text":"凯瑟琳提醒：记得清体力！"}`,
-		ParamTip:         "按原样向指定或全局默认消息渠道发送纯文本消息，不附加时间戳或模板。",
+		ParamPlaceholder: "填写要执行的 Bot 指令",
+		ParamFormat:      "JSON：{\"channel\":\"\",\"command\":\"情况\"}（channel 留空表示跟随全局通知渠道，none 表示不发送回执）",
+		ParamExample:     `{"channel":"","command":"情况"}`,
+		ParamTip:         "定时触发执行一条 ABGI Bot 指令，并将执行结果发送到指定或全局通知渠道。",
 	},
 }
 
@@ -1313,9 +1313,9 @@ func InitTaskCron() {
 		autoLog.Sugar.Infof("定时任务启动：预下载原神-现在时间:%s 参数:[%s]", time.Now().Format("15:04:05"), data)
 		runGenshinPreloadTask(data)
 	}
-	Task[sendTextNoticeTaskName] = func(data string) {
-		autoLog.Sugar.Infof("定时任务启动：%s-现在时间:%s 参数:[%s]", sendTextNoticeTaskName, time.Now().Format("15:04:05"), data)
-		runSendTextNoticeTask(data)
+	Task[botCommandTaskName] = func(data string) {
+		autoLog.Sugar.Infof("定时任务启动：%s-现在时间:%s 参数:[%s]", botCommandTaskName, time.Now().Format("15:04:05"), data)
+		runBotCommandTask(data)
 	}
 	Task["检查画面变化"] = func(data string) {
 		autoLog.Sugar.Infof("定时任务启动：检查画面变化-现在时间:%s 参数:[%s]", time.Now().Format("15:04:05"), data)
