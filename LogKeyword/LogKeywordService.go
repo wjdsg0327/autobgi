@@ -243,6 +243,13 @@ var behaviorOptions = []BehaviorOption{
 		Function:    moongazerAction(false),
 	},
 	{
+		Value:           moongazerTodayArtifactsBehavior,
+		Label:           "望月今日胚子检测",
+		Description:     "检测望月今日新增五星圣遗物胚子（含隐藏词条）并发送通知；无论结果或异常均继续后续节点",
+		DataPlaceholder: "请选择账号、副词条条件与可选备注",
+		Function:        executeMoongazerTodayArtifactsAction,
+	},
+	{
 		Value:           "close_bgi_and_game",
 		Label:           "关闭 BGI 和原神",
 		Description:     "命中日志后关闭 BetterGI 与原神相关进程",
@@ -1213,6 +1220,11 @@ func validateRuleRequest(req *ruleUpsertRequest) error {
 				return fmt.Errorf("第 %d 个远程凯瑟琳工坊脚本行为参数无效：%w", i+1, err)
 			}
 		}
+		if item.Behavior == moongazerTodayArtifactsBehavior {
+			if _, _, err := parseMoongazerTodayArtifactActionData(item.Data); err != nil {
+				return fmt.Errorf("第 %d 个望月今日胚子检测行为参数无效：%w", i+1, err)
+			}
+		}
 		if item.Behavior == "run_managed_queue" && strings.TrimSpace(item.Data) == "" { // 持久化队列行为必须显式配置队列名称或名称模板。
 			return errors.New("工坊队列名称不能为空") // 拒绝保存缺少脚本队列名称的行为节点。
 		} // 结束脚本队列行为参数校验。
@@ -1253,6 +1265,7 @@ func validateRuleRequest(req *ruleUpsertRequest) error {
 func validateCreateOnceTaskCronData(data string) error {
 	var request struct {
 		Name         string `json:"name"`
+		Data         string `json:"data"`
 		DelaySeconds int    `json:"delay_seconds"`
 	}
 	if err := json.Unmarshal([]byte(strings.TrimSpace(data)), &request); err != nil {
@@ -1263,6 +1276,11 @@ func validateCreateOnceTaskCronData(data string) error {
 	}
 	if request.DelaySeconds < 1 || request.DelaySeconds > 365*24*60*60 {
 		return errors.New("延迟秒数必须在 1 到 31536000 之间")
+	}
+	if strings.TrimSpace(request.Name) == "望月今日胚子检测" {
+		if _, err := parseMoongazerTodayArtifactTaskData(request.Data); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -1412,14 +1430,17 @@ func ExecuteAction(action models.LogAutomationAction, ctx ActionContext) (string
 		}
 	}
 
-	if action.Behavior == runRemoteManagedScriptBehavior {
+	if action.Behavior == moongazerTodayArtifactsBehavior {
+		// 今日胚子参数是 JSON，必须保持原文，避免日志模板渲染破坏结构。
+		ctx.Payload = action.Data
+	} else if action.Behavior == runRemoteManagedScriptBehavior {
 		// 远程工坊参数禁止模板渲染，保持保存时选定的固定节点和脚本。
 		ctx.Payload = action.Data
 	} else {
 		ctx.Payload = renderActionData(action.Data, ctx)
 	}
 	triggerScope := action.Behavior
-	if isMoongazerBehavior(action.Behavior) {
+	if isMoongazerBehavior(action.Behavior) || action.Behavior == moongazerTodayArtifactsBehavior {
 		// 同一日志可能按编排先启动、关闭再启动，只对同一节点的重复命中去重。
 		triggerScope = fmt.Sprintf("%s:%d", action.Behavior, action.ID)
 	}

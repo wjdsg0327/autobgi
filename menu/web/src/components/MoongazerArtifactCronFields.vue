@@ -50,6 +50,12 @@
       <a-alert v-if="!selectedSubstats.length" type="warning" show-icon message="至少选择 1 个副词条" />
     </div>
 
+    <!-- 日志独立行为允许附加备注；值班表调用保持默认隐藏。 -->
+    <div v-if="showMark" class="maa-cron-field">
+      <span class="maa-field-label">备注</span>
+      <a-input v-model:value="props.draft.mark" placeholder="可选，如：出极品了、有极品" allow-clear />
+    </div>
+
     <!-- 账号服务未配置时允许继续编辑全部账号任务，避免影响其他定时配置。 -->
     <a-alert
       v-if="accountsError"
@@ -62,25 +68,23 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '@/utils/api'
 import { maskRoleUID } from '@/utils/mysPrivacy'
+import { MOONGAZER_ARTIFACT_SUBSTATS } from '@/utils/moongazerArtifactCron.mjs'
 
-// 固定使用后端契约中的副词条 key 和四档最低值。
-const substatDefinitions = [
-  { key: 'hp_', label: '生命值%', values: [4.1, 4.7, 5.3, 5.8], percent: true },
-  { key: 'atk_', label: '攻击力%', values: [4.1, 4.7, 5.3, 5.8], percent: true },
-  { key: 'def_', label: '防御力%', values: [5.1, 5.8, 6.6, 7.3], percent: true },
-  { key: 'eleMas', label: '元素精通', values: [16, 19, 21, 23], percent: false },
-  { key: 'enerRech_', label: '元素充能效率', values: [4.5, 5.2, 5.8, 6.5], percent: true },
-  { key: 'critRate_', label: '暴击率', values: [2.7, 3.1, 3.5, 3.9], percent: true },
-  { key: 'critDMG_', label: '暴击伤害', values: [5.4, 6.2, 7.0, 7.8], percent: true }
-]
+// 与迁移校验、日志摘要共用同一份契约定义。
+const substatDefinitions = MOONGAZER_ARTIFACT_SUBSTATS
 
 // 父页面持有任务草稿，组件只通过嵌套字段更新当前表单。
 const props = defineProps({
-  draft: { type: Object, required: true }
+  draft: { type: Object, required: true },
+  showMark: { type: Boolean, default: false }
 })
+
+// 保持值班表原有的嵌套写入方式，日志节点同步接收每次变更。
+const emit = defineEmits(['change'])
+watch(() => props.draft, () => emit('change'), { deep: true, flush: 'sync' })
 
 // 账号列表由望月接口提供，初始化失败时保留全部账号选项。
 const accounts = ref([])
@@ -90,6 +94,9 @@ const accountsError = ref('')
 // 下拉框始终将全部账号放在首项，接口返回的 UID 从第二项开始展示。
 const accountOptions = computed(() => [
   { value: 0, label: '全部账号' },
+  // 目录未加载或账号已移除时，避免选择框回退显示完整 UID。
+  ...(normalizedUid.value && !accounts.value.some(account => account.uid === normalizedUid.value)
+    ? [{ value: normalizedUid.value, label: `UID ${maskRoleUID(normalizedUid.value)}` }] : []),
   ...accounts.value.map(account => ({
     value: Number(account.uid),
     label: account.nickname

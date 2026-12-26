@@ -1,5 +1,11 @@
-import { validateKeyboardAutomationData } from '@/utils/keyboardAutomation.mjs'
-import { aiMonitorPublicConfigError } from '@/utils/aiMonitorCron.mjs'
+import { validateKeyboardAutomationData } from '../utils/keyboardAutomation.mjs'
+import { aiMonitorPublicConfigError } from '../utils/aiMonitorCron.mjs'
+import {
+  MOONGAZER_ARTIFACT_BEHAVIOR,
+  MOONGAZER_ARTIFACT_TASK,
+  sanitizeMoongazerArtifactForExport,
+  validateMoongazerArtifactJson
+} from '../utils/moongazerArtifactCron.mjs'
 
 // 日志行为标识独立于值班表任务名称。
 export const AI_MONITOR_BEHAVIOR = 'run_ai_monitor'
@@ -82,23 +88,68 @@ const normalizeActionData = (data, behavior) => {
   }
 }
 
-const cleanActions = (rule, behaviorMap = new Map()) =>
-  (Array.isArray(rule?.actions) ? rule.actions : []).map((action) => {
+// 仅识别望月一次性任务，其他任务继续走通用迁移逻辑。
+function readOnceArtifact(behavior, data) {
+  if (behavior !== 'create_once_task_cron') return null
+  try {
+    const config = JSON.parse(data)
+    return String(config?.name || '').trim() === MOONGAZER_ARTIFACT_TASK ? config : null
+  } catch {
+    if (data.includes(MOONGAZER_ARTIFACT_TASK)) throw new Error('一次性望月任务参数不是有效 JSON')
+    return null
+  }
+}
+
+// 内层必须是字符串，外层备注也不能使用日志模板。
+function checkOnceArtifact(config) {
+  if (typeof config.data !== 'string') throw new Error('望月任务内层 data 必须是 JSON 字符串')
+  if (config.mark !== undefined && typeof config.mark !== 'string') throw new Error('一次性任务备注无效')
+  if (/\{\{[^{}]*\}\}/.test(config.mark)) throw new Error('望月检测备注不允许使用日志模板')
+  const delay = config.delay_seconds ?? config.delaySeconds
+  if (!Number.isInteger(delay) || delay < 1 || delay > 31536000) throw new Error('一次性任务延迟秒数无效')
+}
+
+// 仅拆分预检可跳过已清空的损坏参数；实际导入始终严格校验。
+const splitPreflight = Symbol('拆分预检')
+
+// 单条和批量导出均在此清洗账号，每个节点只生成一次重置提示。
+const cleanActions = (rule, behaviorMap, onWarning, ruleIndex) =>
+  (Array.isArray(rule?.actions) ? rule.actions : []).map((action, actionIndex) => {
     const behavior = String(action?.behavior || '').trim()
+    const behaviorLabel = behaviorMap.get(behavior)?.label || behavior
+    const data = normalizeActionData(action?.data, behavior)
+    const position = `第 ${ruleIndex + 1} 条规则的第 ${actionIndex + 1} 个${MOONGAZER_ARTIFACT_TASK}行为`
+    try {
+      const once = readOnceArtifact(behavior, data)
+      if (once || behavior === MOONGAZER_ARTIFACT_BEHAVIOR) {
+        if (once) checkOnceArtifact(once)
+        const sanitized = sanitizeMoongazerArtifactForExport(once ? once.data : data, { includeMark: !once })
+        if (sanitized.resetUid) onWarning(`${position}已将指定 UID 重置为全部账号`)
+        const cleaned = once ? JSON.stringify({
+          name: MOONGAZER_ARTIFACT_TASK, data: sanitized.data,
+          delay_seconds: once.delay_seconds ?? once.delaySeconds, mark: once.mark?.trim()
+        }) : sanitized.data
+        return { behavior, behaviorLabel, data: cleaned }
+      }
+    } catch (error) {
+      // 不回退到含原始账号的历史参数，保留节点并阻止错误配置直接回导。
+      onWarning(`${position}参数无效，已清空检测参数：${error.message}`)
+      return { behavior, behaviorLabel, data: behavior === MOONGAZER_ARTIFACT_BEHAVIOR ? '' : JSON.stringify({ name: MOONGAZER_ARTIFACT_TASK, data: '' }) }
+    }
     return {
       behavior,
-      behaviorLabel: behaviorMap.get(behavior)?.label || behavior,
+      behaviorLabel,
       // AI 节点每次都重新构造公开参数，明文和密文均不进入导出文件。
       data: behavior === AI_MONITOR_BEHAVIOR
         ? JSON.stringify(transferAiMonitorConfig(action.data))
-        : normalizeActionData(action?.data, behavior)
+        : data
     }
   })
 
-const normalizeExportRule = (rule, behaviorMap = new Map()) => ({
+const normalizeExportRule = (rule, behaviorMap = new Map(), onWarning = () => {}, ruleIndex = 0) => ({
   keywords: cleanKeywords(rule),
   enabled: typeof rule?.enabled === 'boolean' ? rule.enabled : false,
-  actions: cleanActions(rule, behaviorMap)
+  actions: cleanActions(rule, behaviorMap, onWarning, ruleIndex)
 })
 
 const normalizeBehaviorCatalog = (behaviorOptions) => (Array.isArray(behaviorOptions) ? behaviorOptions : [])
@@ -260,10 +311,11 @@ export const createLogAutomationExport = (rules, behaviorOptions, now = new Date
   if (!behaviorCatalog.length && (Array.isArray(rules) ? rules : []).length) {
     addWarning('行为目录未加载，导入前需要重新校验行为标识')
   }
-  ;(Array.isArray(rules) ? rules : []).forEach((rule, index) => {
+  // 复用已清洗的规则，避免重复解析与重复警告。
+  const exportedRules = (Array.isArray(rules) ? rules : []).map((rule, index) => {
     const rawKeywords = Array.isArray(rule?.keywords) ? rule.keywords.map(getKeywordText) : []
-    const keywords = cleanKeywords(rule)
-    const actions = cleanActions(rule, behaviorMap)
+    const normalized = normalizeExportRule(rule, behaviorMap, addWarning, index)
+    const { keywords, actions } = normalized
     if (!keywords.length) {
       addWarning(`第 ${index + 1} 条规则没有可导出的关键词`)
     }
@@ -299,9 +351,8 @@ export const createLogAutomationExport = (rules, behaviorOptions, now = new Date
         addWarning(`第 ${index + 1} 条规则第 ${actionIndex + 1} 个参数超过普通导入上限 256 KB；仅版本化导出文件可在文件大小允许时回导`)
       }
     })
+    return normalized
   })
-  const exportedRules = (Array.isArray(rules) ? rules : [])
-    .map((rule) => normalizeExportRule(rule, behaviorMap))
 
   if (exportedRules.length > LOG_AUTOMATION_IMPORT_MAX_RULES) {
     addWarning(`规则数量超过单次导入上限 ${LOG_AUTOMATION_IMPORT_MAX_RULES}，请分批导入`)
@@ -403,7 +454,7 @@ export const splitLogAutomationExports = (rules, behaviorOptions, now = new Date
         format: LOG_AUTOMATION_EXPORT_FORMAT,
         version: LOG_AUTOMATION_EXPORT_VERSION,
         rules: [rule]
-      }), behaviorOptions, { enforceLimits: false, strictActionData: false })
+      }), behaviorOptions, { enforceLimits: false, strictActionData: false, [splitPreflight]: true })
     } catch (error) {
       throw new Error(`第 ${ruleIndex + 1} 条规则无法拆分导出：${error.message}`)
     }
@@ -633,6 +684,21 @@ export const parseLogAutomationImport = (text, supportedBehaviors = [], options 
       if (MOONGAZER_BEHAVIORS.has(behavior)) {
         if (data) reportActionWarning(`${actionPosition}使用本机保存的望月项目目录，已忽略文件中的参数`)
         return { behavior, data: '' }
+      }
+      // 胚子检测行为使用独立 JSON 契约，阻止未知字段和日志模板进入规则。
+      if (!options[splitPreflight] && behavior === MOONGAZER_ARTIFACT_BEHAVIOR) {
+        const error = validateMoongazerArtifactJson(data, { allowMark: true })
+        if (error) throw new Error(`${actionPosition}${error}`)
+        return { behavior, data }
+      }
+      // 一次性胚子任务的内层 data 不允许包含备注字段。
+      if (!options[splitPreflight] && behavior === 'create_once_task_cron') {
+        const onceConfig = readOnceArtifact(behavior, data)
+        if (onceConfig) {
+          checkOnceArtifact(onceConfig)
+          const error = validateMoongazerArtifactJson(onceConfig.data, { allowMark: false })
+          if (error) throw new Error(`${actionPosition}${error}`)
+        }
       }
       // 导入仅向后端提交公开配置，即使文件附带其他字段也不会成为节点凭据。
       if (behavior === AI_MONITOR_BEHAVIOR) {

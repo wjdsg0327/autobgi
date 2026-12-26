@@ -19,20 +19,7 @@ const moongazerTodayArtifactTaskName = "望月今日胚子检测"
 
 // formatMoongazerTodayNotification 按检测结果拼接今日胚子通知文本。
 func formatMoongazerTodayNotification(options moongazer.TodayArtifactOptions, result moongazer.TodayArtifactResult, mark string) string {
-	conditionSummary := moongazer.FormatTodayArtifactOptions(options)
-	// 备注仅在有内容时加入，空备注继续保持既有通知格式。
-	markLine := ""
-	if trimmedMark := strings.TrimSpace(mark); trimmedMark != "" {
-		markLine = "备注：" + trimmedMark + "\n"
-	}
-	if len(result.Matched) == 0 {
-		return fmt.Sprintf("吾已收摄%d件圣遗物，然此间并无契合天命之遗物降世。\n%s检测条件：%s", result.TotalNew, markLine, conditionSummary)
-	}
-	messages := make([]string, 0, len(result.Matched))
-	for _, artifact := range result.Matched {
-		messages = append(messages, moongazer.FormatTodayArtifact(artifact))
-	}
-	return "望月今日胚子检测\n" + markLine + "检测条件：" + conditionSummary + "\n\n" + strings.Join(messages, "\n\n")
+	return moongazer.FormatTodayArtifactNotification(options, result, mark)
 }
 
 // parseMoongazerTodayArtifactData 严格解析并验证今日胚子任务参数。

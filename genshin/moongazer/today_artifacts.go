@@ -277,3 +277,20 @@ func FormatTodayArtifact(artifact TodayArtifact) string {
 	}
 	return fmt.Sprintf("账号：%s（UID %s）\n圣遗物：%s·%s +%d\n主词条：%s\n副词条：%s", account, maskTodayArtifactUID(artifact.UID), setName, combatPanelRelicPosition(artifact.SlotKey), artifact.Level, combatPanelStatName(artifact.MainStat), strings.Join(substats, "、"))
 }
+
+// FormatTodayArtifactNotification 统一格式化今日胚子检测的命中和未命中通知。
+func FormatTodayArtifactNotification(options TodayArtifactOptions, result TodayArtifactResult, mark string) string {
+	conditionSummary := FormatTodayArtifactOptions(options)
+	markLine := ""
+	if trimmedMark := strings.TrimSpace(mark); trimmedMark != "" {
+		markLine = "备注：" + trimmedMark + "\n"
+	}
+	if len(result.Matched) == 0 {
+		return fmt.Sprintf("吾已收摄%d件圣遗物，然此间并无契合天命之遗物降世。\n%s检测条件：%s", result.TotalNew, markLine, conditionSummary)
+	}
+	messages := make([]string, 0, len(result.Matched))
+	for _, artifact := range result.Matched {
+		messages = append(messages, FormatTodayArtifact(artifact))
+	}
+	return "望月今日胚子检测\n" + markLine + "检测条件：" + conditionSummary + "\n\n" + strings.Join(messages, "\n\n")
+}

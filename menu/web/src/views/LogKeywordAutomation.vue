@@ -228,6 +228,13 @@
                         v-model="action.data"
                         :ref="instance => setMaaEditorRef(action.localId, instance)"
                       />
+                      <!-- 独立检测行为将备注与条件一起保存。 -->
+                      <MoongazerArtifactCronFields
+                        v-else-if="action.behavior === MOONGAZER_ARTIFACT_BEHAVIOR"
+                        :draft="action.moongazerArtifact"
+                        :show-mark="true"
+                        @change="syncArtifactAction(action)"
+                      />
                       <!-- 每个日志节点独立维护模型和新密钥，专用密码框仅供写入。 -->
                       <AiMonitorCronFields
                         v-else-if="action.behavior === AI_MONITOR_BEHAVIOR"
@@ -402,7 +409,15 @@
                           @focus="() => loadTaskCronTypes()"
                           @change="(value) => handleCreateOnceTaskCronTypeChange(action, value)"
                         />
+                        <!-- 一次性任务沿用下方的外层备注，内层仅保存账号和条件。 -->
+                        <MoongazerArtifactCronFields
+                          v-if="getCreateOnceTaskCronField(action, 'name') === MOONGAZER_ARTIFACT_TASK"
+                          :draft="action.onceMoongazerArtifact"
+                          :show-mark="false"
+                          @change="syncArtifactAction(action)"
+                        />
                         <a-textarea
+                          v-else
                           :value="getCreateOnceTaskCronField(action, 'data')"
                           :placeholder="getCreateOnceTaskCronDataPlaceholder(action)"
                           :auto-size="{ minRows: 2, maxRows: 4 }"
@@ -916,6 +931,13 @@ import { apiMethods } from '@/utils/api'
 import { getTaskDisplayName } from '@/utils/workshopDisplay.mjs' // 定时任务引用仅转换显示名称，保留历史匹配参数。
 // 日志触发与值班表共用模型配置界面，密钥按各自的节点保存。
 import AiMonitorCronFields from '@/components/AiMonitorCronFields.vue'
+// 两种望月检测节点共用值班表参数编辑器和校验契约。
+import MoongazerArtifactCronFields from '@/components/MoongazerArtifactCronFields.vue'
+import {
+  MOONGAZER_ARTIFACT_BEHAVIOR, MOONGAZER_ARTIFACT_TASK, createMoongazerArtifactDraft,
+  formatMoongazerArtifactSummary, parseMoongazerArtifactConfig, serializeMoongazerArtifactConfig,
+  validateMoongazerArtifactDraft, validateMoongazerArtifactJson
+} from '@/utils/moongazerArtifactCron.mjs'
 import { AI_MONITOR_TASK, aiMonitorDraft, aiMonitorDraftError, aiMonitorPayload, aiMonitorPublicConfigError, aiMonitorSummary, canKeepAiMonitorKey } from '@/utils/aiMonitorCron.mjs'
 import MaaRunConfigEditor from '@/components/maa/MaaRunConfigEditor.vue'
 import { parseMaaCronConfig } from '@/utils/maa/maaCronConfig.mjs'
@@ -1003,6 +1025,7 @@ const environmentReferenceBehaviors = new Set([
 ])
 
 const dangerousBehaviors = new Set([
+  MOONGAZER_ARTIFACT_BEHAVIOR, // 导入前提醒用户复核检测范围。
   ...MOONGAZER_BEHAVIORS, // 导入前提示启用规则后会操作本机望月客户端。
   'close_bgi_and_game',
   'restart_bgi',
@@ -1267,6 +1290,7 @@ const formatKeyboardActionData = (action) => {
 const hasActionData = (action) => {
   // 望月动作选定后即已配置完成。
   if (MOONGAZER_BEHAVIORS.has(action?.behavior)) return true
+  if (action?.behavior === MOONGAZER_ARTIFACT_BEHAVIOR) return !validateMoongazerArtifactDraft(action.moongazerArtifact)
   // 编辑中的参数只在专用草稿内，预览跟随草稿校验状态。
   if (action?.behavior === AI_MONITOR_BEHAVIOR) return !monitorActionError(action)
   if (action?.behavior === 'keyboard_operation') {
@@ -1460,7 +1484,12 @@ const loadBehaviorOptions = async () => {
   behaviorLoading.value = true
   try {
     const res = await apiMethods.getLogAutomationBehaviors()
-    behaviorOptions.value = Array.isArray(res) ? res : []
+    // 兼容尚未返回新行为的非空目录，保留服务端已有描述。
+    const options = Array.isArray(res) ? [...res] : []
+    if (options.length && !options.some(item => item.value === MOONGAZER_ARTIFACT_BEHAVIOR)) {
+      options.push({ value: MOONGAZER_ARTIFACT_BEHAVIOR, label: MOONGAZER_ARTIFACT_TASK, description: '检测今日同时满足所选副词条条件的胚子。' })
+    }
+    behaviorOptions.value = options
   } catch (error) {
     message.error('读取行为选项失败')
   } finally {
@@ -1793,16 +1822,20 @@ const countEnvironmentReferences = (rules) => (Array.isArray(rules) ? rules : []
 const getBehaviorLabel = (value) => findBehavior(value)?.label || value
 
 const summarizeDangerousActions = (rules) => {
+  // 一次性检测和独立检测共用一条风险提示。
+  let hasArtifact = false
   const values = []
   let count = 0
   ;(Array.isArray(rules) ? rules : []).forEach((rule) => {
     ;(Array.isArray(rule?.actions) ? rule.actions : []).forEach((action) => {
       if (!dangerousBehaviors.has(action.behavior)) return
+      if (action.behavior === MOONGAZER_ARTIFACT_BEHAVIOR || isOnceArtifact(action)) hasArtifact = true
       count += 1
       if (!values.includes(action.behavior)) values.push(action.behavior)
     })
   })
   const categories = []
+  if (hasArtifact) categories.push('望月今日胚子检测（导出时会重置指定 UID）')
   const has = (items) => values.some((value) => items.has(value))
   if (has(MOONGAZER_BEHAVIORS)) categories.push('望月客户端启停（使用本机保存的项目目录）') // 导入的启停操作会在接收规则的机器上生效。
   if (has(new Set(['run_bat', 'run_vbs', 'run_managed_script']))) categories.push('脚本执行') // 将管理脚本归入现有脚本执行分类。
@@ -2134,6 +2167,13 @@ const removeAction = (index) => {
 
 const handleBehaviorChange = (action) => {
   action.data = ''
+  // 每次重新选择行为都从独立的空草稿开始。
+  delete action.onceMoongazerArtifact
+  delete action.moongazerArtifact
+  if (action.behavior === MOONGAZER_ARTIFACT_BEHAVIOR) {
+    action.moongazerArtifact = createMoongazerArtifactDraft()
+    syncArtifactAction(action)
+  }
   // 切换类型时丢弃旧节点凭据和未保存的 Key，重新选择监控视为新节点。
   delete action.id
   delete action.savedMonitor
@@ -2278,6 +2318,8 @@ const getCreateOnceTaskCronDataPlaceholder = (action) => {
 }
 
 const getCreateOnceTaskCronDataTip = (action) => {
+  // 专用表单无需显示原始 JSON 示例。
+  if (isOnceArtifact(action)) return '日志命中后按延迟秒数执行一次检测。'
   const meta = getCreateOnceTaskCronTypeMeta(action)
   if (!meta) return '日志命中后按延迟秒数创建并执行一次性值班任务。'
   const example = meta.param_example ? `示例：${meta.param_example}` : ''
@@ -2291,6 +2333,11 @@ const getCreateOnceTaskCronDataError = (action) => {
   if (!Number.isInteger(config.delaySeconds) || config.delaySeconds < 1 || config.delaySeconds > 31536000) {
     return '一次性任务延迟秒数必须在 1 到 31536000 之间'
   }
+  // 检测条件和外层备注均禁止日志模板。
+  if (config.name === MOONGAZER_ARTIFACT_TASK) {
+    if (/\{\{[^{}]*\}\}/.test(config.mark)) return '望月检测备注不允许使用日志模板'
+    return validateMoongazerArtifactJson(config.data, { allowMark: false })
+  }
   const meta = getCreateOnceTaskCronTypeMeta(action)
   if (meta?.param_required && !config.data.trim()) {
     return `「${getTaskDisplayName(config.name)}」需要填写任务参数`
@@ -2300,8 +2347,29 @@ const getCreateOnceTaskCronDataError = (action) => {
 
 const isCreateOnceTaskCronDataComplete = (action) => !getCreateOnceTaskCronDataError(action)
 
-const handleCreateOnceTaskCronTypeChange = (action, name) => {
-  updateCreateOnceTaskCronJSON(action, { name })
+// 只在一次性任务中解析外层任务名。
+const isOnceArtifact = action => action.behavior === 'create_once_task_cron' && getCreateOnceTaskCronField(action, 'name') === MOONGAZER_ARTIFACT_TASK
+
+// 表单变动后立即同步，提交前再次同步以确保使用最新条件。
+const syncArtifactAction = action => {
+  if (action.behavior === MOONGAZER_ARTIFACT_BEHAVIOR) {
+    action.data = serializeMoongazerArtifactConfig(action.moongazerArtifact, { includeMark: true })
+  } else if (isOnceArtifact(action)) {
+    updateCreateOnceTaskCronJSON(action, { data: serializeMoongazerArtifactConfig(action.onceMoongazerArtifact) })
+  }
+}
+
+// 切入时仅复用合法参数，切出时清除检测专属数据，保留延迟和外层备注。
+const handleCreateOnceTaskCronTypeChange = (action, name = '') => {
+  const current = getCreateOnceTaskCronObject(action)
+  if (name === MOONGAZER_ARTIFACT_TASK) {
+    const { draft, error } = parseMoongazerArtifactConfig(current.data)
+    action.onceMoongazerArtifact = error ? createMoongazerArtifactDraft() : draft
+    updateCreateOnceTaskCronJSON(action, { name, data: serializeMoongazerArtifactConfig(action.onceMoongazerArtifact) })
+    return
+  }
+  delete action.onceMoongazerArtifact
+  updateCreateOnceTaskCronJSON(action, { name, data: current.name === MOONGAZER_ARTIFACT_TASK ? '' : current.data })
 }
 
 const getOBSActionObject = action => parseOBSActionData(action?.data)
@@ -2450,6 +2518,8 @@ const formatControlTaskCronData = (action) => {
 const formatActionData = (action) => {
   // 旧参数不代表实际使用的目录，列表与预览都指出望月设置才是来源。
   if (MOONGAZER_BEHAVIORS.has(action?.behavior)) return moongazerProjectHint
+  // 摘要只展示脱敏账号和可读条件。
+  if (action?.behavior === MOONGAZER_ARTIFACT_BEHAVIOR) return formatMoongazerArtifactSummary(action.data, { includeMark: true })
   // 列表和编辑预览只显示公开配置及密钥状态，从不格式化草稿中的 Key。
   if (action?.behavior === AI_MONITOR_BEHAVIOR) {
     if (!action.aiMonitor) return aiMonitorSummary(savedAiMonitorConfig(action))
@@ -2489,6 +2559,9 @@ const formatActionData = (action) => {
   if (action?.behavior === 'create_once_task_cron') {
     const config = getCreateOnceTaskCronObject(action)
     if (!config.name) return '未选择定时任务'
+    if (config.name === MOONGAZER_ARTIFACT_TASK) {
+      return [config.name, formatMoongazerArtifactSummary(config.data), `${config.delaySeconds} 秒后执行`, config.mark && `备注：${config.mark}`].filter(Boolean).join(' · ')
+    }
     const taskLabel = getTaskDisplayName(config.name)
     const mark = config.mark ? ` / ${config.mark}` : ''
     return `${taskLabel} / ${config.delaySeconds} 秒后执行${mark}`
@@ -2536,6 +2609,15 @@ const validateForm = () => {
   }
   // 逐个校验独立模型配置，明确指出出错的行为序号。
   for (const [index, action] of formState.actions.entries()) {
+    // 同步两种检测节点；一次性任务由下方统一检查延迟和内层参数。
+    syncArtifactAction(action)
+    if (action.behavior === MOONGAZER_ARTIFACT_BEHAVIOR) {
+      const error = validateMoongazerArtifactDraft(action.moongazerArtifact)
+      if (error) {
+        message.warning(`第 ${index + 1} 个行为（${MOONGAZER_ARTIFACT_TASK}）${error}`)
+        return false
+      }
+    }
     if (action.behavior !== AI_MONITOR_BEHAVIOR) continue
     const error = monitorActionError(action)
     if (error) {
@@ -2691,6 +2773,13 @@ const startEdit = (rule) => {
     behavior: item.behavior,
     // 编辑旧规则时清除望月节点的多余参数，后续切换仍按新节点初始化。
     data: MOONGAZER_BEHAVIORS.has(item.behavior) ? '' : item.data || '',
+    // 回显时分开解析两类草稿，避免外层备注进入值班表参数。
+    ...(item.behavior === MOONGAZER_ARTIFACT_BEHAVIOR && {
+      moongazerArtifact: parseMoongazerArtifactConfig(item.data, { allowMark: true }).draft
+    }),
+    ...(isOnceArtifact(item) && {
+      onceMoongazerArtifact: parseMoongazerArtifactConfig(getCreateOnceTaskCronField(item, 'data')).draft
+    }),
     // 仅保留本节点的公开快照，新密钥输入框始终从空值开始。
     ...(item.behavior === AI_MONITOR_BEHAVIOR && {
       id: item.id,
