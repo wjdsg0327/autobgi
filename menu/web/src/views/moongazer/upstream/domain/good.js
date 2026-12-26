@@ -86,6 +86,7 @@ export function artifacts(value) {
                 mainStatKey,
                 location: str(raw.location) ?? "",
                 lock: raw.lock === true,
+                guid: str(raw.gi_guid),
                 substats: substats(raw.substats),
                 unactivatedSubstats: substats(raw.unactivatedSubstats),
                 totalRolls: num(raw.totalRolls),

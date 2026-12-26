@@ -27,6 +27,14 @@
         <label class="inv-search"><SearchOutlined /><input v-model="query" type="search" :aria-label="'搜索'+labels.title" :placeholder="'搜索'+labels.title"></label>
         <label v-if="tab === 'weapons' || tab === 'artifacts'"><input v-model="onlyFree" type="checkbox">仅显示未装备</label>
         <label v-if="tab === 'artifacts'">套装<select v-model="set"><option :value="null">全部</option><option v-for="item in artifactSets" :key="item.value" :value="item.value">{{ item.label }} ({{ item.count }})</option></select></label>
+        <template v-if="tab === 'artifacts'">
+          <label>星级<select v-model="artifactRarity"><option v-for="item in ARTIFACT_RARITY_OPTIONS" :key="String(item.value)" :value="item.value">{{ item.label }}</option></select></label>
+          <label>等级<select v-model="artifactLevel"><option v-for="item in ARTIFACT_LEVEL_OPTIONS" :key="String(item.value)" :value="item.value">{{ item.label }}</option></select></label>
+          <label>主词条<select v-model="artifactMainStat"><option :value="null">全部主词条</option><option v-for="item in artifactMainStats" :key="item.value" :value="item.value">{{ item.label }} ({{ item.count }})</option></select></label>
+          <label>排序<select v-model="artifactSort"><option v-for="item in ARTIFACT_SORT_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</option></select></label>
+          <button type="button" class="mg-btn" :aria-expanded="artifactSubstatOpen" @click="artifactSubstatOpen = !artifactSubstatOpen">副词条<span v-if="artifactSubstats.length"> ({{ artifactSubstats.length }})</span></button>
+          <button v-if="hasArtifactFilters" type="button" class="mg-btn" @click="resetArtifactFilters">重置筛选</button>
+        </template>
         <template v-else>
           <label>排序<select v-model="sort"><option v-for="(name,key) in labels.sorts" :key="key" :value="key">{{ name }}</option><option v-if="tab === 'characters'" value="mark">{{ text.characterDetail.markTitle }}</option></select></label>
           <div class="inv-segment" aria-label="显示方式">
@@ -37,6 +45,7 @@
         <small>{{ labels.shown(formatNumber(rows.length),formatNumber(allCount)) }}</small>
       </div>
     </div>
+    <ArtifactSubstatPanel v-if="tab === 'artifacts' && artifactSubstatOpen" :substats="artifactSubstats" :mode="artifactSubstatMode" :min-match="artifactSubstatMinMatch" :include-unactivated="artifactIncludeUnactivated" @update:substats="artifactSubstats = $event" @update:mode="artifactSubstatMode = $event" @update:min-match="artifactSubstatMinMatch = $event" @update:include-unactivated="artifactIncludeUnactivated = $event" @clear="artifactSubstats = []" />
     <p v-if="!allCount || !rows.length" class="mg-notice">{{ !allCount ? labels.empty : labels.none }}</p>
     <template v-else>
       <!-- 表格仍可用键盘打开角色，略窄的窗口允许在表格内横向滚动。 -->
@@ -95,19 +104,22 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { AppstoreOutlined, CloseOutlined, SearchOutlined, UnorderedListOutlined } from '@ant-design/icons-vue'
 import MoongazerIcon from './MoongazerIcon.vue'
 import InventoryCard from './InventoryCard.vue'
+import ArtifactSubstatPanel from './ArtifactSubstatPanel.vue'
 import CharacterDetail from './CharacterDetail.vue'
 import { text } from './upstream/i18n'
 import { formatDateTime, formatNumber } from './upstream/lib/format'
 import { ELEMENTS, ELEMENT_ICONS, WEAPON_TYPES, WEAPON_TYPE_ICONS } from './upstream/domain/elements'
 import { SLOTS, SLOT_ICONS } from './upstream/domain/good'
 import { characterData, MATERIAL_TABS } from './upstream/domain/names'
-import { artifactIcon, levelCap } from './upstream/domain/builds'
+import { artifactIcon, levelCap, statName } from './upstream/domain/builds'
 import { visibleCharacters } from './upstream/features/characters/order'
 import { cardInfos } from './upstream/features/characters/cardInfo'
 import { artifactMarks } from './upstream/domain/artifactMark'
 import { weaponCounts, weaponRows, visibleWeapons } from './upstream/features/weapons/order'
-import { artifactCounts, artifactRows, setOptions, visibleArtifacts } from './upstream/features/artifacts/order'
+import { artifactCounts, artifactRows, setOptions } from './upstream/features/artifacts/order'
 import { materialRows, tabCounts, tabGroups, visibleRows } from './upstream/features/materials/order'
+import { preference, savePreference } from './client'
+import { ARTIFACT_LEVEL_OPTIONS, ARTIFACT_RARITY_OPTIONS, ARTIFACT_SORT_OPTIONS, ARTIFACT_SORT_VALUES, filterAndSortArtifacts, mainStatOptions } from './artifactFilter.mjs'
 
 // 保存本页筛选。角色明细和头像切换使用与列表相同的筛选顺序。
 const props = defineProps({ tab:String, account:Object, previous:Object, comparing:Boolean, takenAt:Number, path:String, wishes:{type:Array,default:()=>[]}, plan:{type:Object,default:null} })
@@ -117,6 +129,12 @@ const rarity = ref(null)
 const sort = ref(props.tab === 'characters' ? 'level' : 'rarity')
 const onlyFree = ref(false), onlyChanged = ref(false), table = ref(false), detailKey = ref('')
 const page = ref(1), limit = ref(96), more = ref(null), inventory = ref(null)
+// 圣遗物筛选独立存放，副词条条件随本次页面查看使用；排序偏好跨页面保存。
+const artifactRarity = ref(null), artifactLevel = ref(null), artifactMainStat = ref(null)
+const artifactSubstatOpen = ref(false), artifactSubstatMode = ref('all'), artifactSubstatMinMatch = ref(1)
+const artifactIncludeUnactivated = ref(true), artifactSubstats = ref([])
+const savedArtifactSort = preference('artifactSort', 'default')
+const artifactSort = ref(ARTIFACT_SORT_VALUES.includes(savedArtifactSort) ? savedArtifactSort : 'default')
 const OVERFLOW_THRESHOLD = 8000
 const overflowDialogId = 'inv-overflow-dialog'
 const overflowTitleId = 'inv-overflow-title'
@@ -127,6 +145,10 @@ const infos = computed(() => cardInfos(props.account))
 const weapons = computed(() => weaponRows(props.account.weapons))
 const artifacts = computed(() => artifactRows(props.account.artifacts))
 const artifactSets = computed(() => setOptions(artifacts.value))
+const artifactMainStats = computed(() => mainStatOptions(artifacts.value, {
+  slot: category.value, set: set.value, onlyFree: onlyFree.value, rarity: artifactRarity.value, level: artifactLevel.value,
+}, statName))
+const hasArtifactFilters = computed(() => props.tab === 'artifacts' && (category.value !== null || set.value !== null || onlyFree.value || query.value.trim() || artifactRarity.value !== null || artifactLevel.value !== null || artifactMainStat.value !== null || artifactSubstats.value.length > 0))
 const canCompare = computed(() => !!props.previous?.materials.size)
 const materials = computed(() => materialRows(props.account,canCompare.value ? props.previous : null))
 const overflowMaterials = computed(() => materials.value
@@ -171,8 +193,12 @@ const rows = computed(() => {
   })
   if (props.tab === 'weapons') return visibleWeapons(weapons.value,{type:category.value,onlyFree:onlyFree.value,sort:sort.value})
     .filter(r => r.name.toLowerCase().includes(q)).map(r => ({...r,type:text.game.weaponTypes[r.type]}))
-  if (props.tab === 'artifacts') return visibleArtifacts(artifacts.value,{slot:category.value,set:set.value,onlyFree:onlyFree.value})
-    .filter(r => r.setName.toLowerCase().includes(q)).map(r => ({...r,name:r.setName,icon:artifactIcon(r.artifact.setKey,r.artifact.slotKey)}))
+  if (props.tab === 'artifacts') return filterAndSortArtifacts(artifacts.value, {
+    slot: category.value, set: set.value, onlyFree: onlyFree.value, query: q,
+    rarity: artifactRarity.value, level: artifactLevel.value, mainStat: artifactMainStat.value,
+    substats: artifactSubstats.value, mode: artifactSubstatMode.value, minMatch: artifactSubstatMinMatch.value,
+    includeUnactivated: artifactIncludeUnactivated.value, sort: artifactSort.value,
+  }).map(r => ({...r,name:r.setName,icon:artifactIcon(r.artifact.setKey,r.artifact.slotKey)}))
   return materialGroups.value.flatMap(g => g.rows.map(r => ({...r,id:r.key,group:g.title})))
 })
 const pages = computed(() => Math.max(1,Math.ceil(rows.value.length/60)))
@@ -188,7 +214,17 @@ const groups = computed(() => {
 })
 
 // 圣遗物每页 60 件，背包随滚动增量显示；不支持观察器的环境仍可手动加载。
-watch([query,category,rarity,set,sort,onlyFree,onlyChanged], () => { page.value=1; limit.value=96 })
+watch([query,category,rarity,set,sort,onlyFree,onlyChanged,artifactRarity,artifactLevel,artifactMainStat,artifactSubstats,artifactSubstatMode,artifactSubstatMinMatch,artifactIncludeUnactivated,artifactSort], () => { page.value=1; limit.value=96 })
+watch(artifactSort, value => savePreference('artifactSort', value))
+watch(artifactMainStats, options => {
+  if (artifactMainStat.value !== null && !options.some(option => option.value === artifactMainStat.value)) artifactMainStat.value = null
+})
+watch(() => artifactSubstats.value.length, length => {
+  artifactSubstatMinMatch.value = Math.min(Math.max(1, length), Math.max(1, Math.floor(Number(artifactSubstatMinMatch.value)) || 1))
+})
+watch(() => props.tab, (value, previous) => {
+  if (value === 'artifacts' || previous === 'artifacts') resetArtifactFilters()
+})
 watch(pages, n => { page.value=Math.min(page.value,n) })
 watch(more,(node,old,cleanup) => {
   if (!node || !window.IntersectionObserver) return
@@ -206,6 +242,19 @@ function closeOverflow() {
 }
 function restoreOverflowFocus() {
   if (overflowTrigger.value?.isConnected) overflowTrigger.value.focus()
+}
+function resetArtifactFilters() {
+  query.value = ''
+  category.value = null
+  set.value = null
+  onlyFree.value = false
+  artifactRarity.value = null
+  artifactLevel.value = null
+  artifactMainStat.value = null
+  artifactSubstats.value = []
+  artifactSubstatMode.value = 'all'
+  artifactSubstatMinMatch.value = 1
+  artifactIncludeUnactivated.value = true
 }
 async function turnPage(delta) {
   page.value+=delta
