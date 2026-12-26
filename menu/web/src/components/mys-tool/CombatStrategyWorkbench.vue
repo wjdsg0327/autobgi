@@ -46,6 +46,7 @@
           v-if="!activeStrategy"
           @open-local="showLocalStrategies"
           @panel-generate="startPanelGeneration"
+          @game-team-generate="startGameTeamGeneration"
           @new-txt="newTxt"
           @new-json="newJson"
         />
@@ -71,6 +72,7 @@
           :external-txt-draft="pendingTxtToJson"
           :prefill-team="prefillTeam"
           @state-change="updateState"
+          @refresh-files="refreshSidebarFiles"
         />
       </main>
     </div>
@@ -161,6 +163,13 @@ const newJson = async () => {
 const startPanelGeneration = async () => {
   await newJson()
   jsonEditorRef.value?.openAIDrawer?.('panel-generate')
+}
+const startGameTeamGeneration = async () => {
+  await newJson()
+  jsonEditorRef.value?.openAIDrawer?.('game-teams')
+}
+const refreshSidebarFiles = () => {
+  sidebarRef.value?.loadLocal?.()
 }
 const handleTxtToJson = async (draft) => {
   pendingTxtToJson.value = draft ? { ...draft } : null

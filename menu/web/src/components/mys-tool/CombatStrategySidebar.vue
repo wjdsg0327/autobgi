@@ -74,6 +74,8 @@ const loadLocal = async () => {
   }
 }
 
+defineExpose({ loadLocal, refresh: loadLocal })
+
 onMounted(loadLocal)
 </script>
 

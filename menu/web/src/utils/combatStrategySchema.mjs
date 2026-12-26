@@ -495,9 +495,7 @@ export const validateConditionExpression = (expression, options = {}) => {
       fail(`条件函数名区分大小写，请使用 ${lowerName}`);
       continue;
     }
-    if (MODERN_CONDITION_NAMES.has(lowerName)) {
-      warnings.push(`${lowerName} 需要 BetterGI ${MODERN_CONDITION_VERSION}+`);
-    }
+    // BetterGI 0.62+ / 最新版已原生支持 onfield/min/max/last-check，不再给出版本阻断告警。
     const args = splitConditionArguments(call.arguments);
     if (args === null) {
       fail(`条件函数 ${call.name} 的参数不能为空项`);

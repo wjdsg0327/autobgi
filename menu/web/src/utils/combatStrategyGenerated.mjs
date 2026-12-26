@@ -2,14 +2,16 @@
 import { isValidActionName, validateActionCommands, validateConditionExpression, validatePreAction, conditionUsesImplicitCharacter, findBlockedCombatActions, conditionConstantValue, strategyHasExecutableCheck } from './combatStrategySchema.mjs';
 import { sortCombatStrategyActions } from './combatStrategyBranches.mjs';
 
-// 仅转换旧 AI 提示词产出的动作衔接形式，变为“目标已执行且本动作尚未衔接”。
+// 仅转换旧 AI 提示词产出的动作衔接形式和无参 battle-time，保持与后端修复器一致。
 function repairLegacyCondition(expression, action, names) {
-  return String(expression ?? '').replace(/(^|[^\p{L}\p{N}-])last-exec\s*=\s*([\p{L}][\p{L}\p{N}-]*|-?\d+)(?=\s*(?:&&|\|\||\)|$))/giu, (match, prefix, target) => {
+  let result = String(expression ?? '').replace(/(^|[^\p{L}\p{N}_-])battle-time(\s*\(\s*\))?(?=$|[^\p{L}\p{N}_(-])/giu, '$1t');
+  result = result.replace(/(^|[^\p{L}\p{N}-])last-exec\s*=\s*([\p{L}][\p{L}\p{N}-]*|-?\d+)(?=\s*(?:&&|\|\||\)|$))/giu, (match, prefix, target) => {
     const resolved = names.get(target.toLowerCase());
     // 没有可信目标时不猜测名称，保留原式交给校验和服务端自动修复。
     if (!resolved || resolved === action) return match;
     return `${prefix}(count(${target}) > 0 && (count() = 0 || since(${target}) < since()))`;
   });
+  return result;
 }
 
 // 只有纯普攻/重击兜底可以下移；技能或状态标记不进行改变玩法的自动调整。
@@ -35,8 +37,13 @@ export function prepareGeneratedCombatStrategy(document, options = {}) {
     [action.Condition, ...action.MorePriorities].forEach((branch) => {
       const repaired = repairLegacyCondition(branch.Expression, action, names);
       if (repaired !== branch.Expression) {
+        if (/battle-time/i.test(branch.Expression) && !/battle-time/i.test(repaired)) {
+          warnings.push(`已将「${action.Name}」中的无参 battle-time 自动修正为 t`);
+        }
+        if (/last-exec\s*=/i.test(branch.Expression) && !/last-exec\s*=/i.test(repaired)) {
+          warnings.push(`已将「${action.Name}」的旧式动作衔接条件改为目标动作执行后仅衔接一次`);
+        }
         branch.Expression = repaired;
-        warnings.push(`已将「${action.Name}」的旧式动作衔接条件改为目标动作执行后仅衔接一次`);
       }
     });
   });
@@ -95,6 +102,5 @@ export function validateGeneratedCombatStrategy(strategy, options = {}) {
   if (!Array.isArray(strategy.Info.PreActions)) errors.push('PreActions 必须是数组');
   else strategy.Info.PreActions.forEach((preAction, index) => { const error = validatePreAction(preAction); if (error) errors.push(`战前动作 ${index + 1}：${error}`); });
   findBlockedCombatActions(strategy.Actions).forEach(({ branch, blocker }) => errors.push(`「${branch.action.Name}」的所有分支被「${blocker.action.Name}」遮蔽`));
-  if (!strategyHasExecutableCheck(strategy.Actions)) errors.push('缺少可执行的 check，请为兜底攻击补充结束检测');
   return [...new Set(errors)];
 }

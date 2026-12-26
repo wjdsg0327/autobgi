@@ -109,7 +109,11 @@ export function validateCombatConditionAst(expression, options = {}) {
       return;
     }
     const range = { 'q-ready': [0, 1], 'e-ready': [0, 1], 'e-cd': [0, 1], 'in-party': [1, 1], since: [0, 1], count: [0, 3], 'last-exec': [1, 3], 'battle-time': [1, 2], 'low-hp': [0, 0], onfield: [0, 0], t: [0, 0], 'last-check': [0, 0] }[name];
-    if (range && (node.args.length < range[0] || node.args.length > range[1])) errors.push(`条件函数 ${name} 参数数量无效`);
+    if (range && (node.args.length < range[0] || node.args.length > range[1])) {
+      if (name === 'battle-time') errors.push('条件函数 battle-time 需要 1 至 2 个参数（如 battle-time(5) 或 battle-time(5, false)），获取开战秒数请使用 t');
+      else if (range[0] === range[1]) errors.push(`条件函数 ${name} 需要 ${range[0]} 个参数，当前传入 ${node.args.length} 个`);
+      else errors.push(`条件函数 ${name} 需要 ${range[0]} 至 ${range[1]} 个参数，当前传入 ${node.args.length} 个`);
+    }
     node.args.forEach((arg, index) => {
       if (['last-exec', 'battle-time'].includes(name) && index === 1 && (arg.type !== 'literal' || typeof arg.value !== 'boolean')) errors.push(`${name} 的第二个参数必须为 true 或 false`);
       const role = characterFunctions.has(name) && index === 0 ? 'character' : ((name === 'since' || name === 'count') && index === 0) || (name === 'last-exec' && index === 2) ? 'target' : 'value';

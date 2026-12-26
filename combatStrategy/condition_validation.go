@@ -262,7 +262,13 @@ func validateConditionNode(node *conditionNode, role string, names map[string]st
 	}
 	ranges := map[string][2]int{"q-ready": {0, 1}, "e-ready": {0, 1}, "e-cd": {0, 1}, "in-party": {1, 1}, "since": {0, 1}, "count": {0, 3}, "last-exec": {1, 3}, "battle-time": {1, 2}, "low-hp": {0, 0}, "onfield": {0, 0}, "t": {0, 0}, "last-check": {0, 0}}
 	if bounds, ok := ranges[name]; ok && (len(node.args) < bounds[0] || len(node.args) > bounds[1]) {
-		return fmt.Errorf("条件函数 %s 参数数量无效", name)
+		if name == "battle-time" {
+			return fmt.Errorf("条件函数 battle-time 需要 1 至 2 个参数（如 battle-time(5) 或 battle-time(5, false)），获取开战秒数请使用 t")
+		}
+		if bounds[0] == bounds[1] {
+			return fmt.Errorf("条件函数 %s 需要 %d 个参数，当前传入 %d 个", name, bounds[0], len(node.args))
+		}
+		return fmt.Errorf("条件函数 %s 需要 %d 至 %d 个参数，当前传入 %d 个", name, bounds[0], bounds[1], len(node.args))
 	}
 	for index, arg := range node.args {
 		if (name == "last-exec" || name == "battle-time") && index == 1 && (arg.kind != "literal" || !arg.boolean) {

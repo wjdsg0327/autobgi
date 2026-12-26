@@ -358,8 +358,18 @@
           {{ txtSourceError || txtSourceFileName || "手动粘贴" }}
         </span>
       </div>
+      <GameTeamStrategyPanel
+        v-if="aiMode === 'game-teams'"
+        :moongazer-uid="props.moongazerUid"
+        :thinking-level="thinkingLevel"
+        :scenario="aiScenario"
+        @update:scenario="aiScenario = $event"
+        @candidate-ready="handleGameTeamCandidate"
+        @apply-strategy="handleGameTeamApply"
+        @refresh-files="emit('refresh-files')"
+      />
       <!-- 面板模式只从父页面传入的本地缓存选择 1 至 4 名角色，不在此处发起米游社请求。 -->
-      <div v-if="aiMode === 'panel-generate'" class="json-strategy-panel-source">
+      <div v-else-if="aiMode === 'panel-generate'" class="json-strategy-panel-source">
         <!-- 展示选择数量和当前缓存状态，让用户在提交前知道缺少哪一项资料。 -->
         <div class="json-strategy-panel-source-head">
           <div>
@@ -415,7 +425,7 @@
           </div>
         </div>
       </div>
-      <div class="json-strategy-ai-compose">
+      <div v-if="aiMode !== 'game-teams'" class="json-strategy-ai-compose">
         <a-textarea
           v-if="aiMode === 'convert'"
           v-model:value="txtSource"
@@ -459,7 +469,24 @@
           <div class="json-strategy-ai-source-actions"><a-button @click="openTxtImportPicker"><UploadOutlined /> 导入 TXT</a-button><a-button :loading="txtSourceLoading" @click="loadGeneratedTxtSource"><FolderOpenOutlined /> 读取 BetterGI TXT</a-button></div>
           <span :class="{ 'json-strategy-ai-source-error': txtSourceError }">{{ txtSourceError || txtSourceFileName || '手动粘贴' }}</span>
         </div>
+        <GameTeamStrategyPanel
+          v-if="aiMode === 'game-teams'"
+          :moongazer-uid="props.moongazerUid"
+          :thinking-level="thinkingLevel"
+          :scenario="aiScenario"
+          @update:scenario="aiScenario = $event"
+          @candidate-ready="handleGameTeamCandidate"
+          @apply-strategy="handleGameTeamApply"
+          @refresh-files="emit('refresh-files')"
+        />
+        <template v-else>
         <div v-if="aiMode === 'panel-generate'" class="json-strategy-panel-source"><div class="json-strategy-panel-source-head"><div><strong>选择 1 至 4 名角色</strong><small>使用当前已加载的本地面板缓存生成策略</small></div><a-tag :color="selectedCharacters.length >= 1 ? 'success' : 'warning'">{{ selectedCharacters.length }}/4</a-tag></div><a-select v-model:value="selectedCharacters" mode="multiple" show-search allow-clear :max-tag-count="4" :max-count="4" :disabled="!characterLoaded || characterLoading" :loading="characterLoading" :options="panelCharacterOptions" :filter-option="filterCharacterOption" @change="handlePanelCharacterSelection" placeholder="选择 1 至 4 名角色" /><a-alert v-if="pendingPrefillTeam && !panelCharacterOptions.length" type="info" show-icon :message="characterLoading ? '正在加载本地角色目录，推荐队伍会在加载完成后自动匹配' : '本地角色目录暂不可用，推荐队伍已保留；请加载面板后自动匹配'" /><a-alert v-if="panelSelectionError" type="warning" show-icon :message="panelSelectionError" /></div>
+        <div v-if="aiMode === 'generate' || aiMode === 'panel-generate'" class="json-strategy-scenario-control">
+          <span>战斗场景</span>
+          <a-radio-group v-model:value="aiScenario" size="small" button-style="solid">
+            <a-radio-button v-for="option in aiScenarioOptions" :key="option.value" :value="option.value">{{ option.label }}</a-radio-button>
+          </a-radio-group>
+        </div>
         <a-textarea v-if="aiMode === 'convert'" v-model:value="txtSource" :maxlength="MAX_TXT_SOURCE_BYTES" :auto-size="{ minRows: 7, maxRows: 14 }" :placeholder="aiPromptPlaceholder" @keydown.ctrl.enter.prevent="() => requestAIStrategy()" />
         <a-textarea v-else v-model:value="aiInstruction" :maxlength="6000" :auto-size="{ minRows: 5, maxRows: 12 }" :placeholder="aiPromptPlaceholder" @keydown.ctrl.enter.prevent="() => requestAIStrategy()" />
         <div class="json-strategy-ai-submit-actions"><a-button v-if="aiGenerating" danger @click="() => cancelAIRequest()">取消生成</a-button><a-button type="primary" block :loading="aiGenerating" :disabled="!canRequestAIStrategy" @click="() => requestAIStrategy()"><SendOutlined /> {{ aiSubmitLabel }}</a-button></div>
@@ -467,6 +494,7 @@
         <a-alert v-if="aiRequestError" type="error" show-icon :message="aiRequestError.message">
           <template #description><div class="json-strategy-ai-retry-actions"><a-button size="small" @click="retryAIRequest">按原参数重试</a-button><a-button size="small" @click="retryAIRequestFast">降档快速重试</a-button></div></template>
         </a-alert>
+        </template>
         <a-alert v-if="loadError" type="warning" show-icon :message="loadError" />
       </section>
       <section v-else-if="embeddedDrawerTab === 'preview'" class="json-strategy-embedded-preview">
@@ -1604,6 +1632,7 @@ import { apiMethods } from "@/utils/api";
 import { prepareGeneratedCombatStrategy } from "@/utils/combatStrategyGenerated.mjs";
 // 复用独立的轮转动画组件，让 AI 预览和简洁模式使用同一套演示逻辑。
 import CombatStrategyPreview from "@/components/mys-tool/CombatStrategyPreview.vue";
+import GameTeamStrategyPanel from "@/components/mys-tool/GameTeamStrategyPanel.vue";
 // 复用 LeiBox 的 AI 生成等待态和思考等级滑块，保持生成过程有明确反馈。
 import AiImageGeneration from "@/components/leibox/ai-generating/AiImageGeneration.vue";
 import ReasoningEffortSlider from "@/components/leibox/reasoning-effort-slider/ReasoningEffortSlider.vue";
@@ -1657,7 +1686,7 @@ const props = defineProps({ // 接收外部生成的初始策略并保留独立�
   // 外层统一工作台接管顶栏时启用嵌入契约。
   embedded: { type: Boolean, default: false },
 }); // 完成外部初始化参数声明。
-const emit = defineEmits(['state-change']);
+const emit = defineEmits(['state-change', 'refresh-files']);
 
 const conditionPresets = [
   { label: "始终", expression: "true", description: "不附加限制条件" },
@@ -1839,7 +1868,14 @@ const aiModeOptions = [
   { label: "AI 新建", value: "generate" },
   { label: "AI 微调", value: "refine" },
   { label: "按面板生成", value: "panel-generate" },
+  { label: "按游戏队伍", value: "game-teams" },
   { label: "TXT 转换", value: "convert" },
+];
+const aiScenario = ref("overworld");
+const aiScenarioOptions = [
+  { label: "大世界锄地", value: "overworld" },
+  { label: "副本秘境", value: "domain" },
+  { label: "高难 / 危战", value: "endgame" },
 ];
 // 思考等级选项用于控制模型推理深度，默认低等级以减少普通请求等待时间。
 const thinkingLevelOptions = [
@@ -2796,7 +2832,7 @@ const canSave = computed(() => !saving.value && validationErrors.value.length ==
 
 // 抽屉契约：AI、预览和诊断共用现有响应式状态，不复制业务请求。
 const openAIDrawer = (mode = "generate") => {
-  if (["generate", "refine", "panel-generate", "convert"].includes(mode)) {
+  if (["generate", "refine", "panel-generate", "game-teams", "convert"].includes(mode)) {
     aiMode.value = mode;
     wizardSource.value = mode;
   }
@@ -2804,6 +2840,47 @@ const openAIDrawer = (mode = "generate") => {
   embeddedDrawerTab.value = "ai";
   aiRequestError.value = null;
   embeddedDrawerOpen.value = true;
+};
+
+// 游戏队伍单队或合并多队生成完成时，复用现有候选预览与结论弹窗。
+const handleGameTeamCandidate = ({ result, suggestedFileBase, selectedTeams }) => {
+  const data = result || {};
+  let prepared;
+  try {
+    prepared = prepareGeneratedCombatStrategy(data.strategy, { knownCharacters: knownCharacterSet.value });
+  } catch (cause) {
+    message.error(requestErrorMessage(cause, "生成的策略未通过本地校验"));
+    return;
+  }
+  data.mode = data.mode || "panel-generate";
+  data.strategy = prepared.strategy;
+  data.warnings = [...new Set([...(data.warnings || []), ...prepared.warnings])];
+  const unionChars = [...new Set((selectedTeams || []).flatMap((team) => team?.characters || []))];
+  if (unionChars.length) data.selectedCharacters = unionChars;
+  if (suggestedFileBase && canAutoNamePrefill()) {
+    strategyFileBaseName.value = sanitizePrefillFileName(suggestedFileBase);
+  }
+  aiCandidate.value = data;
+  aiPreviewVisible.value = true;
+  wizardStep.value = 2;
+};
+
+// 从逐队批量结果中把某一队策略直接载入中央画布微调。
+const handleGameTeamApply = ({ strategy, fileBaseName, selectedCharacters: teamChars }) => {
+  if (!strategy) return;
+  try {
+    const prepared = prepareGeneratedCombatStrategy(strategy, { knownCharacters: knownCharacterSet.value });
+    applyStrategyDocument(prepared.strategy);
+    if (fileBaseName) strategyFileBaseName.value = sanitizePrefillFileName(fileBaseName);
+    if (Array.isArray(teamChars) && teamChars.length <= 4) {
+      selectedCharacters.value = [...teamChars];
+      panelStrategyTeamActive.value = true;
+    }
+    embeddedDrawerOpen.value = false;
+    message.success(`已载入「${fileBaseName || strategy.Info?.Name || "队伍策略"}」到画布`);
+  } catch (cause) {
+    message.error(requestErrorMessage(cause, "载入策略到画布失败"));
+  }
 };
 
 // 关闭嵌入抽屉时取消当前请求，避免稍后返回的旧候选突然打开预览覆盖用户正在编辑的内容。
@@ -2928,7 +3005,7 @@ watch(aiMode, (mode) => {
 
 // 统一组装 AI 参数，重试时可以完整复用失败请求而不改变用户原始输入。
 const buildAIPayload = () => {
-  const payload = { mode: aiMode.value, thinkingLevel: thinkingLevel.value };
+  const payload = { mode: aiMode.value, thinkingLevel: thinkingLevel.value, scenario: aiScenario.value };
   if (aiMode.value === "convert") {
     payload.sourceText = txtSource.value;
     payload.sourceFileName = txtSourceFileName.value;
@@ -7366,4 +7443,9 @@ html[data-theme="dark"] .json-strategy-workbench textarea,
 html[data-theme="dark"] .json-strategy-workbench .ant-segmented { background: rgba(15, 23, 42, .72) !important; }
 html[data-theme="dark"] .json-strategy-workbench .ant-btn-primary { background: linear-gradient(135deg, #2563eb, #3b82f6) !important; color: #eff6ff !important; }
 html[data-theme="dark"] .json-strategy-workbench .ant-btn:hover:not(:disabled) { background: rgba(37, 99, 235, .2) !important; color: #dbeafe !important; }
+</style>
+
+<style>
+.json-strategy-scenario-control { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #5b4a69; }
+html[data-theme="dark"] .json-strategy-scenario-control { color: #b8c0d4; }
 </style>

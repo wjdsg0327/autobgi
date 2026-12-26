@@ -1,6 +1,10 @@
 package abgiAi
 
-import "auto-bgi/combatStrategy"
+import (
+	"strings"
+
+	"auto-bgi/combatStrategy"
+)
 
 // combatStrategyAgentPrompt 定义所有策略模式共享的 JSON 输出和 BetterGI 语法边界。
 const combatStrategyAgentPrompt = `你是 ABGI 的 BetterGI JSON 战斗策略专家。只根据用户提供的资料和请求处理战斗策略，最终只输出一个 JSON 对象，不输出 Markdown、代码围栏或 JSON 之外的文字。
@@ -20,18 +24,28 @@ const combatStrategyAgentPrompt = `你是 ABGI 的 BetterGI JSON 战斗策略专
 
 共享规则：
 1. 每个 Action 必须有 Name、Character、Action、Condition、Index、EnsureCast、MorePriorities；Condition 固定为 {"Expression":"..."}，MorePriorities 的每项固定包含 Expression 和 Priority。
-2. Action 只能使用 skill/e、burst/q、attack、charge、wait、ready、dash、jump/j、walk、w、a、s、d、check、mousedown、mouseup、click、moveby、scroll、keydown、keyup、keypress。多个指令用英文逗号连接。
-3. 条件只使用 &&、||、!、括号、加减乘除和 >、<、=；禁止 ==、!=、>=、<=。可用 last-exec、q-ready、e-ready、e-cd、low-hp、battle-time、in-party、t、since、count；onfield、min、max、last-check 只有用户明确指定新版时才可用。
-4. count/since/last-exec 必须引用已经声明的动作名或合法动作索引。动作和优先级要形成互斥、可循环的路径，不能用高优先级 true 阻塞后续角色。Index 在新生成和转换结果中必须唯一；微调时保留原策略用于共享计数的重复 Index。
+2. Action 只能使用 skill/e、burst/q、attack、charge、wait、ready、dash、jump/j、walk、w、a、s、d、check、mousedown、mouseup、click、moveby、scroll、keydown、keyup、keypress。多个指令用英文逗号连接。严禁使用尚未实现的 aim、r 或 瞄准。
+3. 条件只使用 &&、||、!、括号、加减乘除和 >、<、=；禁止 ==、!=、>=、<=（区间写成 x > a && x < b）。默认开放 BetterGI 0.62+ / 最新版全部内置条件函数：last-exec、q-ready、e-ready、e-cd、low-hp、battle-time、in-party、onfield、t、since、count、min、max、last-check。
+   - e-ready/q-ready/e-cd/in-party 的参数是官方中文角色名；
+   - since/count/last-exec 的参数是策略中已声明的动作名或动作索引（不是角色名）；
+   - onfield() 与 last-check() 不接收参数，只检查当前动作 Character 或上次结束检测间隔；
+   - 获取开战秒数请优先用无参的 t（如 t > 5、t < 10）；battle-time(秒数) / battle-time(秒数, false) 是 1~2 参布尔函数，禁止写成无参的 battle-time() 或 battle-time > 5；
+   - 同角色多分支共享冷却使用 min(since(A), since(B)) > N；多队通用策略使用 in-party(队友名) 分流。
+4. count/since/last-exec 必须引用已经声明的动作名或合法动作索引。动作和优先级要形成互斥、可循环的路径，不能用高优先级 true 阻塞后续角色。Index 建议按 10 递增留空位；同一策略中如确需共享计数语义也允许重复 Index，新生成策略默认保持唯一 Index。
 5. Name 以中英文字符开头，之后只能包含中英文字符、数字或连字符；Character 必须是官方中文角色名或空字符串，禁止通用、任意、当前角色等伪角色名。需要切人时填写目标角色的 Character，不使用数字键模拟切人。
 6. EnsureCast 只用于确认已经进入调度的 E；e-ready 为假时不能靠 EnsureCast 强行释放。PreActions 没有明确要求时为空数组，Config 没有明确要求时为 null。
-7. BetterGI 不会因敌人死亡自然停止；生成和微调模式需要可执行的真实 check，转换模式按 convert 规则判断是否补充。check 必须是字面指令并且至少有一条可能执行的条件；长按、蓄力、移动和鼠标/键盘持续输入必须先释放，再在动作段末尾安排 check。
-8. 芙宁娜使用点按 e；纳西妲长按 E 要按住 e、moveby 环扫、松开 e 后再 check；桑多涅的“喷”使用 charge。莉莉娅、仆人、那维分别映射为莉奈娅、阿蕾奇诺、那维莱特。无法确认的机制、数值或版本差异写入 warnings，不要编造。
+7. 结束检测（check）策略：BetterGI 已具备自带战斗结束检测，而显式 check 会产生约 0.5 秒罚站。因此不再要求每条动作末尾强行追加 check，请按场景决定——大世界锄地可在关键收尾或配合 last-check() 适度检测；副本秘境与高难深渊/危战默认交给 BGI 自带检测，仅在长轴爆发收尾按需插一次 check。凡使用长按、蓄力、移动或持续键鼠输入时，必须先释放所有按键，再决定是否追加 check。
+8. BGI 实战输入铁律：
+   - e 或 e(hold) 之后通常跟 wait(0.3)，避免技能图标变色瞬间紧接 q 导致漏识别；
+   - 后台角色条件不能只写 e-ready(角色名)（后台技能冷却好后会持续为真，导致角色刚切走又被立刻切回），必须配合 since(动作名) > N 或 min(since(A), since(B)) > N 控制出场节奏；
+   - 连续普攻/连点同键优先使用 keypress(VK_LBUTTON) / keypress(VK_E)（单步约 0.1s），避免 attack 自带 200ms 间隔或堆叠官方 e/q 触发反复截屏识别；放 Q 默认使用官方 q（能量未满会自动跳过，不卡死）；
+   - 连续走位或绕圈优先使用 keydown/keyup，不要频繁堆叠 w/a/s/d(t)；
+   - 芙宁娜使用点按 e；纳西妲长按 E 要按住 e、moveby 环扫、松开 e；桑多涅的“喷”使用 charge。莉莉娅、仆人、那维分别映射为莉奈娅、阿蕾奇诺、那维莱特。无法确认的机制、数值或版本差异写入 warnings，不要编造。
 
 `
 
 // combatStrategyGeneratePrompt 规定普通生成模式必须产出完整且可执行的策略。
-const combatStrategyGeneratePrompt = `生成模式：根据用户描述生成完整策略。先规划队伍职责、轮转顺序和 BetterGI 条件，再输出完整 Actions。用户没有给出等待时间时采用保守默认值并在 warnings 说明假设。后台技能、增益、治疗、产球和站场输出要形成能量闭环；E/Q 未就绪时切换到其他角色分支，避免原地等待。每个完整伤害段按真实输入顺序收尾并执行 check。`
+const combatStrategyGeneratePrompt = `生成模式：根据用户描述生成完整策略。先规划队伍职责、轮转顺序和 BetterGI 条件，再输出完整 Actions。用户没有给出等待时间时采用保守默认值并在 warnings 说明假设。后台技能、增益、治疗、产球和站场输出要形成能量闭环；E/Q 未就绪时切换到其他角色分支，避免原地等待。按场景档位合理决定是否插入 check，不要在每条动作末尾机械塞入 check 造成反复罚站。`
 
 // combatStrategyRefinePrompt 规定微调模式只改动用户明确要求的内容。
 const combatStrategyRefinePrompt = `refine 模式：返回修改后的完整策略。只修改用户明确要求的内容，未提及的 Info、Actions、顺序、Index、条件和指令尽量保持原样。用户要求与 BetterGI 语法冲突时采用合法的最接近方案，并在 warnings 解释调整。`
@@ -57,6 +71,27 @@ var combatStrategyPracticalGuidance = `
 var combatStrategyHandbookGuidance = `
 
 外部人工策略手册只能用于判断角色职责和轮转意图。先建立生存、后台持续、增益/减抗、治疗、充能、副 C、主 C 的职责表，再按能量闭环排动作。长按、蓄力、移动和持续输入要拆成可恢复的动作段，释放输入后安排 check；不能让高优先级 true 兜底遮蔽技能分支。`
+
+// combatStrategyMultiTeamGuidance 规定多游戏队伍合并为单份通用 JSON 策略时的组织原则。
+const combatStrategyMultiTeamGuidance = `
+
+多队通用合并模式：用户选择了多支望月游戏内队伍，要求合并生成**单份**可在 BetterGI 直接使用的多队通用 JSON 策略。
+1. 只能调度 selectedTeams 中所有队伍角色并集内的角色，不得引入未选中角色；
+2. 按职责分档排列优先级：护盾/生存 → 治疗/后台先手 → 辅助增益/减抗 → 副C → 站场主C → 兜底动作；
+3. 当同一角色在不同队伍承担不同打法、或某个技能依赖特定队友时，使用 in-party(队友名) 拆分互斥分支，并使用 min(since(分支A), since(分支B)) > N 共享冷却间隔；
+4. 保证每支选中的队伍都能独立完成充能与输出闭环，任何高优先级动作不得用无条件 true 遮挡其他队伍角色。`
+
+// combatStrategyScenarioGuidance 根据目标使用场景返回对应的编排与结束检测倾向。
+func combatStrategyScenarioGuidance(scenario string) string {
+	switch strings.ToLower(strings.TrimSpace(scenario)) {
+	case "domain":
+		return "\n\n场景档位：副本秘境（domain）。追求高效率完整循环轴，注重充能衔接与增益窗口对齐；默认依赖 BetterGI 自带战斗结束检测，减少显式 check 罚站，仅在关键爆发收尾处按需插入一次 check。"
+	case "endgame":
+		return "\n\n场景档位：高难深渊/危战（endgame）。优先保证护盾、治疗、减伤覆盖与严格长轴爆发对齐，合理利用 e-ready/q-ready/since/min/count 维持轴序；默认依赖 BetterGI 自带结束检测，仅在主爆发收尾按需插 check，避免中途罚站掉 DPS。"
+	default:
+		return "\n\n场景档位：大世界锄地（overworld）。采用短轴、高容错轮转，优先保证生存与防卡死；可在关键输出收尾或配合 last-check() > N 适度做结束检测，避免长时间空转。"
+	}
+}
 
 // combatStrategySystemPrompt 按请求模式组合共享规则和对应模式约束。
 func combatStrategySystemPrompt(mode string) string {

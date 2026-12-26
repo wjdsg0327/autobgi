@@ -21,7 +21,10 @@
           <h3>按我的角色面板 AI 生成</h3>
           <p>结合米游社或望月数据，直接生成适合当前队伍的 JSON 条件策略。</p>
         </div>
-        <a-button type="primary" @click="$emit('panel-generate')">按面板生成</a-button>
+        <div class="combat-empty-guide-actions">
+          <a-button type="primary" @click="$emit('panel-generate')">按面板生成</a-button>
+          <a-button type="primary" ghost @click="$emit('game-team-generate')">按游戏队伍生成</a-button>
+        </div>
       </article>
       <article class="combat-empty-guide-card combat-empty-guide-card--blank">
         <div class="combat-empty-guide-icon">新</div>
@@ -40,7 +43,7 @@
 
 <script setup>
 // 引导卡只负责发出起稿意图，文件读取和编辑器动作由统一工作台处理。
-defineEmits(['open-local', 'panel-generate', 'new-txt', 'new-json'])
+defineEmits(['open-local', 'panel-generate', 'game-team-generate', 'new-txt', 'new-json'])
 </script>
 
 <style scoped>

@@ -75,16 +75,44 @@ var (
 	}
 )
 
+// CombatStrategySelectedTeam 描述用户选中的一支望月游戏内队伍。
+type CombatStrategySelectedTeam struct {
+	Slot       int      `json:"slot,omitempty"`
+	Name       string   `json:"name,omitempty"`
+	Characters []string `json:"characters"`
+	Current    bool     `json:"current,omitempty"`
+}
+
 type CombatStrategyAgentRequest struct {
-	Mode               string          `json:"mode"`
-	Instruction        string          `json:"instruction"`
-	CurrentStrategy    json.RawMessage `json:"currentStrategy"`
-	SourceText         string          `json:"sourceText"`
-	SourceFileName     string          `json:"sourceFileName"`
-	SelectedCharacters []string        `json:"selectedCharacters"` // 保存用户选择的 1 至 4 名角色。
-	ThinkingLevel      string          `json:"thinkingLevel"`      // 保存本次策略生成请求的思考等级。
-	DataSource         string          `json:"dataSource"`         // 保存面板数据源，空值沿用米游社缓存。
-	MoongazerUID       string          `json:"moongazerUid"`       // 保存望月面板选择的 UID。
+	Mode               string                       `json:"mode"`
+	Instruction        string                       `json:"instruction"`
+	CurrentStrategy    json.RawMessage              `json:"currentStrategy"`
+	SourceText         string                       `json:"sourceText"`
+	SourceFileName     string                       `json:"sourceFileName"`
+	SelectedCharacters []string                     `json:"selectedCharacters"` // 保存用户选择的 1 至 4 名角色。
+	SelectedTeams      []CombatStrategySelectedTeam `json:"selectedTeams"`      // 保存用户选择的一支或多支游戏内队伍。
+	Scenario           string                       `json:"scenario"`           // 保存目标使用场景：overworld / domain / endgame。
+	ThinkingLevel      string                       `json:"thinkingLevel"`      // 保存本次策略生成请求的思考等级。
+	DataSource         string                       `json:"dataSource"`         // 保存面板数据源，空值沿用米游社缓存。
+	MoongazerUID       string                       `json:"moongazerUid"`       // 保存望月面板选择的 UID。
+}
+
+const (
+	combatStrategyScenarioOverworld = "overworld"
+	combatStrategyScenarioDomain    = "domain"
+	combatStrategyScenarioEndgame   = "endgame"
+)
+
+// normalizeCombatStrategyScenario 规范化目标使用场景，空值默认大世界锄地。
+func normalizeCombatStrategyScenario(scenario string) string {
+	switch strings.ToLower(strings.TrimSpace(scenario)) {
+	case combatStrategyScenarioDomain:
+		return combatStrategyScenarioDomain
+	case combatStrategyScenarioEndgame:
+		return combatStrategyScenarioEndgame
+	default:
+		return combatStrategyScenarioOverworld
+	}
 }
 
 const defaultCombatStrategyThinkingLevel = "low" // 普通策略请求未指定等级时使用低思考等级。
@@ -338,7 +366,10 @@ type CombatStrategyArtifactContribution struct {
 
 // combatStrategyPanelContext 将所选角色顺序和精简面板资料固定在一次生成及修复请求中。
 type combatStrategyPanelContext struct {
-	SelectedCharacters []string                          `json:"selectedCharacters"` // 保存用户选择的角色顺序。
+	SelectedCharacters []string                          `json:"selectedCharacters"` // 保存用户选择的角色顺序（多队时为并集）。
+	SelectedTeams      []CombatStrategySelectedTeam      `json:"selectedTeams,omitempty"`
+	TeamAnalyses       []combatStrategyPanelTeamAnalysis `json:"teamAnalyses,omitempty"`
+	Scenario           string                            `json:"scenario,omitempty"`
 	Profiles           []combatStrategyPanelProfile      `json:"characterProfiles"`  // 保存所选角色面板资料。
 	TeamAnalysis       combatStrategyPanelTeamAnalysis   `json:"teamAnalysis"`       // 保存队伍组合分析。
 	DamageResults      map[string]*Mihoyo.GenshinDmgCalc `json:"-"`                  // 保存本地已验证伤害，避免把大字段发给模型。
@@ -393,7 +424,8 @@ func CombatStrategyAgentHandler(c *gin.Context) {
 		return
 	}
 	req.ThinkingLevel = thinkingLevel
-	panelContext, err := loadCombatStrategyPanelContextWithContext(c.Request.Context(), mode, req.SelectedCharacters, req.DataSource, req.MoongazerUID)
+	req.Scenario = normalizeCombatStrategyScenario(req.Scenario)
+	panelContext, err := loadCombatStrategyPanelContextWithTeams(c.Request.Context(), mode, req.SelectedCharacters, req.SelectedTeams, req.DataSource, req.MoongazerUID, req.Scenario)
 	if err != nil {
 		writeCombatStrategyError(c, http.StatusBadRequest, combatStrategyErrorPanelMissing, err.Error())
 		return
@@ -528,7 +560,8 @@ func (s *Service) generateCombatStrategyWithPanelContext(ctx context.Context, mo
 		return nil, fmt.Errorf("AI 战斗策略生成失败: %w", err)
 	}
 	validationOptions := combatStrategyResultValidationOptionsWithTXT(mode, currentStrategy, txtDocument)
-	validationOptions.requireFinishCheck = mode == "convert" || combatStrategyShouldRequireFinishCheck(instruction)
+	validationOptions.allowDuplicateIndexes = true
+	validationOptions.requireFinishCheck = combatStrategyInstructionRequiresFinishCheck(instruction)
 	if panelContext != nil {
 		validationOptions.allowedCharacters = selectedCharacterSet(panelContext.SelectedCharacters)
 		validationOptions.requireTeamCoverage = true
@@ -776,8 +809,7 @@ func assessCombatStrategyCycle(panelContext *combatStrategyPanelContext, strateg
 		structuralRisk = true // 队伍角色缺少动作会直接阻断循环。
 	}
 	if !hasCheck {
-		risk = append(risk, "策略没有可调度的 check，敌人死亡后可能不会停止")
-		structuralRisk = true // 缺少结束检测是确定的结构风险。
+		risk = append(risk, "策略未显式写入 check，将依赖 BetterGI 自带战斗结束检测（大世界锄地如觉得停手偏慢，可按需在关键收尾补充 check）")
 	}
 	if trueActions > 1 {
 		risk = append(risk, "存在多条无条件动作，优先级可能遮挡后续角色动作")
@@ -792,7 +824,7 @@ func assessCombatStrategyCycle(panelContext *combatStrategyPanelContext, strateg
 	// 索敌、OCR 和敌人状态受运行环境影响，无法仅凭 JSON 保证每一轮都成功。
 	risk = append(risk, "真实战斗中的索敌、OCR 和敌人状态可能改变执行顺序，无法保证绝对完美循环")
 	if !structuralRisk {
-		return "可循环", "动作结构覆盖所选角色并包含结束检测，当前没有发现会阻断循环的结构问题；运行时仍需留意索敌和状态识别。", risk
+		return "可循环", "动作结构覆盖所选角色，当前没有发现会阻断循环的结构问题；运行时仍需留意索敌和状态识别。", risk
 	}
 	return "存在风险", "当前策略存在会影响循环的结构风险，需要调整后再运行。", risk
 }
@@ -2060,9 +2092,9 @@ func combatStrategyInstructionRequiresFinishCheck(instruction string) bool {
 	return false
 }
 
-// combatStrategyShouldRequireFinishCheck 默认要求可执行 check，除非用户明确关闭。
+// combatStrategyShouldRequireFinishCheck 仅在用户明确要求结束检测且未关闭时才强制校验 check。
 func combatStrategyShouldRequireFinishCheck(instruction string) bool {
-	return !combatStrategyInstructionDisablesFinishCheck(instruction)
+	return combatStrategyInstructionRequiresFinishCheck(instruction)
 }
 
 // combatStrategyChatModel 按思考等级选择策略请求使用的模型。
@@ -2147,6 +2179,161 @@ func loadCombatStrategyPanelContext(mode string, selected []string, dataSources 
 	return loadCombatStrategyPanelContextWithContext(context.Background(), mode, selected, dataSources...)
 }
 
+// loadCombatStrategyPanelContextWithTeams 统一处理单角色列表与多游戏队伍并集加载，并记录场景档位。
+func loadCombatStrategyPanelContextWithTeams(ctx context.Context, mode string, selected []string, teams []CombatStrategySelectedTeam, dataSource string, moongazerUID string, scenario string) (*combatStrategyPanelContext, error) {
+	scenario = normalizeCombatStrategyScenario(scenario)
+	if len(teams) == 0 {
+		panelCtx, err := loadCombatStrategyPanelContextWithContext(ctx, mode, selected, dataSource, moongazerUID)
+		if panelCtx != nil {
+			panelCtx.Scenario = scenario
+		}
+		return panelCtx, err
+	}
+	if mode != "panel-generate" && mode != "refine" {
+		return nil, errors.New("只有按面板生成或面板微调模式可以提供 selectedTeams")
+	}
+	normalizedTeams, unionCharacters, err := normalizeSelectedCombatStrategyTeams(teams)
+	if err != nil {
+		return nil, err
+	}
+	src := strings.ToLower(strings.TrimSpace(dataSource))
+	if src == "" {
+		src = "moongazer"
+	}
+	if src != "mys" && src != "moongazer" {
+		return nil, fmt.Errorf("不支持的战斗策略面板数据源: %s", src)
+	}
+	var panelCtx *combatStrategyPanelContext
+	if src == "moongazer" {
+		panelCtx, err = loadCombatStrategyMoongazerPanelContext(ctx, unionCharacters, strings.TrimSpace(moongazerUID))
+	} else {
+		panelCtx, err = loadCombatStrategyMysPanelContext(unionCharacters)
+	}
+	if err != nil {
+		return nil, err
+	}
+	profileByName := make(map[string]combatStrategyPanelProfile, len(panelCtx.Profiles))
+	for _, profile := range panelCtx.Profiles {
+		profileByName[profile.Name] = profile
+	}
+	teamAnalyses := make([]combatStrategyPanelTeamAnalysis, 0, len(normalizedTeams))
+	for _, team := range normalizedTeams {
+		teamProfiles := make([]combatStrategyPanelProfile, 0, len(team.Characters))
+		for _, name := range team.Characters {
+			if p, ok := profileByName[name]; ok {
+				teamProfiles = append(teamProfiles, p)
+			}
+		}
+		teamAnalyses = append(teamAnalyses, buildCombatStrategyPanelTeamAnalysis(teamProfiles))
+	}
+	panelCtx.SelectedTeams = normalizedTeams
+	panelCtx.TeamAnalyses = teamAnalyses
+	panelCtx.Scenario = scenario
+	if len(teamAnalyses) == 1 {
+		panelCtx.TeamAnalysis = teamAnalyses[0]
+	}
+	return panelCtx, nil
+}
+
+// loadCombatStrategyMysPanelContext 从米游社本地缓存加载指定角色集合（不限制为 4 人，供多队合并使用）。
+func loadCombatStrategyMysPanelContext(normalized []string) (*combatStrategyPanelContext, error) {
+	info, err := Mihoyo.LoadCharacterInfoFromCache("", "")
+	if err != nil {
+		return nil, fmt.Errorf("读取本地角色面板失败: %w；请先在米游社面板中更新角色资料", err)
+	}
+	if info == nil {
+		return nil, errors.New("本地角色面板为空，请先更新米游社面板")
+	}
+	avatars := make(map[string]Mihoyo.GenshinAvatar, len(info.Avatars))
+	for _, avatar := range info.Avatars {
+		name := strings.TrimSpace(avatar.Name)
+		if name != "" {
+			avatars[name] = avatar
+		}
+	}
+	profiles := make([]combatStrategyPanelProfile, 0, len(normalized))
+	damageResults := make(map[string]*Mihoyo.GenshinDmgCalc, len(normalized))
+	missing := make([]string, 0)
+	for _, name := range normalized {
+		avatar, ok := avatars[name]
+		if !ok {
+			missing = append(missing, name)
+			continue
+		}
+		if avatar.Level <= 0 {
+			missing = append(missing, name+"（面板等级缺失）")
+			continue
+		}
+		profiles = append(profiles, compactCombatStrategyPanelProfile(avatar))
+		if avatar.DmgCalc != nil {
+			damageResults[name] = avatar.DmgCalc
+		} else {
+			damageResults[name] = Mihoyo.CalculateAvatarDamage(avatar)
+		}
+	}
+	if len(missing) > 0 {
+		return nil, fmt.Errorf("本地角色面板缺少所选角色：%s；请先更新面板", strings.Join(missing, "、"))
+	}
+	return &combatStrategyPanelContext{SelectedCharacters: normalized, Profiles: profiles, TeamAnalysis: buildCombatStrategyPanelTeamAnalysis(profiles), DamageResults: damageResults, DataSource: "mys"}, nil
+}
+
+// normalizeSelectedCombatStrategyTeams 校验选中的游戏内队伍并返回去重后的角色并集。
+func normalizeSelectedCombatStrategyTeams(teams []CombatStrategySelectedTeam) ([]CombatStrategySelectedTeam, []string, error) {
+	if len(teams) == 0 {
+		return nil, nil, errors.New("请至少选择一支游戏队伍")
+	}
+	if len(teams) > 10 {
+		return nil, nil, fmt.Errorf("单次最多选择 10 支游戏队伍，当前为 %d 支", len(teams))
+	}
+	known := combatStrategyKnownCharacterSet()
+	normalizedTeams := make([]CombatStrategySelectedTeam, 0, len(teams))
+	union := make([]string, 0, len(teams)*4)
+	unionSeen := make(map[string]struct{}, len(teams)*4)
+	for i, team := range teams {
+		chars := make([]string, 0, 4)
+		seen := make(map[string]struct{}, 4)
+		for _, raw := range team.Characters {
+			name := strings.TrimSpace(raw)
+			if name == "" {
+				continue
+			}
+			if _, dup := seen[name]; dup {
+				continue
+			}
+			if _, exists := known[name]; !exists {
+				return nil, nil, fmt.Errorf("第 %d 支队伍包含未知角色: %s", i+1, name)
+			}
+			seen[name] = struct{}{}
+			chars = append(chars, name)
+			if _, inUnion := unionSeen[name]; !inUnion {
+				unionSeen[name] = struct{}{}
+				union = append(union, name)
+			}
+		}
+		if len(chars) < 1 || len(chars) > 4 {
+			return nil, nil, fmt.Errorf("第 %d 支队伍必须包含 1 至 4 名角色，当前为 %d 名", i+1, len(chars))
+		}
+		name := strings.TrimSpace(team.Name)
+		if name == "" {
+			if team.Slot > 0 {
+				name = fmt.Sprintf("队伍%d", team.Slot)
+			} else {
+				name = strings.Join(chars, "·")
+			}
+		}
+		normalizedTeams = append(normalizedTeams, CombatStrategySelectedTeam{
+			Slot:       team.Slot,
+			Name:       name,
+			Characters: chars,
+			Current:    team.Current,
+		})
+	}
+	if len(union) > 32 {
+		return nil, nil, fmt.Errorf("多队合并最多支持 32 名不同角色，当前为 %d 名", len(union))
+	}
+	return normalizedTeams, union, nil
+}
+
 // loadCombatStrategyPanelContextWithContext 在保留旧调用入口的同时传递请求取消信号。
 func loadCombatStrategyPanelContextWithContext(ctx context.Context, mode string, selected []string, dataSources ...string) (*combatStrategyPanelContext, error) {
 	if mode != "panel-generate" && !(mode == "refine" && len(selected) > 0) {
@@ -2175,44 +2362,7 @@ func loadCombatStrategyPanelContextWithContext(ctx context.Context, mode string,
 	if dataSource == "moongazer" {
 		return loadCombatStrategyMoongazerPanelContext(ctx, normalized, moongazerUID)
 	}
-	info, err := Mihoyo.LoadCharacterInfoFromCache("", "")
-	if err != nil {
-		return nil, fmt.Errorf("读取本地角色面板失败: %w；请先在米游社面板中更新角色资料", err)
-	}
-	if info == nil {
-		return nil, errors.New("本地角色面板为空，请先更新米游社面板")
-	}
-	avatars := make(map[string]Mihoyo.GenshinAvatar, len(info.Avatars))
-	for _, avatar := range info.Avatars {
-		name := strings.TrimSpace(avatar.Name)
-		if name != "" {
-			avatars[name] = avatar
-		}
-	}
-	profiles := make([]combatStrategyPanelProfile, 0, len(normalized))
-	damageResults := make(map[string]*Mihoyo.GenshinDmgCalc, len(normalized)) // 只在服务端保存伤害计算，不传给模型。
-	missing := make([]string, 0)
-	for _, name := range normalized {
-		avatar, ok := avatars[name]
-		if !ok {
-			missing = append(missing, name)
-			continue
-		}
-		if avatar.Level <= 0 {
-			missing = append(missing, name+"（面板等级缺失）")
-			continue
-		}
-		profiles = append(profiles, compactCombatStrategyPanelProfile(avatar))
-		if avatar.DmgCalc != nil {
-			damageResults[name] = avatar.DmgCalc // 优先使用缓存中已经生成的本地公式结果。
-		} else {
-			damageResults[name] = Mihoyo.CalculateAvatarDamage(avatar) // 旧缓存没有结果时按同一套本地公式补算。
-		}
-	}
-	if len(missing) > 0 {
-		return nil, fmt.Errorf("本地角色面板缺少所选角色：%s；请先更新面板", strings.Join(missing, "、"))
-	}
-	return &combatStrategyPanelContext{SelectedCharacters: normalized, Profiles: profiles, TeamAnalysis: buildCombatStrategyPanelTeamAnalysis(profiles), DamageResults: damageResults, DataSource: "mys"}, nil
+	return loadCombatStrategyMysPanelContext(normalized)
 }
 
 // loadCombatStrategyMoongazerPanelContext 将望月快照映射到 AI 已有的精简面板结构。
@@ -2819,12 +2969,18 @@ func buildCombatStrategyUserPromptWithPanel(mode string, instruction string, cur
 		return basePrompt, nil
 	}
 	promptContext := struct {
-		SelectedCharacters []string                        `json:"selectedCharacters"`       // 保持用户选择的角色顺序。
-		Profiles           []combatStrategyPanelProfile    `json:"characterProfiles"`        // 传递精简角色面板。
-		TeamAnalysis       combatStrategyPanelTeamAnalysis `json:"teamAnalysis"`             // 传递队伍共鸣和反应。
-		VerifiedDamage     []CombatStrategyVerifiedDamage  `json:"verifiedDamage,omitempty"` // 传递本地已验证伤害。
+		SelectedCharacters []string                          `json:"selectedCharacters"`       // 保持用户选择的角色顺序（多队时为并集）。
+		SelectedTeams      []CombatStrategySelectedTeam      `json:"selectedTeams,omitempty"`  // 多队或游戏队伍模式下传递队伍列表。
+		TeamAnalyses       []combatStrategyPanelTeamAnalysis `json:"teamAnalyses,omitempty"`   // 多队模式下传递每支队伍的独立共鸣和反应分析。
+		Scenario           string                            `json:"scenario,omitempty"`       // 传递目标使用场景。
+		Profiles           []combatStrategyPanelProfile      `json:"characterProfiles"`        // 传递精简角色面板。
+		TeamAnalysis       combatStrategyPanelTeamAnalysis   `json:"teamAnalysis"`             // 传递队伍共鸣和反应。
+		VerifiedDamage     []CombatStrategyVerifiedDamage    `json:"verifiedDamage,omitempty"` // 传递本地已验证伤害。
 	}{
 		SelectedCharacters: panelContext.SelectedCharacters,
+		SelectedTeams:      panelContext.SelectedTeams,
+		TeamAnalyses:       panelContext.TeamAnalyses,
+		Scenario:           panelContext.Scenario,
 		Profiles:           panelContext.Profiles,
 		TeamAnalysis:       panelContext.TeamAnalysis,
 		VerifiedDamage:     buildCombatStrategyVerifiedDamage(panelContext), // 只传递精简伤害行，禁止模型编造数值。
@@ -2837,7 +2993,12 @@ func buildCombatStrategyUserPromptWithPanel(mode string, instruction string, cur
 	if panelContext.DataSource == "moongazer" {
 		panelSourceLabel = "本地望月角色快照数据"
 	}
-	return fmt.Sprintf("%s\n\n模式：按角色面板生成或微调策略\n\n%s\n\n面板资料来源：%s\n所选角色面板资料：\n%s", basePrompt, combatStrategyPanelCheckCadencePromptHint(), panelSourceLabel, string(panelJSONBytes)), nil
+	multiTeamHint := ""
+	if len(panelContext.SelectedTeams) > 1 {
+		multiTeamHint = combatStrategyMultiTeamGuidance
+	}
+	scenarioHint := combatStrategyScenarioGuidance(panelContext.Scenario)
+	return fmt.Sprintf("%s\n\n模式：按角色面板生成或微调策略%s%s\n\n%s\n\n面板资料来源：%s\n所选角色面板资料：\n%s", basePrompt, scenarioHint, multiTeamHint, combatStrategyPanelCheckCadencePromptHint(), panelSourceLabel, string(panelJSONBytes)), nil
 }
 func buildCombatStrategyUserPromptWithTXT(mode string, instruction string, currentStrategy *JSONCombatStrategyDocument, txtDocument *combatStrategyTXTDocument) (string, error) {
 	characterCatalog := strings.Join(combatStrategyCharacterCatalog(), "、")
@@ -2887,21 +3048,23 @@ func buildCombatStrategyUserPromptWithTXT(mode string, instruction string, curre
 	return fmt.Sprintf("模式：微调当前策略\n\n用户要求：\n%s%s\n\n当前完整策略：\n%s\n\n当前 ABGI 可验证的官方角色目录：\n%s", strings.TrimSpace(instruction), finishCheckHint, currentJSON, characterCatalog), nil
 }
 
-// combatStrategyFinishCheckPromptHint 将默认结束检测要求改写成模型可执行的硬约束。
+// combatStrategyFinishCheckPromptHint 仅在用户显式要求结束检测时添加硬约束，否则提示按场景按需使用。
 func combatStrategyFinishCheckPromptHint(instruction string) string {
 	if !combatStrategyShouldRequireFinishCheck(instruction) {
-		return ""
+		return `
+
+结束检测提示：BetterGI 已自带战斗结束检测；显式 check 约有 0.5 秒罚站，请根据目标场景按需放入关键收尾位置（或配合 last-check() > N），不要在每条动作末尾机械塞入 check。`
 	}
 	return `
 
-结束检测硬约束：BetterGI JSON 主循环不会在敌人死亡后自然停止。必须在 Actions 中放置至少一条真实的字面指令 check，并让该动作的 Condition 或 MorePriorities 至少有一条可能为真的表达式。不能只在 summary 或 warnings 中声称会检测，也不能把 check 放在恒为 false 且没有可执行 MorePriorities 的动作里。长连段应在释放所有鼠标/键盘按键后追加 check。`
+结束检测硬约束：用户明确要求包含结束检测。必须在 Actions 中放置至少一条真实的字面指令 check，并让该动作的 Condition 或 MorePriorities 至少有一条可能为真的表达式。长连段应在释放所有鼠标/键盘按键后追加 check。`
 }
 
-// combatStrategyPanelCheckCadencePromptHint 保留旧接口兼容提示，明确面板检查以完整动作段为单位。
+// combatStrategyPanelCheckCadencePromptHint 说明 BetterGI 结束检测按需使用，不强塞 check。
 func combatStrategyPanelCheckCadencePromptHint() string {
 	return `
 
-面板策略修复提示：只能使用策略中已经声明的动作名称；Condition、MorePriorities、count、since、last-exec 不得引用“检测一”等不存在的别名。check 必须是真实可执行的动作，长按和鼠标输入必须先释放并放在当前完整动作段末尾。每个完整动作段都可以执行 check，不强制延迟到两个角色段之后。`
+面板策略提示：只能使用策略中已经声明的动作名称；Condition、MorePriorities、count、since、last-exec 不得引用不存在的别名。显式 check 会产生约 0.5 秒罚站，请根据场景档位按需使用，不必在每条动作末尾都加 check；若使用 check，必须先释放当前动作段按住的所有键鼠输入。`
 }
 
 func parseCombatStrategyAgentResult(mode string, answer string) (*CombatStrategyAgentResult, error) {
@@ -3840,7 +4003,7 @@ func validateAndNormalizeCombatStrategyWithOptions(strategy *JSONCombatStrategyD
 		if previousName, exists := actionIndexes[action.Index]; exists {
 			_, allowedByCurrentStrategy := options.allowedDuplicateIndexes[action.Index]
 			if !options.allowDuplicateIndexes && !allowedByCurrentStrategy {
-				return nil, fmt.Errorf("为兼容 BetterGI 0.62.2，AI 策略动作 %s 与 %s 不能使用重复的 Index=%d", action.Name, previousName, action.Index)
+				return nil, fmt.Errorf("AI 策略动作 %s 与 %s 使用了重复的 Index=%d", action.Name, previousName, action.Index)
 			}
 		} else {
 			actionIndexes[action.Index] = action.Name

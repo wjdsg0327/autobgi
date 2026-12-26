@@ -72,6 +72,14 @@ type CombatPanelCharacter struct {
 	Relics                  []CombatPanelRelic         `json:"relics,omitempty"`
 }
 
+// CombatPanelTeam 描述望月快照中的游戏内队伍（gi_wardrobe.teams）。
+type CombatPanelTeam struct {
+	Slot       int      `json:"slot"`
+	Name       string   `json:"name"`
+	Characters []string `json:"characters"`
+	Current    bool     `json:"current"`
+}
+
 // CombatPanelData 是战斗策略和面板预览共用的望月数据结果。
 type CombatPanelData struct {
 	Configured  bool                   `json:"configured"`
@@ -79,6 +87,7 @@ type CombatPanelData struct {
 	SelectedUID string                 `json:"selectedUid"`
 	TakenAt     int64                  `json:"takenAt"`
 	Characters  []CombatPanelCharacter `json:"characters"`
+	Teams       []CombatPanelTeam      `json:"teams"`
 }
 
 // goodCombatCharacter 是望月 GOOD v3 角色记录的最小读取结构。
@@ -114,10 +123,23 @@ type goodCombatArtifact struct {
 	SubStats    []CombatPanelSubStat `json:"substats"`
 }
 
+// goodCombatWardrobe 是望月快照中记录游戏内队伍的最小读取结构。
+type goodCombatWardrobe struct {
+	Teams       map[string]json.RawMessage `json:"teams"`
+	CurrentTeam *int                       `json:"currentTeam"`
+}
+
+// goodCombatTeamEntry 是 gi_wardrobe.teams 单槽位的最小读取结构。
+type goodCombatTeamEntry struct {
+	Name       string            `json:"name"`
+	Characters []json.RawMessage `json:"characters"`
+}
+
 // goodCombatExport 是 GOOD 快照中与战斗策略有关的字段。
 type goodCombatExport struct {
 	Format     string                `json:"format"`
 	Version    int                   `json:"version"`
+	GIWardrobe *goodCombatWardrobe   `json:"gi_wardrobe"`
 	Characters []goodCombatCharacter `json:"characters"`
 	Weapons    []goodCombatWeapon    `json:"weapons"`
 	Artifacts  []goodCombatArtifact  `json:"artifacts"`
@@ -173,13 +195,14 @@ func LoadCombatPanelSnapshot(ctx context.Context, configDB *sql.DB, uid string) 
 			if exportErr != nil || len(raw) == 0 {
 				continue
 			}
-			characters, ok := decodeCombatPanelExport(raw)
+			characters, teams, ok := decodeCombatPanelExport(raw)
 			if !ok || len(characters) == 0 {
 				continue
 			}
 			result.SelectedUID = candidate.UID
 			result.TakenAt = snapshot.TakenAt
 			result.Characters = characters
+			result.Teams = teams
 			return result, nil
 		}
 		if requestedUID != "" {
@@ -192,7 +215,7 @@ func LoadCombatPanelSnapshot(ctx context.Context, configDB *sql.DB, uid string) 
 
 // emptyCombatPanelData 保证接口空结果中的数组稳定为 []，便于前端直接遍历。
 func emptyCombatPanelData() CombatPanelData {
-	return CombatPanelData{UIDs: []CombatPanelUID{}, Characters: []CombatPanelCharacter{}}
+	return CombatPanelData{UIDs: []CombatPanelUID{}, Characters: []CombatPanelCharacter{}, Teams: []CombatPanelTeam{}}
 }
 
 type combatPanelSnapshotGroup struct {
@@ -231,11 +254,11 @@ func combatPanelUIDExists(items []CombatPanelUID, uid string) bool {
 	return false
 }
 
-// decodeCombatPanelExport 将望月完整 GOOD 导出转换为前端和 AI 共用的角色数组。
-func decodeCombatPanelExport(raw json.RawMessage) ([]CombatPanelCharacter, bool) {
+// decodeCombatPanelExport 将望月完整 GOOD 导出转换为前端和 AI 共用的角色数组与游戏内队伍。
+func decodeCombatPanelExport(raw json.RawMessage) ([]CombatPanelCharacter, []CombatPanelTeam, bool) {
 	var export goodCombatExport
 	if err := json.Unmarshal(raw, &export); err != nil || export.Format != "GOOD" || export.Version < 1 || export.Version > 3 {
-		return nil, false
+		return nil, []CombatPanelTeam{}, false
 	}
 	weaponsByCharacter := make(map[string]goodCombatWeapon)
 	for _, weapon := range export.Weapons {
@@ -252,6 +275,7 @@ func decodeCombatPanelExport(raw json.RawMessage) ([]CombatPanelCharacter, bool)
 		}
 	}
 	result := make([]CombatPanelCharacter, 0, len(export.Characters))
+	travelerName := ""
 	for _, character := range export.Characters {
 		key := strings.TrimSpace(character.Key)
 		if key == "" {
@@ -261,6 +285,9 @@ func decodeCombatPanelExport(raw json.RawMessage) ([]CombatPanelCharacter, bool)
 		name := data.Name
 		if name == "" {
 			name = key
+		}
+		if travelerName == "" && strings.HasPrefix(key, "Traveler") {
+			travelerName = name
 		}
 		item := CombatPanelCharacter{ID: combatPanelCharacterID(key, data.ID), Key: key, Name: name, Element: titleCombatElement(data.Element), Level: character.Level, ActivedConstellationNum: character.Constellation}
 		item.Skills = []CombatPanelSkill{{Name: data.Skills[0], LevelCurrent: character.Talent.Auto}, {Name: data.Skills[1], LevelCurrent: character.Talent.Skill}, {Name: data.Skills[2], LevelCurrent: character.Talent.Burst}}
@@ -275,7 +302,105 @@ func decodeCombatPanelExport(raw json.RawMessage) ([]CombatPanelCharacter, bool)
 		item.Relics = buildCombatPanelRelics(artifactsByCharacter[key])
 		result = append(result, item)
 	}
-	return result, len(result) > 0
+	teams := decodeCombatPanelTeams(export.GIWardrobe, travelerName)
+	return result, teams, len(result) > 0
+}
+
+// decodeCombatPanelTeams 解析望月快照中的 gi_wardrobe.teams，仅保留合法槽位且含有效成员的游戏队伍。
+func decodeCombatPanelTeams(wardrobe *goodCombatWardrobe, travelerName string) []CombatPanelTeam {
+	if wardrobe == nil || len(wardrobe.Teams) == 0 {
+		return []CombatPanelTeam{}
+	}
+	if travelerName == "" {
+		travelerName = "旅行者"
+	}
+	teams := make([]CombatPanelTeam, 0, len(wardrobe.Teams))
+	for slotKey, rawEntry := range wardrobe.Teams {
+		if !isASCIIUnsignedInt(slotKey) {
+			continue
+		}
+		slot, err := strconv.Atoi(slotKey)
+		if err != nil || slot <= 0 {
+			continue
+		}
+		var entry goodCombatTeamEntry
+		if err := json.Unmarshal(rawEntry, &entry); err != nil {
+			continue
+		}
+		seen := make(map[string]struct{}, 4)
+		characters := make([]string, 0, 4)
+		for _, rawChar := range entry.Characters {
+			var charKey string
+			if err := json.Unmarshal(rawChar, &charKey); err != nil {
+				continue
+			}
+			charKey = strings.TrimSpace(charKey)
+			if charKey == "" {
+				continue
+			}
+			name := resolveCombatPanelTeamCharacterName(charKey, travelerName)
+			if name == "" {
+				continue
+			}
+			if _, exists := seen[name]; exists {
+				continue
+			}
+			seen[name] = struct{}{}
+			characters = append(characters, name)
+			if len(characters) == 4 {
+				break
+			}
+		}
+		if len(characters) == 0 {
+			continue
+		}
+		current := wardrobe.CurrentTeam != nil && slot == *wardrobe.CurrentTeam
+		teams = append(teams, CombatPanelTeam{
+			Slot:       slot,
+			Name:       strings.TrimSpace(entry.Name),
+			Characters: characters,
+			Current:    current,
+		})
+	}
+	sortCombatPanelTeamsBySlot(teams)
+	return teams
+}
+
+// resolveCombatPanelTeamCharacterName 将游戏队伍中的 GOOD 角色键转换为官方中文名。
+func resolveCombatPanelTeamCharacterName(key string, travelerName string) string {
+	if key == "Traveler" || strings.HasPrefix(key, "Traveler") {
+		return travelerName
+	}
+	if data, ok := gameCharacterDataForKey(key); ok && strings.TrimSpace(data.Name) != "" {
+		return strings.TrimSpace(data.Name)
+	}
+	return key
+}
+
+// isASCIIUnsignedInt 检查槽位键是否仅包含 ASCII 数字。
+func isASCIIUnsignedInt(value string) bool {
+	if value == "" {
+		return false
+	}
+	for i := 0; i < len(value); i++ {
+		if value[i] < '0' || value[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// sortCombatPanelTeamsBySlot 按槽位号升序排列队伍列表。
+func sortCombatPanelTeamsBySlot(teams []CombatPanelTeam) {
+	for i := 1; i < len(teams); i++ {
+		cur := teams[i]
+		j := i - 1
+		for j >= 0 && teams[j].Slot > cur.Slot {
+			teams[j+1] = teams[j]
+			j--
+		}
+		teams[j+1] = cur
+	}
 }
 
 // combatPanelCharacterID 兼容旅行者的不同元素 key 共用游戏角色编号。

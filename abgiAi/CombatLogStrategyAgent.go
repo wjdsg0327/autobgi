@@ -28,8 +28,8 @@ const combatLogStrategyAgentPrompt = combatStrategyAgentPrompt + // 复用现有
 	"\nsummary 用中文分别说明日志证据和对应改进；warnings 列出证据缺失、样本压缩及保守假设。不得编造伤害、命座、装备、提升比例或未记录的技能表现。" + // 区分事实与假设。
 	"\n优先保证循环稳定、关键技能覆盖及及时结束检测，再减少无效等待和重复释放；条件必须保证四名角色都有执行机会。" + // 确定默认优化目标。
 	"\n只允许 selectedCharacters 内的四名角色，四人都必须在 Actions 中有动作；条件中的显式角色也只能来自这四人。空 Character 仅用于轮次标记和结束检测。" + // 防止混入其他队伍。
-	"\n必须兼容 BetterGI 0.62.2：Index 唯一，不得使用 onfield/min/max/last-check；角色画像中的新版条件只能用于理解机制，必须改写成兼容条件。" + // 将角色资料与兼容规则分开。
-	"\nInfo.Config 必须为 null，Info.PreActions 必须为 []；每个伤害段结束先释放本动作按住的所有按键和鼠标，再追加 check。不得使用数字快捷键切人。" + // 固定可执行输出约束。
+	"\n默认兼容 BetterGI 0.62+ / 最新版：开放 onfield/min/max/last-check/e-cd，允许用于多分支共享冷却的重复 Index；不再强制在每条动作末尾追加 check（显式 check 约 0.5 秒罚站），请按日志中的结束检测耗时与收尾证据决定是否保留或精简 check。" + // 对齐最新版 BetterGI 引擎能力。
+	"\nInfo.Config 必须为 null，Info.PreActions 必须为 []；每个动作按住的键盘与鼠标按键必须在动作结束前（以及 check 之前）全部释放。不得使用数字快捷键切人。" + // 固定可执行输出约束。
 	"\n冷却资料用于参考，日志实测冷却需要结合 OCR 误差解释，不能用单次误识别替代实时 e-ready/q-ready 检测。证据不足时保守处理并说明；无法生成时返回 needsClarification。" // 指导冷却证据和信息不足处理。
 
 type CombatLogStrategyRequest struct { // 接收前端当前执行标签的不可变快照。
@@ -203,7 +203,7 @@ func (s *Service) generateCombatLogModelText(ctx context.Context, userPrompt str
 } // 结束独立模型调用。
 
 func parseCombatLogStrategyResult(answer string, characters []string) (*CombatStrategyAgentResult, error) { // 在共享校验之外强制日志模式约束。
-	result, err := parseCombatStrategyAgentResultWithOptions("from-log", answer, combatStrategyValidationOptions{requireFinishCheck: true}) // 强制存在可执行的结束检测。
+	result, err := parseCombatStrategyAgentResultWithOptions("from-log", answer, combatStrategyValidationOptions{allowDuplicateIndexes: true}) // 放宽强制 check，允许共享计数重复 Index。
 	if err != nil || result.NeedsClarification {                                                                                            // 澄清响应没有策略内容需要校验。
 		return result, err // 保留共享校验及澄清行为。
 	} // 结束基础解析判断。
@@ -230,12 +230,6 @@ func parseCombatLogStrategyResult(answer string, characters []string) (*CombatSt
 		} // 结束动作所属角色判断。
 		expressions := append([]string{action.Condition.Expression}, combatStrategyMorePriorityExpressions(action.MorePriorities)...) // 检查主条件及所有动态优先级条件。
 		for _, expression := range expressions {                                                                                      // 条件中的角色引用同样限制在当前队伍。
-			for _, token := range combatLogConditionTokenPattern.FindAllString(expression, -1) { // 同时检查带括号函数和裸写条件名。
-				switch strings.ToLower(token) { // 仅匹配完整新版标识符，不误伤普通动作名。
-				case "onfield", "min", "max", "last-check": // 列出旧版无法解析的条件标识符。
-					return nil, fmt.Errorf("日志策略默认兼容 BetterGI 0.62.2，不能使用 %s", token) // 要求模型改写新版条件。
-				} // 结束新版标识符判断。
-			} // 结束条件标识符遍历。
 			for _, call := range findCombatStrategyConditionFunctionCalls(expression) { // 复用共享条件解析器提取全部调用。
 				if err := validateCombatStrategyConditionFunctionArguments(call, selected, combatStrategyValidationOptions{}); err != nil { // 对角色参数使用当前队伍白名单。
 					return nil, fmt.Errorf("动作 %s 的条件不符合所选队伍: %w", action.Name, err) // 返回具体条件错误。
@@ -408,8 +402,5 @@ func validateCombatLogReleasedInputs(action JSONCombatStrategyAction) error { //
 	if len(held) > 0 { // 不允许把松开输入延迟到另一条可能不会执行的动作。
 		return fmt.Errorf("动作 %s 结束前必须释放所有按键和鼠标", action.Name) // 返回遗留输入错误。
 	} // 结束动作末尾检查。
-	if action.Character != "" && combatLogActionHasEffectiveCommands(action.Action) && (len(commands) == 0 || commands[len(commands)-1] != "check") { // 实际战斗、移动或输入动作必须在末尾检测结束。
-		return fmt.Errorf("动作 %s 包含实际战斗或输入指令，末尾必须追加 check", action.Name) // 不允许仅依靠别的低优先级检测动作。
-	} // 结束动作末尾检测约束。
 	return nil // 当前动作的输入生命周期合法。
 } // 结束输入释放检查。

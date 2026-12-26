@@ -101,8 +101,10 @@ test('validateConditionExpression matches backend condition rules', () => {
   assert.deepEqual(validateConditionExpression('count(900000) > 0', { actionNames: new Set() }).warnings, [])
   assert.deepEqual(validateConditionExpression('count(900000+10) > 0', { actionNames: new Set() }).warnings, [])
 
-  // 新版本函数给出 0.63.1 提示
-  assert.equal(validateConditionExpression('onfield()').warnings.length, 1)
+  // 新版本函数（onfield/min/max/last-check）已默认开放，不产生额外告警
+  assert.equal(validateConditionExpression('onfield()').errors.length, 0)
+  assert.equal(validateConditionExpression('min(since(a), since(b)) > 3').errors.length, 0)
+  assert.equal(validateConditionExpression('last-check() > 3').errors.length, 0)
 })
 
 test('conditionUsesImplicitCharacter detects argument-less character conditions', () => {

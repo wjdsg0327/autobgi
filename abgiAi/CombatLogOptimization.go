@@ -629,7 +629,7 @@ func CombatLogOptimizationAnalyzeHandler(c *gin.Context) {
 	// 元信息不属于本功能优化范围，保持原文件值并重新执行共享校验。
 	result.Strategy.Info = original.Info
 	options := combatStrategyResultValidationOptions("refine", current)
-	options.requireFinishCheck = true
+	options.allowDuplicateIndexes = true
 	if _, err = validateAndNormalizeCombatStrategyWithOptions(result.Strategy, options); err != nil {
 		c.JSON(502, gin.H{"status": "error", "message": "优化结果校验失败: " + err.Error()})
 		return
