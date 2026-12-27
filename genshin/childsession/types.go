@@ -15,3 +15,10 @@ type LaunchRequest struct {
 
 // Launcher 必须在指定会话以交互方式启动程序，并在实际启动前调用 BeforeRun。
 type Launcher func(context.Context, LaunchRequest) error
+
+// LogoffResult 描述桌面分身子会话的注销结果。
+type LogoffResult struct {
+	SessionID     uint32
+	LoggedOff     bool
+	AlreadyAbsent bool
+}

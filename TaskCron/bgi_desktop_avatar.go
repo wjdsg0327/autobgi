@@ -1,18 +1,24 @@
 package TaskCron
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"auto-bgi/config"
 	"auto-bgi/control"
+	"auto-bgi/genshin/childsession"
 )
 
 // errBgiDesktopAvatarDLLMissing 用于区分需要用户手动下载的 DLL 缺失情况。
 var errBgiDesktopAvatarDLLMissing = errors.New("BgiDesktopAvatar.dll 不存在")
+
+// logoffBgiDesktopAvatarFunc 为任务注册验证保留可替换入口，默认执行真实 Windows 注销。
+var logoffBgiDesktopAvatarFunc = logoffBgiDesktopAvatar
 
 // startBgiDesktopAvatar 定位程序目录中的 DLL，并使用当前 BetterGI 安装路径启动桌面分身。
 func startBgiDesktopAvatar() error {
@@ -50,4 +56,19 @@ func startBgiDesktopAvatar() error {
 		return fmt.Errorf("调用桌面分身启动入口失败: %w", err)
 	}
 	return nil
+}
+
+// logoffBgiDesktopAvatar 使用与分身一条龙相同的闸门，避免启动连接期间注销目标会话。
+func logoffBgiDesktopAvatar() (childsession.LogoffResult, error) {
+	select {
+	case bgiDesktopAvatarOneDragonGate <- struct{}{}:
+		defer func() { <-bgiDesktopAvatarOneDragonGate }()
+	default:
+		return childsession.LogoffResult{}, errors.New("桌面分身一条龙启动或注销正在执行，请勿重复触发")
+	}
+
+	// Windows 注销及会话消失确认统一限制在 45 秒内完成。
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	return childsession.Logoff(ctx)
 }

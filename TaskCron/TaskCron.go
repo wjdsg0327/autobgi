@@ -446,6 +446,12 @@ var TaskCronParamMetas = map[string]TaskCronParamMeta{
 		ParamExample:     "每日一条龙",
 		ParamTip:         "请以管理员身份运行 ABGI。只填名称，不需要带 .json。先启动并连接桌面分身，再仅重启分身中的 BetterGI 并传入一条龙参数，不关闭主桌面的 BetterGI。首次使用请将 BgiDesktopAvatar.dll 放到 ABGI 程序目录下的 bin 文件夹，程序不会自动下载 DLL。",
 	},
+	// 注销只操作系统确认属于当前 ABGI 用户的 BetterGI 子会话。
+	bgiDesktopAvatarLogoffTaskName: {
+		ParamRequired:    false,
+		ParamPlaceholder: "通常留空",
+		ParamTip:         "触发时注销当前用户的 BetterGI 桌面分身子会话，会同时结束分身内的 BetterGI 与原神，不影响主桌面。兼容已断开的残留子会话；若当前无分身则直接跳过。无需更新 BgiDesktopAvatar.dll，如遇权限不足请以管理员身份运行 ABGI。",
+	},
 	// 清理 BetterGI 日志任务的参数说明。
 	bgiLogCleanupTaskName: {
 		ParamRequired:    true,
@@ -794,6 +800,7 @@ const (
 	screenChangeCommandIntervalSecond = 2               // 无明显变化后执行配置命令的间隔秒数。
 	bgiDesktopAvatarTaskName          = "启动BGI桌面分身"     // 凯瑟琳值班表中启动 BetterGI 桌面分身的任务名称。
 	bgiDesktopAvatarOneDragonTaskName = "启动BGI桌面分身并一条龙" // 独立注册分身一条龙，保持旧分身任务和普通一条龙不变。
+	bgiDesktopAvatarLogoffTaskName    = "注销BGI桌面分身"     // 注销当前用户拥有的 BetterGI 桌面分身子会话。
 )
 
 func InitTaskCron() {
@@ -866,6 +873,21 @@ func InitTaskCron() {
 			return
 		}
 		autoLog.Sugar.Infof("BGI桌面分身的新进程及一条龙启动参数已核验: 配置=[%s]；不代表游戏内任务已执行或完成", data)
+	}
+	// 注销系统确认的当前用户子会话，并区分无分身与实际注销结果。
+	Task[bgiDesktopAvatarLogoffTaskName] = func(string) {
+		autoLog.Sugar.Infof("定时任务启动：%s-现在时间:%s", bgiDesktopAvatarLogoffTaskName, time.Now().Format("15:04:05"))
+		result, err := logoffBgiDesktopAvatarFunc()
+		if err != nil {
+			autoLog.Sugar.Errorf("%s失败: %v", bgiDesktopAvatarLogoffTaskName, err)
+			go Notice.SentText(fmt.Sprintf("%s失败: %v", bgiDesktopAvatarLogoffTaskName, err), config.Cfg.Notice.Type)
+			return
+		}
+		if result.AlreadyAbsent {
+			autoLog.Sugar.Info("当前未检测到BGI桌面分身子会话，无需注销")
+			return
+		}
+		autoLog.Sugar.Infof("已注销BGI桌面分身子会话: SessionID=%d", result.SessionID)
 	}
 	Task["备份user"] = func(data string) {
 		autoLog.Sugar.Infof("定时任务启动：备份user-现在时间:%s 参数:[%s]", time.Now().Format("15:04:05"), data)
