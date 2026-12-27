@@ -130,7 +130,7 @@ watch(() => [visible.value, props.path, props.name], async ([shown, path, name],
 .mg-game-icon[data-rarity="3"] { --from:#567496; --to:#5392b8 }
 .mg-game-icon[data-rarity="4"] { --from:#5e5789; --to:#9c75b7 }
 .mg-game-icon[data-rarity="5"] { --from:#945c2c; --to:#b27330 }
-:global(.mg-dark) .mg-game-icon[data-rarity] { background:linear-gradient(135deg,color-mix(in srgb,var(--from) 50%,transparent),color-mix(in srgb,var(--to) 50%,transparent)) }
+:global(.mg-dark .mg-game-icon[data-rarity]) { background:linear-gradient(135deg,color-mix(in srgb,var(--from) 50%,transparent),color-mix(in srgb,var(--to) 50%,transparent)) }
 .mg-game-icon[data-element] { overflow:visible; background:color-mix(in srgb,var(--element) 22%,transparent); border:1px solid color-mix(in srgb,var(--element) 55%,transparent) }
 .mg-game-icon[data-element] > img { border-radius:inherit }
 .mg-game-icon[data-element="pyro"] { --element:#e2533a }

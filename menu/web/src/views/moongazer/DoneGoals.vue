@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, inject, nextTick, ref, watch } from 'vue'
 import MoongazerIcon from './MoongazerIcon.vue'
 import { goalName, isWeaponGoal } from './upstream/domain/plan'
 import { planner as labels } from './upstream/i18n/zh/planner'
@@ -11,6 +11,8 @@ const props = defineProps({
   flashId: String, path: String, scope: String, goalIcon: Function,
 })
 const emit = defineEmits(['edit', 'select', 'remove', 'toggle', 'copy'])
+const portalTarget = inject('mgPortalTarget', () => document.body)
+const dark = inject('mgDark', ref(false))
 const opened = ref(false)
 const asking = ref(null)
 const dialog = ref(null)
@@ -67,8 +69,8 @@ defineExpose({ expand })
       </article>
     </div>
     <!-- 删除确认以独立弹窗呈现，取消、遮罩和 Escape 均不会改动目标。 -->
-    <Teleport to="body">
-      <div v-if="asking" class="done-confirm-backdrop" @click.self="asking = null" @keydown.esc="asking = null">
+    <Teleport :to="portalTarget()">
+      <div v-if="asking" class="mg-portal" :class="{ 'mg-dark': dark }" @click.self="asking = null" @keydown.esc="asking = null">
         <section ref="dialog" class="mg-panel done-confirm" role="dialog" aria-modal="true" aria-labelledby="done-remove-title" tabindex="-1" @keydown.tab="trapFocus">
           <h2 id="done-remove-title">{{ labels.completed.removeTitle(asking.size) }}</h2>
           <p>{{ labels.select.removeBody }}</p>

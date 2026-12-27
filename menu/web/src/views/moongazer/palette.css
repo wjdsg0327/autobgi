@@ -17,7 +17,7 @@
 }
 
 /* 望月和背包统计共享颜色与字体，包含挂载到 body 的背包统计弹窗。 */
-.mg, .bag-journal-page {
+.mg, .mg-portal, .bag-journal-page {
   --mg-font: "ABGI Moongazer Digits", "ABGI Moongazer Sarasa", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
   --mg-bg: #eef2f9; --mg-text: #141c30; --mg-muted: #55617c; --mg-brand: #1668dc;
   --mg-accent: #1459bd; --mg-on-accent: #fff; --mg-tint: rgb(22 104 220 / .12);
@@ -43,7 +43,7 @@
   --el-cryo-glyph:#9beaff; --el-cryo-glow:108 192 220; --el-cryo-edge:20 28 48;
   --el-geo-glyph:#ffd166; --el-geo-glow:212 162 58; --el-geo-edge:20 28 48;
 }
-.mg.mg-dark, .bag-journal-page.mg-dark, body.bag-journal-dark {
+.mg.mg-dark, .mg-portal.mg-dark, .bag-journal-page.mg-dark, body.bag-journal-dark {
   --mg-bg: #090f1b; --mg-text: #f1f5f9; --mg-muted: #94a3b8;
   --mg-accent: #60a5fa; --mg-tint: rgb(37 99 235 / .14);
   --mg-default: #0f1724;
@@ -67,4 +67,60 @@
   --el-dendro-glyph:#b2e86d; --el-dendro-glow:95 168 52; --el-dendro-edge:10 15 28;
   --el-cryo-glyph:#b0efff; --el-cryo-glow:108 192 220; --el-cryo-edge:10 15 28;
   --el-geo-glyph:#ffdc83; --el-geo-glow:212 162 58; --el-geo-edge:10 15 28;
+}
+
+/* 液态玻璃增量令牌仅属于望月，背包统计继续使用上面的原有语义。 */
+.mg, .mg-portal {
+  --mg-glass-bg: rgb(255 255 255 / .66);
+  --mg-glass-solid: #f7f9fe;
+  --mg-glass-overlay: rgb(250 252 255 / .9);
+  --mg-glass-blur: blur(22px) saturate(180%);
+  --mg-rim-top: rgb(255 255 255 / .98);
+  --mg-rim-side: rgb(150 171 211 / .34);
+  --mg-rim-bottom: rgb(95 119 163 / .26);
+  --mg-glass-shadow: inset 0 1px 0 rgb(255 255 255 / .85), inset 0 -1px 0 rgb(85 110 155 / .04), 0 12px 32px rgb(37 57 99 / .08);
+  --mg-glass-pop-shadow: inset 0 1px 0 rgb(255 255 255 / .95), 0 24px 72px rgb(25 43 82 / .2);
+  --mg-inset-bg: rgb(219 229 247 / .48);
+  --mg-inset-line: rgb(115 141 184 / .25);
+  --mg-inset-shadow: inset 0 1px 2px rgb(49 75 120 / .07), 0 1px 0 rgb(255 255 255 / .65);
+  --mg-control-bg: rgb(255 255 255 / .8);
+  --mg-control-placeholder: #596780;
+  --mg-control-disabled: #65718a;
+  --mg-control-primary: linear-gradient(180deg, #286ce1, #1d53bc);
+  --mg-control-focus: #2464ce;
+  --mg-control-ring: rgb(36 100 206 / .2);
+  --mg-control-hover: rgb(206 224 255 / .7);
+  --mg-control-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2355617c' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  --mg-control-danger-bg: rgb(197 55 50 / .09);
+  --mg-control-track: #738099;
+  --mg-overlay-scrim: rgb(20 31 55 / .28);
+  --mg-environment-bg: #eff3fb;
+  --mg-environment-a: rgb(105 166 248 / .14);
+  --mg-environment-b: rgb(163 143 228 / .11);
+}
+.mg.mg-dark, .mg-portal.mg-dark {
+  --mg-glass-bg: rgb(23 34 57 / .76);
+  --mg-glass-solid: #18243a;
+  --mg-glass-overlay: rgb(25 38 61 / .94);
+  --mg-rim-top: rgb(190 212 255 / .3);
+  --mg-rim-side: rgb(148 177 225 / .19);
+  --mg-rim-bottom: rgb(0 5 18 / .54);
+  --mg-glass-shadow: inset 0 1px 0 rgb(220 234 255 / .07), inset 0 -1px 0 rgb(0 0 0 / .16), 0 14px 36px rgb(0 5 18 / .2);
+  --mg-glass-pop-shadow: inset 0 1px 0 rgb(220 234 255 / .12), 0 24px 72px rgb(0 3 14 / .5);
+  --mg-inset-bg: rgb(7 16 33 / .46);
+  --mg-inset-line: rgb(153 179 222 / .22);
+  --mg-inset-shadow: inset 0 1px 3px rgb(0 4 16 / .28), 0 1px 0 rgb(190 212 255 / .05);
+  --mg-control-bg: rgb(10 20 39 / .78);
+  --mg-control-placeholder: #a7b6cf;
+  --mg-control-disabled: #a0aec3;
+  --mg-control-focus: #8ab8ff;
+  --mg-control-ring: rgb(100 159 255 / .25);
+  --mg-control-hover: rgb(71 107 164 / .32);
+  --mg-control-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23b7c7e1' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  --mg-control-danger-bg: rgb(248 113 113 / .12);
+  --mg-control-track: #61728e;
+  --mg-overlay-scrim: rgb(0 5 18 / .56);
+  --mg-environment-bg: #0d1528;
+  --mg-environment-a: rgb(58 111 208 / .15);
+  --mg-environment-b: rgb(125 96 191 / .1);
 }

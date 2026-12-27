@@ -52,18 +52,21 @@ func (items wishNames) itemID(kind, name string) int64 {
 
 // WishRecords 每行依次为祈愿 ID 字符串、卡池、物品编号、旧库星级、时间和原始名称。
 type WishRecords struct {
-	Records  [][]any  `json:"records"`
-	Live     [][]any  `json:"live"`
-	Radiance []string `json:"radiance"`
+	Records  [][]any  `json:"records"`  // records 为普通祈愿六元组列表。
+	Live     [][]any  `json:"live"`     // live 为尚未并入正式记录的实时祈愿五元组列表。
+	Radiance []string `json:"radiance"` // radiance 为游戏确认捕获辉光的祈愿 ID。
+	// Marked 与 Unmarked 是用户手动标记，Game 标记始终优先且不可覆盖。
+	Marked   []string `json:"marked"`   // marked 为用户手动标记“有”的祈愿 ID。
+	Unmarked []string `json:"unmarked"` // unmarked 为用户手动标记“无”的祈愿 ID。
 	// 千星奇域记录沿用望月的六元组格式，与普通祈愿分开统计保底。
-	UGC      [][]any `json:"ugc"`
-	ReadAt   *int64  `json:"readAt"`
-	AutoRead bool    `json:"autoRead"`
+	UGC      [][]any `json:"ugc"`      // ugc 为千星奇域祈愿六元组列表。
+	ReadAt   *int64  `json:"readAt"`   // readAt 为最后同步时间的 Unix 时间戳。
+	AutoRead bool    `json:"autoRead"` // autoRead 为客户端全局自动读取开关。
 }
 
-// Wishes 按客户端的顺序读取指定 UID 的所有祈愿；旧数据库尚无祈愿表时返回空列表。
+// Wishes 返回 records、live、radiance、marked、unmarked、ugc、readAt 和 autoRead；旧库缺表时列表为空。
 func (s *Store) Wishes(ctx context.Context, uid int64) (WishRecords, error) {
-	result := WishRecords{Records: make([][]any, 0), Live: make([][]any, 0), Radiance: make([]string, 0), UGC: make([][]any, 0)}
+	result := WishRecords{Records: make([][]any, 0), Live: make([][]any, 0), Radiance: make([]string, 0), Marked: make([]string, 0), Unmarked: make([]string, 0), UGC: make([][]any, 0)}
 	// 同一只读事务内取得祈愿明细和最后同步时间，避免客户端同步中途读到不同版本。
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
@@ -79,6 +82,10 @@ func (s *Store) Wishes(ctx context.Context, uid int64) (WishRecords, error) {
 		return result, err
 	}
 	result.Radiance, err = s.radianceWishIDs(ctx, tx, uid)
+	if err != nil {
+		return result, err
+	}
+	result.Marked, result.Unmarked, err = s.manualRadianceWishIDs(ctx, tx, uid)
 	if err != nil {
 		return result, err
 	}
@@ -168,7 +175,7 @@ func (s *Store) radianceWishIDs(ctx context.Context, tx *sql.Tx, uid int64) ([]s
 	if err := columns.require("wishes", "uid", "id", "time"); err != nil {
 		return result, err
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT CAST(id AS TEXT) FROM wishes WHERE uid=? AND radiance != 0 ORDER BY time, id`, uid)
+	rows, err := tx.QueryContext(ctx, `SELECT CAST(id AS TEXT) FROM wishes WHERE uid=? AND radiance = 1 ORDER BY time, id`, uid)
 	if err != nil {
 		return result, err
 	}
@@ -181,6 +188,33 @@ func (s *Store) radianceWishIDs(ctx context.Context, tx *sql.Tx, uid int64) ([]s
 		result = append(result, id)
 	}
 	return result, rows.Err()
+}
+
+// manualRadianceWishIDs 仅读取上游定义的 2（手动有）与 3（手动无），旧库或缺列时返回空数组。
+func (s *Store) manualRadianceWishIDs(ctx context.Context, tx *sql.Tx, uid int64) ([]string, []string, error) {
+	marked, unmarked := make([]string, 0), make([]string, 0)
+	columns := s.tables["wishes"]
+	if columns == nil || !columns["radiance"] {
+		return marked, unmarked, nil
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT CAST(id AS TEXT), radiance FROM wishes WHERE uid=? AND radiance IN (2,3) ORDER BY id`, uid)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var value int
+		if err := rows.Scan(&id, &value); err != nil {
+			return nil, nil, err
+		}
+		if value == 2 {
+			marked = append(marked, id)
+		} else {
+			unmarked = append(unmarked, id)
+		}
+	}
+	return marked, unmarked, rows.Err()
 }
 
 // liveWishRows 读取新库尚未对应正式记录的实时祈愿；旧库没有此表时返回空列表。
@@ -212,6 +246,20 @@ func (s *Store) liveWishRows(ctx context.Context, tx *sql.Tx, uid int64) ([][]an
 // Planner 读取该账号已保存的养成计划，未设置时将空计划表示为 JSON null。
 func (s *Store) Planner(ctx context.Context, uid int64) (json.RawMessage, error) {
 	return s.accountDocument(ctx, "planner", uid)
+}
+
+// Gear 读取每个账号保存的配装文档，未保存或旧库无 settings 表时返回空值。
+func (s *Store) Gear(ctx context.Context, uid int64) (json.RawMessage, error) {
+	return s.accountDocument(ctx, "gear", uid)
+}
+
+// Materials 优先读取望月客户端 pinned-materials:<uid>，缺失时兼容旧 materials:<uid>。
+func (s *Store) Materials(ctx context.Context, uid int64) (json.RawMessage, error) {
+	data, err := s.accountDocument(ctx, "pinned-materials", uid)
+	if err != nil || len(data) != 0 {
+		return data, err
+	}
+	return s.accountDocument(ctx, "materials", uid)
 }
 
 // Tasks 读取总览里按账号保存的自定义事项和手动勾选记录。

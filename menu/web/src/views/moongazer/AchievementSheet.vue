@@ -93,9 +93,9 @@ watch(more,(node,old,cleanup)=>{
 .ach-tools .mg-chip { border-radius:24px }
 .ach-tools .mg-chip[aria-pressed=true] small { color:inherit; opacity:.8 }
 .ach-layout { display:grid; grid-template-columns:minmax(210px,28%) minmax(0,1fr); align-items:start; gap:16px }
-.ach-goals { position:sticky; top:16px; max-height:calc(100dvh - 114px); overflow:auto; display:grid; gap:4px; padding:7px; scrollbar-width:thin }
-.ach-goals button { border:0; border-radius:9px; padding:9px; background:transparent; text-align:left; color:inherit }
-.ach-goals button[aria-pressed=true] { background:var(--mg-tint) }
+.ach-goals { position:sticky; top:16px; max-height:calc(100dvh - 114px); overflow:auto; display:grid; gap:4px; padding:7px; border:1px solid var(--mg-inset-line); background:var(--mg-inset-bg); box-shadow:var(--mg-inset-shadow); backdrop-filter:none; -webkit-backdrop-filter:none; scrollbar-width:thin }
+.ach-goals button { display:block; width:100%; border:1px solid transparent; border-radius:9px; padding:9px; background:transparent; text-align:left; color:var(--mg-text) }
+.ach-goals button[aria-pressed=true] { background:var(--mg-control-hover); border-color:var(--mg-inset-line) }
 .ach-goals .mg-item-icon,.ach-goals svg { width:23px; height:23px; font-size:16px; background:transparent; color:var(--mg-accent) }
 .ach-goals button b { flex:1; font-size:13px; font-weight:500 }
 .ach-goals button small { white-space:nowrap }

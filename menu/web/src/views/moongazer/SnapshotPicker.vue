@@ -21,3 +21,11 @@ const emit = defineEmits(['update:modelValue'])
 const history = computed(() => props.rows.filter(row => row.id !== props.latest?.id || row.id === props.modelValue))
 const selection = computed({ get: () => props.modelValue, set: id => emit('update:modelValue', id) })
 </script>
+
+<style scoped>
+/* 快照下拉遵循统一输入控件，限制窄屏宽度并保持标签与图标对齐。 */
+.mg-snapshot { display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; max-width:100%; color:var(--mg-muted); font-size:13px }
+.mg-snapshot > svg { width:16px; height:16px; flex:none }
+.mg-snapshot select { width:auto; max-width:min(330px,70vw) }
+.mg-snapshot-compact > span { display:none }
+</style>

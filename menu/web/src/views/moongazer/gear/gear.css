@@ -1,0 +1,67 @@
+/* 一级面板复用主题玻璃，面板内只用内凹底色、细线和留白。 */
+.gear-work {
+  display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0,1fr);
+  font-size: 13px; line-height: 1.55; font-variant-numeric: tabular-nums;
+  container: gear / inline-size;
+}
+.gear-work .g-stack { display: grid; grid-template-columns: minmax(0,1fr); align-content: start; gap: 14px; min-width: 0 }
+.gear-work .g-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0 }
+.gear-work .g-row > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere }
+.gear-work .g-spacer { flex: 1 }
+.gear-work .g-columns { display: grid; grid-template-columns: 278px minmax(0,1fr); gap: 16px; align-items: start }
+.gear-work .g-head { position: relative; isolation: isolate; overflow: hidden; border-radius: 20px }
+.gear-work .g-head::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 56% 170% at 0 0,color-mix(in srgb,var(--mg-accent) 14%,transparent),transparent),
+    linear-gradient(116deg,transparent 52%,rgb(255 255 255 / .07) 64%,transparent 82%);
+  box-shadow: inset 0 1px var(--mg-rim-top); border-radius: inherit;
+}
+.mg .gear-work h2 { font-size: 20px; letter-spacing: .06em }
+.gear-work :is(h2,h3) { margin: 0 }
+.gear-work .g-accent { color: var(--mg-accent) }
+.gear-work .g-error { color: var(--mg-err) }
+.gear-work .g-tag { font-size: 12px; color: var(--mg-accent); border-radius: 20px; padding: 3px 10px; background: color-mix(in srgb,var(--mg-accent) 11%,transparent) }
+.gear-work .g-inset { padding: 14px; border-radius: 14px; border: 1px solid var(--mg-inset-line); background: var(--mg-inset-bg); box-shadow: var(--mg-inset-shadow) }
+.gear-work .g-empty { display: grid; justify-items: center; align-content: center; gap: 14px; text-align: center; min-height: 200px; color: var(--mg-muted) }
+.gear-work .g-empty svg { width: 36px; height: 36px; opacity: .6 }
+.gear-work :is(select,input) { min-width: 0; max-width: 100% }
+.gear-work select { max-width: min(100%,320px) }
+.gear-work input[type=number] { width: 84px }
+.gear-work input[type=checkbox] { accent-color: var(--mg-accent); width: 15px; height: 15px; flex: none; cursor: pointer }
+.gear-work :is(label,summary) { cursor: pointer }
+.gear-work label { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap }
+.gear-work .g-weights { display: grid; grid-template-columns: repeat(auto-fit,minmax(145px,1fr)); gap: 10px 18px }
+.gear-work .g-weights label { justify-content: space-between }
+.gear-work .g-sets { max-height: 210px; overflow: auto }
+.gear-work .g-list { display: grid; gap: 3px; max-height: min(680px,65vh); overflow-y: auto; scrollbar-width: thin }
+.gear-work .g-person { padding: 7px; border-radius: 12px; flex-wrap: nowrap; gap: 6px }
+.gear-work .g-person.chosen { background: color-mix(in srgb,var(--mg-accent) 12%,transparent); box-shadow: inset 3px 0 var(--mg-accent) }
+.gear-work .g-person select { width: 62px; padding: 4px; font-size: 12px }
+.gear-work .g-who { flex: 1; flex-wrap: nowrap; text-align: left; border: 0; background: none; cursor: pointer; padding: 0 }
+.gear-work .g-who:hover { color: var(--mg-accent) }
+.gear-work :is(.g-who,.g-piece,.g-metric) small { display: block }
+.gear-work .g-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,250px),1fr)); gap: 12px }
+.gear-work .g-grid > .g-stack { gap: 10px }
+.gear-work progress { width: 100%; height: 6px; accent-color: var(--mg-accent) }
+.gear-work .g-metric { gap: 12px 26px }
+.gear-work .g-metric strong { font-size: 19px }
+.gear-work .g-compare { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; overflow-wrap: anywhere }
+.gear-work .g-slot { border-top: 1px solid var(--mg-inset-line); padding-top: 12px }
+.gear-work .g-piece { display: grid; gap: 4px; margin-bottom: 5px }
+.gear-work .g-piece > .g-row { flex-wrap: nowrap }
+.gear-work .g-stack > section + section { margin-top: 10px; padding-top: 20px; border-top: 2px solid var(--mg-inset-line) }
+
+/* 依据工作区实际宽度布局，兼容侧栏展开及移动端。 */
+@container gear (max-width: 820px) {
+  .gear-work .g-columns { grid-template-columns: minmax(0,1fr) }
+  .gear-work .g-list { grid-template-columns: repeat(auto-fit,minmax(min(100%,225px),1fr)); max-height: 200px }
+}
+@container gear (max-width: 540px) {
+  .gear-work .mg-panel { padding: 13px }
+  .gear-work .g-compare { gap: 8px }
+  .gear-work .g-piece .mg-item-icon { width: 28px; height: 28px }
+  .gear-work .g-piece > .g-row { flex-wrap: wrap }
+  .gear-work .g-head .mg-segmented { width: 100% }
+  .gear-work .g-head .mg-segmented button { flex: 1; padding-inline: 6px }
+  .gear-work .g-head .mg-segmented svg { display: none }
+}

@@ -353,7 +353,8 @@
   user-select: none;
 }
 .mg-wish-tip small { opacity: .76; font-size: 11px }
-body:has(.mg.mg-dark) .mg-wish-tip { border-color: rgba(148, 163, 184, .22); background: #111c2c; color: #f1f5f9 }
+/* 兼容旧 body 浮层和新的望月专用浮层根。 */
+body:has(.mg.mg-dark, .mg-portal.mg-dark) .mg-wish-tip { border-color: rgba(148, 163, 184, .22); background: #111c2c; color: #f1f5f9 }
 /* 集录完整 UP 清单在悬停层内按星级换行，并限制视口内的高度。 */
 .mg-wish-tip:has(.banner-featured-tip) { max-width: min(340px, calc(100vw - 16px)); max-height: 60vh; overflow: auto }
 .banner-featured-tip { display: flex; flex-wrap: wrap; gap: 4px }

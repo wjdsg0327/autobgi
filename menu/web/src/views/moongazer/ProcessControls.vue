@@ -2,12 +2,12 @@
   <!-- 两个按钮始终显示完整动作名称，当前可执行的动作由服务端的进程状态决定。 -->
   <div class="mg-process" role="group" aria-label="望月进程控制">
     <span class="mg-process-status" role="status" :class="{ running: running === true && !action }"><i aria-hidden="true"></i>{{ status }}</span>
-    <button type="button" :disabled="saving || !!action || running !== false" @click="change('start')">启动望月</button>
-    <button type="button" :disabled="saving || !!action || running !== true" @click="change('stop')">关闭望月</button>
+    <button type="button" class="mg-btn mg-btn-sm" :disabled="saving || !!action || running !== false" @click="change('start')">启动望月</button>
+    <button type="button" class="mg-btn mg-btn-sm" :disabled="saving || !!action || running !== true" @click="change('stop')">关闭望月</button>
   </div>
   <!-- 让具体错误换行显示在标题栏下方，目录再长也不会挤走操作按钮。 -->
   <div v-if="error" class="mg-process-error" role="alert">
-    <span>{{ error }}</span><button type="button" :disabled="checking || !!action || saving" @click="refresh()">重查状态</button>
+    <span>{{ error }}</span><button type="button" class="mg-btn mg-btn-sm" :disabled="checking || !!action || saving" @click="refresh()">重查状态</button>
   </div>
 </template>
 

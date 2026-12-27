@@ -12,6 +12,9 @@
       </div>
       <div class="mg-toolbar">
         <input v-model="filters.query" type="search" :placeholder="t.search" :aria-label="t.search">
+        <label class="mg-chip"><input v-model="filters.onlyChosen" type="checkbox"> 仅显示互斥任务已选</label>
+        <label class="mg-chip"><input v-model="filters.onlyOwnedNeeds" type="checkbox"> 仅显示已拥有所需角色</label>
+        <button type="button" class="mg-btn" @click="expandAll">一键展开全部概要</button>
         <small aria-live="polite">{{ t.shown(shown, view.rows.length) }}</small>
         <button v-if="filtered" type="button" class="mg-btn" @click="reset">{{ t.clear }}</button>
       </div>
@@ -44,11 +47,12 @@
                  <div class="quest-copy" v-if="!line.series">
                    <span v-if="line.act" class="act">{{ line.act }}</span>{{ line.title }}
                    <a v-if="line.status !== 'done'" class="video-search" :href="videoUrl(line.title)" target="_blank" rel="noopener noreferrer" :aria-label="t.searchVideo?.(line.title) ?? `在 B 站搜索原神 ${line.title}`">视频</a>
-                  <template v-if="line.desc">
-                    <small v-if="line.known || peeked.has(line.key)" :title="line.desc">{{ line.desc }}</small>
+                    <template v-if="line.desc">
+                     <small v-if="line.known || peeked.has(line.key)" :title="line.desc">{{ line.desc }}</small>
                     <PeekButton v-if="!line.known" :shown="peeked.has(line.key)" :name="line.title" @toggle="togglePeek(line.key)" />
                   </template>
-                </div>
+                    <small v-if="line.needsLevel">所需好感等级：{{ line.needsLevel }}</small>
+                 </div>
                 <span v-if="!line.nested && filters.kind === 'all'" class="mg-tag">{{ t.kinds[line.kind] }}</span>
               </div>
             </td>
@@ -105,8 +109,8 @@ const counts = computed(() => {
 const defaults = { kind: 'all', city: [], status: [], query: '' }
 const cityOptions = [...CITIES.map(city => ({ value: String(city.id), label: city.name })), { value: 'other', label: t.other }]
 const statusOptions = statuses.filter(status => status !== 'unread').map(value => ({ value, label: statusText(value) }))
-const filters = reactive({ ...defaults })
-const filtered = computed(() => filters.kind !== 'all' || filters.city.length > 0 || filters.status.length > 0 || filters.query !== '')
+const filters = reactive({ ...defaults, onlyChosen: false, onlyOwnedNeeds: false })
+const filtered = computed(() => filters.kind !== 'all' || filters.city.length > 0 || filters.status.length > 0 || filters.query !== '' || filters.onlyChosen || filters.onlyOwnedNeeds)
 const expanded = reactive(new Set())
 const collapsedHits = reactive(new Set())
 watch(() => filters.query, () => { collapsedHits.clear(); const match = props.view?.rows.filter(row => row.info.parts?.some(name => name.toLowerCase().includes(filters.query.trim().toLowerCase()))); if (filters.query.trim()) for (const row of match ?? []) partsOpen.add(`${row.info.kind}-${row.info.hangout ?? row.info.quests[0]}`) })
@@ -117,7 +121,9 @@ function toggle(key) {
 }
 function reset() {
   Object.assign(filters, defaults)
+  filters.onlyChosen = false; filters.onlyOwnedNeeds = false
 }
+function expandAll() { for (const item of items.value) expanded.add(item.key); for (const line of props.view?.rows ?? []) if (line.info.parts?.length) partsOpen.add(`${line.info.kind}-${line.info.hangout ?? line.info.quests[0]}`) }
 
 // 按组排序，进度首次降序，第三次点击恢复图鉴顺序。缺失值始终置后。
 const sort = reactive({ key: '', desc: false })
@@ -134,7 +140,7 @@ function sortBy(key) {
   else sort.key = ''
 }
 const items = computed(() => {
-  const groups = questItems(props.view, filters)
+  const groups = questItems(props.view, filters).map(item => ({ ...item, rows: item.rows.filter(row => (!filters.onlyChosen || !row.info.choice || row.status === row.chosen) && (!filters.onlyOwnedNeeds || row.needsMet !== false)) })).filter(item => item.rows.length)
   const value = values[sort.key]
   return groups.sort((a, b) => {
     // 任意排序方向都将错过组放在末尾。
@@ -163,6 +169,7 @@ const lines = computed(() => {
         ...info, key: `${info.kind}-${info.hangout ?? info.quests[0]}`, nested, status, done,
         parts, achievements, needsMet, choice: false, series: undefined, passed: chosen === 'done' && status !== 'done', known: summaryKnown({ status }),
         total: info.kind === 'hangout' || total > 1 ? total : 0,
+        needsLevel: info.needs?.level,
       })
     }
   }
@@ -200,6 +207,6 @@ const lines = computed(() => {
 .quest-table td.missed { color:var(--mg-muted); font-style:italic }
 .quest-table td.empty { text-align:center; padding:24px }
 .video-search,.achievement-link { margin-left:8px; border:1px solid var(--mg-line); border-radius:10px; padding:1px 6px; color:var(--mg-accent); font-size:11px }
-.parts-toggle { border:0; background:transparent; color:var(--mg-accent); padding:4px 0; font-size:12px }
+.parts-toggle { border:1px solid var(--mg-line); border-radius:999px; background:var(--mg-soft); color:var(--mg-accent); padding:4px 9px; font-size:12px }
 .parts-list { display:grid; gap:4px; padding:5px 0 5px 20px }.parts-list > div { display:flex; align-items:center; gap:10px; font-size:12px }.parts-list small { color:var(--mg-muted) }
 </style>

@@ -17,7 +17,7 @@
       <section v-if="latest" class="mg-panel latest">
         <div class="panel-head">
           <h3>{{ home.latest }}</h3>
-          <button class="open-overview" type="button" @click="emit('navigate', 'overview')">{{ home.openOverview }} <RightOutlined/></button>
+          <button class="mg-btn mg-btn-sm ghost open-overview" type="button" @click="emit('navigate', 'overview')">{{ home.openOverview }} <RightOutlined/></button>
         </div>
         <div class="when">
           <strong :title="formatDateTime(latest.row.takenAt)">{{ formatWhen(latest.row.takenAt, now) }}</strong>
@@ -203,6 +203,8 @@ const calendarRows = computed(() => schedule.value.items.map(item => {
 .gain { color:var(--mg-positive) }
 .durations { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
 .durations dd { font-size:17px }
+/* 时长与倒计时子块只铺内凹层，避免面板内部再次叠加玻璃模糊。 */
+.durations > div { padding:10px 12px; border:1px solid var(--mg-inset-line); border-radius:12px; background:var(--mg-inset-bg); box-shadow:var(--mg-inset-shadow) }
 @container(min-width:520px) { .durations { grid-template-columns:repeat(4,minmax(0,1fr)) } }
 /* 刻度、活动条及当前时刻均按同一轨道的百分比定位。 */
 .calendar { gap:0 }

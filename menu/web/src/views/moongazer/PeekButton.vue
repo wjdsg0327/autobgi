@@ -15,6 +15,6 @@ const word = computed(() => props.shown ? text.collection.unpeek ?? '收起' : t
 
 <style scoped>
 /* 按钮允许键盘聚焦，并与概要正文保持紧凑间距。 */
-.peek { padding:0; border:0; color:var(--mg-accent); background:transparent; font-size:12px; white-space:nowrap; cursor:pointer }
+ .peek { padding:3px 8px; border:1px solid var(--mg-line); border-radius:999px; color:var(--mg-accent); background:var(--mg-soft); font-size:12px; white-space:nowrap; cursor:pointer }
 .peek:hover { text-decoration:underline }
 </style>

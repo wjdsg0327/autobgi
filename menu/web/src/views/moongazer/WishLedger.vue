@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { api } from '@/utils/api/client'
 import { Share2, Settings2, TableProperties, X } from '@lucide/vue'
 import MoongazerIcon from './MoongazerIcon.vue'
 import PoolDeck from './PoolDeck.vue'
@@ -38,6 +39,8 @@ const views = ['records', 'summary', 'banners', 'history', 'predict']
 const summaryKind = ref('characters')
 const summaryItem = ref(null)
 const shareOpen = ref(false)
+const radianceError = ref('')
+const radianceSaving = ref('')
 
 // 卡池显示偏好只保存在浏览器，受限环境仍可在当前会话切换。
 function displayPreference(key) {
@@ -63,8 +66,10 @@ function itemRank(id) {
 // 原始祈愿编号以字符串比较，双角色池合计保底；明细按抽取顺序倒排。
 const records = computed(() => {
   const radiance = new Set((props.data?.radiance || []).map(String))
+  const marked = new Set((props.data?.marked || []).map(String))
+  const unmarked = new Set((props.data?.unmarked || []).map(String))
   const formal = (props.data?.records || []).map(([id, gachaType, itemId, rank, time, name]) =>
-    ({ id: String(id), gachaType, itemId, rank: rank > 0 ? Number(rank) : itemRank(itemId), time, name, radiance: radiance.has(String(id)) }))
+    ({ id: String(id), gachaType, itemId, rank: rank > 0 ? Number(rank) : itemRank(itemId), time, name, radiance: radiance.has(String(id)), radianceSource: radiance.has(String(id)) ? 'game' : marked.has(String(id)) ? 'marked' : unmarked.has(String(id)) ? 'unmarked' : 'calculated' }))
   return mergeWishRecords(formal, liveWishes(props.data?.live || [], props.data?.radiance || []).map(record => ({ ...record, rank: itemRank(record.itemId) })))
 })
 const liveRecords = computed(() => records.value.filter(record => record.live))
@@ -143,6 +148,18 @@ const recordRows = computed(() => {
     .map(r => ({ ...r, display: r.op === undefined ? item(r.itemId, r.name) : ugcItem(r.itemId) ?? { name: r.name || String(r.itemId) } }))
     .filter(r => !query.value || r.display.name.includes(query.value.trim()))
 })
+// 游戏确认值不可覆盖，其余正式角色池五星支持手动明光标记。
+const radianceEditable = row => !row.live && row.op === undefined && row.rank === 5 && poolOf(row.gachaType) === 'character'
+async function toggleRadiance(row, radiant = true) {
+  if (!radianceEditable(row) || radianceSaving.value === row.id) return
+  radianceError.value = ''; radianceSaving.value = row.id
+  try {
+    await api.put('/api/moongazer/wishes/radiance', { uid: Number(props.uid), path: props.path, id: row.id, radiant })
+    row.radianceSource = radiant === null ? 'calculated' : radiant ? 'marked' : 'unmarked'; row.radiance = radiant === true
+  } catch (error) {
+    radianceError.value = error?.response?.data?.error || error?.error || error?.message || '保存捕获明光标记失败，请稍后重试。'
+  } finally { radianceSaving.value = '' }
+}
 
 // 往期卡池使用客户端内置的轮次和开放时间，同一时间的两个角色池各自展示历史抽数。
 const banners = computed(() => bannerPulls(records.value))
@@ -240,7 +257,7 @@ const prediction = computed(() => {
       <p v-if="mode === 'records' && hasUnknownUgcRanks" class="mg-notice">部分千星奇域物品的星级未知，颂愿保底统计可能有偏差。</p>
      <p v-if="mode === 'records' && staleLive" class="mg-notice wish-stale-notice" role="status">
        {{ staleLive.lastCall ? labels.share.staleLastCall : labels.share.staleTitle(staleLive.count, staleLive.days) }} {{ labels.share.staleDetail }}
-     </p>
+     </p><p v-if="radianceError" class="mg-notice" role="alert">{{ radianceError }}</p>
     <!-- 空库没有可归属的记录或预测预算，卡池历史仍可直接查阅。 -->
     <p v-if="!uid && (mode === 'records' || mode === 'predict')" class="mg-notice">{{ snapshot ? '此快照没有记录 UID，无法读取该账号的祈愿记录。' : '暂无祈愿记录。在望月客户端同步账号或导入祈愿记录后，这里会自动更新。' }}</p>
     <template v-else-if="mode === 'records' || mode === 'summary'">
@@ -308,11 +325,11 @@ const prediction = computed(() => {
           </div>
           <!-- 长表格可单独获得焦点，让键盘用户也能滚动查看记录。 -->
           <div v-if="rows.length" class="mg-table-wrap" tabindex="0" role="region" :aria-label="labels.full.title"><table class="mg-table">
-            <thead><tr><th>{{ labels.full.columns.time }}</th><th>{{ labels.full.columns.item }}</th><th>星级</th><th>{{ labels.full.columns.pity }}</th><th>{{ labels.full.columns.banner }}</th></tr></thead>
+             <thead><tr><th>{{ labels.full.columns.time }}</th><th>{{ labels.full.columns.item }}</th><th>星级</th><th>{{ labels.full.columns.pity }}</th><th>{{ labels.full.columns.banner }}</th><th>捕获明光</th></tr></thead>
             <tbody><tr v-for="row in rows" :key="`${row.pool}-${row.id}`"><td>{{ formatDateTime(row.time) }}</td>
               <td><div class="wish-record-item"><MoongazerIcon :path="path" :name="row.display.icon" :alt="row.display.name" :rarity="row.rank ?? undefined" />
                   <span>{{ row.display.name }}</span><small v-if="wishMark(row.tag)" class="wish-head-tag" :data-tone="wishMark(row.tag)">{{ wishMarkLabel(row.tag) }}</small></div></td>
-              <td>{{ labels.card.rank(row.rank ?? 0) }}</td><td>{{ row.pity || '—' }}</td><td>{{ (row.op === undefined ? bannerOf(row)?.name : undefined) ?? recordPools[row.pool] }}</td>
+               <td>{{ labels.card.rank(row.rank ?? 0) }}</td><td>{{ row.pity || '—' }}</td><td>{{ (row.op === undefined ? bannerOf(row)?.name : undefined) ?? recordPools[row.pool] }}</td><td><template v-if="radianceEditable(row)"><button type="button" class="mg-chip radiance-toggle" :disabled="radianceSaving === row.id" :aria-pressed="row.radianceSource === 'marked'" @click="toggleRadiance(row, true)">明光</button><button type="button" class="mg-chip radiance-toggle" :disabled="radianceSaving === row.id" :aria-pressed="row.radianceSource === 'unmarked'" @click="toggleRadiance(row, false)">非明光</button><button v-if="row.radianceSource === 'marked' || row.radianceSource === 'unmarked'" type="button" class="mg-chip radiance-toggle" :disabled="radianceSaving === row.id" @click="toggleRadiance(row, null)">恢复推算</button></template><span v-else-if="row.radianceSource === 'game'" class="mg-tag">游戏确认</span><span v-else>—</span></td>
             </tr></tbody>
           </table></div>
           <p v-else class="mg-notice">{{ labels.full.none }}</p>
@@ -438,7 +455,7 @@ const prediction = computed(() => {
 .read-switch::before { content:''; width:14px; height:14px; border-radius:50%; background:var(--mg-muted) }
 .read-switch[aria-checked=true] { justify-content:flex-end; background:var(--mg-accent) }
 .read-switch[aria-checked=true]::before { background:#fff }
-.client-action { align-self:flex-start; margin-top:auto; display:inline-flex; align-items:center; gap:7px; background:var(--mg-accent); color:var(--mg-panel); padding:6px 12px; border-radius:7px }
+.client-action { align-self:flex-start; margin-top:auto; display:inline-flex; align-items:center; gap:7px; background:var(--mg-accent); color:var(--mg-on-accent); padding:6px 12px; border-radius:7px }
 /* 显示偏好位于牌组工具栏，完整记录采用独立滚动的原生弹窗。 */
 .wish-deck-tools { display:flex; align-items:center; gap:5px }
 .wish-share-button { gap:5px; width:auto; padding-inline:8px }
@@ -449,7 +466,8 @@ const prediction = computed(() => {
 .wish-display-settings input { cursor:pointer; accent-color:var(--mg-accent) }
 .wish-records-dialog { --wish-dialog-bg:#f4f7fd; position:fixed; inset:0; padding:0; margin:auto; color:var(--mg-text); background:var(--wish-dialog-bg); border:1px solid var(--mg-line); border-radius:14px; width:min(900px, calc(100vw - 24px)); max-height:calc(100dvh - 24px) }
 /* 弹窗及分页条采用实色，只保留弹窗自身的一层表面。 */
-:global(.mg-dark) .wish-records-dialog { --wish-dialog-bg:#1c2846 }
+.mg.mg-dark .wish-records-dialog { --wish-dialog-bg:#1c2846 }
+.radiance-toggle { white-space:nowrap; padding:3px 7px }
 .wish-records-content footer,.wish-records-content .mg-pager,.wish-records-content .mg-pager .mg-btn { background:var(--wish-dialog-bg); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none }
 .wish-records-dialog::backdrop { background:#0d142880 }
 .wish-records-content { display:flex; flex-direction:column; gap:12px; padding:18px; max-height:calc(100dvh - 26px) }

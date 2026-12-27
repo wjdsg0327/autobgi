@@ -1,4 +1,6 @@
 <template>
+  <!-- 独立前缀让局部 Ant 控件避开 ABGI 遗留的全局 ant-* 强制样式。 -->
+  <a-config-provider prefix-cls="mg-ant" :theme="mgAntdThemeConfig" :get-popup-container="mgPortalTarget" :get-target-container="mgPortalTarget">
   <main class="mg" :class="{ 'mg-dark': dark }">
     <!-- 桌面客户端的窄标题栏；仓库入口在宽屏、手机及空数据库状态下始终可用。 -->
     <header class="mg-titlebar">
@@ -8,7 +10,7 @@
       <div class="mg-caption-actions">
         <SnapshotPicker v-if="group?.snapshots.length && tab !== 'home' && tab !== 'overview' && (!accountTab || group.uid != null)" v-model="selected" :rows="group.snapshots" :latest="latestSnapshot" compact />
         <button v-if="configuredPath" type="button" @click="refreshPage({ manual: true })" :disabled="busy" aria-label="刷新数据" title="刷新数据"><RefreshCw :class="{ 'mg-spinning': busy }" /></button>
-        <button type="button" @click="toggleTheme" :aria-label="dark ? '切换明亮主题' : '切换暗黑主题'" :title="dark ? '切换明亮主题' : '切换暗黑主题'"><component :is="dark ? Sun : Moon" /></button>
+         <button type="button" @click="toggleTheme" :aria-label="themeLabel" :title="themeLabel"><component :is="themeMode === 'auto' ? Monitor : themeMode === 'dark' ? Moon : Sun" aria-hidden="true" /></button>
         <a class="mg-github" href="https://github.com/Capybara-sea/moongazer" target="_blank" rel="noopener noreferrer" aria-label="打开望月 GitHub 仓库（新窗口）" title="望月 GitHub 仓库"><GithubFilled aria-hidden="true" /></a>
       </div>
     </header>
@@ -58,7 +60,7 @@
         <form v-else-if="!configuredPath || settingOpen" class="mg-source mg-panel" @submit.prevent="loadList({ directory: draftPath.trim(), manual: true })">
           <label for="mg-path">望月项目目录</label>
           <div class="mg-toolbar">
-            <input id="mg-path" v-model="draftPath" required :disabled="saving" :placeholder="detectedDir || '填写 Moongazer.exe 所在目录'"
+            <input id="mg-path" type="text" v-model="draftPath" required :disabled="saving" :placeholder="detectedDir || '填写 Moongazer.exe 所在目录'"
               :aria-invalid="saveError ? 'true' : undefined" :aria-describedby="saveError ? 'mg-path-hint mg-path-error' : 'mg-path-hint'" spellcheck="false">
             <button class="mg-btn primary" type="submit" :disabled="!draftPath.trim() || saving">{{ saving ? '正在验证…' : '保存' }}</button>
           </div>
@@ -86,6 +88,8 @@
           <WishesAndPlan v-else-if="accountTab" :key="accountKey" :revision="revision" :tab="tab" :uid="tab === 'wishes' ? wishUid : group?.uid"
             :snapshot="tab === 'planner' || group?.uid === wishUid ? displayedSnapshot : null" :account="group?.uid != null ? account : null" :path="dataPath"
             :preselect="plannerPreselect" :locate-goal="plannerLocateGoal" @handled="clearPlannerJump" />
+          <!-- 配装接收完整快照上下文，摘要快照也可进入并由页面解释空状态。 -->
+          <GearPage v-else-if="tab === 'gear'" :uid="group?.uid" :snapshot="displayedSnapshot" :snapshots="group?.snapshots ?? []" :account="account" :path="dataPath" :revision="revision" :data-path="dataPath" :on-navigate="navigateFromGear" />
           <template v-else-if="account">
             <Collections v-if="tab === 'collection'" :account="account" :path="dataPath" :taken-at="displayedSnapshot.takenAt" />
             <Inventory v-else :key="tab" :tab="tab" :account="account" :previous="comparison?.account" :comparing="previousBusy" :path="dataPath" :taken-at="displayedSnapshot.takenAt" :wishes="wishes" :plan="inventoryPlan" @plan-goal="openPlanner" />
@@ -101,12 +105,17 @@
       <form method="dialog"><button class="mg-btn" autofocus>{{ text.about.closeGroupQr }}</button></form>
     </dialog>
   </main>
+  <!-- 与内容根并列，避免内容区裁切浮层，同时继承相同的明暗令牌。 -->
+  <div id="mg-portal-root" ref="portalRoot" class="mg-portal" :class="{ 'mg-dark': dark }"></div>
+  </a-config-provider>
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, provide, ref, shallowRef, watch } from 'vue'
+import { theme as antdTheme } from 'ant-design-vue'
+import { useTheme } from '@/composables/useTheme'
 import { GithubFilled } from '@ant-design/icons-vue'
-import { Backpack, ChevronRight, ClipboardList, Gem, House, Info, LayoutDashboard, Library, Moon, RefreshCw, Settings, Sparkles, Sun, Sword, Users } from '@lucide/vue'
+import { Backpack, ChevronRight, ClipboardList, Gem, House, Info, LayoutDashboard, Library, Monitor, Moon, RefreshCw, Settings, SlidersHorizontal, Sparkles, Sun, Sword, Users } from '@lucide/vue'
 import { api } from '@/utils/api/client'
 import brand from './moongazer/icon.png'
 import { text } from './moongazer/upstream/i18n'
@@ -118,7 +127,7 @@ import licenseURL from './moongazer/upstream/LICENSE?url'
 import iconLicenseURL from './moongazer/upstream/LUCIDE-LICENSE.txt?url'
 import fontLicenseURL from './moongazer/fonts/OFL.txt?url'
 import sourcesURL from './moongazer/data/SOURCES.md?url'
-import { getData, preference, savePreference, useMoongazerData } from './moongazer/client'
+import { getData, preference, useMoongazerData } from './moongazer/client'
 import { groupAccounts, latestKept, newestAccount } from './moongazer/upstream/domain/accounts'
 import { parseAccount } from './moongazer/upstream/domain/account'
 import { setTraveler } from './moongazer/upstream/domain/names'
@@ -133,17 +142,56 @@ const JournalHome = defineAsyncComponent(() => import('./moongazer/JournalHome.v
 const Inventory = defineAsyncComponent(() => import('./moongazer/Inventory.vue'))
 const Collections = defineAsyncComponent(() => import('./moongazer/Collections.vue'))
 const WishesAndPlan = defineAsyncComponent(() => import('./moongazer/WishesAndPlan.vue'))
+const GearPage = defineAsyncComponent(() => import('./moongazer/gear/GearPage.vue'))
 const tabs = [
   { id: 'home', name: '首页', icon: House },
   { id: 'overview', name: '总览', icon: LayoutDashboard, group: '账号数据' }, { id: 'characters', name: '角色', icon: Users },
   { id: 'weapons', name: '武器', icon: Sword }, { id: 'artifacts', name: '圣遗物', icon: Gem },
   { id: 'materials', name: '背包', icon: Backpack }, { id: 'collection', name: '收集', icon: Library },
   { id: 'wishes', name: '祈愿', icon: Sparkles }, { id: 'planner', name: '规划', icon: ClipboardList, group: '养成' },
+  { id: 'gear', name: '配装', icon: SlidersHorizontal },
 ]
 const tab = ref('home')
 const accountTab = computed(() => tab.value === 'wishes' || tab.value === 'planner')
-const dark = ref(preference('theme', window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') === 'dark')
-function toggleTheme() { dark.value = !dark.value; savePreference('theme', dark.value ? 'dark' : 'light') }
+// 首次跟随 ABGI；读取旧二态偏好后保持原选择，后续仅保存新的三态键。
+const { isDark: globalDark } = useTheme()
+function readThemeMode() {
+  try {
+    const value = localStorage.getItem('abgi.moongazer.themeMode') ?? localStorage.getItem('abgi.moongazer.theme')
+    return ['auto', 'light', 'dark'].includes(value) ? value : 'auto'
+  } catch { return 'auto' }
+}
+const themeMode = ref(readThemeMode())
+const dark = computed(() => themeMode.value === 'auto' ? globalDark.value : themeMode.value === 'dark')
+const themeModes = ['auto', 'light', 'dark']
+const themeNames = { auto: '跟随 ABGI', light: '明亮', dark: '深色' }
+const themeLabel = computed(() => `主题：${themeNames[themeMode.value]}；点击切换为${themeNames[themeModes[(themeModes.indexOf(themeMode.value) + 1) % 3]]}`)
+function toggleTheme() {
+  themeMode.value = themeModes[(themeModes.indexOf(themeMode.value) + 1) % 3]
+  try { localStorage.setItem('abgi.moongazer.themeMode', themeMode.value) } catch { /* 隐私模式下保留本次会话选择。 */ }
+}
+// 统一浮层容器的函数同时供 Ant 与自定义 Teleport 使用，挂载前回退内容根。
+const portalRoot = ref(null)
+const mgPortalTarget = () => portalRoot.value ?? document.querySelector('.mg') ?? document.body
+provide('mgPortalTarget', mgPortalTarget)
+provide('mgDark', dark)
+const mgAntdThemeConfig = computed(() => ({
+  inherit: false,
+  algorithm: dark.value ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+  token: {
+    colorPrimary: '#2864d3', colorBgBase: dark.value ? '#0d1528' : '#eff3fb',
+    colorBgContainer: dark.value ? '#18243a' : '#f7f9fe', colorBgElevated: dark.value ? '#19263d' : '#fafcff',
+    colorText: dark.value ? '#f1f5f9' : '#141c30', colorTextSecondary: dark.value ? '#a7b6cf' : '#55617c',
+    colorError: dark.value ? '#f87171' : '#c53732', borderRadius: 10,
+    fontFamily: '"ABGI Moongazer Sarasa", "Microsoft YaHei UI", sans-serif',
+  },
+}))
+// 配装可直接传页签字符串；规划跳转继续沿用已有预选和定位协议。
+function navigateFromGear(target, detail) {
+  const destination = typeof target === 'string' ? target : target?.tab ?? target?.id
+  if (destination === 'planner') openPlanner(detail ?? target?.detail ?? target)
+  else if (tabs.some(entry => entry.id === destination)) tab.value = destination
+}
 // null 表示尚未取得共享设置，空串表示 ABGI 尚未配置望月。
 const configuredPath = ref(null)
 const draftPath = ref('')
@@ -444,8 +492,8 @@ onBeforeUnmount(() => {
 <style scoped>
 /* 关于区和二维码只使用局部样式，沿用现有明暗主题变量。 */
 .mg-channel { margin-block:16px; display:grid; gap:8px }
-.mg-channel-dialog { width:min(360px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; padding:24px; border:1px solid var(--mg-line); border-radius:16px; background:var(--mg-panel); color:var(--mg-text); text-align:center }
-.mg-channel-dialog::backdrop { background:rgb(0 0 0 / .5) }
+.mg-channel-dialog { width:min(360px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; padding:24px; border:1px solid var(--mg-rim-side); border-top-color:var(--mg-rim-top); border-bottom-color:var(--mg-rim-bottom); border-radius:18px; background:var(--mg-glass-overlay); color:var(--mg-text); backdrop-filter:var(--mg-glass-blur); -webkit-backdrop-filter:var(--mg-glass-blur); box-shadow:var(--mg-glass-pop-shadow); text-align:center }
+.mg-channel-dialog::backdrop { background:var(--mg-overlay-scrim) }
 .mg-channel-dialog img { display:block; width:240px; max-width:100%; margin:12px auto; image-rendering:pixelated }
 .mg-channel-dialog p { margin-block:12px }
 </style>

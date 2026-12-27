@@ -2,7 +2,8 @@
   <!-- 背包每种材料以游戏品质底色的图标、名称、持有量与增减值独立排列。 -->
   <article v-if="kind === 'materials'" class="mg-card item-card bag-card">
     <MoongazerIcon :name="item.icon" :rarity="item.rarity || 1" :alt="item.name" :path="path" />
-    <div><span>{{ item.name }}</span><div class="bag-amount"><b>{{ formatNumber(item.count) }}</b><small v-if="item.change" :class="item.change > 0 ? 'gain' : 'loss'">{{ item.change > 0 ? '+' : '−' }}{{ formatNumber(Math.abs(item.change)) }}</small></div></div>
+    <div class="bag-content"><button type="button" class="mg-btn ghost mg-btn-xs bag-name" :aria-label="'查看' + item.name + '数量走势'" @click="$emit('trend')">{{ item.name }}</button><div class="bag-amount"><b>{{ formatNumber(item.count) }}</b><small v-if="item.change" :class="item.change > 0 ? 'gain' : 'loss'">{{ item.change > 0 ? '+' : '−' }}{{ formatNumber(Math.abs(item.change)) }}</small></div></div>
+    <button type="button" class="mg-chip mg-icon-btn mg-btn-xs" :aria-pressed="pinned" :disabled="pinDisabled" :aria-label="(pinned ? '取消关注' : '关注') + item.name" :title="pinned ? '取消关注' : '关注物品'" @click="$emit('pin')">{{ pinned ? '★' : '☆' }}</button>
   </article>
   <!-- 圣遗物将主属性、词条以及装备位置分层显示，未激活的词条保留标识。 -->
   <article v-else-if="kind === 'artifacts'" class="mg-card item-card relic-card">
@@ -26,7 +27,8 @@
       <span><small>等级</small><b>{{ item.character.level }}</b></span><span><small>命座</small><b>{{ item.character.constellation }}命</b></span>
       <span><small>好感</small><b>{{ item.info.friendship ?? '—' }}</b></span><span><small>天赋</small><b><template v-for="(t,i) in item.info.talents" :key="t.key"><i v-if="i">/</i><em :class="{boost:t.boosted}">{{ t.total }}</em></template></b></span>
     </span>
-    <span v-else class="stat-blocks"><span><small>等级</small><b>{{ item.weapon.level }} <i>/ {{ levelCap(item.weapon.ascension) }}</i></b></span><span><small>精炼</small><b>精{{ item.weapon.refinement }}</b></span></span>
+    <span v-if="kind === 'characters' && friendship" class="friendship-block" :title="friendship.left != null ? '距离满级还需 ' + friendship.left + ' 好感经验' : friendship.label"><progress v-if="friendship.percent != null" :value="friendship.percent" max="100" :aria-label="item.name + '当前等级好感进度'"/><small>{{ friendship.percent != null && friendship.level < 10 ? friendship.percent + '% · ' : '' }}{{ friendship.label }}</small></span>
+    <span v-if="kind === 'weapons'" class="stat-blocks"><span><small>等级</small><b>{{ item.weapon.level }} <i>/ {{ levelCap(item.weapon.ascension) }}</i></b></span><span><small>精炼</small><b>精{{ item.weapon.refinement }}</b></span></span>
     <span v-if="kind === 'characters'" class="item-foot gear-lines">
       <span class="weapon-row"><span v-if="item.info.weapon" class="gear-line weapon-line"><MoongazerIcon :name="item.info.weapon.icon" :alt="item.info.weapon.name" :title="weaponHint" :rarity="item.info.weapon.rarity" :path="path" /><span>{{ item.info.weapon.name }}</span><small>精{{ item.info.weapon.refinement }}</small></span><small v-else class="no-weapon">未装备武器</small><span v-if="item.info.mark" class="artifact-mark">圣遗物评分 <b>{{ item.info.mark.total.toFixed(1) }} · {{ item.info.mark.grade }}</b></span></span>
        <span v-if="item.info.sets?.length" class="gear-sets"><span v-for="s in item.info.sets" :key="s.key" class="gear-line"><MoongazerIcon :name="s.icon" :alt="s.name" :title="setHint(s)" :rarity="s.rarity" :path="path" /><span>{{ s.name }}</span><i>×{{ s.count }}</i></span></span>
@@ -45,8 +47,8 @@ import { formatNumber } from './upstream/lib/format'
 import { text } from './upstream/i18n'
 
 // 主属性依据该件圣遗物的星级和强化等级查询望月客户端数值表。
-const props = defineProps({item:Object,kind:String,path:String})
-defineEmits(['open'])
+const props = defineProps({item:Object,kind:String,path:String,friendship:Object,pinned:Boolean,pinDisabled:Boolean})
+defineEmits(['open', 'pin', 'trend'])
 // 鼠标悬浮时展示精炼对应的武器效果及各档套装需求，详情页也可用触屏展开查看。
 const weaponHint = computed(() => {
   const weapon = props.item.info?.weapon
@@ -78,8 +80,8 @@ const main = computed(() => {
 .star-chip[data-stars="5"] { background:#c89b3c29; color:#7d5a0f }
 .star-chip[data-stars="4"] { background:#966ee624; color:#6941b3 }
 .star-chip[data-stars="3"],.bonus { background:var(--mg-tint); color:var(--mg-accent) }
-:global(.mg-dark) .star-chip[data-stars="5"] { color:#e5c07b }
-:global(.mg-dark) .star-chip[data-stars="4"] { color:#c9b0f7 }
+:global(.mg-dark .star-chip[data-stars="5"]) { color:#e5c07b }
+:global(.mg-dark .star-chip[data-stars="4"]) { color:#c9b0f7 }
 .stat-blocks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
 .char-blocks { grid-template-columns:repeat(3,minmax(0,1fr)) max-content }
 .stat-blocks > span { min-width:0; display:flex; flex-direction:column; border-radius:8px; background:var(--mg-soft); padding:5px 8px }
@@ -113,6 +115,14 @@ const main = computed(() => {
 .bag-card .mg-item-icon { width:40px; height:40px; border-radius:10px }
 .bag-amount { align-items:baseline; gap:6px; flex-wrap:wrap }
 .bag-amount b { font-size:16px }
+/* 关注按钮独立于走势入口，键盘操作不会误触卡片动作。 */
+.bag-content { flex:1; min-width:0 }
+.bag-card .bag-name { justify-content:flex-start; text-align:left; white-space:normal; padding:0; min-height:24px }
+.friendship-block { display:grid; gap:4px; color:var(--mg-muted); font-size:11px }
+.friendship-block progress { appearance:none; width:100%; height:4px; border:0; border-radius:9px; background:var(--mg-inset-bg); accent-color:var(--mg-accent) }
+.friendship-block progress::-webkit-progress-bar { background:var(--mg-inset-bg); border-radius:9px }
+.friendship-block progress::-webkit-progress-value { background:var(--mg-accent); border-radius:9px }
+.friendship-block progress::-moz-progress-bar { background:var(--mg-accent); border-radius:9px }
 .gain { color:var(--mg-positive) }
 .loss { color:var(--mg-negative,#ab5156) }
 .artifact-mark { display:flex; align-items:center; gap:6px; flex:none; color:var(--mg-muted); font-size:12px; white-space:nowrap }

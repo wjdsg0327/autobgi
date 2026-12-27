@@ -121,6 +121,11 @@ type goodCombatArtifact struct {
 	MainStatKey string               `json:"mainStatKey"`
 	Location    string               `json:"location"`
 	SubStats    []CombatPanelSubStat `json:"substats"`
+	// 新版 GOOD 的可选词条与标记字段仅用于增量兼容。
+	UnactivatedSubstats []CombatPanelSubStat `json:"unactivatedSubstats"`
+	AstralMark          bool                 `json:"astralMark"`
+	ElixirCrafted       bool                 `json:"elixirCrafted"`
+	LegacyElixerCrafted bool                 `json:"elixerCrafted"`
 }
 
 // goodCombatWardrobe 是望月快照中记录游戏内队伍的最小读取结构。
@@ -455,7 +460,9 @@ func buildCombatPanelRelics(items []goodCombatArtifact) []CombatPanelRelic {
 		if setName == "" {
 			setName = item.SetKey
 		}
-		relic := CombatPanelRelic{SetName: setName, PosName: combatPanelRelicPosition(item.SlotKey), Level: item.Level, Rarity: item.Rarity, MainStatKey: item.MainStatKey, MainStatName: combatPanelStatName(item.MainStatKey), SubStats: append([]CombatPanelSubStat(nil), item.SubStats...)}
+		stats := append([]CombatPanelSubStat(nil), item.SubStats...)
+		stats = append(stats, item.UnactivatedSubstats...)
+		relic := CombatPanelRelic{SetName: setName, PosName: combatPanelRelicPosition(item.SlotKey), Level: item.Level, Rarity: item.Rarity, MainStatKey: item.MainStatKey, MainStatName: combatPanelStatName(item.MainStatKey), SubStats: stats}
 		for _, effect := range setData.Effects {
 			if setCounts[item.SetKey] >= effect.Need {
 				relic.SetEffects = append(relic.SetEffects, fmt.Sprintf("%d件：%s", effect.Need, effect.Text))

@@ -31,6 +31,7 @@
 import { computed } from 'vue'
 import { ARTIFACT_SUBSTAT_OPTIONS } from './artifactFilter.mjs'
 
+// 全部包含、至少命中、隐藏词条、数值阈值和预设沿用原有过滤协议。
 const props = defineProps({
   substats: { type: Array, default: () => [] }, mode: { type: String, default: 'all' },
   minMatch: { type: Number, default: 1 }, includeUnactivated: { type: Boolean, default: true },
@@ -53,7 +54,7 @@ function setMinMatch(value) { emit('update:minMatch', Math.min(matchLimit.value,
 
 <style scoped>
 /* 副词条面板沿用望月面板、胶囊和主题变量，网格在手机上收为单列。 */
-.mg-substat-panel { display:grid; gap:14px; padding:14px 16px }
+.mg-substat-panel { display:grid; gap:14px; padding:14px 16px; background:var(--mg-inset-bg); border:1px solid var(--mg-inset-line); box-shadow:var(--mg-inset-shadow); backdrop-filter:none }
 .mg-substat-rule { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px }
 .mg-substat-rule > strong { margin-right:auto }
 .mg-substat-modes,.mg-substat-toggle { display:flex; align-items:center; flex-wrap:wrap; gap:6px }
@@ -62,13 +63,13 @@ function setMinMatch(value) { emit('update:minMatch', Math.min(matchLimit.value,
 .mg-substat-toggle { color:var(--mg-muted); font-size:13px }
 .mg-substat-toggle small { color:var(--mg-muted) }
 .mg-substat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:10px }
-.mg-substat-item { min-width:0; padding:10px; border:1px solid var(--mg-line); border-radius:10px; background:var(--mg-soft) }
+.mg-substat-item { min-width:0; padding:12px; border:1px solid var(--mg-inset-line); border-radius:12px; background:var(--mg-inset-bg); box-shadow:var(--mg-inset-shadow) }
 .mg-substat-name { display:flex; align-items:center; gap:7px; font-weight:500 }
 .mg-substat-threshold { display:flex; align-items:center; gap:5px; margin-top:8px }
-.mg-substat-threshold input { width:120px }
+.mg-substat-threshold input { width:120px; min-width:0; font-variant-numeric:tabular-nums }
 .mg-substat-threshold .mg-btn { min-width:30px; padding-inline:7px }
 .mg-substat-presets { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px }
 .mg-substat-presets .mg-chip { min-height:27px; padding:3px 8px; font-size:12px }
-.mg-substat-presets .mg-chip[aria-pressed=true] { color:var(--mg-on-accent); background:var(--mg-brand); border-color:var(--mg-brand) }
+.mg-substat-toggle { padding:6px 10px; border:1px solid var(--mg-inset-line); border-radius:10px; background:var(--mg-inset-bg) }
 @media (max-width:550px) { .mg-substat-rule > strong { flex-basis:100% } .mg-substat-grid { grid-template-columns:1fr } }
 </style>

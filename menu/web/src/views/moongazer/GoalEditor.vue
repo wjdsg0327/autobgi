@@ -286,7 +286,7 @@ function finish() {
 .goal-editor-extra { padding:0 20px 12px }.goal-editor-extra:empty { display:none }
 /* 槽位按可用宽度换行，长系列列表在编辑器内独立滚动。 */
 .custom-fields { display:grid; gap:10px; padding:16px 20px 0; font-size:13px }
-.custom-fields input,.slot-grid button { border:1px solid var(--mg-line); border-radius:8px; background:var(--mg-soft); color:inherit; padding:6px 8px }
+.custom-fields input,.slot-grid button { border:1px solid var(--mg-inset-line); border-radius:10px; background:var(--mg-control-bg); color:var(--mg-text); padding:6px 8px; box-shadow:var(--mg-inset-shadow) }
 .custom-fields input { width:min(180px,45vw) }.goal-editor-head h2 { overflow-wrap:anywhere }
 .slot-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(172px,100%),1fr)); gap:6px }
 .slot-grid button { display:flex; align-items:center; gap:6px; text-align:left; font-size:12px; cursor:pointer }
@@ -295,24 +295,24 @@ function finish() {
 .family-list { max-height:220px; overflow:auto; overscroll-behavior:contain }
 /* 编辑器模仿望月的左右分栏和蓝色选中状态，低等级目标保持不可选。 */
 .goal-editor-backdrop { position:fixed; inset:0; z-index:30; display:grid; place-items:center; padding:12px; background:rgba(15,12,25,.48) }
-.goal-editor { width:min(720px,100%); max-height:calc(100vh - 24px); overflow:auto; border-radius:18px; background:var(--mg-panel); box-shadow:0 18px 60px rgba(20,10,30,.24) }
+.goal-editor { width:min(720px,100%); max-height:calc(100vh - 24px); overflow:auto; border:1px solid var(--mg-rim-side); border-radius:18px; background:var(--mg-glass-overlay); color:var(--mg-text); box-shadow:var(--mg-glass-pop-shadow); backdrop-filter:var(--mg-glass-blur); -webkit-backdrop-filter:var(--mg-glass-blur) }
 .goal-editor.weapon-editor { width:min(320px,100%) }
 .goal-editor-head,.goal-editor-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px }
 .goal-editor-head { border-bottom:1px solid var(--mg-line) }.goal-editor-head h2 { margin:0; font-size:18px; line-height:1.3 }.goal-editor-head small,.goal-editor h3 small { color:var(--mg-muted); font-size:11px; font-weight:400 }
 /* 武器类型名称与小图标垂直对齐。 */
 .goal-weapon-type { display:inline-flex; align-items:center; gap:4px; margin-top:4px }
-.goal-editor-close { border:0; background:transparent; color:var(--mg-muted); cursor:pointer }.goal-editor-close:hover,.goal-editor-close:focus-visible { color:var(--mg-accent) }
+.goal-editor-close { min-height:32px; padding:4px 12px; border:1px solid var(--mg-inset-line); border-radius:9px; background:var(--mg-control-bg); color:var(--mg-muted); cursor:pointer }.goal-editor-close:hover,.goal-editor-close:focus-visible { color:var(--mg-accent); border-color:var(--mg-control-focus) }
 .goal-editor-error { margin:12px 20px 0; color:var(--mg-err,#ac5248); font-size:12px }
 .goal-editor-body { display:grid; grid-template-columns:200px minmax(0,1fr); gap:20px; padding:16px 20px 4px }
 .weapon-editor .goal-editor-body { display:block }.stage-picker h3,.talent-editor h3,.order-editor h3 { margin:0 0 8px; font-size:13px; font-weight:600 }
 .stage-rows { display:grid; gap:6px }.stage-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }.stage-row:not(.double) { grid-template-columns:1fr }
-.stage-choice,.talent-choices button,.order-chip,.reset-order { min-height:32px; border:1px solid var(--mg-line); border-radius:8px; padding:4px 8px; background:var(--mg-soft); color:inherit; cursor:pointer; font:inherit; font-size:12px }
+.stage-choice,.talent-choices button,.order-chip,.reset-order { min-height:32px; border:1px solid var(--mg-inset-line); border-radius:9px; padding:4px 8px; background:var(--mg-control-bg); color:var(--mg-text); box-shadow:inset 0 1px 0 var(--mg-rim-top); cursor:pointer; font:inherit; font-size:12px }
 .stage-choice:hover,.stage-choice:focus-visible,.talent-choices button:hover,.talent-choices button:focus-visible,.order-chip:hover,.order-chip:focus-visible,.reset-order:hover,.reset-order:focus-visible { border-color:var(--mg-accent) }
 .stage-choice.selected,.talent-choices button.selected { border-color:var(--mg-accent); background:var(--mg-accent); color:var(--mg-panel) }
 .stage-choice:disabled,.talent-choices button:disabled { cursor:not-allowed; opacity:.42 }
 .editor-side { min-width:0 }.talent-editor { display:grid; gap:8px }.talent-row { display:grid; grid-template-columns:58px 52px minmax(0,1fr); align-items:center; gap:6px; min-width:0 }.talent-row > strong { display:flex; align-items:center; gap:3px; min-width:0; font-size:12px; font-weight:500 }.rank-badge { display:inline-grid; width:17px; height:17px; place-items:center; border-radius:5px; background:var(--mg-accent-soft,#dbe9ff); color:var(--mg-accent); font-size:10px }.talent-current { color:var(--mg-muted); font-size:11px; white-space:nowrap }.talent-choices { display:flex; flex-wrap:wrap; gap:4px; min-width:0 }.talent-choices button { min-width:28px; min-height:28px; padding:2px 5px; font-size:11px }
 .order-editor { margin-top:18px }.order-list { display:flex; flex-wrap:wrap; align-items:center; gap:6px }.order-chip { display:inline-flex; align-items:center; gap:4px; min-height:30px; padding:3px 7px; cursor:grab }.order-chip:active { cursor:grabbing }.order-chip span { color:var(--mg-muted); font-size:14px }.order-chip i { display:inline-grid; width:16px; height:16px; place-items:center; border-radius:5px; background:var(--mg-accent-soft,#dbe9ff); color:var(--mg-accent); font-size:10px; font-style:normal }.reset-order { min-height:30px; font-size:11px }.boost-choice { display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer }
-.goal-editor-foot { justify-content:flex-end; border-top:1px solid var(--mg-line); margin-top:12px }.goal-editor-foot .client-goal { min-height:34px; border:1px solid var(--mg-accent); border-radius:18px; padding:5px 18px; background:var(--mg-accent); color:var(--mg-panel); cursor:pointer }.goal-editor-foot .client-goal:disabled { cursor:wait; opacity:.6 }
-.goal-editor-foot .client-goal.secondary { border-color:var(--mg-line); background:var(--mg-soft); color:inherit }
+.goal-editor-foot { justify-content:flex-end; border-top:1px solid var(--mg-line); margin-top:12px }.goal-editor-foot .client-goal { min-height:34px; border:1px solid #285cc0; border-radius:999px; padding:5px 18px; background:var(--mg-control-primary); color:#fff; cursor:pointer; font-weight:600; box-shadow:inset 0 1px 0 rgb(255 255 255 / .28),0 3px 9px rgb(26 76 172 / .2) }.goal-editor-foot .client-goal:disabled { cursor:wait; opacity:.6 }
+.goal-editor-foot .client-goal.secondary { border-color:var(--mg-inset-line); background:var(--mg-control-bg); color:var(--mg-text); box-shadow:inset 0 1px 0 var(--mg-rim-top) }
 @media(max-width:620px) { .goal-editor-body { grid-template-columns:1fr; gap:18px }.stage-rows { grid-template-columns:repeat(2,minmax(0,1fr)) }.stage-row { display:contents }.talent-row { grid-template-columns:58px 52px minmax(0,1fr) } }
 </style>

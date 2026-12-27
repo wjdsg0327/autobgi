@@ -91,6 +91,11 @@ type recommendationGoodExport struct {
 		MainStatKey string                          `json:"mainStatKey"`
 		Location    string                          `json:"location"`
 		SubStats    []RecommendationArtifactSubStat `json:"substats"`
+		// 新版 GOOD 可选字段；旧快照不提供时自然为空。
+		UnactivatedSubstats []RecommendationArtifactSubStat `json:"unactivatedSubstats"`
+		AstralMark          bool                            `json:"astralMark"`
+		ElixirCrafted       bool                            `json:"elixirCrafted"`
+		LegacyElixerCrafted bool                            `json:"elixerCrafted"`
 	} `json:"artifacts"`
 }
 
@@ -192,7 +197,9 @@ func ReadRecommendationSnapshot(ctx context.Context, configDB *sql.DB, uid strin
 			result.Warnings = append(result.Warnings, fmt.Sprintf("快照中的圣遗物 %s 缺少或重复 gi_guid，已使用稳定实例编号 %s", catalog.Name, instanceID))
 		}
 		seenArtifactIDs[instanceID] = true
-		result.Artifacts = append(result.Artifacts, RecommendationArtifact{InstanceID: instanceID, Key: item.SetKey, Slot: item.SlotKey, SetName: catalog.Name, Rarity: item.Rarity, Level: item.Level, MainStat: combatPanelStatName(item.MainStatKey), SubStats: append([]RecommendationArtifactSubStat(nil), item.SubStats...), Location: strings.TrimSpace(item.Location), Unused: strings.TrimSpace(item.Location) == ""})
+		stats := append([]RecommendationArtifactSubStat(nil), item.SubStats...)
+		stats = append(stats, item.UnactivatedSubstats...)
+		result.Artifacts = append(result.Artifacts, RecommendationArtifact{InstanceID: instanceID, Key: item.SetKey, Slot: item.SlotKey, SetName: catalog.Name, Rarity: item.Rarity, Level: item.Level, MainStat: combatPanelStatName(item.MainStatKey), SubStats: stats, Location: strings.TrimSpace(item.Location), Unused: strings.TrimSpace(item.Location) == ""})
 	}
 	weapons := make(map[string]*RecommendationWeapon, len(result.Weapons))
 	for index := range result.Weapons {

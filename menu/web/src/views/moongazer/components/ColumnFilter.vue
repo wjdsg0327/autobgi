@@ -1,6 +1,6 @@
 <template>
   <span ref="root" class="column-filter">
-    <button ref="trigger" type="button" class="column-filter-trigger" :class="{ active: picks.length }" :aria-label="picks.length ? `${label}，已选择 ${picks.length} 项` : `筛选 ${label}`" :aria-expanded="open" @click="toggle">
+    <button ref="trigger" type="button" class="mg-chip column-filter-trigger" :class="{ active: picks.length }" :aria-label="picks.length ? `筛选 ${label}，已选择 ${picks.length} 项` : `筛选 ${label}`" aria-haspopup="menu" :aria-expanded="open" @click="toggle">
       <Funnel :fill="picks.length ? 'currentColor' : 'none'" :stroke-width="1.8" />
     </button>
     <div v-if="open" class="column-filter-popover" role="menu" :aria-label="`筛选 ${label}`" @keydown="onKeydown">
@@ -27,7 +27,18 @@ const menuOptions = computed(() => [{ value: null, label: props.allLabel }, ...p
 // 当前索引只用于键盘移动焦点，不影响外部筛选状态。
 function setItem(el, index) { if (el) items.value[index] = el }
 function isSelected(option) { return option.value === null ? props.picks.length === 0 : props.picks.includes(option.value) }
-function toggle() { open.value = !open.value }
+// 菜单使用固定定位并限制在视口内，避免表格容器裁切弹层。
+function toggle() {
+  open.value = !open.value
+  if (open.value) nextTick(() => {
+    const popover = root.value?.querySelector('.column-filter-popover')
+    if (!popover) return
+    const rect = trigger.value.getBoundingClientRect()
+    const bounds = popover.getBoundingClientRect()
+    popover.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - bounds.width - 8))}px`
+    popover.style.top = `${Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - bounds.height - 8))}px`
+  })
+}
 function select(option) {
   const next = option.value === null ? [] : togglePick(props.options.map(item => item.value), props.picks, option.value)
   emit('update:picks', next)
@@ -53,3 +64,15 @@ watch(open, value => {
 })
 onBeforeUnmount(() => window.removeEventListener('pointerdown', outside))
 </script>
+
+<style scoped>
+/* 筛选按钮复用液态玻璃胶囊，弹层采用单层内凹表面并脱离表格裁切。 */
+.column-filter { display:inline-flex; vertical-align:middle }
+.column-filter-trigger { --mg-button-height:28px; min-height:28px; padding:3px 8px; color:var(--mg-muted) }
+.column-filter-trigger.active { color:var(--mg-accent) }
+.column-filter-trigger svg { width:15px; height:15px }
+.column-filter-popover { position:fixed; z-index:2400; display:grid; min-width:160px; max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px); overflow:auto; padding:5px; border:1px solid var(--mg-inset-line); border-radius:12px; background:var(--mg-inset-bg); box-shadow:var(--mg-inset-shadow); backdrop-filter:none; -webkit-backdrop-filter:none }
+.column-filter-item { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:34px; padding:6px 9px; border:0; border-radius:8px; background:transparent; color:var(--mg-text); text-align:left; cursor:pointer }
+.column-filter-item:hover,.column-filter-item:focus-visible { background:var(--mg-control-hover) }
+.column-filter-item svg { width:15px; height:15px; color:var(--mg-accent) }
+</style>

@@ -70,10 +70,10 @@ const notes = computed(() => {
 .help-trigger { min-height:26px; padding:2px 9px; font-size:12px; gap:4px }
 .help-trigger svg { color:var(--mg-accent) }
 .lauma-owned { color:var(--mg-positive); border-color:color-mix(in srgb,var(--mg-positive) 50%,transparent) }
-.story-help { position:fixed; inset:0; width:min(34rem,calc(100% - 2rem)); max-height:80vh; margin:auto; padding:0; overflow:auto; border:1px solid var(--mg-line); border-radius:14px; background:var(--mg-bg); color:var(--mg-text); box-shadow:var(--mg-shadow) }
+.story-help { position:fixed; inset:0; width:min(34rem,calc(100% - 2rem)); max-height:80vh; margin:auto; padding:0; overflow:auto; border:1px solid var(--mg-rim-side); border-radius:18px; background:var(--mg-glass-overlay); color:var(--mg-text); backdrop-filter:var(--mg-glass-blur); -webkit-backdrop-filter:var(--mg-glass-blur); box-shadow:var(--mg-glass-pop-shadow) }
 .story-help::backdrop { background:rgb(10 18 33 / .48) }
 .help-content { display:grid; gap:10px; padding:18px 20px; font-size:13px; line-height:1.65 }
 .help-content header { display:flex; align-items:center; justify-content:space-between; gap:10px }
-.help-content header button { display:grid; place-items:center; padding:5px; border:0; border-radius:6px; background:var(--mg-soft) }
+.help-content header button { display:grid; place-items:center; width:32px; height:32px; padding:5px; border:1px solid var(--mg-inset-line); border-radius:9px; background:var(--mg-control-bg); color:var(--mg-text); box-shadow:inset 0 1px 0 var(--mg-rim-top); cursor:pointer }
 .help-content ol { display:grid; gap:6px; margin:0; padding-left:1.6em; list-style:decimal }
 </style>

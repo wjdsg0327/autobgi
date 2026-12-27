@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import MoongazerIcon from './MoongazerIcon.vue'
 import NoticeImage from './NoticeImage.vue'
+import MgDialog from './components/MgDialog.vue'
 import { arGate } from './upstream/domain/notices'
 import { itemOf } from './upstream/domain/wishes'
 import { lookup } from './upstream/domain/names'
@@ -19,7 +20,7 @@ const ups = computed(() => props.notice?.banner ? [5,4].map(rarity => ({ rarity,
 </script>
 
 <template>
-  <a-modal :open="Boolean(notice)" :get-container="false" :title="notice?.label" :footer="null" :width="640" class="notice-dialog" @cancel="emit('close')">
+  <MgDialog :model-value="Boolean(notice)" :title="notice?.label" :width="640" @update:model-value="!$event && emit('close')">
     <article v-if="notice" class="notice-content">
       <small>{{ formatDateTime(notice.start) }} 至 {{ formatDateTime(notice.end) }}</small>
       <span v-if="arGate(notice)" class="mg-tag">冒险等阶 ≥ {{ arGate(notice) }}</span>
@@ -30,13 +31,11 @@ const ups = computed(() => props.notice?.banner ? [5,4].map(rarity => ({ rarity,
       <section v-for="(section,index) in (notice.sections ?? [])" :key="index"><h4 v-if="section.heading">{{ section.heading }}</h4><p v-for="(line,i) in (section.lines ?? [])" :key="i">{{ line }}</p><NoticeImage v-for="file in (section.images ?? []).filter(file => file !== notice.image)" :key="file" :file="file" :uid="uid" :path="path" /></section>
       <button type="button" class="mg-btn notice-close" @click="emit('close')">关闭</button>
     </article>
-  </a-modal>
+  </MgDialog>
 </template>
 
 <style scoped>
-/* 弹框继承当前望月主题，正文单独滚动，键盘和遮罩交互交给现有弹框组件。 */
-.notice-dialog :deep(.ant-modal-content),.notice-dialog :deep(.ant-modal-header) { background:var(--mg-panel); color:var(--mg-text) }
-.notice-dialog :deep(.ant-modal-title),.notice-dialog :deep(.ant-modal-close) { color:var(--mg-text) }
+/* 统一对话框传送至主题容器，移除对 Ant 前缀的依赖并继承当前明暗变量。 */
 .notice-content { display:grid; gap:12px; max-height:65vh; overflow:auto; padding-right:4px; color:var(--mg-text); font-size:13px; line-height:1.65; overflow-wrap:anywhere }
 .notice-content > small,.notice-task small { color:var(--mg-muted) }.notice-content .mg-tag { justify-self:start }
 .notice-content h4 { font-size:12px; color:var(--mg-muted); margin-bottom:5px }.notice-content p { margin:0; white-space:pre-line }

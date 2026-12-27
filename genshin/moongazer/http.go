@@ -57,6 +57,9 @@ func RegisterRoutesWithConfig(authenticated *gin.RouterGroup, db *sql.DB) {
 	group.POST("/process/stop", cfg.process("stop"))
 	// 规划写入沿用望月客户端的 planner:<uid> 设置键，必须明确当前页面打开的数据源。
 	group.PUT("/planner", cfg.savePlanner())
+	group.PUT("/gear", cfg.accountDocumentWrite("gear", 2<<20))
+	group.PUT("/materials", cfg.accountDocumentWrite("pinned-materials", 256<<10))
+	group.PUT("/wishes/radiance", cfg.markRadiance())
 	registerDataRoutes(group, cfg)
 }
 
@@ -90,6 +93,9 @@ func registerDataRoutes(group *gin.RouterGroup, cfg *projectConfig) {
 	group.GET("/batches", readByID(cfg, "session", false, (*Store).Batches))
 	group.GET("/wishes", readByID(cfg, "uid", false, (*Store).Wishes))
 	group.GET("/planner", readByID(cfg, "uid", false, (*Store).Planner))
+	group.GET("/gear", readByID(cfg, "uid", false, (*Store).Gear))
+	group.GET("/materials", readByID(cfg, "uid", false, (*Store).Materials))
+	group.GET("/public-data/:dataset", publicDataHandler(cfg))
 	group.GET("/tasks", readByID(cfg, "uid", false, (*Store).Tasks))
 	// 提醒仅供总览展示，规则与客户端一样按账号读取。
 	group.GET("/reminders", readByID(cfg, "uid", false, (*Store).Reminders))

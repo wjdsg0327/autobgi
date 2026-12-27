@@ -221,7 +221,7 @@ function untilt(event) {
 .arcana-grid { display:flex; flex-wrap:wrap; justify-content:center; gap:16px 20px; padding:12px }
 .arcana-card {
   position:relative; display:grid; justify-items:center; align-content:start; gap:8px;
-  box-sizing:border-box; flex:0 0 152px; max-width:100%; min-width:0; padding:8px 2px 10px; border:0; border-radius:12px; background:transparent;
+  box-sizing:border-box; flex:0 0 152px; max-width:100%; min-width:0; padding:8px 2px 10px; border:1px solid transparent; border-radius:12px; background:transparent;
   color:var(--mg-text); user-select:none;
 }
 .arcana-face { position:relative; display:block; width:min(120px,100%); aspect-ratio:120/310 }
@@ -253,7 +253,7 @@ function untilt(event) {
 /* 详情依旧显示游戏缓存中的全图，Box 码输入框保留原生选取能力。 */
 .arcana-dialog {
   box-sizing:border-box; width:min(600px,calc(100vw - 24px)); max-height:calc(100dvh - 24px);
-  padding:18px; border:1px solid var(--mg-line); border-radius:16px; color:var(--mg-text); background:var(--mg-bg);
+  padding:18px; border:1px solid var(--mg-rim-side); border-radius:18px; color:var(--mg-text); background:var(--mg-glass-overlay); backdrop-filter:var(--mg-glass-blur); -webkit-backdrop-filter:var(--mg-glass-blur); box-shadow:var(--mg-glass-pop-shadow);
 }
 .arcana-dialog::backdrop { background:rgb(10 17 33 / .6) }
 .arcana-dialog footer { display:flex; justify-content:flex-end; gap:8px; margin-top:16px }
@@ -269,7 +269,7 @@ function untilt(event) {
 .arcana-info dd { margin:2px 0 0; color:var(--mg-muted) }
 .arcana-box { width:min(460px,calc(100vw - 24px)) }
 .arcana-box p { margin:8px 0; color:var(--mg-muted) }
-.arcana-box input { display:block; box-sizing:border-box; width:100%; margin:12px 0 4px; font-family:monospace }
+.arcana-box input { display:block; box-sizing:border-box; width:100%; margin:12px 0 4px; font-family:monospace; background:var(--mg-inset-bg); border-color:var(--mg-inset-line); box-shadow:var(--mg-inset-shadow) }
 /* 交换入口随弹窗宽度换行，粘贴提示沿用望月的弱化文字色。 */
 .arcana-swap { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px }
 .arcana-swap small { flex-basis:100%; color:var(--mg-muted) }

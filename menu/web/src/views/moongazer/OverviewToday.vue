@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { CheckOutlined, GiftOutlined } from '@ant-design/icons-vue'
 import { DoorOpen } from '@lucide/vue'
 import MoongazerIcon from './MoongazerIcon.vue'
@@ -19,6 +19,10 @@ import { fightTime, stygianSummary, timeLeft } from './upstream/features/overvie
 // 日常和挑战共同使用所选快照的服务器时间，卡片中的倒计时随当前时间推进。
 const props = defineProps({ account:Object, snapshot:Object, now:Number, path:String, uid:Number, reminders:Object, reminderError:String })
 const emit = defineEmits(['refresh'])
+// 旧挑战数据以轻量入口兼容查看，默认首页只展开日常数据。
+const challengesOpen = ref(false)
+const hasChallenges = computed(() => props.account?.endgame && Object.values(props.account.endgame).some(value => Array.isArray(value) ? value.length : !!value))
+watch([() => props.uid, () => props.path], () => { challengesOpen.value = false })
 const d = text.daily
 const c = text.challenges
 const dateTime = ms => formatMonthDay(ms) + ' ' + formatTime(ms)
@@ -132,7 +136,8 @@ const challenges = computed(() => challengeRows(props.account,props.snapshot.tak
       </div>
     </section>
     <!-- 三个挑战均分卡片剩余高度，日期进度、成绩和演员分行展示。 -->
-    <section class="mg-panel today-card challenge-card">
+    <button v-if="hasChallenges" type="button" class="mg-btn mg-btn-sm ghost challenge-toggle" :aria-expanded="challengesOpen" aria-controls="overview-challenges" @click="challengesOpen = !challengesOpen">{{ challengesOpen ? '收起挑战记录' : '查看挑战记录' }}</button>
+    <section v-if="hasChallenges && challengesOpen" id="overview-challenges" class="mg-panel today-card challenge-card">
       <header><h3>{{ c.title }}</h3><small>{{ asOf }}</small><ReminderSettings card="challenges" v-bind="cardBell" @refresh="emit('refresh')"/></header>
       <article v-for="row in challenges" :key="row.name" class="challenge-line">
         <div class="season"><b>{{ row.name }}</b><span v-if="row.share != null" class="bar"><i :style="{width:percent(row.share)}"/></span><small v-if="row.left" :title="row.opens ? c.opensAt(dateTime(row.opens)) : row.end && c.endsAt(serverMonthDay(row.end))">{{ row.left }}</small></div>
@@ -165,6 +170,7 @@ const challenges = computed(() => challengeRows(props.account,props.snapshot.tak
 <style scoped>
 /* 与客户端同宽断点和卡片内边距。子网格使日常各行共享同一数值列。 */
 .today-pair { display:flex; flex-wrap:wrap; gap:16px; align-items:stretch }
+.challenge-toggle { align-self:flex-start }
 .today-pair .today-card { flex:1 1 380px; display:flex; flex-direction:column; gap:0; align-content:normal; min-width:0; padding:14px 18px 8px; border-radius:16px }
 .abundance-card { flex-basis:100% !important; gap:8px !important; background:var(--mg-field) !important; border:1px solid var(--mg-field-line) }
 .abundance-card h3 { display:flex; align-items:center; gap:8px; color:var(--mg-accent) }

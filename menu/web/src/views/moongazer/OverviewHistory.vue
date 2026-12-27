@@ -87,7 +87,7 @@ const { data: timeline, error: timelineError } = useMoongazerData(props, 'batche
   <!-- 可切换的原石与摩拉阶梯图，触碰或悬停可查看单个区间的余额、变化。 -->
   <section class="mg-panel mg-section trend-card">
     <div class="history-header"><h3>{{ text.trend.title }}</h3><div class="chart-controls">
-      <div class="segmented" role="radiogroup" :aria-label="text.trend.granularity" :style="{ '--segments': modes.length, '--picked': modes.findIndex(option => option.value === mode) }" @keydown="moveMode"><span class="selection" aria-hidden="true"/><button type="button" role="radio" v-for="option in modes" :key="option.value" :data-mode="option.value" :aria-checked="mode === option.value" :tabindex="mode === option.value ? 0 : -1" @click="pickMode(option.value)">{{ option.label }}</button></div>
+      <div class="mg-segmented" role="radiogroup" :aria-label="text.trend.granularity" @keydown="moveMode"><button type="button" role="radio" v-for="option in modes" :key="option.value" :data-mode="option.value" :aria-checked="mode === option.value" :tabindex="mode === option.value ? 0 : -1" @click="pickMode(option.value)">{{ option.label }}</button></div>
       <select v-if="mode === 'day' || mode === 'snapshot'" v-model="range" :aria-label="text.trend.range">
         <option v-for="days in [7, 30, 90, 'all']" :key="days" :value="days">{{ text.trend.ranges[days] }}</option>
       </select>
@@ -121,9 +121,9 @@ const { data: timeline, error: timelineError } = useMoongazerData(props, 'batche
   <!-- 日期和数字单元格保留完整精度，并在窄屏内单独横向滚动。 -->
   <section class="mg-panel mg-section month-card">
     <div class="mg-toolbar"><h3>{{ text.month.title }}</h3><div v-if="bounds" class="month-picker">
-      <button type="button" :disabled="month <= bounds.first" :aria-label="text.month.previous" @click="month--"><LeftOutlined/></button>
+      <button type="button" class="mg-btn mg-icon-btn mg-btn-sm ghost" :disabled="month <= bounds.first" :aria-label="text.month.previous" @click="month--"><LeftOutlined/></button>
       <span>{{ text.month.label(Math.floor(month/12),month%12+1) }}</span>
-      <button type="button" :disabled="month >= bounds.last" :aria-label="text.month.next" @click="month++"><RightOutlined/></button>
+      <button type="button" class="mg-btn mg-icon-btn mg-btn-sm ghost" :disabled="month >= bounds.last" :aria-label="text.month.next" @click="month++"><RightOutlined/></button>
     </div></div>
     <small v-if="!rows.length">{{ text.month.empty }}</small>
     <div v-else class="mg-table-wrap"><table class="mg-table"><thead><tr><th>{{ text.month.date }}</th><th v-for="key in columns" :key="key">{{ text.month[key] }}</th></tr></thead><tbody>
@@ -144,10 +144,10 @@ const { data: timeline, error: timelineError } = useMoongazerData(props, 'batche
   </div>
   <!-- 宽屏在图表右侧显示会话记录，空间不足时整列下移。 -->
   <section class="mg-panel mg-section recent-card">
-    <div class="history-header"><h3>{{ text.overview.recent }}</h3><button v-if="history.length > 8" class="history-link" @click="allHistory = !allHistory">{{ allHistory ? text.overview.showLess : text.overview.showAll }}</button></div>
+    <div class="history-header"><h3>{{ text.overview.recent }}</h3><button v-if="history.length > 8" class="mg-btn mg-btn-sm ghost history-link" @click="allHistory = !allHistory">{{ allHistory ? text.overview.showLess : text.overview.showAll }}</button></div>
     <div v-for="item in shownHistory" :key="item.kind + (item.session ?? item.snapshot.id)" class="history-row">
       <template v-if="item.kind === 'session'">
-        <button class="history-link" :aria-expanded="expanded === item.session" @click="expanded = expanded === item.session ? null : item.session">
+        <button class="mg-btn mg-btn-sm ghost history-link" :aria-expanded="expanded === item.session" @click="expanded = expanded === item.session ? null : item.session">
           {{ expanded === item.session ? '▾' : '▸' }} {{ text.overview.autoSync }} · {{ formatDateTime(item.oldest.takenAt) }} — {{ formatDateTime(item.newest.takenAt) }}
         </button>
         <div v-if="expanded === item.session" class="history-detail">
@@ -160,7 +160,7 @@ const { data: timeline, error: timelineError } = useMoongazerData(props, 'batche
           </div></div>
         </div>
       </template>
-      <button v-else class="history-link" @click="emit('select', item.snapshot)">{{ item.snapshot.source === 'Moongazer' ? text.overview.autoSync : text.overview.imported }} · {{ formatDateTime(item.snapshot.takenAt) }}</button>
+      <button v-else class="mg-btn mg-btn-sm ghost history-link" @click="emit('select', item.snapshot)">{{ item.snapshot.source === 'Moongazer' ? text.overview.autoSync : text.overview.imported }} · {{ formatDateTime(item.snapshot.takenAt) }}</button>
     </div>
   </section>
   </div>
@@ -175,12 +175,8 @@ const { data: timeline, error: timelineError } = useMoongazerData(props, 'batche
 .history-header,.chart-controls,.series-head,.series-head > div,.series-head h4,.history-axis,.strip-title { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
 .history-header,.series-head,.history-axis,.strip-title { justify-content:space-between }
 .history-header h3,.series-head h4 { font-size:15px }
-/* 等宽轨道使选中块随鼠标和键盘选择平滑移动，减少动态标签宽度造成的跳动。 */
-.segmented { position:relative; isolation:isolate; display:grid; grid-template-columns:repeat(var(--segments),minmax(0,1fr)); border-radius:9px; padding:3px; background:var(--mg-soft) }
-.segmented .selection { position:absolute; z-index:-1; inset-block:3px; left:3px; width:calc((100% - 6px) / var(--segments)); border-radius:6px; background:var(--mg-field); box-shadow:var(--mg-shadow),inset 0 0 0 1px var(--mg-line); transform:translateX(calc(var(--picked) * 100%)); transition:transform .2s ease }
-.segmented button { border:0; border-radius:6px; background:transparent; color:var(--mg-muted); line-height:1.4; padding:5px 11px; font-size:13px }
-.segmented button[aria-checked=true] { color:var(--mg-text); font-weight:600 }
-@media(prefers-reduced-motion:reduce) { .segmented .selection { transition:none } }
+/* 分段控件的材质、选中态与减弱动效统一交给 controls.css。 */
+.mg-segmented { max-width:100% }
 .chart-columns { display:flex; flex-wrap:wrap; gap:24px }
 .history-series { --series:var(--mg-primo,#1f72b8); min-width:0; flex:1 1 360px; display:flex; flex-direction:column; gap:10px }
 .history-series.mora { --series:var(--mg-mora,#9a6f12) }
@@ -219,7 +215,7 @@ const { data: timeline, error: timelineError } = useMoongazerData(props, 'batche
 .month-card .mg-table { width:100%; min-width:640px; font-size:13px; font-variant-numeric:tabular-nums }
 .recent-card { gap:0 }
 .history-row { border-top:1px solid var(--mg-line) }
-.history-link { width:100%; text-align:left; background:transparent; padding:10px 0; color:var(--mg-text); border:0; font-size:13px }
+.history-link { width:100%; justify-content:flex-start; white-space:normal; text-align:left; padding:10px 0; font-size:13px }
 .history-header > .history-link { width:auto; color:var(--mg-accent) }
 .history-link:hover { color:var(--mg-accent) }
 .history-detail { display:grid; gap:6px; padding:0 0 10px 14px }

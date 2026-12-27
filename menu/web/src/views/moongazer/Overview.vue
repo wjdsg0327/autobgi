@@ -76,6 +76,10 @@ watch([() => props.account?.player?.uid, () => props.account?.player?.nameCard],
 // 账号资料使用客户端对应的六个图标，保留两栏中的原始顺序。
 const statColumns = [[['ar', Compass], ['wl', Mountain], ['achievements', Trophy]], [['maxFriendship', Heart], ['abyss', Layers], ['birthday', Cake]]]
 const concealed = ref(false)
+// 历史主区默认收起，仅在账号有历史记录时提供兼容入口，切换账号后恢复默认。
+const historyOpen = ref(false)
+watch([() => props.uid, () => props.path], () => { historyOpen.value = false })
+const hasHistory = computed(() => (props.snapshots?.length ?? 0) > 1 || props.snapshots?.some(row => row.session != null))
 const tiles = computed(() => {
   if (!props.snapshot) return []
   const index = props.snapshots.findIndex(s => s.id === props.snapshot.id)
@@ -178,7 +182,7 @@ const collection = computed(() => {
           <MoongazerIcon v-if="account.player?.profileFrame && profileFrameIcon(account.player.profileFrame)" class="portrait-frame" :name="profileFrameIcon(account.player.profileFrame)" :path="path"/></div>
         <div class="identity-text"><strong>{{ account.player?.nickname || text.number.missing }}</strong><span v-if="account.player?.signature">{{ account.player.signature }}</span>
           <small v-if="account.player?.uid">UID {{ concealed ? maskUid(account.player.uid) : account.player.uid }}
-            <button class="eye" type="button" :aria-label="concealed ? '显示 UID' : '隐藏 UID'" @click="concealed = !concealed"><component :is="concealed ? Eye : EyeOff" :size="15" /></button></small>
+            <button class="mg-btn mg-icon-btn mg-btn-xs ghost eye" type="button" :aria-label="concealed ? '显示 UID' : '隐藏 UID'" @click="concealed = !concealed"><component :is="concealed ? Eye : EyeOff" :size="15" /></button></small>
         </div>
       </div>
       <div class="account-stats"><dl v-for="col in statColumns" :key="col[0][0]"><div v-for="[key, icon] in col" :key="key"><dt><component :is="icon"/>{{ text.account[key] }}</dt><dd>{{ stats[key] }}</dd></div></dl></div>
@@ -196,14 +200,14 @@ const collection = computed(() => {
       <CurrentEvents :notices="notices" :now="now" :rows="visibleTodos" :fetched-at="noticeList?.fetchedAt" :loading="noticesLoading" :failed="noticeList?.failed" :error="noticesError" @open="openedNotice=$event" />
       <NoticeDetails :notice="openedNotice" :rows="visibleTodos" :path="path" :uid="uid" @close="openedNotice=null" />
       <div v-if="latest" class="mg-columns">
-        <section class="mg-panel"><div class="panel-title"><h3>{{ text.tasks.todo }}</h3><div class="todo-tabs" role="group" :aria-label="text.tasks.tabsLabel"><button v-for="(_,key) in todoGroups" :key="key" :aria-pressed="todoTab===key" @click="todoTab=key">{{ text.tasks.tabs[key] }} <small>{{ todoCounts[key] }}</small></button></div><div class="todo-tools"><label><input v-model="hideDone" type="checkbox">隐藏已完成</label><ReminderSettings card="todo" :uid="uid" :path="path" :settings="reminders" :error="reminderError" @refresh="refreshReminders"/></div></div>
+        <section class="mg-panel"><div class="panel-title"><h3>{{ text.tasks.todo }}</h3><div class="mg-segmented todo-tabs" role="radiogroup" :aria-label="text.tasks.tabsLabel"><button v-for="(_,key) in todoGroups" :key="key" role="radio" :aria-checked="todoTab===key" @click="todoTab=key">{{ text.tasks.tabs[key] }} <small>{{ todoCounts[key] }}</small></button></div><div class="todo-tools"><label><input v-model="hideDone" type="checkbox">隐藏已完成</label><ReminderSettings card="todo" :uid="uid" :path="path" :settings="reminders" :error="reminderError" @refresh="refreshReminders"/></div></div>
           <p v-if="taskError" role="alert">{{ taskError }}</p>
           <div v-for="row in todos" :key="row.id" class="todo-row" :class="{done:row.done}">
             <span class="todo-mark"><CheckOutlined v-if="row.done"/></span>
             <!-- 鼠标悬停或键盘聚焦名称时展示说明，普通自定义名称不增加焦点。 -->
             <a-tooltip v-if="row.kind !== 'custom'" :trigger="['hover', 'focus']">
               <template #title><div v-for="line in taskTip(row)" :key="line">{{ line }}</div></template>
-              <button v-if="row.notice" type="button" class="todo-notice" @click="openedNotice=row.notice">{{ rowName(row) }}</button>
+              <button v-if="row.notice" type="button" class="mg-btn mg-btn-xs ghost todo-notice" @click="openedNotice=row.notice">{{ rowName(row) }}</button>
               <span v-else tabindex="0">{{ rowName(row) }}</span>
             </a-tooltip>
             <span v-else>{{ rowName(row) }}</span>
@@ -232,8 +236,9 @@ const collection = computed(() => {
       </section>
       <section class="mg-panel"><h3>{{ text.collections.title }}</h3><div class="ov-values"><div v-for="[name, value] in collection" :key="name"><small>{{ name }}</small><b>{{ value }}</b></div></div></section>
     </template>
-    <!-- 历史组件始终使用完整账号列表，选择某一份旧快照不会截断趋势。 -->
-    <OverviewHistory :snapshots="snapshots" :path="path" :revision="revision" :now="now" @select="emit('select', $event)" />
+    <!-- 历史组件按需挂载并始终使用完整账号列表，收起后停止其会话请求。 -->
+    <button v-if="hasHistory" class="mg-btn mg-btn-sm ghost history-toggle" :aria-expanded="historyOpen" aria-controls="overview-history" @click="historyOpen = !historyOpen">{{ historyOpen ? '收起历史数据' : '查看历史数据' }}</button>
+    <OverviewHistory v-if="hasHistory && historyOpen" id="overview-history" :snapshots="snapshots" :path="path" :revision="revision" :now="now" @select="emit('select', $event)" />
   </div>
 </template>
 
@@ -286,11 +291,12 @@ const collection = computed(() => {
 .meter { display:block; height:5px; border-radius:5px; overflow:hidden; background:var(--mg-soft) }
 .meter > i { display:block; height:100%; border-radius:inherit; background:var(--mg-accent) }
 .meter.complete > i { background:var(--mg-gold,#c29b55) }
-.todo-tabs { display:flex; flex-wrap:wrap; gap:2px; background:var(--mg-soft); border-radius:8px; padding:2px }
-.todo-tabs button { background:transparent; color:var(--mg-muted); border:0; border-radius:6px; padding:4px 6px; font-size:12px }
-.todo-tabs button[aria-pressed=true] { color:var(--mg-accent); background:var(--mg-panel) }
+.todo-tabs { flex-wrap:wrap }
+.todo-tabs button { font-size:12px }
+.history-toggle { justify-self:start }
 .panel-title { flex-wrap:wrap }
 .todo-tools { font-size:12px }
+.todo-tools label { display:inline-flex; align-items:center; gap:6px }
 .todo-row { display:flex; align-items:center; gap:10px; min-height:36px; border-top:1px solid var(--mg-line); font-size:13px }
 .todo-row small { margin-left:auto }.todo-row.done { color:var(--mg-muted) }
 .todo-mark { display:grid; place-items:center; width:15px; height:15px; border:1px solid var(--mg-line); border-radius:4px }

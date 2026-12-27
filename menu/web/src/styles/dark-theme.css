@@ -178,14 +178,14 @@ html[data-theme="dark"] .ant-picker-focused {
 }
 
 html[data-theme="dark"] .ant-input::placeholder,
-html[data-theme="dark"] textarea::placeholder {
+html[data-theme="dark"] textarea:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *)::placeholder {
   color: var(--abgi-text-muted) !important;
 }
 
-/* 原生表单控件兜底 */
-html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-html[data-theme="dark"] select,
-html[data-theme="dark"] textarea {
+/* 原生表单控件兜底：望月与其独立浮层自行管理明暗、占位符及校验边框。 */
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *),
+html[data-theme="dark"] select:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *),
+html[data-theme="dark"] textarea:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *) {
   background-color: var(--abgi-field);
   color: var(--abgi-text);
   border-color: var(--abgi-field-border);
@@ -449,37 +449,37 @@ html[data-theme="dark"] .ant-table .ant-btn {
 @media (prefers-contrast: more) {
   html[data-theme="dark"],
   html[data-theme="dark"] body,
-  html[data-theme="dark"] .ant-btn,
-  html[data-theme="dark"] .ant-input,
-  html[data-theme="dark"] .ant-select-selector,
-  html[data-theme="dark"] .ant-picker {
+  html[data-theme="dark"] .ant-btn:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *),
+  html[data-theme="dark"] .ant-input:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *),
+  html[data-theme="dark"] .ant-select-selector:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *),
+  html[data-theme="dark"] .ant-picker:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *) {
     color: #ffffff !important;
   }
 
-  html[data-theme="dark"] .ant-btn,
-  html[data-theme="dark"] .ant-input,
-  html[data-theme="dark"] .ant-input-affix-wrapper,
-  html[data-theme="dark"] .ant-input-number,
-  html[data-theme="dark"] .ant-select-selector,
-  html[data-theme="dark"] .ant-picker,
-  html[data-theme="dark"] .ant-pagination .ant-pagination-item {
+  html[data-theme="dark"] .ant-btn:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *),
+  html[data-theme="dark"] .ant-input:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *),
+  html[data-theme="dark"] .ant-input-affix-wrapper:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *),
+  html[data-theme="dark"] .ant-input-number:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *),
+  html[data-theme="dark"] .ant-select-selector:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *),
+  html[data-theme="dark"] .ant-picker:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *),
+  html[data-theme="dark"] .ant-pagination .ant-pagination-item:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *) {
     border-color: rgba(148, 163, 184, 0.5) !important;
   }
 
-  html[data-theme="dark"] a,
-  html[data-theme="dark"] .ant-tabs-tab:hover,
-  html[data-theme="dark"] .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  html[data-theme="dark"] a:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *),
+  html[data-theme="dark"] .ant-tabs-tab:hover:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *),
+  html[data-theme="dark"] .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *) {
     color: #93c5fd !important;
   }
 }
 
 /* 减少动效时取消弹性位移和过渡，避免造成不适。 */
 @media (prefers-reduced-motion: reduce) {
-  html[data-theme="dark"] *,
-  html[data-theme="dark"] *::before,
-  html[data-theme="dark"] *::after {
+  /* 望月保留自身的减弱动效策略，避免破坏牌组和浮层的定位变换。 */
+  html[data-theme="dark"] *:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *),
+  html[data-theme="dark"] *:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *)::before,
+  html[data-theme="dark"] *:not(.mg):not(.mg *):not(.mg-portal):not(.mg-portal *)::after {
     transition: none !important;
     animation: none !important;
-    transform: none !important;
   }
 }

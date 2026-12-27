@@ -12,6 +12,42 @@ export function savePlanner(uid, path, data, config = {}) {
   return api.put('/api/moongazer/planner', { uid, path, data }, config)
 }
 
+// 账号扩展文档保持与规划相同的目录校验和原子保存协议。
+export function saveGear(uid, path, data, config = {}) {
+  return api.put('/api/moongazer/gear', { uid, path, data }, config)
+}
+export function saveMaterials(uid, path, data, config = {}) {
+  return api.put('/api/moongazer/materials', { uid, path, data }, config)
+}
+export function saveWishRadiance(payload, config = {}) {
+  return api.put('/api/moongazer/wishes/radiance', payload, config)
+}
+
+// 公开索引共享请求与成功缓存；每位调用者独立取消，避免详情卸载中断其他页面。
+const publicCache = new Map()
+const publicPending = new Map()
+export async function getPublicData(dataset, { signal, force } = {}) {
+  if (signal?.aborted || !['spincrystals', 'characters', 'gear'].includes(dataset)) return null
+  if (!force && publicCache.has(dataset)) return publicCache.get(dataset)
+  let pending = publicPending.get(dataset)
+  if (!pending) {
+    pending = api.get('/api/moongazer/public-data/' + dataset)
+      .then(envelope => {
+        if (envelope && typeof envelope === 'object') publicCache.set(dataset, envelope)
+        return envelope ?? null
+      })
+      .catch(() => publicCache.get(dataset) ?? null)
+      .finally(() => publicPending.delete(dataset))
+    publicPending.set(dataset, pending)
+  }
+  if (!signal) return pending
+  return new Promise(resolve => {
+    const cancel = () => { signal.removeEventListener('abort', cancel); resolve(null) }
+    signal.addEventListener('abort', cancel, { once: true })
+    pending.then(data => { signal.removeEventListener('abort', cancel); resolve(signal.aborted ? null : data) })
+  })
+}
+
 // 账号文档与会话批次可以独立于快照更新，页面用同一次轮询信号重读当前打开的内容。
 export function useMoongazerData(props, endpoint, getId, {
   param = 'uid', initial = null, parse = value => value, formatError = message => message,

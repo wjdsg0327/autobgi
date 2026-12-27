@@ -230,7 +230,8 @@ const characterOptions = computed(() => {
         standing,
         // 其他元素沿用当前旅行者等级，排序时仍与当前旅行者一起置顶。
         owned: standing !== 'unowned',
-        maxed: standing !== 'unowned' && from.stage.level >= (characterCaps().at(-1) || 90),
+        // 等级上限跟随当前资料，允许 90 级以上新版本角色继续进入规划。
+        maxed: standing !== 'unowned' && from.stage.level >= (characterCaps().at(-1) || 100),
         weapon: data.weapon || '',
       }
     })
@@ -258,7 +259,7 @@ const allWeaponOptions = computed(() => {
       id: own.guid ? `guid-${own.guid}` : `own-${index}`, key: own.key, name: data.name || own.key, icon: data.icon, rarity: data.rarity || 0,
       weapon: data.type || '', level: own.level || 1, ascension: own.ascension || 0, owned: true, planned, wielder: own.location || '', guid: own.guid,
       copy, refinement: own.refinement || 1, holder,
-      maxed: own.level >= (weaponCaps(data.rarity || 5).at(-1) || 90),
+      maxed: own.level >= (weaponCaps(data.rarity || 5).at(-1) || 100),
     })
   }
   const ownedKeys = new Set((props.account.weapons || []).map(item => item.key))

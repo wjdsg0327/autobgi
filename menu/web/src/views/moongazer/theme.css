@@ -1,4 +1,5 @@
 @import "./palette.css";
+@import "./controls.css";
 
 /* 望月客户端布局只在本模块生效。 */
 .mg {
@@ -26,14 +27,7 @@
 .mg :is(button,a,input,select,summary):focus-visible, .mg-account:focus-within {
   outline: 2px solid var(--mg-accent); outline-offset: 2px;
 }
-.mg :is(select,input:not([type=checkbox])) {
-  min-width: 0; max-width: 100%; min-height: 34px; border: 1px solid var(--mg-field-line);
-  border-radius: 9px; padding: 5px 9px; background: var(--mg-field);
-}
-.mg select option { color: var(--mg-text); background: var(--mg-bg) }
-.mg input[type=checkbox] { accent-color: var(--mg-brand) }
-/* 目录等输入框校验失败时用红色边框提示，不使用 :has() 避免整页样式重算。 */
-.mg input[aria-invalid="true"], .mg input[data-invalid] { border-color: var(--mg-err); box-shadow: none }
+/* 输入框、选择器与校验态统一交由 controls.css 管理。 */
 
 /* 标题栏在桌面保留窄行，遇到进程错误或窄屏时允许占用下一行。 */
 .mg-titlebar, .mg-side { background: var(--mg-panel); backdrop-filter: blur(18px) saturate(150%) }
@@ -145,23 +139,7 @@
 .mg-toolbar label { display: inline-flex; align-items: center; gap: 5px; color: var(--mg-muted) }
 .mg-toolbar input[type=search] { flex: 1 1 160px; max-width: 320px }
 .mg-work select { max-width: 100% }
-/* 普通按钮 36px 高、横向内边距 14px；小按钮和分页为 32px、12px。 */
-.mg .mg-btn, .mg .mg-chip {
-  border: 1px solid var(--mg-line); border-radius: 9px; background: var(--mg-default); color: var(--mg-text);
-  padding: 5px 14px; min-height: 36px; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-}
-.mg .mg-btn:is(.mg-btn-sm,.small), .mg .mg-pager .mg-btn {
-  min-height: 32px; border-radius: 8px; padding-inline: 12px;
-}
-.mg .mg-btn.inv-overflow-btn { min-height: 30px; border-radius: 8px; padding-inline: 12px }
-.mg .mg-chip { min-height: 32px; padding-inline: 12px; border-radius: 99px; color: var(--mg-muted); background: var(--mg-panel) }
-/* 纯图标按钮使用明确的类名，避免通过属性或标签关系扫描子树。 */
-.mg .mg-btn:is(.mg-icon-btn,.wish-icon-button) { width: 36px; padding: 0 }
-.mg .mg-main :is(.mg-icon-btn,.wish-icon-button) { padding: 0 }
-.mg .mg-btn:where(:enabled:hover), .mg .mg-chip:where(:enabled:hover), .mg summary.mg-btn:where(:hover) {
-  border-color: var(--mg-accent); background: var(--mg-default);
-}
-.mg .mg-btn.primary, .mg .mg-chip[aria-pressed=true] { color: var(--mg-on-accent); background: var(--mg-brand); border-color: var(--mg-brand) }
+/* 按钮尺寸与变体统一在 controls.css 中定义，页面只安排布局。 */
 .mg-pager { justify-content: center; margin: 8px 0 2px }
 .mg-cards { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,214px),1fr)); gap: 12px }
 .mg-card { padding: 16px; text-align: left; color: var(--mg-text); min-width: 0; overflow-wrap: anywhere }
@@ -271,4 +249,64 @@ button.mg-card:hover { border-color: var(--mg-accent) }
   .mg-card { padding: 10px }
   .mg-card-title { gap: 6px }
   .mg-card-title strong { font-size: 13px }
+}
+
+/* 环境层保持静态低频极光，空闲时不触发背景模糊重绘。 */
+.mg { background: var(--mg-environment-bg) }
+.mg::before { background: radial-gradient(900px 600px at 85% 5%,var(--mg-environment-a),transparent 70%), radial-gradient(760px 640px at 8% 95%,var(--mg-environment-b),transparent 70%) }
+.mg-portal { position: relative; z-index: 3000; color: var(--mg-text); color-scheme: light; font: 14px/1.5 var(--mg-font) }
+.mg-portal.mg-dark { color-scheme: dark }
+.mg-portal, .mg-portal *, .mg-portal *::before, .mg-portal *::after { box-sizing: border-box }
+.mg-portal a { color: var(--mg-accent) }
+
+/* 一级材质共享上亮下暗镜面边；内部凹槽完全关闭背景模糊。 */
+.mg :is(.mg-titlebar,.mg-side,.mg-panel,.mg-card,.mg-notice,.column-filter-popover) {
+  background: var(--mg-glass-bg); border: 1px solid var(--mg-rim-side); border-top-color: var(--mg-rim-top); border-bottom-color: var(--mg-rim-bottom);
+  backdrop-filter: var(--mg-glass-blur); -webkit-backdrop-filter: var(--mg-glass-blur); box-shadow: var(--mg-glass-shadow);
+}
+.mg :is(.mg-panel,.mg-notice,.mg-card) :is(.mg-panel,.mg-notice,.mg-card), .mg :is(.mg-account,.mg-table-wrap) {
+  background: var(--mg-inset-bg); border-color: var(--mg-inset-line); box-shadow: var(--mg-inset-shadow); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.mg .mg-table-wrap { background: var(--mg-inset-bg) }
+.mg .mg-titlebar { margin: 12px 12px 0; min-height: 48px; border-radius: 16px; padding: 4px 8px; gap: 4px }
+.mg .mg-brand { padding-inline: 10px 16px }
+.mg-brand img { width: 22px; height: 22px; border-radius: 7px }
+.mg-brand strong { font-size: 15px }
+.mg-caption-actions { gap: 4px; align-items: center }
+.mg-caption-actions > :is(button,a) { width: 36px; height: 36px; border-radius: 10px }
+.mg-shell { grid-template-columns: 200px minmax(0,1fr); gap: 4px; padding: 12px 0 12px 12px }
+.mg .mg-side { border-radius: 18px; padding: 12px 10px; gap: 12px }
+.mg-side nav { gap: 4px }
+.mg-side nav button, .mg-side .mg-side-link { border-radius: 10px; height: 38px }
+.mg-side nav button[aria-current=page] { background: var(--mg-control-hover); color: var(--mg-accent); box-shadow: inset 0 1px 0 var(--mg-rim-top) }
+.mg-side nav button[aria-current=page]::before { left: 3px; top: 11px; bottom: 11px; width: 3px }
+.mg-group-label { font-weight: 600; padding-top: 16px }
+.mg-main { padding-top: 12px }
+.mg-source { gap: 18px }
+.mg-source > h2, .mg-source > label { font-size: 20px; letter-spacing: .02em }
+.mg-source > p { line-height: 1.8; color: var(--mg-muted) }
+.mg-source small { line-height: 1.7 }
+.mg .mg-process { border: 0; padding-block: 2px }
+.mg .mg-process button { min-height: 28px; border-radius: 8px; background: var(--mg-inset-bg); border-color: var(--mg-inset-line) }
+.mg .mg-table-wrap { box-shadow: var(--mg-inset-shadow) }
+@media (max-width: 760px) {
+  .mg .mg-titlebar { margin: 8px 8px 0; padding: 4px; border-radius: 14px }
+  .mg-titlebar > .mg-brand, .mg-caption-actions { min-height: 36px }
+  .mg-shell { grid-template-columns: minmax(0,1fr); padding: 8px; gap: 8px }
+  .mg .mg-side { padding: 8px; border-radius: 14px; gap: 6px }
+  .mg-side nav { gap: 5px; padding: 3px 1px 5px }
+  .mg-side nav button { height: 34px; border-radius: 999px; padding-inline: 12px }
+  .mg-side nav button[aria-current=page]::before { display: none }
+  .mg-main { padding: 8px 4px 20px }
+  .mg .mg-process { border-top: 1px solid var(--mg-separator); padding-inline: 8px }
+}
+@media (max-width: 540px) {
+  .mg .mg-brand { padding-inline: 6px; gap: 6px }
+  .mg-brand strong { font-size: 13px }
+  .mg-caption-actions { gap: 0 }
+  .mg-caption-actions > :is(button,a) { width: 32px; height: 34px }
+  .mg .mg-snapshot-compact { padding-inline: 2px }
+  .mg .mg-snapshot-compact select { max-width: clamp(54px,19vw,100px) }
+  .mg-source .mg-toolbar > input { flex-basis: 100% }
+  .mg-source .mg-toolbar > button { margin-left: auto }
 }

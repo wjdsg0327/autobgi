@@ -1,0 +1,109 @@
+/* 统一控件契约：内容与 Teleport 浮层使用相同作用域，不引入额外背景模糊。 */
+:is(.mg,.mg-portal) :is(button,input,select,textarea) { font: inherit; color: inherit; box-sizing: border-box }
+:is(.mg,.mg-portal) :is(button,input,select,textarea):not([type=range]):not([type=radio]) { appearance: none; -webkit-appearance: none }
+:is(.mg,.mg-portal) :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible { outline: 2px solid var(--mg-control-focus); outline-offset: 3px }
+:is(.mg,.mg-portal) :is(button,input,select,textarea):disabled { cursor: not-allowed; color: var(--mg-control-disabled) }
+:is(.mg,.mg-portal) :is(.mg-btn,.mg-chip,.mg-icon-btn,.wish-icon-button) {
+  --mg-button-height: 36px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--mg-button-height); padding: 6px 14px; border: 1px solid var(--mg-inset-line);
+  border-radius: 10px; background: linear-gradient(180deg, rgb(255 255 255 / .09), transparent), var(--mg-control-bg);
+  box-shadow: inset 0 1px 0 var(--mg-rim-top), 0 2px 4px rgb(12 28 57 / .04);
+  color: var(--mg-text); font-size: 13px; font-weight: 600; line-height: 1.4; text-decoration: none; cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+:is(.mg,.mg-portal) :is(.mg-btn-sm,.mg-btn.small,.mg-pager .mg-btn) { --mg-button-height: 32px; padding: 4px 12px; border-radius: 9px }
+:is(.mg,.mg-portal) .mg-btn-xs { --mg-button-height: 28px; padding: 3px 10px; border-radius: 8px }
+:is(.mg,.mg-portal) :is(.mg-btn,.mg-chip,.mg-icon-btn,.wish-icon-button):enabled:hover { background-color: var(--mg-control-hover); border-color: var(--mg-control-focus) }
+:is(.mg,.mg-portal) :is(.mg-btn.primary,.mg-btn-primary):enabled:hover { background: linear-gradient(180deg,#3278eb,#235bc8); border-color: #285cc0 }
+:is(.mg,.mg-portal) :is(.mg-btn.primary,.mg-btn-primary,.mg-chip[aria-pressed=true]) { background: var(--mg-control-primary); color: #fff; border-color: #285cc0; box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 3px 9px rgb(26 76 172 / .2) }
+:is(.mg,.mg-portal) :is(.mg-btn.ghost,.mg-btn-ghost) { background: transparent; border-color: transparent; box-shadow: none }
+:is(.mg,.mg-portal) :is(.mg-btn.danger,.mg-btn-danger) { background: var(--mg-control-danger-bg); color: var(--mg-err); border-color: color-mix(in srgb,var(--mg-err) 35%,transparent) }
+:is(.mg,.mg-portal) :is(.mg-icon-btn,.wish-icon-button) { width: var(--mg-button-height); padding: 0; flex: none }
+:is(.mg,.mg-portal) :is(.mg-btn,.mg-chip,.mg-icon-btn,.wish-icon-button) svg { width: 16px; height: 16px; flex: none }
+:is(.mg,.mg-portal) :is(.mg-btn,.mg-chip,.mg-icon-btn,.wish-icon-button):disabled { opacity: .65; box-shadow: none }
+:is(.mg,.mg-portal) .mg-chip { --mg-button-height: 32px; padding: 4px 12px; border-radius: 999px; font-weight: 400; color: var(--mg-muted) }
+
+/* 内凹输入框与筛选轨道：文本底色稳定，校验态优先于悬停和聚焦。 */
+:is(.mg,.mg-portal) :is(input:not([type]),input[type=text],input[type=search],input[type=number],input[type=password],input[type=url],input[type=email],textarea,select,.mg-search-input) {
+  min-width: 0; max-width: 100%; min-height: 36px; padding: 7px 11px;
+  border: 1px solid var(--mg-inset-line); border-radius: 10px; background-color: var(--mg-control-bg);
+  color: var(--mg-text); box-shadow: var(--mg-inset-shadow); line-height: 1.5;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+:is(.mg,.mg-portal) textarea { min-height: 96px; resize: vertical }
+:is(.mg,.mg-portal) :is(input,textarea)::placeholder { color: var(--mg-control-placeholder); opacity: 1 }
+:is(.mg,.mg-portal) :is(input,textarea,select):enabled:hover { border-color: var(--mg-control-focus) }
+:is(.mg,.mg-portal) :is(input,textarea,select):focus, :is(.mg,.mg-portal) .mg-search-input:focus-within { outline: none; border-color: var(--mg-control-focus); box-shadow: 0 0 0 3px var(--mg-control-ring), var(--mg-inset-shadow) }
+:is(.mg,.mg-portal) :is(input,textarea,select,.mg-search-input):is([aria-invalid=true],[data-invalid]) { border-color: var(--mg-err); box-shadow: 0 0 0 2px color-mix(in srgb,var(--mg-err) 15%,transparent) }
+:is(.mg,.mg-portal) :is(input,textarea,select):disabled { background-color: var(--mg-inset-bg); opacity: .8 }
+:is(.mg,.mg-portal) select { padding-right: 32px; background-image: var(--mg-control-chevron); background-position: right 10px center; background-repeat: no-repeat; background-size: 16px; cursor: pointer }
+:is(.mg,.mg-portal) select option { color: var(--mg-text); background: var(--mg-glass-solid) }
+:is(.mg,.mg-portal) .mg-search-input { display: inline-flex; align-items: center; gap: 8px; padding: 0 9px; width: 240px }
+:is(.mg,.mg-portal) .mg-search-input > svg { width: 16px; height: 16px; color: var(--mg-muted); flex: none }
+:is(.mg,.mg-portal) .mg-search-input input { flex: 1; width: 100%; min-height: 34px; padding: 6px 0; background: transparent; border: 0; box-shadow: none; outline: none }
+:is(.mg,.mg-portal) .mg-search-input input:focus { box-shadow: none }
+:is(.mg,.mg-portal) input[type=search]::-webkit-search-cancel-button { display: none }
+
+/* 原生复选框保留语义，开关通过 aria-checked 驱动位置。 */
+:is(.mg,.mg-portal) input[type=checkbox] { display: inline-grid; place-content: center; width: 17px; height: 17px; margin: 0; border: 1px solid var(--mg-control-track); border-radius: 5px; background: var(--mg-control-bg); vertical-align: middle; cursor: pointer }
+:is(.mg,.mg-portal) input[type=checkbox]:checked { background: var(--mg-control-primary); border-color: #285cc0 }
+:is(.mg,.mg-portal) input[type=checkbox]:checked::after { content: ''; width: 8px; height: 5px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg); margin-top: -2px }
+:is(.mg,.mg-portal) input[type=checkbox]:indeterminate::after { content: ''; width: 9px; height: 2px; background: var(--mg-accent) }
+:is(.mg,.mg-portal) .mg-switch { display: inline-flex; align-items: center; flex: none; width: 44px; height: 24px; padding: 2px; border: 1px solid var(--mg-inset-line); border-radius: 999px; background: var(--mg-control-track); cursor: pointer }
+:is(.mg,.mg-portal) .mg-switch[aria-checked=true] { background: var(--mg-control-primary) }
+:is(.mg,.mg-portal) .mg-switch-knob { width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .25); translate: 0; transition: translate 200ms cubic-bezier(.22,1,.36,1) }
+:is(.mg,.mg-portal) .mg-switch[aria-checked=true] .mg-switch-knob { translate: 20px }
+:is(.mg,.mg-portal) .mg-segmented { display: inline-flex; gap: 3px; padding: 3px; max-width: 100%; overflow-x: auto; border: 1px solid var(--mg-inset-line); border-radius: 12px; background: var(--mg-inset-bg); box-shadow: var(--mg-inset-shadow) }
+:is(.mg,.mg-portal) .mg-segmented > button { flex: 1 0 auto; min-height: 30px; padding: 4px 12px; border: 1px solid transparent; border-radius: 9px; color: var(--mg-muted); background: transparent; cursor: pointer }
+:is(.mg,.mg-portal) .mg-segmented > button[aria-checked=true] { color: var(--mg-text); background: var(--mg-glass-solid); border-color: var(--mg-rim-side); box-shadow: inset 0 1px 0 var(--mg-rim-top), 0 2px 5px rgb(15 32 65 / .12) }
+:is(.mg,.mg-portal) .mg-segmented > button { transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease }
+:is(.mg,.mg-portal) .mg-segmented > button svg { width: 16px; height: 16px; vertical-align: middle; margin-right: 6px }
+
+/* 独立浮层使用一级玻璃；遮罩与内容分别过渡，避免祖先透明度隔断玻璃采样。 */
+:is(.mg,.mg-portal) :is(dialog,.mg-dialog,.mg-popover,.mg-context-menu) { border: 1px solid var(--mg-rim-side); border-top-color: var(--mg-rim-top); border-bottom-color: var(--mg-rim-bottom); border-radius: 18px; background: var(--mg-glass-overlay); color: var(--mg-text); backdrop-filter: var(--mg-glass-blur); -webkit-backdrop-filter: var(--mg-glass-blur); box-shadow: var(--mg-glass-pop-shadow) }
+:is(.mg,.mg-portal) dialog { max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); padding: 24px }
+:is(.mg,.mg-portal) dialog::backdrop { background: var(--mg-overlay-scrim); backdrop-filter: blur(3px) }
+/* 弹窗内的现有业务面板属于内嵌层，保持与主内容的三级材质纪律一致。 */
+.mg-portal :is(.mg-dialog,.mg-popover,.mg-context-menu) :is(.mg-panel,.mg-card,.mg-notice) { padding: 16px; border: 1px solid var(--mg-inset-line); border-radius: 12px; background: var(--mg-inset-bg); box-shadow: var(--mg-inset-shadow); backdrop-filter: none; -webkit-backdrop-filter: none }
+.mg-portal .mg-dialog-backdrop { position: fixed; inset: 0; z-index: 2200; display: grid; align-items: center; justify-items: center; padding: 24px; overflow-y: auto; background: var(--mg-overlay-scrim); backdrop-filter: blur(3px) }
+.mg-portal .mg-dialog { width: min(var(--mg-dialog-width,520px),100%); max-height: calc(100dvh - 48px); overflow: auto; padding: 24px }
+.mg-portal .mg-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px }
+.mg-portal .mg-dialog-header h2 { margin: 0; font-size: 18px }
+.mg-portal .mg-dialog-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px }
+.mg-portal .mg-context-menu { position: fixed; z-index: 2400; min-width: min(180px,calc(100vw - 16px)); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; padding: 5px }
+.mg-portal .mg-menu-item { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 9px; color: var(--mg-text); background: transparent; text-align: left; cursor: pointer }
+.mg-portal .mg-menu-item:enabled:hover, .mg-portal .mg-menu-item:focus-visible { background: var(--mg-control-hover) }
+.mg-portal .mg-menu-item.danger { color: var(--mg-err) }
+.mg-portal .mg-menu-item svg { width: 16px; height: 16px }
+.mg-portal .mg-menu-separator { height: 1px; margin: 5px; background: var(--mg-separator) }
+
+/* 表格始终为内嵌材质，长列表滚动不增加背景采样层。 */
+:is(.mg,.mg-portal) .mg-table-wrap { min-width: 0; max-width: 100%; overflow: auto; border: 1px solid var(--mg-inset-line); border-radius: 12px; background: var(--mg-inset-bg); box-shadow: var(--mg-inset-shadow); backdrop-filter: none; -webkit-backdrop-filter: none }
+:is(.mg,.mg-portal) .mg-table { width: 100%; margin: 0; border-collapse: collapse; background: transparent; color: var(--mg-text); font: inherit }
+:is(.mg,.mg-portal) .mg-table :is(th,td) { padding: 9px 12px; border: 0; border-bottom: 1px solid var(--mg-separator); background: transparent; text-align: left }
+:is(.mg,.mg-portal) .mg-table th { color: var(--mg-muted); background: var(--mg-inset-bg); font-size: 12px; font-weight: 600 }
+:is(.mg,.mg-portal) .mg-table tbody tr:hover { background: var(--mg-control-hover) }
+:is(.mg,.mg-portal) .mg-table tr:last-child td { border-bottom: 0 }
+:is(.mg,.mg-portal) * { scrollbar-width: thin; scrollbar-color: var(--mg-thumb) transparent }
+:is(.mg,.mg-portal) ::-webkit-scrollbar { width: 7px; height: 7px }
+:is(.mg,.mg-portal) ::-webkit-scrollbar-track { background: transparent }
+:is(.mg,.mg-portal) ::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 99px; background: var(--mg-thumb); background-clip: padding-box }
+
+/* 动效仅作用于浮层本身；减弱动效不修改开关、菜单及牌组的定位属性。 */
+.mg-overlay-enter-active .mg-dialog, .mg-overlay-leave-active .mg-dialog, .mg-menu-enter-active, .mg-menu-leave-active { transition: opacity 160ms ease, scale 160ms ease }
+.mg-overlay-enter-from .mg-dialog, .mg-overlay-leave-to .mg-dialog, .mg-menu-enter-from, .mg-menu-leave-to { opacity: 0; scale: .98 }
+@media (prefers-reduced-motion: reduce) {
+  :is(.mg,.mg-portal), :is(.mg,.mg-portal) *, :is(.mg,.mg-portal)::before, :is(.mg,.mg-portal) *::before, :is(.mg,.mg-portal) *::after { animation: none !important; transition: none !important }
+}
+[data-reduce-motion=true] :is(.mg,.mg-portal) *, :is(.mg,.mg-portal)[data-reduce-motion=true] *, [data-reduce-motion=true] :is(.mg,.mg-portal)::before { animation: none !important; transition: none !important }
+@media (prefers-reduced-transparency: reduce) {
+  .mg, .mg-portal { --mg-glass-bg: var(--mg-glass-solid); --mg-glass-overlay: var(--mg-glass-solid); --mg-control-bg: var(--mg-glass-solid); --mg-inset-bg: var(--mg-glass-solid); --mg-glass-blur: none }
+  :is(.mg,.mg-portal) :is(dialog,.codex-dialog,.wish-records-dialog) { background: var(--mg-glass-solid, var(--mg-bg)); backdrop-filter: none !important; -webkit-backdrop-filter: none !important }
+  :is(.mg,.mg-portal) .mg-dialog-backdrop, :is(.mg,.mg-portal) dialog::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none }
+}
+@media (max-width: 540px) {
+  .mg-portal .mg-dialog-backdrop { padding: 12px }
+  .mg-portal .mg-dialog { max-height: calc(100dvh - 24px); padding: 18px; border-radius: 16px }
+  :is(.mg,.mg-portal) .mg-search-input { width: min(100%,280px) }
+}
