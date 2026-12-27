@@ -65,6 +65,12 @@ func runMoongazerTodayArtifactWithMark(data string, mark string) {
 			var result moongazer.TodayArtifactResult
 			result, err = moongazer.DetectTodayArtifacts(context.Background(), sqlDB, options, time.Now())
 			if err == nil {
+				// 仅在日志服务可用时记录各账号的脱敏快照摘要。
+				if autoLog.Sugar != nil {
+					for _, line := range result.Diagnostics {
+						autoLog.Sugar.Infof("望月今日胚子检测[定时/手动]: %s", line)
+					}
+				}
 				Notice.SentText(formatMoongazerTodayNotification(options, result, mark), config.Cfg.Notice.Type)
 				return
 			}

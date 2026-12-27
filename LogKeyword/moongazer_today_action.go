@@ -96,6 +96,12 @@ func executeMoongazerTodayArtifactsAction(ctx ActionContext) (string, error) {
 	if err != nil {
 		return moongazerTodayArtifactFailure("失败", err)
 	}
+	// 日志编排单独标记来源，脱敏摘要不进入通知正文。
+	if autoLog.Sugar != nil {
+		for _, line := range result.Diagnostics {
+			autoLog.Sugar.Infof("望月今日胚子检测[日志编排]: %s", line)
+		}
+	}
 	sentNoticeTextFunc(moongazer.FormatTodayArtifactNotification(options, result, mark), config.Cfg.Notice.Type)
 	return "ok", nil
 }
