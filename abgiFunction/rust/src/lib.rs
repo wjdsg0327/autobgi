@@ -7,7 +7,6 @@ use std::os::raw::c_char;
 use std::path::Path;
 use std::thread;
 use std::time::Duration;
-use uiautomation::patterns::UIInvokePattern;
 use uiautomation::{UIAutomation, UIElement};
 
 #[link(name = "user32")]
@@ -29,8 +28,8 @@ extern "system" {
     fn keybd_event(b_vk: u8, b_scan: u8, dw_flags: u32, dw_extra_info: usize);
 }
 
-/// 强行将窗口提到最前并获取焦点（专治无窗口后台进程被 Windows 前台锁拦截）
-fn force_focus_window(window: &UIElement) {
+/// 强行将指定句柄窗口提到最前并获取焦点（专治无窗口后台进程被 Windows 前台锁拦截）
+fn force_focus_hwnd(hwnd: isize) {
     const HWND_TOPMOST: isize = -1;
     const HWND_NOTOPMOST: isize = -2;
     const SWP_NOSIZE: u32 = 0x0001;
@@ -40,96 +39,134 @@ fn force_focus_window(window: &UIElement) {
     const KEYEVENTF_EXTENDEDKEY: u32 = 0x0001;
     const KEYEVENTF_KEYUP: u32 = 0x0002;
 
-    if let Ok(handle) = window.get_native_window_handle() {
-        let hwnd: isize = handle.into();
-        if hwnd != 0 {
-            unsafe {
-                // 1. 恢复最小化或确保显示
-                if IsIconic(hwnd) != 0 {
-                    ShowWindow(hwnd, 9); // SW_RESTORE
-                } else {
-                    ShowWindow(hwnd, 5); // SW_SHOW
-                }
-
-                // 2. TopMost 闪烁：强行把窗口拉到所有普通窗口最顶层，防止被遮挡
-                let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW;
-                SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
-                SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, flags);
-
-                // 3. 模拟 Alt 键绕过 Windows 前台锁，强制切换输入焦点
-                keybd_event(VK_MENU, 0, KEYEVENTF_EXTENDEDKEY, 0);
-                BringWindowToTop(hwnd);
-                SetForegroundWindow(hwnd);
-                SwitchToThisWindow(hwnd, 1);
-                keybd_event(VK_MENU, 0, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP, 0);
-            }
+    if hwnd == 0 {
+        return;
+    }
+    unsafe {
+        // 1. 恢复最小化或确保显示
+        if IsIconic(hwnd) != 0 {
+            ShowWindow(hwnd, 9); // SW_RESTORE
+        } else {
+            ShowWindow(hwnd, 5); // SW_SHOW
         }
+
+        // 2. TopMost 闪烁：强行把窗口拉到所有普通窗口最顶层，防止被遮挡
+        let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW;
+        SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags);
+        SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, flags);
+
+        // 3. 模拟 Alt 键绕过 Windows 前台锁，强制切换输入焦点
+        keybd_event(VK_MENU, 0, KEYEVENTF_EXTENDEDKEY, 0);
+        BringWindowToTop(hwnd);
+        SetForegroundWindow(hwnd);
+        SwitchToThisWindow(hwnd, 1);
+        keybd_event(VK_MENU, 0, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP, 0);
+    }
+}
+
+/// 强行将 UIA 窗口提到最前并获取焦点
+fn force_focus_window(window: &UIElement) {
+    if let Ok(handle) = window.get_native_window_handle() {
+        force_focus_hwnd(handle.into());
     }
     let _ = window.set_focus();
 }
 
-fn run_bgi_task(bgi_path: &str) -> Result<(), String> {
-    let path = Path::new(bgi_path);
-    if !path.exists() {
-        return Err(format!("找不到文件: {}", bgi_path));
+// 复用已定位的桌面分身控制窗执行连接确认或点击「启动并连接」。
+fn connect_clone_window(automation: &UIAutomation, clone_window: &UIElement) -> Result<(), String> {
+    let mut monitor = connection::ConnectionMonitor::capture_before(clone_window)?;
+    if monitor.is_confirmed_connected(automation, clone_window)? {
+        return Ok(());
     }
 
-    // 1. 保留 Shell 启动方式并保存启动 PID，单实例接管只允许唯一同路径、同会话进程。
+    // 优先稳定的 StartButton 标识，兼容旧版精确动作文本；若未找到按钮再复核一次连接态。
+    let target = match matching::find_connect_button(automation, clone_window) {
+        Ok(button) => button,
+        Err(error) => {
+            if monitor.is_confirmed_connected(automation, clone_window)? {
+                return Ok(());
+            }
+            return Err(error);
+        }
+    };
+
+    matching::activate_element(&target, false, "启动并连接")?;
+
+    // 按钮命令已发出还不算连接成功；活动子会话和目标 RDP 窗口均需通过验证。
+    monitor.wait_for_connection(automation, clone_window)
+}
+
+// 处理已存在的桌面分身控制窗句柄：已连接则零 UIA 直接返回，否则聚焦后继续连接。
+fn handle_existing_clone_hwnd(
+    clone_hwnd: isize,
+    process_id: u32,
+    session_id: u32,
+    automation: Option<&UIAutomation>,
+) -> Result<(), String> {
+    if connection::is_hwnd_connected_fast(clone_hwnd, process_id, session_id)? {
+        return Ok(());
+    }
+    force_focus_hwnd(clone_hwnd);
+    thread::sleep(Duration::from_millis(400));
+    let owned_automation;
+    let uia = match automation {
+        Some(existing) => existing,
+        None => {
+            owned_automation = UIAutomation::new().map_err(|e| format!("初始化 UIA 失败: {}", e))?;
+            &owned_automation
+        }
+    };
+    let clone_window = uia
+        .element_from_handle(clone_hwnd.into())
+        .map_err(|e| format!("封装桌面分身控制窗失败: {}", e))?;
+    connect_clone_window(uia, &clone_window)
+}
+
+fn run_bgi_task(bgi_path: &str) -> Result<(), String> {
+    let path = Path::new(bgi_path);
+    if !path.is_file() {
+        return Err(format!("找不到 BetterGI 可执行文件: {}", bgi_path));
+    }
+    let expected_path = path
+        .canonicalize()
+        .map_err(|error| format!("规范化 BetterGI 路径失败: {}", error))?;
+    let session_id = matching::current_session_id()?;
+
+    // 1. 快路径：目标进程与桌面分身控制窗已存在时跳过主窗口和首页查找。
+    if let Some(pid) = matching::find_existing_bgi_process(&expected_path, session_id)? {
+        if let Some(clone_hwnd) = matching::find_clone_window_hwnd(pid)? {
+            return handle_existing_clone_hwnd(clone_hwnd, pid, session_id, None);
+        }
+    }
+
+    // 2. 常规路径：启动/唤醒 BetterGI 并校验唯一主窗口。
     let launch = matching::start_bgi(path)?;
-
-    // 2. 初始化 UI Automation
     let automation = UIAutomation::new().map_err(|e| format!("初始化 UIA 失败: {}", e))?;
-
-    // 3. 主窗口必须属于校验过的目标进程，拒绝仅凭相同标题选择其他 BetterGI。
     let main_window = matching::find_main_window(&automation, &launch)?;
     let process_id = main_window
         .get_process_id()
         .map_err(|error| format!("读取 BetterGI 主窗进程失败: {}", error))?;
 
+    // 唤醒主程序后若分身控制窗已出现，直接切入快路径。
+    if let Some(clone_hwnd) = matching::find_clone_window_hwnd(process_id)? {
+        return handle_existing_clone_hwnd(clone_hwnd, process_id, session_id, Some(&automation));
+    }
+
     force_focus_window(&main_window);
+    thread::sleep(Duration::from_millis(300));
+
+    // 3. 当前页未见分身卡片时自动通过左侧导航栏切回启动页/首页，并支持滚动可见。
+    let open_target = matching::find_or_navigate_open_button(&automation, &main_window)?;
+    matching::activate_element(&open_target, false, "打开")?;
+
+    // 4. 用纯 Win32 等待桌面分身控制窗出现，聚焦后执行状态核验与连接。
+    let clone_hwnd = matching::wait_for_clone_window_hwnd(process_id, Duration::from_secs(10))?;
+    force_focus_hwnd(clone_hwnd);
     thread::sleep(Duration::from_millis(500));
-
-    // 4. 只允许桌面分身卡片内唯一的打开按钮，避免全页面坐标排序造成误点击。
-    let open_target = matching::find_open_button(&automation, &main_window)?;
-
-    open_target
-        .click()
-        .map_err(|e| format!("点击「打开」失败: {}", e))?;
-
-    // 5. 等待「BetterGI 桌面分身」窗口完全弹出并强制置顶聚焦
-    thread::sleep(Duration::from_millis(1000));
-
-    // 桌面分身控制窗必须属于刚确认的主窗进程，标题相似的其他会话窗口不参与匹配。
-    let clone_window = matching::find_clone_window(&automation, process_id)?;
-
-    force_focus_window(&clone_window);
-    thread::sleep(Duration::from_millis(800));
-
-    // 6. 点击前记录子会话基线，已有明确连接证据时直接返回，避免重复启动。
-    let mut monitor = connection::ConnectionMonitor::capture_before(&clone_window)?;
-    if monitor.is_confirmed_connected(&automation, &clone_window)? {
-        return Ok(());
-    }
-
-    // 优先稳定的 StartButton 标识，兼容旧版精确动作文本，但不执行提示段落。
-    let target = matching::find_connect_button(&automation, &clone_window)?;
-
-    // 7. 只执行已校验的目标按钮，不再向未知父级控件转发调用。
-    let mut invoked = false;
-    if let Ok(invoke) = target.get_pattern::<UIInvokePattern>() {
-        if invoke.invoke().is_ok() {
-            invoked = true;
-        }
-    }
-
-    if !invoked {
-        target
-            .click()
-            .map_err(|e| format!("点击「启动并连接」失败: {}", e))?;
-    }
-
-    // 8. 按钮命令已发出还不算连接成功；活动子会话和目标 RDP 窗口均需通过验证。
-    monitor.wait_for_connection(&automation, &clone_window)
+    let clone_window = automation
+        .element_from_handle(clone_hwnd.into())
+        .map_err(|e| format!("封装桌面分身控制窗失败: {}", e))?;
+    connect_clone_window(&automation, &clone_window)
 }
 
 /// 导出给 Go 调用的函数

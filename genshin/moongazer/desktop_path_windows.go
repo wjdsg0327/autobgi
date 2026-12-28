@@ -3,8 +3,10 @@
 package moongazer
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -141,8 +143,31 @@ func installedDesktopDirectory() (string, error) {
 	return desktopLocalPath(strings.Trim(strings.TrimSpace(dir), `"`))
 }
 
-// verifiedDesktopFile 核对本机普通文件、完整文件名和程序自己的 Windows 产品信息。
+// isManagedCopyPath 识别望月放在 Program Files 下的提权同步助手或免 UAC 启动副本目录。
+func isManagedCopyPath(path string) bool {
+	dir := filepath.Dir(path)
+	appDir := filepath.Dir(dir)
+	parent := filepath.Base(filepath.Dir(appDir))
+	return strings.HasPrefix(strings.ToUpper(filepath.Base(dir)), "S-1-") &&
+		strings.EqualFold(filepath.Base(appDir), appID) &&
+		(strings.EqualFold(parent, "Moongazer") || strings.EqualFold(parent, "Moongazer App"))
+}
+
+// verifiedDesktopFile 核对用户选择的项目程序，拒绝把提权运行副本作为项目目录。
 func verifiedDesktopFile(path string) (string, error) {
+	path, err := verifiedDesktopBinary(path)
+	if err != nil {
+		return "", err
+	}
+	// 上游在 Program Files/Moongazer 或 Program Files/Moongazer App 的应用标识/用户 SID 下保存同名副本。
+	if isManagedCopyPath(path) {
+		return "", errors.New("此位置是望月提权运行副本，请选择桌面客户端的项目目录")
+	}
+	return path, nil
+}
+
+// verifiedDesktopBinary 核对本机普通文件、完整文件名和程序自己的 Windows 产品信息。
+func verifiedDesktopBinary(path string) (string, error) {
 	path, err := desktopLocalPath(path)
 	if err != nil {
 		return "", err
@@ -166,16 +191,90 @@ func verifiedDesktopFile(path string) (string, error) {
 	if !localPath(path) || !strings.EqualFold(filepath.Base(path), desktopFilename) {
 		return "", errors.New("请选择本机的 Moongazer.exe 程序文件")
 	}
-	// 上游在 Program Files/Moongazer/应用标识/用户 SID 下保存同名的提权同步助手副本。
-	dir := filepath.Dir(path)
-	appDir := filepath.Dir(dir)
-	if strings.HasPrefix(strings.ToUpper(filepath.Base(dir)), "S-1-") && strings.EqualFold(filepath.Base(appDir), appID) && strings.EqualFold(filepath.Base(filepath.Dir(appDir)), "Moongazer") {
-		return "", errors.New("此位置是望月同步助手副本，请选择桌面客户端的项目目录")
-	}
 	if !desktopProductMatches(path) {
 		return "", errors.New("文件产品信息与望月桌面客户端不符，请选择望月发行包中的 Moongazer.exe")
 	}
 	return path, nil
+}
+
+// elevatedDesktopCopy 解析与当前项目程序配对的望月免 UAC 提权运行副本路径。
+func elevatedDesktopCopy(exe string, owner *windows.SID) string {
+	if owner == nil {
+		return ""
+	}
+	programFiles := strings.TrimSpace(os.Getenv("ProgramFiles"))
+	if programFiles == "" {
+		programFiles = strings.TrimSpace(os.Getenv("ProgramW6432"))
+	}
+	return elevatedDesktopCopyIn(programFiles, exe, owner.String())
+}
+
+// elevatedDesktopCopyIn 在指定 ProgramFiles 根目录下校验 origin.json 与副本签名，返回规范化的副本路径。
+func elevatedDesktopCopyIn(programFiles, exe, sid string) string {
+	programFiles = strings.TrimSpace(programFiles)
+	exe = strings.TrimSpace(exe)
+	sid = strings.TrimSpace(sid)
+	if programFiles == "" || exe == "" || sid == "" {
+		return ""
+	}
+	copyDir, err := desktopLocalPath(filepath.Join(programFiles, "Moongazer App", appID, sid))
+	if err != nil {
+		return ""
+	}
+	const maxOriginSize = 64 << 10
+	originPath, err := desktopLocalPath(filepath.Join(copyDir, "origin.json"))
+	if err != nil {
+		return ""
+	}
+	file, err := os.Open(originPath)
+	if err != nil {
+		return ""
+	}
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() || info.Size() > maxOriginSize {
+		file.Close()
+		return ""
+	}
+	data, err := io.ReadAll(io.LimitReader(file, maxOriginSize+1))
+	file.Close()
+	if err != nil || len(data) > maxOriginSize {
+		return ""
+	}
+	var origin struct {
+		Exe string `json:"exe"`
+	}
+	if err := json.Unmarshal(data, &origin); err != nil {
+		return ""
+	}
+	originRaw := strings.TrimSpace(origin.Exe)
+	if originRaw == "" {
+		return ""
+	}
+	originChecked, err := desktopLocalPath(originRaw)
+	if err != nil {
+		return ""
+	}
+	originExe, err := filepath.EvalSymlinks(originChecked)
+	if err != nil {
+		return ""
+	}
+	if originExe != exe {
+		originInfo, originErr := os.Stat(originExe)
+		exeInfo, exeErr := os.Stat(exe)
+		if originErr != nil || exeErr != nil || !os.SameFile(originInfo, exeInfo) {
+			return ""
+		}
+	}
+	// 副本位于受保护的 Program Files/Moongazer App 目录，仅校验二进制身份，不走项目目录拦截。
+	copyExe, err := verifiedDesktopBinary(filepath.Join(copyDir, desktopFilename))
+	if err != nil {
+		return ""
+	}
+	normalized, err := filepath.EvalSymlinks(copyExe)
+	if err != nil {
+		return ""
+	}
+	return normalized
 }
 
 // desktopProductMatches 根据 PE 版本资源核对产品和厂商，只识别程序身份，不限制望月版本号。

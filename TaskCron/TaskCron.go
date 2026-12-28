@@ -856,12 +856,12 @@ func InitTaskCron() {
 	// 注册使用群文件 DLL 启动 BetterGI 桌面分身的无参数任务。
 	Task[bgiDesktopAvatarTaskName] = func(string) {
 		autoLog.Sugar.Infof("定时任务启动：%s-现在时间:%s", bgiDesktopAvatarTaskName, time.Now().Format("15:04:05"))
-		if err := startBgiDesktopAvatar(); err != nil {
+		if err := runBgiDesktopAvatar(); err != nil {
 			autoLog.Sugar.Errorf("%s失败: %v", bgiDesktopAvatarTaskName, err)
 			go Notice.SentText(fmt.Sprintf("%s失败: %v", bgiDesktopAvatarTaskName, err), config.Cfg.Notice.Type)
 			return
 		}
-		autoLog.Sugar.Info("BGI桌面分身已启动并连接")
+		autoLog.Sugar.Info("BGI桌面分身已就绪（已活动或已启动连接）")
 	}
 	// 仅通过分身编排服务提交一条龙，成功只代表带指定参数的新进程已核验。
 	Task[bgiDesktopAvatarOneDragonTaskName] = func(data string) {

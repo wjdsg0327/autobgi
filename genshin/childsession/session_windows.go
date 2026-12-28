@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"syscall"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -14,13 +15,113 @@ import (
 
 // WTS 信息类别使用系统公开枚举，连接态必须是活动状态。
 const (
-	wtsUserName       = 5
-	wtsDomainName     = 7
-	wtsConnectState   = 8
-	wtsStateActive    = 0
-	invalidSessionID  = ^uint32(0)
-	maxWTSStringBytes = 64 * 1024
+	wtsUserName                 = 5
+	wtsDomainName               = 7
+	wtsConnectState             = 8
+	wtsStateActive              = 0
+	invalidSessionID            = ^uint32(0)
+	maxWTSStringBytes           = 64 * 1024
+	errCtxWinStationNotFound    = syscall.Errno(7022)
 )
+
+// activeSessionOperations 集中系统会话查询依赖，便于验证活跃分身快速检测。
+type activeSessionOperations struct {
+	childSessionID func() (uint32, error)
+	parentSession  func() (uint32, error)
+	consoleSession func() uint32
+	connectState   func(uint32) (uint32, error)
+	sessionUserSID func(uint32) (string, error)
+	currentUserSID func() (string, error)
+}
+
+// HasActiveSession 检查当前用户是否已存在处于活动状态的桌面分身子会话。
+func HasActiveSession(ctx context.Context) (uint32, bool, error) {
+	return hasActiveChildSession(ctx, productionActiveSessionOperations())
+}
+
+// productionActiveSessionOperations 提供 Windows 原生会话状态查询实现。
+func productionActiveSessionOperations() activeSessionOperations {
+	return activeSessionOperations{
+		childSessionID: readChildSessionID,
+		parentSession:  currentProcessSessionID,
+		consoleSession: windows.WTSGetActiveConsoleSessionId,
+		connectState:   querySessionConnectState,
+		sessionUserSID: sessionUserSID,
+		currentUserSID: currentProcessUserSID,
+	}
+}
+
+// hasActiveChildSession 仅在子会话与主桌面隔离、处于 Active 且账号一致时返回可复用。
+func hasActiveChildSession(ctx context.Context, operations activeSessionOperations) (uint32, bool, error) {
+	if err := ctx.Err(); err != nil {
+		return 0, false, err
+	}
+	childID, err := operations.childSessionID()
+	if errors.Is(err, windows.ERROR_NOT_FOUND) || (err == nil && childID == invalidSessionID) {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, fmt.Errorf("读取桌面分身会话失败: %w", err)
+	}
+	parentID, err := operations.parentSession()
+	if err != nil {
+		return 0, false, fmt.Errorf("读取当前 Windows 会话失败: %w", err)
+	}
+	consoleID := operations.consoleSession()
+	if childID == 0 || childID == parentID || (consoleID != invalidSessionID && childID == consoleID) {
+		return 0, false, errors.New("桌面分身会话与主桌面会话重合，已拒绝复用")
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, false, err
+	}
+	state, err := operations.connectState(childID)
+	if isSessionAbsentError(err) {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, err
+	}
+	if state != wtsStateActive {
+		return 0, false, nil
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, false, err
+	}
+	childSID, err := operations.sessionUserSID(childID)
+	if isSessionAbsentError(err) {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, fmt.Errorf("读取桌面分身登录账号 SID 失败: %w", err)
+	}
+	currentSID, err := operations.currentUserSID()
+	if err != nil {
+		return 0, false, fmt.Errorf("读取 ABGI 当前账号 SID 失败: %w", err)
+	}
+	if !strings.EqualFold(childSID, currentSID) {
+		return 0, false, errors.New("桌面分身账号与 ABGI 当前账号不一致，已拒绝复用")
+	}
+	return childID, true, nil
+}
+
+// querySessionConnectState 读取指定会话的 WTSConnectState 数值。
+func querySessionConnectState(sessionID uint32) (uint32, error) {
+	stateBytes, err := querySessionInformation(sessionID, wtsConnectState)
+	if err != nil {
+		return 0, err
+	}
+	if len(stateBytes) != 4 {
+		return 0, errors.New("Windows 返回的桌面分身连接状态无效")
+	}
+	return *(*uint32)(unsafe.Pointer(&stateBytes[0])), nil
+}
+
+// isSessionAbsentError 识别查询过程中目标会话已消失的常见 Windows 错误。
+func isSessionAbsentError(err error) bool {
+	return errors.Is(err, windows.ERROR_NOT_FOUND) ||
+		errors.Is(err, windows.ERROR_FILE_NOT_FOUND) ||
+		errors.Is(err, errCtxWinStationNotFound)
+}
 
 // 原生调用始终从系统目录加载，避免工作目录中的同名 DLL 被误加载。
 var (

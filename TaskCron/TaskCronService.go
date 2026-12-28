@@ -239,7 +239,7 @@ func AtOnceRun(c *gin.Context) {
 		c.String(http.StatusAccepted, "自动化流程已受理，可在自动化管理的运行记录中查看结果")
 		return
 	}
-	if typeName == "Maa Pipeline" || typeName == "启动会话程序" || typeName == genshinUpdateTaskName || typeName == genshinPreloadTaskName || typeName == bgiDesktopAvatarOneDragonTaskName || typeName == bgiDesktopAvatarLogoffTaskName {
+	if typeName == "Maa Pipeline" || typeName == "启动会话程序" || typeName == genshinUpdateTaskName || typeName == genshinPreloadTaskName || typeName == bgiDesktopAvatarTaskName || typeName == bgiDesktopAvatarOneDragonTaskName || typeName == bgiDesktopAvatarLogoffTaskName {
 		// 这些任务都可能等待外部会话或运行很久，立即执行接口只负责受理，避免前端超时后重复触发。
 		go func() {
 			defer func() {
@@ -249,7 +249,7 @@ func AtOnceRun(c *gin.Context) {
 			}()
 			f(data)
 		}()
-		if typeName == bgiDesktopAvatarOneDragonTaskName || typeName == bgiDesktopAvatarLogoffTaskName {
+		if typeName == bgiDesktopAvatarTaskName || typeName == bgiDesktopAvatarOneDragonTaskName || typeName == bgiDesktopAvatarLogoffTaskName {
 			// 桌面分身任务可能等待 Windows 会话变化，只确认受理并引导查看运行日志。
 			c.String(http.StatusAccepted, "%s 已受理，请在运行日志中查看结果", typeName)
 		} else {

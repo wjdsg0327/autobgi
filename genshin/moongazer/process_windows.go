@@ -17,6 +17,9 @@ import (
 // 同步关闭时，望月最多等 20 秒导出快照、5 秒关闭助手，再留 1 秒接收结果。
 const desktopExitGrace = 28 * time.Second
 
+// errDesktopAccessDenied 在普通权限调试 ABGI 遇到提权望月进程时返回明确提示。
+var errDesktopAccessDenied = errors.New("无法访问提权运行的望月进程，请以管理员身份运行 ABGI 后再操作")
+
 // desktopProcess 每次按保存的本机程序路径查找当前实例，也能识别在 ABGI 外启动的望月。
 func desktopProcess(ctx context.Context, exe, action string) (bool, error) {
 	if err := ctx.Err(); err != nil {
@@ -77,6 +80,10 @@ func desktopInstances(ctx context.Context, exe string) (desktopHandles, error) {
 	if err != nil {
 		return nil, fmt.Errorf("读取当前 Windows 用户失败：%w", err)
 	}
+	candidates := []string{exe}
+	if copyExe := elevatedDesktopCopy(exe, user.User.Sid); copyExe != "" && copyExe != exe {
+		candidates = append(candidates, copyExe)
+	}
 	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
 		return nil, fmt.Errorf("读取 Windows 进程列表失败：%w", err)
@@ -93,7 +100,7 @@ func desktopInstances(ctx context.Context, exe string) (desktopHandles, error) {
 			continue
 		}
 		var handle windows.Handle
-		handle, err = openDesktopInstance(entry.ProcessID, exe, session, user.User.Sid)
+		handle, err = openDesktopInstance(entry.ProcessID, candidates, session, user.User.Sid)
 		if err != nil {
 			break
 		}
@@ -108,8 +115,34 @@ func desktopInstances(ctx context.Context, exe string) (desktopHandles, error) {
 	return processes, nil
 }
 
+// matchesCandidate 判断规范化后的进程镜像路径是否属于当前项目程序或其提权运行副本。
+func matchesCandidate(path string, candidates []string) bool {
+	for _, candidate := range candidates {
+		if path == candidate {
+			return true
+		}
+	}
+	return false
+}
+
+// queryProcessImage 取得进程真实镜像路径并还原大小写与目录联接。
+func queryProcessImage(handle windows.Handle, candidates []string) (string, error) {
+	var image [32768]uint16
+	size := uint32(len(image))
+	if err := windows.QueryFullProcessImageName(handle, 0, &image[0], &size); err != nil {
+		return "", err
+	}
+	actual := filepath.Clean(strings.TrimPrefix(windows.UTF16ToString(image[:size]), `\\?\`))
+	if !matchesCandidate(actual, candidates) && localPath(actual) {
+		if resolved, err := filepath.EvalSymlinks(actual); err == nil {
+			actual = resolved
+		}
+	}
+	return actual, nil
+}
+
 // openDesktopInstance 返回经过路径、所有者和启动模式核对的活动进程句柄。
-func openDesktopInstance(pid uint32, exe string, session uint32, owner *windows.SID) (windows.Handle, error) {
+func openDesktopInstance(pid uint32, candidates []string, session uint32, owner *windows.SID) (windows.Handle, error) {
 	var processSession uint32
 	err := windows.ProcessIdToSessionId(pid, &processSession)
 	if errors.Is(err, windows.ERROR_INVALID_PARAMETER) || err == nil && processSession != session {
@@ -122,22 +155,34 @@ func openDesktopInstance(pid uint32, exe string, session uint32, owner *windows.
 	if errors.Is(err, windows.ERROR_INVALID_PARAMETER) {
 		return 0, nil
 	}
+	if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
+		limited, limitedErr := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
+		if errors.Is(limitedErr, windows.ERROR_INVALID_PARAMETER) {
+			return 0, nil
+		}
+		if limitedErr != nil {
+			if errors.Is(limitedErr, windows.ERROR_ACCESS_DENIED) {
+				return 0, errDesktopAccessDenied
+			}
+			return 0, limitedErr
+		}
+		actual, queryErr := queryProcessImage(limited, candidates)
+		windows.CloseHandle(limited)
+		if errors.Is(queryErr, windows.ERROR_INVALID_PARAMETER) {
+			return 0, nil
+		}
+		if queryErr == nil && !matchesCandidate(actual, candidates) {
+			return 0, nil
+		}
+		return 0, errDesktopAccessDenied
+	}
 	if err != nil {
 		return 0, err
 	}
-	var image [32768]uint16
-	size := uint32(len(image))
-	err = windows.QueryFullProcessImageName(handle, 0, &image[0], &size)
+	actual, err := queryProcessImage(handle, candidates)
 	matched := false
-	if err == nil {
-		// EvalSymlinks 还原路径的实际大小写及目录联接，同时保留大小写敏感目录的区别。
-		actual := filepath.Clean(strings.TrimPrefix(windows.UTF16ToString(image[:size]), `\\?\`))
-		if actual != exe && localPath(actual) {
-			actual, _ = filepath.EvalSymlinks(actual)
-		}
-		if actual == exe {
-			matched, err = isDesktopInstance(handle, session, owner)
-		}
+	if err == nil && matchesCandidate(actual, candidates) {
+		matched, err = isDesktopInstance(handle, session, owner)
 	}
 	state, waitErr := windows.WaitForSingleObject(handle, 0)
 	if matched && err == nil && waitErr == nil && state == uint32(windows.WAIT_TIMEOUT) {
@@ -150,27 +195,52 @@ func openDesktopInstance(pid uint32, exe string, session uint32, owner *windows.
 	return 0, errors.Join(err, waitErr)
 }
 
-// isDesktopInstance 在同一进程对象上验证会话、用户并排除上游的三种无窗口助手模式。
+// isDesktopCommandArgs 判断命令行参数是否属于望月桌面主实例，排除无窗口助手及管理命令。
+func isDesktopCommandArgs(args []string) bool {
+	if len(args) < 2 {
+		return true
+	}
+	switch args[1] {
+	case "--capture", "--capture-task", "--unauthorize", "--authorize-app", "--refresh-app":
+		return false
+	default:
+		return true
+	}
+}
+
+// isDesktopInstance 在同一进程对象上验证会话、用户并排除上游的无窗口助手与短暂管理模式。
 func isDesktopInstance(handle windows.Handle, session uint32, owner *windows.SID) (bool, error) {
 	var token windows.Token
 	if err := windows.OpenProcessToken(handle, windows.TOKEN_QUERY, &token); err != nil {
+		if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
+			return false, errDesktopAccessDenied
+		}
 		return false, err
 	}
 	defer token.Close()
 	user, err := token.GetTokenUser()
 	if err != nil || !user.User.Sid.Equals(owner) {
+		if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
+			return false, errDesktopAccessDenied
+		}
 		return false, err
 	}
 	// 从已经打开的进程句柄再次核对会话，与上方的用户检查使用同一个对象。
 	var actualSession, size uint32
 	err = windows.GetTokenInformation(token, windows.TokenSessionId, (*byte)(unsafe.Pointer(&actualSession)), uint32(unsafe.Sizeof(actualSession)), &size)
 	if err != nil || actualSession != session {
+		if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
+			return false, errDesktopAccessDenied
+		}
 		return false, err
 	}
 	// Windows 命令行至多 32767 个 UTF-16 单元。内核返回的结构与文本位于同一缓冲区。
 	var data [32768 + 16]uint16
 	var used uint32
 	if err := windows.NtQueryInformationProcess(handle, windows.ProcessCommandLineInformation, unsafe.Pointer(&data[0]), uint32(unsafe.Sizeof(data)), &used); err != nil {
+		if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
+			return false, errDesktopAccessDenied
+		}
 		return false, fmt.Errorf("读取望月启动模式失败：%w", err)
 	}
 	line := (*windows.NTUnicodeString)(unsafe.Pointer(&data[0])).String()
@@ -178,15 +248,10 @@ func isDesktopInstance(handle windows.Handle, session uint32, owner *windows.SID
 		return false, errors.New("无法确认望月的启动模式")
 	}
 	args, err := windows.DecomposeCommandLine(line)
-	if err != nil || len(args) < 2 {
-		return err == nil, err
+	if err != nil {
+		return false, err
 	}
-	switch args[1] {
-	case "--capture", "--capture-task", "--unauthorize":
-		return false, nil
-	default:
-		return true, nil
-	}
+	return isDesktopCommandArgs(args), nil
 }
 
 // 望月关闭窗口会进入托盘。Tao 的隐藏窗口在托盘下仍属于主事件循环线程。

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"auto-bgi/autoLog"
 	"auto-bgi/config"
 	"auto-bgi/control"
 	"auto-bgi/genshin/childsession"
@@ -17,11 +18,51 @@ import (
 // errBgiDesktopAvatarDLLMissing 用于区分需要用户手动下载的 DLL 缺失情况。
 var errBgiDesktopAvatarDLLMissing = errors.New("BgiDesktopAvatar.dll 不存在")
 
-// logoffBgiDesktopAvatarFunc 为任务注册验证保留可替换入口，默认执行真实 Windows 注销。
-var logoffBgiDesktopAvatarFunc = logoffBgiDesktopAvatar
+// 保留可替换入口，便于验证活跃分身短路和互斥逻辑而不触发真实 UIA。
+var (
+	hasActiveBgiDesktopAvatarFunc = childsession.HasActiveSession
+	startBgiDesktopAvatarDLLFunc  = control.StartBGIAndConnect
+	logoffBgiDesktopAvatarFunc    = logoffBgiDesktopAvatar
+)
+
+// runBgiDesktopAvatar 作为定时任务入口与一条龙、注销共享互斥闸门。
+func runBgiDesktopAvatar() error {
+	select {
+	case bgiDesktopAvatarOneDragonGate <- struct{}{}:
+		defer func() { <-bgiDesktopAvatarOneDragonGate }()
+	default:
+		return errors.New("桌面分身启动、一条龙或注销正在执行，请勿重复触发")
+	}
+	return startBgiDesktopAvatar()
+}
 
 // startBgiDesktopAvatar 定位程序目录中的 DLL，并使用当前 BetterGI 安装路径启动桌面分身。
+// 调用方如需互斥应在外层持有 bgiDesktopAvatarOneDragonGate，避免与一条龙入口互锁。
 func startBgiDesktopAvatar() error {
+	// BetterGIAddress 是设置中保存的安装目录，桌面分身入口直接调用其中的 BetterGI.exe。
+	betterGIRoot := strings.TrimSpace(config.Cfg.BetterGIAddress)
+	if betterGIRoot == "" {
+		return errors.New("BetterGI 安装目录未配置")
+	}
+	betterGIPath := filepath.Join(betterGIRoot, "BetterGI.exe")
+	if executableInfo, statErr := os.Stat(betterGIPath); statErr != nil {
+		return fmt.Errorf("检查 BetterGI.exe 失败 [%s]: %w", betterGIPath, statErr)
+	} else if executableInfo.IsDir() {
+		return fmt.Errorf("BetterGI.exe 路径指向文件夹: %s", betterGIPath)
+	}
+
+	// 调用 DLL 前先通过 WTS 快速核验当前用户是否已有活动分身，避免重复聚焦与 UIA 卡顿。
+	checkCtx, checkCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	sessionID, active, checkErr := hasActiveBgiDesktopAvatarFunc(checkCtx)
+	checkCancel()
+	if checkErr != nil {
+		return fmt.Errorf("检测桌面分身活动状态失败: %w", checkErr)
+	}
+	if active {
+		autoLog.Sugar.Infof("检测到BGI桌面分身子会话已处于活动状态，跳过 DLL 启动点击: SessionID=%d", sessionID)
+		return nil
+	}
+
 	// 始终以当前 ABGI 可执行文件目录为准，避免服务工作目录影响 bin 文件定位。
 	executablePath, err := os.Executable()
 	if err != nil {
@@ -39,20 +80,8 @@ func startBgiDesktopAvatar() error {
 		return fmt.Errorf("检查 BgiDesktopAvatar.dll 失败 [%s]: %w", dllPath, err)
 	}
 
-	// BetterGIAddress 是设置中保存的安装目录，桌面分身入口直接调用其中的 BetterGI.exe。
-	betterGIRoot := strings.TrimSpace(config.Cfg.BetterGIAddress)
-	if betterGIRoot == "" {
-		return errors.New("BetterGI 安装目录未配置")
-	}
-	betterGIPath := filepath.Join(betterGIRoot, "BetterGI.exe")
-	if executableInfo, statErr := os.Stat(betterGIPath); statErr != nil {
-		return fmt.Errorf("检查 BetterGI.exe 失败 [%s]: %w", betterGIPath, statErr)
-	} else if executableInfo.IsDir() {
-		return fmt.Errorf("BetterGI.exe 路径指向文件夹: %s", betterGIPath)
-	}
-
 	// 复用 control 层封装执行 DLL 导出函数，避免在任务层直接处理 Windows ABI。
-	if err := control.StartBGIAndConnect(dllPath, betterGIPath); err != nil {
+	if err := startBgiDesktopAvatarDLLFunc(dllPath, betterGIPath); err != nil {
 		return fmt.Errorf("调用桌面分身启动入口失败: %w", err)
 	}
 	return nil

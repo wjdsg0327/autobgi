@@ -4,6 +4,7 @@ use std::ffi::c_void;
 use std::mem::size_of;
 use std::thread;
 use std::time::{Duration, Instant};
+use uiautomation::controls::ControlType;
 use uiautomation::core::UIMatcherMode;
 use uiautomation::{UIAutomation, UIElement};
 
@@ -77,6 +78,7 @@ extern "system" {
     fn GetWindowTextW(window: isize, text: *mut u16, maximum_count: i32) -> i32;
     fn GetWindowRect(window: isize, rect: *mut NativeRect) -> i32;
     fn GetWindowThreadProcessId(window: isize, process_id: *mut u32) -> u32;
+    fn IsIconic(window: isize) -> i32;
     fn IsWindow(window: isize) -> i32;
     fn IsWindowVisible(window: isize) -> i32;
 }
@@ -170,7 +172,7 @@ impl ConnectionMonitor {
         Ok(monitor)
     }
 
-    // 已有连接同样连续核对两轮；成功时调用方应直接返回，避免再次点击启动。
+    // 已有连接同样连续核对两轮；满足双证据且无负状态即可确认，避免状态文案变动误判未连接。
     pub(crate) fn is_confirmed_connected(
         &mut self,
         automation: &UIAutomation,
@@ -183,7 +185,7 @@ impl ConnectionMonitor {
                 self.before.describe()
             )
         })?;
-        if !self.before.has_dual_evidence() || !self.before.ui_connected {
+        if !self.before.has_dual_evidence() {
             return Ok(false);
         }
         thread::sleep(POLL_INTERVAL);
@@ -195,7 +197,6 @@ impl ConnectionMonitor {
             )
         })?;
         let confirmed = current.has_dual_evidence()
-            && current.ui_connected
             && current.session.map(|session| session.id)
                 == self.before.session.map(|session| session.id);
         self.before = current;
@@ -260,7 +261,7 @@ impl ConnectionMonitor {
         })
     }
 
-    // 只读取当前窗口中的精确状态文字；隐藏状态可能不暴露，不能把缺失当成成功。
+    // 只读取控制栏浅层文本状态，避免 Raw 深遍历进入 RDP ActiveX 原生控件树导致卡死。
     fn observe_with_ui(
         &self,
         automation: &UIAutomation,
@@ -270,8 +271,9 @@ impl ConnectionMonitor {
         if let Ok(elements) = automation
             .create_matcher()
             .from_ref(window)
-            .mode(UIMatcherMode::Raw)
-            .depth(18)
+            .mode(UIMatcherMode::Control)
+            .control_type(ControlType::Text)
+            .depth(8)
             .timeout(0)
             .find_all()
         {
@@ -327,11 +329,36 @@ fn apply_ui_status(observation: &mut Observation, text: &str) {
     }
 }
 
-// 只把状态值实际改变算作转换；相同的非活动状态不能成为后续连接成功的证据。
+// 纯 Win32 + WTS 快速检测已打开的分身控制窗是否已连接（最小化窗口也可识别）。
+pub(crate) fn is_hwnd_connected_fast(
+    window_handle: isize,
+    process_id: u32,
+    parent_session_id: u32,
+) -> Result<bool, String> {
+    let mut current_process_id = 0;
+    if unsafe { IsWindow(window_handle) } == 0
+        || unsafe { GetWindowThreadProcessId(window_handle, &mut current_process_id) } == 0
+        || current_process_id != process_id
+    {
+        return Ok(false);
+    }
+    let Some(session) = query_child_session(parent_session_id)? else {
+        return Ok(false);
+    };
+    if session.state != WTS_ACTIVE {
+        return Ok(false);
+    }
+    Ok(find_rdp_input_window_with_mode(window_handle, process_id, true).is_some())
+}
+
+// 只把状态值实际改变或新出现 RDP 输入窗口算作转换；相同非活动状态不能冒充连接成功。
 fn session_transitioned(before: &Observation, current: &Observation) -> bool {
     // 查询失败不能当成“原来没有会话”，否则权限恢复时会把旧会话误判为新建。
     if before.session_error.is_some() || current.session_error.is_some() {
         return false;
+    }
+    if before.input_window.is_none() && current.input_window.is_some() {
+        return true;
     }
     match (before.session, current.session) {
         (Some(previous), Some(now)) => {
@@ -409,24 +436,40 @@ fn query_child_session(parent_session_id: u32) -> Result<Option<SessionState>, S
 
 // RDP 输入窗口名称取自上游的输入焦点定位逻辑，仅作为宿主证据而非连接态本身。
 fn find_rdp_input_window(parent: isize, process_id: u32) -> Option<isize> {
+    find_rdp_input_window_with_mode(parent, process_id, false)
+}
+
+// 最小化窗口下的子控件可能返回零/负面积，仅在快路径中放宽面积校验，仍严格校验归属与可见性。
+fn find_rdp_input_window_with_mode(
+    parent: isize,
+    process_id: u32,
+    allow_minimized: bool,
+) -> Option<isize> {
     struct SearchContext {
         process_id: u32,
+        check_area: bool,
         found: Option<isize>,
     }
 
-    // 枚举范围严格限制在当前分身 HWND 内，并排除隐藏、零面积及跨进程子窗口。
+    // 枚举范围严格限制在当前分身 HWND 内，并排除跨进程与隐藏子窗口。
     unsafe extern "system" fn inspect_window(window: isize, parameter: isize) -> i32 {
         let context = &mut *(parameter as *mut SearchContext);
         let mut owner_process_id = 0;
-        let mut rect = NativeRect::default();
-        if IsWindowVisible(window) == 0
+        if IsWindow(window) == 0
+            || IsWindowVisible(window) == 0
             || GetWindowThreadProcessId(window, &mut owner_process_id) == 0
             || owner_process_id != context.process_id
-            || GetWindowRect(window, &mut rect) == 0
-            || rect.right <= rect.left
-            || rect.bottom <= rect.top
         {
             return 1;
+        }
+        if context.check_area {
+            let mut rect = NativeRect::default();
+            if GetWindowRect(window, &mut rect) == 0
+                || rect.right <= rect.left
+                || rect.bottom <= rect.top
+            {
+                return 1;
+            }
         }
         let mut text = [0u16; 128];
         let length = GetWindowTextW(window, text.as_mut_ptr(), text.len() as i32);
@@ -439,8 +482,10 @@ fn find_rdp_input_window(parent: isize, process_id: u32) -> Option<isize> {
         1
     }
 
+    let check_area = !(allow_minimized && unsafe { IsIconic(parent) } != 0);
     let mut context = SearchContext {
         process_id,
+        check_area,
         found: None,
     };
     unsafe {
@@ -451,4 +496,57 @@ fn find_rdp_input_window(parent: isize, process_id: u32) -> Option<isize> {
         );
     }
     context.found
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{connection_candidate, session_transitioned, Observation, SessionState, WTS_ACTIVE};
+
+    #[test]
+    fn session_transitioned_detects_new_input_window_and_ignores_errors() {
+        let active = SessionState {
+            id: 2,
+            state: WTS_ACTIVE,
+            connect_time: 100,
+        };
+        let before = Observation {
+            session: Some(active),
+            input_window: None,
+            ..Observation::default()
+        };
+        let current = Observation {
+            session: Some(active),
+            input_window: Some(0x1234),
+            ..Observation::default()
+        };
+        assert!(session_transitioned(&before, &current));
+
+        let with_error = Observation {
+            session_error: Some("denied".to_string()),
+            ..current.clone()
+        };
+        assert!(!session_transitioned(&before, &with_error));
+    }
+
+    #[test]
+    fn connection_candidate_respects_negative_ui_states() {
+        let active = SessionState {
+            id: 2,
+            state: WTS_ACTIVE,
+            connect_time: 100,
+        };
+        let connected = Observation {
+            session: Some(active),
+            input_window: Some(0x1234),
+            ..Observation::default()
+        };
+        assert!(connection_candidate(&connected, true));
+        assert!(!connection_candidate(&connected, false));
+
+        let disconnected = Observation {
+            ui_disconnected: true,
+            ..connected
+        };
+        assert!(!connection_candidate(&disconnected, true));
+    }
 }
