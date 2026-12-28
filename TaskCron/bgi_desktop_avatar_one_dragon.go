@@ -53,9 +53,9 @@ func startBgiDesktopAvatarOneDragon(configName string) error {
 		return err
 	}
 	defer release()
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 	defer cancel()
-	if err := startBgiDesktopAvatar(); err != nil {
+	if err := startBgiDesktopAvatar(ctx); err != nil {
 		return err
 	}
 

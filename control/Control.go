@@ -148,6 +148,26 @@ func CloseSoftwareForUpdate() error {
 	return closeSoftware(true)
 }
 
+// CloseBetterGIAndGenshin 关闭当前交互会话中的 BetterGI、原神客户端及启动器，不弹出 UAC。
+func CloseBetterGIAndGenshin(ctx context.Context) error {
+	processNames := []string{"BetterGI.exe", "YuanShen.exe", "GenshinImpact.exe", "HYP.exe"}
+	for _, processName := range processNames {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if !CheckProcessRunning(processName) {
+			if autoLog.Sugar != nil {
+				autoLog.Sugar.Infof("未发现 %s 进程，无需关闭", processName)
+			}
+			continue
+		}
+		if err := closeProcess(processName, false, true); err != nil {
+			return fmt.Errorf("%w（若 %s 以管理员身份运行，请以管理员身份运行 ABGI）", err, processName)
+		}
+	}
+	return nil
+}
+
 // closeSoftware 按当前配置关闭 BetterGI；设置为不关闭原神时保留 BetterGI 启动的原神子进程。
 func closeSoftware(allowElevation bool) error {
 	//关闭软件之前，停止当前脚本/独立任务

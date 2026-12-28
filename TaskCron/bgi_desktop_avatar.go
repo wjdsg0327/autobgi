@@ -13,19 +13,22 @@ import (
 	"auto-bgi/config"
 	"auto-bgi/control"
 	"auto-bgi/genshin/childsession"
+	"auto-bgi/genshin/maintenance"
 )
 
 // errBgiDesktopAvatarDLLMissing 用于区分需要用户手动下载的 DLL 缺失情况。
 var errBgiDesktopAvatarDLLMissing = errors.New("BgiDesktopAvatar.dll 不存在")
 
-// 保留可替换入口，便于验证活跃分身短路和互斥逻辑而不触发真实 UIA。
+// 保留可替换入口，便于验证重启顺序和互斥逻辑而不触发真实注销、杀进程或 UIA。
 var (
-	hasActiveBgiDesktopAvatarFunc = childsession.HasActiveSession
-	startBgiDesktopAvatarDLLFunc  = control.StartBGIAndConnect
-	logoffBgiDesktopAvatarFunc    = logoffBgiDesktopAvatar
+	logoffChildSessionFunc       = childsession.Logoff
+	closeMainBetterGIFunc        = control.CloseBetterGIAndGenshin
+	startBgiDesktopAvatarDLLFunc = control.StartBGIAndConnect
+	logoffBgiDesktopAvatarFunc   = logoffBgiDesktopAvatar
+	bgiRestartSettleDelay        = 500 * time.Millisecond
 )
 
-// runBgiDesktopAvatar 作为定时任务入口与一条龙、注销共享互斥闸门。
+// runBgiDesktopAvatar 作为定时任务入口，与一条龙、注销及原神更新互斥。
 func runBgiDesktopAvatar() error {
 	select {
 	case bgiDesktopAvatarOneDragonGate <- struct{}{}:
@@ -33,12 +36,21 @@ func runBgiDesktopAvatar() error {
 	default:
 		return errors.New("桌面分身启动、一条龙或注销正在执行，请勿重复触发")
 	}
-	return startBgiDesktopAvatar()
+	// 重启并连接分身会拉起 BetterGI，因此需持有维护锁避免与原神更新并发。
+	release, err := maintenance.Acquire()
+	if err != nil {
+		return err
+	}
+	defer release()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	return startBgiDesktopAvatar(ctx)
 }
 
-// startBgiDesktopAvatar 定位程序目录中的 DLL，并使用当前 BetterGI 安装路径启动桌面分身。
-// 调用方如需互斥应在外层持有 bgiDesktopAvatarOneDragonGate，避免与一条龙入口互锁。
-func startBgiDesktopAvatar() error {
+// startBgiDesktopAvatar 依次执行前置校验、注销旧分身、关闭主桌面 BetterGI、重启并连接桌面分身。
+// 调用方须在外层持有 bgiDesktopAvatarOneDragonGate 与 maintenance 锁，避免与一条龙入口互锁。
+func startBgiDesktopAvatar(ctx context.Context) error {
 	// BetterGIAddress 是设置中保存的安装目录，桌面分身入口直接调用其中的 BetterGI.exe。
 	betterGIRoot := strings.TrimSpace(config.Cfg.BetterGIAddress)
 	if betterGIRoot == "" {
@@ -51,18 +63,6 @@ func startBgiDesktopAvatar() error {
 		return fmt.Errorf("BetterGI.exe 路径指向文件夹: %s", betterGIPath)
 	}
 
-	// 调用 DLL 前先通过 WTS 快速核验当前用户是否已有活动分身，避免重复聚焦与 UIA 卡顿。
-	checkCtx, checkCancel := context.WithTimeout(context.Background(), 5*time.Second)
-	sessionID, active, checkErr := hasActiveBgiDesktopAvatarFunc(checkCtx)
-	checkCancel()
-	if checkErr != nil {
-		return fmt.Errorf("检测桌面分身活动状态失败: %w", checkErr)
-	}
-	if active {
-		autoLog.Sugar.Infof("检测到BGI桌面分身子会话已处于活动状态，跳过 DLL 启动点击: SessionID=%d", sessionID)
-		return nil
-	}
-
 	// 始终以当前 ABGI 可执行文件目录为准，避免服务工作目录影响 bin 文件定位。
 	executablePath, err := os.Executable()
 	if err != nil {
@@ -70,7 +70,7 @@ func startBgiDesktopAvatar() error {
 	}
 	programRoot := filepath.Dir(executablePath)
 
-	// 桌面分身 DLL 按约定安装在 ABGI 程序目录下的 bin 文件夹。
+	// 在注销旧分身和关闭主 BetterGI 之前先确认 DLL 存在，避免缺少文件时白关软件。
 	dllPath := filepath.Join(programRoot, "bin", "BgiDesktopAvatar.dll")
 	dllInfo, err := os.Stat(dllPath)
 	if errors.Is(err, os.ErrNotExist) || err == nil && dllInfo.IsDir() {
@@ -80,7 +80,34 @@ func startBgiDesktopAvatar() error {
 		return fmt.Errorf("检查 BgiDesktopAvatar.dll 失败 [%s]: %w", dllPath, err)
 	}
 
-	// 复用 control 层封装执行 DLL 导出函数，避免在任务层直接处理 Windows ABI。
+	// 步骤 1：先注销已有桌面分身子会话；直接调用 childsession.Logoff 避免重复申请外层闸门。
+	logoffCtx, logoffCancel := context.WithTimeout(ctx, 45*time.Second)
+	logoffResult, logoffErr := logoffChildSessionFunc(logoffCtx)
+	logoffCancel()
+	if logoffErr != nil {
+		return fmt.Errorf("启动前注销桌面分身失败: %w", logoffErr)
+	}
+	if logoffResult.AlreadyAbsent {
+		autoLog.Sugar.Info("启动前未检测到BGI桌面分身子会话，无需注销")
+	} else {
+		autoLog.Sugar.Infof("启动前已注销旧的BGI桌面分身子会话: SessionID=%d", logoffResult.SessionID)
+	}
+
+	// 步骤 2：关闭当前交互会话中的主桌面 BetterGI 和原神（含国服、国际服及启动器）。
+	if err := closeMainBetterGIFunc(ctx); err != nil {
+		return fmt.Errorf("启动前关闭 BetterGI 和原神失败: %w", err)
+	}
+	if bgiRestartSettleDelay > 0 {
+		timer := time.NewTimer(bgiRestartSettleDelay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return ctx.Err()
+		case <-timer.C:
+		}
+	}
+
+	// 步骤 3 & 4：交由 DLL 全新启动 BetterGI 并连接桌面分身，避免双启动引发单实例竞态。
 	if err := startBgiDesktopAvatarDLLFunc(dllPath, betterGIPath); err != nil {
 		return fmt.Errorf("调用桌面分身启动入口失败: %w", err)
 	}

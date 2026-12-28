@@ -433,10 +433,10 @@ var TaskCronParamMetas = map[string]TaskCronParamMeta{
 		ParamPlaceholder: "通常留空",
 		ParamTip:         "触发后备份 BetterGI 的 User 目录。",
 	},
-	// 提醒用户准备群文件 DLL，并说明它必须位于 ABGI 程序目录的 bin 文件夹。
+	// 提醒用户准备群文件 DLL，并说明重启流程与目录位置。
 	bgiDesktopAvatarTaskName: {
 		ParamPlaceholder: "通常留空",
-		ParamTip:         "触发时启动 BetterGI 并连接桌面分身。首次使用前请去群里下载 BgiDesktopAvatar.dll，放到 ABGI 程序目录下的 bin 文件夹中。",
+		ParamTip:         "触发时会先注销已有的 BetterGI 桌面分身、关闭当前会话的 BetterGI 和原神，再重新启动 BetterGI 并连接桌面分身。首次使用前请去群里下载 BgiDesktopAvatar.dll，放到 ABGI 程序目录下的 bin 文件夹中；如遇权限不足请以管理员身份运行 ABGI。",
 	},
 	// 分身一条龙使用独立任务入口，只接收配置名称，不接收路径或命令行参数。
 	bgiDesktopAvatarOneDragonTaskName: {
@@ -444,7 +444,7 @@ var TaskCronParamMetas = map[string]TaskCronParamMeta{
 		ParamPlaceholder: "填写 BetterGI 中的一条龙配置名称",
 		ParamFormat:      "一条龙名称",
 		ParamExample:     "每日一条龙",
-		ParamTip:         "请以管理员身份运行 ABGI。只填名称，不需要带 .json。先启动并连接桌面分身，再仅重启分身中的 BetterGI 并传入一条龙参数，不关闭主桌面的 BetterGI。首次使用请将 BgiDesktopAvatar.dll 放到 ABGI 程序目录下的 bin 文件夹，程序不会自动下载 DLL。",
+		ParamTip:         "请以管理员身份运行 ABGI。只填名称，不需要带 .json。触发时会先注销已有桌面分身并关闭当前会话的 BetterGI 和原神，再重新启动 BetterGI 并连接桌面分身，最后重启分身中的 BetterGI 传入一条龙参数。首次使用请将 BgiDesktopAvatar.dll 放到 ABGI 程序目录下的 bin 文件夹，程序不会自动下载 DLL。",
 	},
 	// 注销只操作系统确认属于当前 ABGI 用户的 BetterGI 子会话。
 	bgiDesktopAvatarLogoffTaskName: {
@@ -861,7 +861,7 @@ func InitTaskCron() {
 			go Notice.SentText(fmt.Sprintf("%s失败: %v", bgiDesktopAvatarTaskName, err), config.Cfg.Notice.Type)
 			return
 		}
-		autoLog.Sugar.Info("BGI桌面分身已就绪（已活动或已启动连接）")
+		autoLog.Sugar.Info("BGI桌面分身已完成重启并连接")
 	}
 	// 仅通过分身编排服务提交一条龙，成功只代表带指定参数的新进程已核验。
 	Task[bgiDesktopAvatarOneDragonTaskName] = func(data string) {
