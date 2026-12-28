@@ -19,10 +19,23 @@ export const MONSTER_TIERS = [
   }
 ]
 
+// 分类颜色在浅色与深色主题中都保持清晰辨识度。
 export const INCOME_CATEGORY_META = [
-  { key: 'monster', label: '击杀怪物奖励', unit: '只', color: '#7b69b6' },
-  { key: 'chest', label: '宝箱', unit: '次', color: '#c79a3b' },
-  { key: 'task', label: '任务', unit: '次', color: '#4f7e9e' },
-  { key: 'exploration', label: '探索', unit: '次', color: '#67aaa8' },
-  { key: 'other', label: '其他收益', unit: '次', color: '#8fa1b2' }
+  { key: 'monster', label: '击杀怪物奖励', unit: '只', color: '#8b5cf6' },
+  { key: 'chest', label: '宝箱', unit: '次', color: '#d99b26' },
+  { key: 'task', label: '任务', unit: '次', color: '#3b82f6' },
+  { key: 'exploration', label: '探索', unit: '次', color: '#14b8a6' },
+  { key: 'other', label: '其他收益', unit: '次', color: '#64748b' }
+]
+
+// 看板统计口径与每日刷新时间使用统一的胶囊选项。
+export const SCOPE_OPTIONS = [
+  { value: 'today', label: '今天' },
+  { value: 'month', label: '本月' },
+  { value: 'year', label: '本年' }
+]
+
+export const REFRESH_HOUR_OPTIONS = [
+  { value: 4, label: '4点刷新' },
+  { value: 0, label: '0点自然日' }
 ]
