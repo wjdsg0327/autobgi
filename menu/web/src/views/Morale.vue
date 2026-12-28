@@ -15,6 +15,7 @@
         :is-updating="isUpdating"
         :is-exporting="isExportingMorale"
         :week-trend-loading="weekTrendLoading"
+        :summary-loading="summaryLoading"
         :search-error="maskRoleText(searchError)"
         :update-panel-visible="updatePanelVisible"
         :update-stage="updateStage"
@@ -31,6 +32,7 @@
         @reset="resetFilters"
         @sync="updateMoraleRecord"
         @open-trend="openWeekTrend"
+        @open-summary="openPeriodSummary"
         @export="exportToExcel"
         @open-help="usageHelpVisible = true"
       />
@@ -69,6 +71,22 @@
         />
       </a-modal>
 
+      <!-- 总结只在用户打开入口后按需加载，状态独立于主看板。 -->
+      <MoralePeriodSummaryModal
+        v-model:open="summaryVisible"
+        :is-dark="isDark"
+        :scope="summaryScope"
+        :target-date="summaryDate"
+        :year-options="yearOptions"
+        :mys-selection="mysSelection"
+        :loading="summaryLoading"
+        :error="summaryErrorText"
+        :summary="summaryData"
+        @change-scope="onSummaryScopeChange"
+        @change-date="onSummaryDateChange"
+        @refresh="loadPeriodSummary"
+      />
+
       <!-- 明细组件接收父级过滤后的记录，查询和业务展开逻辑仍由父视图处理。 -->
       <MoraleDetailLedger
         :expanded="detailExpanded"
@@ -103,6 +121,7 @@
         <li>先选择米游社账户中的原神角色；需要新增或刷新身份时，可从角色选择器进入账户管理。</li>
         <li>「4点刷新」按原神游戏日统计，凌晨 4 点前仍查询上一游戏日；「0点自然日」按本地自然日切分。</li>
         <li>「更新记录」会启动或接续后台同步任务，完成后刷新当前收益；近 7 日走势仅在点击入口后查询。</li>
+        <li>「月/年总结」按需整理周期收益，可将总结保存为高清 PNG 海报。</li>
         <li>「导出」按当前角色、统计口径和日期下载 Excel 明细。</li>
       </ol>
       <template #footer>
@@ -134,15 +153,17 @@ import MoraleHeaderToolbar from './morale/MoraleHeaderToolbar.vue'
 import MoraleOverviewBento from './morale/MoraleOverviewBento.vue'
 import MoraleTrendCard from './morale/MoraleTrendCard.vue'
 import MoraleDetailLedger from './morale/MoraleDetailLedger.vue'
+import MoralePeriodSummaryModal from './morale/MoralePeriodSummaryModal.vue'
+import { buildMoralePeriodSummary, getPreviousPeriodDate } from './morale/moraleSummaryBuilder.js'
 
 export default {
   name: 'Morale',
-  // 继续使用全站主题状态，只有趋势图颜色跟随深浅主题变化。
+  // 趋势和总结共用全站主题状态。
   setup() {
     const { isDark } = useTheme()
     return { isDark }
   },
-  components: { MoraleHeaderToolbar, MoraleOverviewBento, MoraleTrendCard, MoraleDetailLedger },
+  components: { MoraleHeaderToolbar, MoraleOverviewBento, MoraleTrendCard, MoraleDetailLedger, MoralePeriodSummaryModal },
   data() {
     return {
       filters: { type: 'today', date: this.getTodayDate() },
@@ -176,6 +197,14 @@ export default {
       weekTrendLoading: false,
       weekTrendError: '',
       weekTrendPoints: [],
+      // 总结的弹框、期次和请求状态与已加载的看板筛选分开保存。
+      summaryVisible: false,
+      summaryScope: 'month',
+      summaryDate: '',
+      summaryLoading: false,
+      summaryError: '',
+      summaryData: null,
+      summaryRequestId: 0,
       detailExpanded: false,
       todayDetailData: null,
       todayDetailLoading: false,
@@ -480,6 +509,10 @@ export default {
       // 传入图表组件前先按当前角色脱敏趋势接口错误。
       return this.weekTrendError ? this.maskRoleText(this.weekTrendError) : ''
     },
+    summaryErrorText() {
+      // 总结错误在传入弹框之前按当前角色 UID 脱敏。
+      return this.summaryError ? this.maskRoleText(this.summaryError) : ''
+    },
     updateMetrics() {
       // 同步结果只展示接口返回的四项关键入库指标。
       if (!this.updateResult) return []
@@ -528,6 +561,71 @@ export default {
     },
     unwrapResponse(response) {
       return response?.data || response || {}
+    },
+    openPeriodSummary() {
+      // 总结沿用看板的月或年期次；日筛选默认打开当前自然月。
+      if (!this.mysSelection) return
+      const { type, date } = this.filters
+      this.summaryScope = type === 'year' ? 'year' : 'month'
+      this.summaryDate = type === 'year' ? date || this.getCurrentYear()
+        : (type === 'month' && date) || this.getCurrentMonth()
+      this.summaryVisible = true
+      this.loadPeriodSummary()
+    },
+    onSummaryScopeChange(newScope) {
+      // 切换口径时默认整理当前自然月或自然年。
+      if (newScope === this.summaryScope || !['month', 'year'].includes(newScope)) return
+      this.summaryScope = newScope
+      this.summaryDate = newScope === 'year' ? this.getCurrentYear() : this.getCurrentMonth()
+      this.loadPeriodSummary()
+    },
+    onSummaryDateChange(newDate) {
+      // 日期控件与前后期按钮都走同一查询入口。
+      this.summaryDate = newDate || ''
+      this.loadPeriodSummary()
+    },
+    async loadPeriodSummary() {
+      // 日期清空也会使上一次查询失效，避免迟到数据覆盖错误状态。
+      if (!this.summaryVisible || this.disposed) return
+      const requestId = ++this.summaryRequestId
+      const scope = this.summaryScope
+      const targetDate = this.summaryDate
+      const datePattern = scope === 'year' ? /^\d{4}$/ : /^\d{4}-(0[1-9]|1[0-2])$/
+      this.summaryData = null
+      if (!this.mysSelection || !datePattern.test(targetDate)) {
+        this.summaryError = !this.mysSelection ? '请先选择原神角色。' : '请选择有效的总结日期。'
+        this.summaryLoading = false
+        return
+      }
+
+      // 三路请求共用角色和口径快照，上一期账本仅用于比较。
+      const epoch = this.identityEpoch
+      const identity = this.identityParams()
+      const isCurrent = () => !this.disposed && requestId === this.summaryRequestId && epoch === this.identityEpoch
+      const recordPath = '/api/BagStatistics/Morale'
+      const incomePath = '/api/BagStatistics/MoraleIncomeBook'
+      const query = (path, date) => api.get(path, { params: { ...identity, type: scope, date } })
+      this.summaryLoading = true
+      this.summaryError = ''
+      try {
+        const [records, incomeBook, previousBook] = await Promise.all([
+          query(recordPath, targetDate),
+          query(incomePath, targetDate),
+          query(incomePath, getPreviousPeriodDate(scope, targetDate)).catch(() => null)
+        ])
+        if (!isCurrent()) return
+        this.summaryData = buildMoralePeriodSummary({
+          scope,
+          targetDate,
+          items: this.unwrapResponse(records).items,
+          incomeBook: this.unwrapResponse(incomeBook),
+          previousTotalMorale: previousBook ? this.unwrapResponse(previousBook).total_morale : null
+        })
+      } catch (error) {
+        if (isCurrent()) this.summaryError = error?.error || error?.message || '总结读取失败，请稍后重试。'
+      } finally {
+        if (isCurrent()) this.summaryLoading = false
+      }
     },
     getApiQueryType() {
       if (this.filters.type === 'today') return 'day'
@@ -835,6 +933,7 @@ export default {
       this.previousTotalMorale = null
       this.detailRequestId += 1
       this.trendRequestId += 1
+      this.summaryRequestId += 1
       this.updateRequestId += 1
       this.exportRequestId += 1
       if (this.closeUpdateLoading) this.closeUpdateLoading()
@@ -843,11 +942,12 @@ export default {
       this.isIncomeBookLoading = false
       this.todayDetailLoading = false
       this.weekTrendLoading = false
+      this.summaryLoading = false
       this.isUpdating = false
       this.isExportingMorale = false
     },
     changeMysSelection(selection) {
-      // 身份变化后立即关闭趋势弹框并清空旧角色数据，趋势只由用户主动查询。
+      // 角色变化后关闭按需弹框并清空旧角色数据。
       this.mysSelection = selection
       this.invalidateMysRequests()
       this.resultData = null
@@ -857,6 +957,9 @@ export default {
       this.weekTrendVisible = false
       this.weekTrendPoints = []
       this.weekTrendError = ''
+      this.summaryVisible = false
+      this.summaryData = null
+      this.summaryError = ''
       this.updateStage = 'idle'
       this.updateResult = null
       this.updateError = ''

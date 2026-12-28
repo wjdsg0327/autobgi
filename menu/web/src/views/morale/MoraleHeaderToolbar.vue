@@ -40,6 +40,10 @@
           <LineChartOutlined aria-hidden="true" />
           <span>近 7 日走势</span>
         </button>
+        <button class="mora-btn action-summary" type="button" :disabled="summaryLoading || !mysSelection"
+          :aria-busy="summaryLoading" @click="emit('open-summary')">
+          <CalendarOutlined aria-hidden="true" /><span>月/年总结</span>
+        </button>
         <button
           class="mora-btn action-export"
           type="button"
@@ -173,7 +177,7 @@
 </template>
 
 <script setup>
-import { ArrowLeftOutlined, DownloadOutlined, LineChartOutlined, QuestionCircleOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons-vue'
+import { ArrowLeftOutlined, CalendarOutlined, DownloadOutlined, LineChartOutlined, QuestionCircleOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons-vue'
 import GenshinLedgerIcon from '@/components/GenshinLedgerIcon.vue'
 import MysAccountRoleSelector from '@/components/mys-tool/MysAccountRoleSelector.vue'
 import { REFRESH_HOUR_OPTIONS, SCOPE_OPTIONS } from './moraleConstants'
@@ -192,6 +196,7 @@ const props = defineProps({
   isUpdating: { type: Boolean, default: false },
   isExporting: { type: Boolean, default: false },
   weekTrendLoading: { type: Boolean, default: false },
+  summaryLoading: { type: Boolean, default: false },
   searchError: { type: String, default: '' },
   updatePanelVisible: { type: Boolean, default: false },
   updateStage: { type: String, default: 'idle' },
@@ -212,6 +217,7 @@ const emit = defineEmits([
   'reset',
   'sync',
   'open-trend',
+  'open-summary',
   'export',
   'open-help'
 ])
@@ -439,7 +445,7 @@ function updateBadgeClass(stage) {
   line-height: 1.25;
 }
 
-/* 手机端四个高频操作单独占据第二行，并以两列网格保留舒适触控面积。 */
+/* 手机端主同步操作独占首行，其余四个入口排成对称双列。 */
 @media (max-width: 768px) {
   .toolbar-header {
     display: grid;
@@ -454,6 +460,10 @@ function updateBadgeClass(stage) {
     display: grid;
     width: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .toolbar-actions .action-sync {
+    grid-column: 1 / -1;
   }
 
   .toolbar-actions .mora-btn {
