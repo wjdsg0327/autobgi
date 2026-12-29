@@ -29,6 +29,7 @@ type TodayArtifactOptions struct {
 
 // TodayArtifact 保存一件今日新增且通过筛选的五星圣遗物。
 type TodayArtifact struct {
+	IconPath            string                          `json:"-"` // 仅用于本地绘图，不向外暴露缓存路径。
 	UID                 int64                           `json:"uid"`
 	Nickname            string                          `json:"nickname"`
 	SetKey              string                          `json:"setKey"`
@@ -411,12 +412,21 @@ func DetectTodayArtifacts(ctx context.Context, configDB *sql.DB, options TodayAr
 			result.TotalNew++
 			artifact, inLatest := latestByGUID[guid]
 			if latestSnap != nil && inLatest && todayArtifactMatches(artifact.Substats, artifact.UnactivatedSubstats, options.Substats) {
-				result.Matched = append(result.Matched, TodayArtifact{
+				item := TodayArtifact{
 					UID: uid, Nickname: nickname, SetKey: artifact.SetKey, SlotKey: artifact.SlotKey,
 					Rarity: artifact.Rarity, Level: artifact.Level, MainStat: artifact.MainStatKey,
 					Substats:            append([]RecommendationArtifactSubStat(nil), artifact.Substats...),
 					UnactivatedSubstats: append([]RecommendationArtifactSubStat(nil), artifact.UnactivatedSubstats...),
-				})
+				}
+				// 图标缓存可缺失，不能影响检测结果或统计。
+				if store != nil {
+					if name := artifactIconName(artifact.SetKey, artifact.SlotKey); name != "" {
+						if iconPath, err := store.IconFile(name); err == nil {
+							item.IconPath = iconPath
+						}
+					}
+				}
+				result.Matched = append(result.Matched, item)
 				accountMatched++
 			}
 		}

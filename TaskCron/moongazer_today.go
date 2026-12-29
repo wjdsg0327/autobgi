@@ -17,6 +17,24 @@ import (
 
 const moongazerTodayArtifactTaskName = "望月今日胚子检测"
 
+// 单独保留渲染和发送入口，方便验证图片失败后的回退行为。
+var (
+	sendMoongazerTodayImageFunc   = Notice.SendImage
+	renderMoongazerTodayImageFunc = moongazer.RenderTodayArtifactNotificationImage
+	sentMoongazerTodayTextFunc    = sendMoongazerTodayPlainText
+)
+
+// QQBot 的 SentText 会重新渲染通知模板，需直接调用纯文本接口。
+func sendMoongazerTodayPlainText(text, channel string) {
+	if channel != "QQBot" {
+		Notice.SentText(text, channel)
+		return
+	}
+	if err := Notice.SendQQText(text); err != nil && autoLog.Sugar != nil {
+		autoLog.Sugar.Errorf("望月今日胚子检测[定时/手动]文本发送失败：%v", err)
+	}
+}
+
 // formatMoongazerTodayNotification 按检测结果拼接今日胚子通知文本。
 func formatMoongazerTodayNotification(options moongazer.TodayArtifactOptions, result moongazer.TodayArtifactResult, mark string) string {
 	return moongazer.FormatTodayArtifactNotification(options, result, mark)
@@ -49,8 +67,10 @@ func runMoongazerTodayArtifact(data string) {
 func runMoongazerTodayArtifactWithMark(data string, mark string) {
 	options, err := parseMoongazerTodayArtifactData(data)
 	if err != nil {
-		autoLog.Sugar.Errorf("望月今日胚子检测参数错误: %v", err)
-		Notice.SentText("望月今日胚子检测参数错误："+err.Error(), config.Cfg.Notice.Type)
+		if autoLog.Sugar != nil {
+			autoLog.Sugar.Errorf("望月今日胚子检测参数错误: %v", err)
+		}
+		sentMoongazerTodayTextFunc("望月今日胚子检测参数错误："+err.Error(), config.Cfg.Notice.Type)
 		return
 	}
 	if models.DB == nil {
@@ -71,13 +91,25 @@ func runMoongazerTodayArtifactWithMark(data string, mark string) {
 						autoLog.Sugar.Infof("望月今日胚子检测[定时/手动]: %s", line)
 					}
 				}
-				Notice.SentText(formatMoongazerTodayNotification(options, result, mark), config.Cfg.Notice.Type)
+				// 原图直接投递，任一阶段失败仅补发一次文字。
+				picture, ext, imageErr := renderMoongazerTodayImageFunc(options, result, mark, time.Now())
+				if imageErr == nil {
+					imageErr = moongazer.SendTodayArtifactImage(picture, ext, sendMoongazerTodayImageFunc)
+				}
+				if imageErr != nil {
+					if autoLog.Sugar != nil {
+						autoLog.Sugar.Errorf("望月今日胚子检测[定时/手动]图片通知失败，回退纯文本：%v", imageErr)
+					}
+					sentMoongazerTodayTextFunc(formatMoongazerTodayNotification(options, result, mark), config.Cfg.Notice.Type)
+				}
 				return
 			}
 		}
 	}
-	autoLog.Sugar.Errorf("望月今日胚子检测失败: %v", err)
-	Notice.SentText("望月今日胚子检测失败："+err.Error(), config.Cfg.Notice.Type)
+	if autoLog.Sugar != nil {
+		autoLog.Sugar.Errorf("望月今日胚子检测失败: %v", err)
+	}
+	sentMoongazerTodayTextFunc("望月今日胚子检测失败："+err.Error(), config.Cfg.Notice.Type)
 }
 
 // validateMoongazerTodayArtifactTaskData 让任务保存与手动执行共用严格参数校验。

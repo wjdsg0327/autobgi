@@ -19,8 +19,23 @@ import (
 // 今日胚子检测需要保留参数，独立于望月启停行为。
 const moongazerTodayArtifactsBehavior = "moongazer_today_artifacts"
 
-// sentNoticeTextFunc 允许测试替换通知发送实现，生产环境默认使用统一通知服务。
-var sentNoticeTextFunc = Notice.SentText
+// 保留独立的渲染、图片发送与纯文本回退入口。
+var (
+	sendMoongazerTodayImageFunc   = Notice.SendImage
+	renderMoongazerTodayImageFunc = moongazer.RenderTodayArtifactNotificationImage
+	sentNoticeTextFunc            = sendMoongazerTodayPlainText
+)
+
+// QQBot 的 SentText 会重新渲染通知模板，需直接调用纯文本接口。
+func sendMoongazerTodayPlainText(text, channel string) {
+	if channel != "QQBot" {
+		Notice.SentText(text, channel)
+		return
+	}
+	if err := Notice.SendQQText(text); err != nil && autoLog.Sugar != nil {
+		autoLog.Sugar.Errorf("望月今日胚子检测[日志编排]文本发送失败：%v", err)
+	}
+}
 
 // 用指针区分明确选择全部账号和缺失或为 null 的账号参数。
 type moongazerTodayFields struct {
@@ -102,7 +117,17 @@ func executeMoongazerTodayArtifactsAction(ctx ActionContext) (string, error) {
 			autoLog.Sugar.Infof("望月今日胚子检测[日志编排]: %s", line)
 		}
 	}
-	sentNoticeTextFunc(moongazer.FormatTodayArtifactNotification(options, result, mark), config.Cfg.Notice.Type)
+	// 图片通知失败只补发文本，不改变后续节点的执行状态。
+	picture, ext, imageErr := renderMoongazerTodayImageFunc(options, result, mark, time.Now())
+	if imageErr == nil {
+		imageErr = moongazer.SendTodayArtifactImage(picture, ext, sendMoongazerTodayImageFunc)
+	}
+	if imageErr != nil {
+		if autoLog.Sugar != nil {
+			autoLog.Sugar.Errorf("望月今日胚子检测[日志编排]图片通知失败，回退纯文本：%v", imageErr)
+		}
+		sentNoticeTextFunc(moongazer.FormatTodayArtifactNotification(options, result, mark), config.Cfg.Notice.Type)
+	}
 	return "ok", nil
 }
 
