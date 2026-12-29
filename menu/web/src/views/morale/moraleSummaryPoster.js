@@ -54,7 +54,7 @@ function card(ctx, color, x, y, w, h) {
 }
 
 // 文字在固定列宽内按实际字宽截断，中文、长数字和来源名称共用同一规则。
-function text(ctx, value, x, y, { color, size = 17, weight = 500, max = CARD - 48, align = 'left' }) {
+function text(ctx, value, x, y, { color, size = 17, weight = 500, max = CARD - 48, align = 'left', outline = '' }) {
   ctx.font = `${weight} ${size}px ${FONT}`
   ctx.textAlign = align
   ctx.textBaseline = 'middle'
@@ -63,6 +63,15 @@ function text(ctx, value, x, y, { color, size = 17, weight = 500, max = CARD - 4
     const characters = Array.from(visible)
     while (characters.length && ctx.measureText(`${characters.join('')}…`).width > max) characters.pop()
     visible = `${characters.join('')}…`
+  }
+  // 只有柱顶数字启用卡片底色描边，截断后的描边和填充始终使用同一文本。
+  if (outline) {
+    ctx.save()
+    ctx.strokeStyle = outline
+    ctx.lineWidth = 3
+    ctx.lineJoin = 'round'
+    ctx.strokeText(visible, x, y)
+    ctx.restore()
   }
   ctx.fillStyle = color
   ctx.fillText(visible, x, y)
@@ -87,31 +96,41 @@ function drawHero(ctx, c, summary, role, y) {
   })
 }
 
-// 六张里程碑卡保持等宽；仅有月度汇总的历史归档不推算日度指标。
+// 里程碑卡保持等宽；仅有月度汇总的历史归档不推算日度指标。
 function drawMilestones(ctx, c, s, y) {
   const peakDay = s.peakDay ? `${s.peakDay.label} · ${formatLedgerAmount(s.peakDay.morale)}` : ''
   const missingDaily = !s.hasDailyGranularity && s.activeDays === 0
   const missingDailyNote = '历史归档未保留逐日记录'
+  // 混合归档的日均只按有逐日记录的月份计算，旧月不并入分母。
+  const partialDaily = s.missingDailyMonths > 0 && s.activeDays > 0
+  const coverageNote = '按有逐日记录的月份计算'
+  const missingMonthsNote = `缺${s.missingDailyMonths}个旧归档月`
   const facts = [
-    ['活跃天数', `${s.activeDays} / ${s.calendarDays} 天`, `活跃率 ${formatShare(s.activeRate)}`],
-    ['活跃日均', `${formatLedgerAmount(s.avgPerActiveDay)} 摩拉`, `活跃 ${s.activeDays} / ${s.calendarDays} 天`],
-    ['最长连肝', `${s.maxStreakDays} 天`, s.maxStreakRange || '暂无连续记录'],
+    ['活跃日均', `${formatLedgerAmount(s.avgPerActiveDay)} 摩拉`, partialDaily
+      ? [coverageNote, missingMonthsNote] : '基于逐日收益记录'],
     ['巅峰纪录', s.peakMonth ? `${s.peakMonth.label} · ${formatLedgerAmount(s.peakMonth.morale)}` : peakDay || '—',
       s.peakMonth && peakDay ? `巅峰单日 ${peakDay}` : missingDaily ? missingDailyNote : s.peakMonth ? '黄金月份' : '巅峰单日'],
     ['战斗讨伐', `${formatCount(s.monsterCount)} 只`, `精英 ${formatCount(s.eliteCount)} · 小怪 ${formatCount(s.smallCount)}`],
     ['探索与任务', `宝箱 ${formatCount(s.chestCount)} 次`, `任务 ${formatCount(s.taskCount)} 次`]
   ]
   if (missingDaily) {
-    for (const index of [0, 1, 2]) facts[index].splice(1, 2, '—', missingDailyNote)
+    facts[0].splice(1, 2, '—', missingDailyNote)
   }
-  const w = (CARD - 2 * GAP) / 3
+  const w = (CARD - GAP) / 2
   facts.forEach(([label, value, note], index) => {
-    const x = MARGIN + (index % 3) * (w + GAP)
-    const top = y + Math.floor(index / 3) * (104 + GAP)
+    const x = MARGIN + (index % 2) * (w + GAP)
+    const top = y + Math.floor(index / 2) * (104 + GAP)
     card(ctx, c, x, top, w, 104)
     text(ctx, label, x + 16, top + 23, { color: c.muted, size: 14, max: w - 32 })
     text(ctx, value, x + 16, top + 52, { color: c.ink, size: 23, weight: 750, max: w - 32 })
-    text(ctx, note, x + 16, top + 81, { color: c.muted, size: 13, max: w - 32 })
+    // 覆盖说明独占两行，避免长副文案截断缺失月份和统计分母。
+    if (Array.isArray(note)) {
+      note.forEach((line, lineIndex) => {
+        text(ctx, line, x + 16, top + 75 + lineIndex * 15, { color: c.muted, size: 11, max: w - 32 })
+      })
+    } else {
+      text(ctx, note, x + 16, top + 81, { color: c.muted, size: 13, max: w - 32 })
+    }
   })
 }
 
@@ -130,7 +149,7 @@ function drawChart(ctx, c, s, y, height) {
   const rows = annual ? s.monthlySeries : s.dailySeries
   const average = annual ? Math.round(s.totalMorale / 12) : s.avgPerActiveDay
   const max = Math.max(1, average, ...rows.map(row => row.morale))
-  const top = y + 63
+  const top = y + 78
   const baseline = y + height - 46
   const column = (right - left) / Math.max(1, rows.length)
   const barWidth = column * (annual ? 0.6 : 0.68)
@@ -152,6 +171,7 @@ function drawChart(ctx, c, s, y, height) {
       text(ctx, annual ? row.label : `${row.dayNum}`, mid, baseline + 21, { color: c.muted, size: 13, align: 'center', max: 38 })
     }
   })
+  const occupied = []
   if (average > 0) {
     const avgY = baseline - average / max * (baseline - top)
     ctx.beginPath()
@@ -161,6 +181,74 @@ function drawChart(ctx, c, s, y, height) {
     ctx.strokeStyle = c.accent
     ctx.stroke()
     ctx.setLineDash([])
+
+    // 均值胶囊先登记碰撞范围，月度柱顶标签会避开它。
+    const averageLabel = `${annual ? '月均' : '日均'} ${formatLedgerAmount(average)}`
+    ctx.font = `700 11px ${FONT}`
+    const averageTextWidth = ctx.measureText(averageLabel).width
+    const averageLabelWidth = averageTextWidth + 12
+    const averageLabelY = Math.max(top - 10, avgY - 12)
+    const averageLabelLeft = right - averageLabelWidth
+    fillRound(ctx, c.card, averageLabelLeft, averageLabelY - 9, averageLabelWidth, 18, 8)
+    ctx.strokeStyle = c.border
+    ctx.lineWidth = 1
+    ctx.stroke()
+    text(ctx, averageLabel, right - 6, averageLabelY, {
+      color: c.accent, size: 11, weight: 700, align: 'right', max: 340
+    })
+    occupied.push([averageLabelLeft, right, averageLabelY - 9, averageLabelY + 9])
+  }
+
+  // 年度柱标签全量绘制，月度柱按峰值优先并使用包围盒避让。
+  if (annual) {
+    rows.forEach((row, i) => {
+      if (row.morale <= 0) return
+      const mid = left + column * (i + 0.5)
+      const barHeight = row.morale / max * (baseline - top)
+      const barTop = baseline - barHeight
+      const featured = peak?.month === row.month
+      text(ctx, formatLedgerAmount(row.morale), mid, Math.max(top - 10, barTop - 9), {
+        color: featured ? c.gold : c.ink,
+        size: 11,
+        weight: featured ? 800 : 650,
+        align: 'center',
+        max: column + 8,
+        outline: c.card
+      })
+    })
+  } else {
+    const activeRows = rows
+      .map((row, index) => ({ row, index }))
+      .filter(({ row }) => row.morale > 0)
+      .sort((a, b) => {
+        const aPeak = peak?.date === a.row.date
+        const bPeak = peak?.date === b.row.date
+        if (aPeak !== bPeak) return aPeak ? -1 : 1
+        return b.row.morale - a.row.morale
+      })
+
+    for (const { row, index } of activeRows) {
+      const mid = left + column * (index + 0.5)
+      const barHeight = row.morale / max * (baseline - top)
+      const barTop = baseline - barHeight
+      const featured = peak?.date === row.date
+      const label = formatLedgerAmount(row.morale)
+      const size = featured ? 11 : 10
+      const weight = featured ? 800 : 650
+      const labelY = Math.max(top - 10, barTop - 9)
+      ctx.font = `${weight} ${size}px ${FONT}`
+      const halfWidth = ctx.measureText(label).width / 2
+      const bounds = [mid - halfWidth - 3, mid + halfWidth + 3, labelY - 7, labelY + 7]
+      const collides = occupied.some(([x1, x2, y1, y2]) =>
+        bounds[0] < x2 && bounds[1] > x1 && bounds[2] < y2 && bounds[3] > y1
+      )
+      if (collides) continue
+      ctx.fillStyle = featured ? c.gold : c.muted
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(label, mid, labelY)
+      occupied.push(bounds)
+    }
   }
 }
 
@@ -171,14 +259,23 @@ function drawBreakdown(ctx, c, s, categories, y, height, safe) {
   const right = WIDTH - x
   text(ctx, '收益构成与精英档位', x, y + 29, { color: c.ink, size: 21, weight: 750 })
   if (!categories.length) text(ctx, '暂无收益构成', x, y + 64, { color: c.muted, size: 15 })
+  // 历史未细分金额归属其他收益，单独留一行说明且不挤占进度条。
+  let archiveNoteHeight = 0
   categories.forEach((row, i) => {
-    const top = y + 58 + i * 44
+    const top = y + 58 + i * 44 + archiveNoteHeight
+    const showArchiveNote = row.key === 'other' && s.legacyArchiveMorale > 0
     text(ctx, safe(row.label), x, top, { color: c.ink, size: 15, max: 270 })
     text(ctx, `${formatCount(row.morale)} · ${formatShare(row.share)}`, right, top, { color: c.muted, size: 15, align: 'right', max: 260 })
-    fillRound(ctx, c.track, x, top + 12, right - x, 6, 3)
-    fillRound(ctx, row.color || c.bar, x, top + 12, (right - x) * Math.max(0, Math.min(1, row.share / 100)), 6, 3)
+    if (showArchiveNote) {
+      text(ctx, `含历史旧归档未细分 ${formatLedgerAmount(s.legacyArchiveMorale)}`, x, top + 17,
+        { color: c.muted, size: 12, max: right - x })
+      archiveNoteHeight += 18
+    }
+    const trackY = top + 12 + (showArchiveNote ? 18 : 0)
+    fillRound(ctx, c.track, x, trackY, right - x, 6, 3)
+    fillRound(ctx, row.color || c.bar, x, trackY, (right - x) * Math.max(0, Math.min(1, row.share / 100)), 6, 3)
   })
-  const eliteTop = y + 70 + Math.max(1, categories.length) * 44
+  const eliteTop = y + 70 + Math.max(1, categories.length) * 44 + archiveNoteHeight
   const slot = (right - x - 5 * 8) / 6
   s.eliteBreakdown.forEach(({ morale, count }, i) => {
     const mid = x + i * (slot + 8) + slot / 2
@@ -207,8 +304,10 @@ export function renderMoraleSummaryPoster(summary, { isDark = false, uid, region
   const c = isDark ? palettes.dark : palettes.light
   const safe = value => String(maskRoleMessage(value, uid) || '')
   const categories = summary.categories.filter(row => row.count || row.morale)
-  const chartHeight = summary.scope === 'month' && !summary.hasDailyGranularity ? 94 : 286
-  const breakdownHeight = 142 + Math.max(1, categories.length) * 44
+  const chartHeight = summary.scope === 'month' && !summary.hasDailyGranularity ? 94 : 304
+  // 分类提示出现时同步增加海报高度，后续排行和页脚继续按内容向下排列。
+  const archiveNoteHeight = summary.legacyArchiveMorale > 0 && categories.some(row => row.key === 'other') ? 18 : 0
+  const breakdownHeight = 142 + Math.max(1, categories.length) * 44 + archiveNoteHeight
   const actionHeight = summary.topActions.length ? 61 + summary.topActions.length * 35 : 0
   const heroY = 76
   const milestonesY = heroY + 244 + GAP

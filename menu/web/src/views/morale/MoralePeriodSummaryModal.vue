@@ -59,7 +59,7 @@
           </div>
         </section>
 
-        <!-- 六项指标覆盖活跃、均值、连肝、巅峰、战斗与探索。 -->
+        <!-- 四项指标覆盖活跃日均、巅峰、战斗与探索。 -->
         <section class="milestone-grid" aria-label="周期里程碑">
           <article v-for="item in milestones" :key="item.label" class="mora-glass-subcard milestone-card">
             <span>{{ item.label }}</span><strong :title="item.value">{{ item.value }}</strong><small>{{ item.note }}</small>
@@ -76,6 +76,8 @@
               <div v-for="item in visibleCategories" :key="item.key" class="category-row">
                 <div class="category-heading"><span>{{ item.label }}</span><strong>{{ formatCount(item.morale) }} · {{ formatShare(item.share) }}</strong></div>
                 <div class="category-track"><i :style="{ width: shareWidth(item.share), background: item.color }" /></div>
+                <!-- 旧归档缺少原始来源明细，说明其在其他收益中的金额。 -->
+                <small v-if="item.key === 'other' && summary.legacyArchiveMorale > 0" class="category-note">含历史旧归档未细分 {{ formatLedgerAmount(summary.legacyArchiveMorale) }}</small>
               </div>
             </div>
             <p v-else class="analysis-empty">暂无分类构成</p>
@@ -137,17 +139,18 @@ const comparisonText = computed(() => props.summary?.changePercent == null
 const comparisonClass = computed(() => props.summary?.changePercent > 0 ? 'is-up' : props.summary?.changePercent < 0 ? 'is-down' : '')
 const visibleCategories = computed(() => props.summary?.categories?.filter(item => item.count || item.morale) || [])
 
-// 六格里程碑统一由聚合模型提供，日期缺失时明确呈现可读说明。
+// 四格里程碑统一由聚合模型提供，日期缺失时明确呈现可读说明。
 const milestones = computed(() => {
   const s = props.summary
   if (!s) return []
   const hasDailyStats = s.hasDailyGranularity || s.activeDays > 0
   const missingDailyNote = '历史归档未保留逐日记录'
+  // 混合归档展示逐日覆盖范围，不把没有逐日记录的旧月视为未活跃。
+  const partialDaily = s.missingDailyMonths > 0 && s.activeDays > 0
+  const coverageNote = `按有逐日记录的月份计算，缺 ${s.missingDailyMonths} 个旧归档月`
   const peakDay = s.peakDay ? `${s.peakDay.label} · ${formatLedgerAmount(s.peakDay.morale)}` : '—'
   return [
-    { label: '活跃天数', value: hasDailyStats ? `${s.activeDays} / ${s.calendarDays} 天` : '—', note: hasDailyStats ? `活跃率 ${formatShare(s.activeRate)}` : missingDailyNote },
-    { label: '活跃日均收益', value: hasDailyStats ? `${formatLedgerAmount(s.avgPerActiveDay)} 摩拉` : '—', note: hasDailyStats ? `活跃 ${s.activeDays} / ${s.calendarDays} 天` : missingDailyNote },
-    { label: '最长连肝天数', value: hasDailyStats ? `${s.maxStreakDays} 天` : '—', note: hasDailyStats ? s.maxStreakRange || '暂无连续记录' : missingDailyNote },
+    { label: '活跃日均收益', value: hasDailyStats ? `${formatLedgerAmount(s.avgPerActiveDay)} 摩拉` : '—', note: partialDaily ? coverageNote : hasDailyStats ? '基于逐日收益记录' : missingDailyNote },
     { label: '巅峰纪录', value: s.peakMonth ? `${s.peakMonth.label} · ${formatLedgerAmount(s.peakMonth.morale)}` : peakDay, note: s.peakMonth && peakDay !== '—' ? `巅峰单日 ${peakDay}` : hasDailyStats ? '巅峰单日' : missingDailyNote },
     { label: '战斗讨伐', value: `${formatCount(s.monsterCount)} 只`, note: `精英 ${formatCount(s.eliteCount)} · 小怪 ${formatCount(s.smallCount)}` },
     { label: '探索与任务', value: `宝箱 ${formatCount(s.chestCount)} 次`, note: `任务 ${formatCount(s.taskCount)} 次` }
@@ -211,10 +214,12 @@ html[data-theme="dark"] .hero-comparison.is-down { color: #fca5a5; }
 .hero-identity { display: grid; flex: 0 0 auto; justify-items: center; gap: 6px; color: var(--mora-sub); font-size: 12px; }
 .hero-identity :deep(.genshin-ledger-icon) { --game-icon-size: 46px; }
 
-/* KPI 网格宽屏三列、手机两列，长数值可在格内换行。 */
-.milestone-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+/* KPI 网格宽屏四列、中窄屏及手机两列，长数值可在格内换行。 */
+.milestone-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
 .milestone-card { display: grid; min-width: 0; gap: 5px; padding: 12px; }
-.milestone-card > span, .milestone-card small { overflow: hidden; color: var(--mora-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.milestone-card > span, .milestone-card small { color: var(--mora-muted); font-size: 11px; }
+/* 覆盖范围说明允许换行，手机端也完整显示缺失的旧归档月份。 */
+.milestone-card small { line-height: 1.5; overflow-wrap: anywhere; }
 .milestone-card strong { color: var(--mora-ink); font-size: clamp(14px, 2vw, 19px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.25; }
 
 /* 分类构成及来源排行使用两栏 Bento 布局。 */
@@ -228,6 +233,8 @@ html[data-theme="dark"] .hero-comparison.is-down { color: #fca5a5; }
 .category-heading strong { flex: 0 0 auto; color: var(--mora-ink); font-size: 11px; }
 .category-track { height: 6px; margin-top: 5px; overflow: hidden; border-radius: 999px; background: var(--mora-accent-soft); }
 .category-track i { display: block; height: 100%; border-radius: inherit; }
+/* 未细分归档提示跟随分类行换行，避免占用金额和占比的列宽。 */
+.category-note { display: block; margin-top: 5px; color: var(--mora-muted); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
 .elite-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
 .elite-chip { display: grid; min-width: 0; justify-items: center; gap: 2px; padding: 7px 3px; border: 1px solid var(--mora-border); border-radius: 11px; background: var(--mora-card-bg); }
 .elite-chip strong { color: var(--mora-gold); font-size: 12px; }
@@ -240,6 +247,10 @@ html[data-theme="dark"] .hero-comparison.is-down { color: #fca5a5; }
 .action-copy small { color: var(--mora-muted); font-size: 10px; }
 .action-list b { color: var(--mora-ink); font-size: 12px; }
 .analysis-empty { color: var(--mora-muted); font-size: 12px; }
+
+@media (max-width: 720px) {
+  .milestone-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 @media (max-width: 640px) {
   .summary-controls { justify-content: center; }

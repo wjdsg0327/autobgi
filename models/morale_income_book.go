@@ -246,8 +246,13 @@ func (a *moraleIncomeAccumulator) addDetail(action string, actionID int, singleM
 	}
 	if isMoraleMonsterRewardAboveTierLimit(actionID, action, singleMorale) { // 超限怪物奖励只进入击杀总怪统计。
 		a.addCategory(moraleIncomeSource{Key: MoraleIncomeMonster, Label: "击杀怪物", Sort: 100}, count, morale) // 保留超限记录的怪物来源数量与收益。
-		a.addRawAction(normalizeMoraleAction(action), count, morale)                                         // 保留超限记录原有的收益动作名称。
-		return                                                                                               // 阻止超限记录继续进入精英怪或小怪档位。
+		// 旧档位动作改记为大额击杀，避免来源排行重新混入已排除的精英怪或小怪。
+		action = normalizeMoraleAction(action)
+		if normalizeMoraleMonsterType(action) != "" {
+			action = "其他大额击杀"
+		}
+		a.addRawAction(action, count, morale)
+		return // 阻止超限记录继续进入精英怪或小怪档位。
 	}
 	if classified, ok := ClassifyMoraleMonsterReward(actionID, action, singleMorale); ok {
 		addMoraleMonsterBucket(a.tiers, classified, singleMorale, count, morale)
@@ -270,8 +275,9 @@ func (a *moraleIncomeAccumulator) addAction(action string, count int, morale int
 		averageMorale := int(math.Round(float64(morale) / float64(count))) // 使用现有平均值口径判断旧聚合记录是否超限。
 		if isMoraleMonsterRewardAboveTierLimit(0, action, averageMorale) { // 平均单次摩拉超限时不再沿用小怪档位。
 			a.addCategory(moraleIncomeSource{Key: MoraleIncomeMonster, Label: "击杀怪物", Sort: 100}, count, morale) // 旧聚合记录仍保留在击杀总怪统计中。
-			a.addRawAction(normalizeMoraleAction(action), count, morale)                                         // 旧聚合记录继续保留原有动作名称。
-			return                                                                                               // 阻止超限旧聚合记录写入精英怪或小怪档位。
+			// 当前分支已确认是怪物档位名，超限旧聚合统一归入独立来源。
+			a.addRawAction("其他大额击杀", count, morale)
+			return // 阻止超限旧聚合记录写入精英怪或小怪档位。
 		}
 		addMoraleMonsterBucket(a.tiers, classified, 0, count, morale)
 		a.addCategory(moraleIncomeSource{Key: MoraleIncomeMonster, Label: "击杀怪物", Sort: 100}, count, morale)

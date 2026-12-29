@@ -95,10 +95,15 @@ function readRewards(mark) {
 function fromRecord(record, mark, isDetail = false) {
   const rewards = readRewards(mark)
   if (!rewards.length && isDetail) rewards.push(reward(record, 'record'))
+  // 没有来源明细的日/月归档本身也是未细分汇总，金额只在最终采纳的周期中统计一次。
+  const morale = number(record.morale ?? record.num ?? record.total_morale ?? mark.total_morale ?? sum(rewards, 'morale'))
+  const legacyArchiveMorale = rewards.length
+    ? sum(rewards.filter(row => placeholder.test(row.action)), 'morale')
+    : !isDetail ? morale : 0
   return {
-    morale: number(record.morale ?? record.num ?? record.total_morale ?? mark.total_morale ?? sum(rewards, 'morale')),
+    morale,
     count: Math.max(number(record.detail_count ?? record.total_count ?? mark.total_count), sum(rewards, 'count')),
-    rewards
+    rewards, legacyArchiveMorale
   }
 }
 
@@ -141,10 +146,12 @@ function collectPeriods(items, calendar) {
   const summarizedDays = new Set(dailyMap.keys())
   for (const [date, detail] of rawDetails) {
     if (summarizedDays.has(date) || monthlyMap.has(date.slice(0, 7))) continue
-    const entry = dailyMap.get(date) || { morale: 0, count: 0, rewards: [] }
+    const entry = dailyMap.get(date) || { morale: 0, count: 0, rewards: [], legacyArchiveMorale: 0 }
     entry.morale += detail.morale
     entry.count += detail.count
     entry.rewards.push(...detail.rewards)
+    // 同一天的原始占位记录合并时同步累计其未细分金额。
+    entry.legacyArchiveMorale += detail.legacyArchiveMorale
     dailyMap.set(date, entry)
   }
   const totals = [...monthlyMap.values(), ...monthRewards.values()]
@@ -261,7 +268,8 @@ export function buildMoralePeriodSummary({ scope, targetDate, items, incomeBook,
     const dayNum = Number(date.slice(-2))
     return { date, dayNum, label: isYear ? date.slice(5) : `${dayNum}日`, morale: dailyMap.get(date)?.morale ?? 0, level: 0 }
   })
-  const active = dailySeries.filter(day => day.morale > 0)
+  // 无逐日粒度的旧月不参与活跃统计，避免与同月遗留逐日记录混用口径。
+  const active = dailySeries.filter(day => day.morale > 0 && !monthlyMap.has(day.date.slice(0, 7)))
   const { peakDay, maxStreakDays, maxStreakRange } = getDailyMetrics(active)
   for (const day of active) {
     const ratio = day.morale / peakDay.morale
@@ -270,6 +278,13 @@ export function buildMoralePeriodSummary({ scope, targetDate, items, incomeBook,
   const activeDays = active.length
   const today = formatDateKey(now)
   const elapsedDays = calendar.filter(date => date <= today).length
+  // 混合归档仅统计已过且有逐日粒度的日期，完整逐日周期继续沿用全部日历天数。
+  const missingDailyMonths = monthlyMap.size
+  const dailyCoveredDays = missingDailyMonths > 0
+    ? calendar.filter(date => date <= today && !monthlyMap.has(date.slice(0, 7))).length
+    : calendar.length
+  const dailyCoveredMorale = sum(active, 'morale')
+  const legacyArchiveMorale = sum(totals, 'legacyArchiveMorale')
   const income = buildIncome(totals, incomeBook, totalMorale)
   const yearly = isYear ? buildYear(year, dailySeries, monthlyMap, totalMorale) : { monthlySeries: [], quarters: [], topMonths: [], peakMonth: null }
   const totalSourceCount = number(incomeBook?.total_count ?? sum(totals, 'count'))
@@ -277,8 +292,9 @@ export function buildMoralePeriodSummary({ scope, targetDate, items, incomeBook,
     scope, targetDate, periodTitle: isYear ? `${year} 年度总结` : `${year} 年 ${month} 月总结`,
     previousLabel: isYear ? '较上年' : '较上月', hasData: totalMorale !== 0 || totalSourceCount > 0 || activeDays > 0, hasDailyGranularity,
     totalMorale, previousTotalMorale: previous, changePercent: previous ? (totalMorale - previous) / previous * 100 : null, totalSourceCount,
-    calendarDays: calendar.length, elapsedDays, activeDays, activeRate: percent(activeDays, calendar.length),
-    avgPerActiveDay: activeDays > 0 ? Math.round(totalMorale / activeDays) : 0,
+    calendarDays: calendar.length, elapsedDays, activeDays, dailyCoveredDays, dailyCoveredMorale, missingDailyMonths, legacyArchiveMorale,
+    activeRate: percent(activeDays, missingDailyMonths > 0 && activeDays > 0 ? dailyCoveredDays : calendar.length),
+    avgPerActiveDay: activeDays > 0 ? Math.round(dailyCoveredMorale / activeDays) : 0,
     avgPerNaturalDay: Math.round(totalMorale / Math.max(1, elapsedDays)), maxStreakDays, maxStreakRange,
     peakDay: isYear || hasDailyGranularity ? peakDay : null, dailySeries, ...yearly, ...income,
     persona: resolveTravelerPersona({ scope, totalMorale, activeDays, elapsedDays, maxStreakDays, eliteCount: income.eliteCount,

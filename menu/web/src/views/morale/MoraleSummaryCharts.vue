@@ -87,13 +87,16 @@ const chartOption = computed(() => {
   const year = annual.value
   const rows = year ? s.monthlySeries : s.dailySeries
   const main = props.isDark ? '#68a8f3' : '#cf5687'
-  const peak = props.isDark ? '#ffc259' : '#bf8128'
+  const peakColor = props.isDark ? '#ffc259' : '#bf8128'
   const ink = props.isDark ? '#d9e8fb' : '#604858'
   const grid = props.isDark ? '#38506a' : '#ead5df'
   const average = year ? Math.round(s.totalMorale / 12) : s.avgPerActiveDay
+  // 峰值索引用于让独立标记点稳定显示，避免与普通柱顶标签重复。
+  const peak = year ? s.peakMonth : s.peakDay
+  const peakIndex = peak ? rows.findIndex(row => year ? row.month === peak.month : row.date === peak.date) : -1
   return {
     animationDuration: 300,
-    grid: { top: 16, right: 12, bottom: 4, left: 8, outerBoundsMode: 'same' },
+    grid: { top: 36, right: 18, bottom: 4, left: 8, outerBoundsMode: 'same' },
     tooltip: {
       trigger: 'axis', axisPointer: { type: 'shadow' }, confine: true, renderMode: 'richText',
       backgroundColor: props.isDark ? '#17263b' : '#fff9fc', borderColor: grid, textStyle: { color: ink },
@@ -113,11 +116,39 @@ const chartOption = computed(() => {
     },
     series: [{
       type: 'bar', name: '摩拉收益', barMaxWidth: 28,
-      data: rows.map(row => ({ value: row.morale, itemStyle: { color: (year ? s.peakMonth?.month === row.month : s.peakDay?.date === row.date) ? peak : main } })),
+      data: rows.map(row => ({ value: row.morale, itemStyle: { color: (year ? s.peakMonth?.month === row.month : s.peakDay?.date === row.date) ? peakColor : main } })),
       itemStyle: { borderRadius: [4, 4, 0, 0] },
+      // 普通活跃柱标签允许自动避让；峰值标签交给高层标记点保证显示。
+      label: {
+        show: true, position: 'top', distance: 4, color: ink,
+        fontSize: year ? 11 : 10, fontWeight: 700,
+        formatter: ({ value, dataIndex }) => {
+          if (value <= 0 || dataIndex === peakIndex) return ''
+          return formatLedgerAmount(value)
+        }
+      },
+      labelLayout: { hideOverlap: true },
+      markPoint: peakIndex >= 0 && peak?.morale > 0 ? {
+        symbol: 'none', silent: true, z: 10,
+        label: {
+          show: true, position: 'top', distance: 5,
+          formatter: formatLedgerAmount(peak.morale), color: peakColor,
+          fontSize: 11, fontWeight: 800
+        },
+        data: [{ coord: [peakIndex, peak.morale] }]
+      } : undefined,
+      // 均值大于零时显示带底色的主题胶囊，避免零收益出现误导性参考线。
       markLine: {
-        symbol: 'none', silent: true, label: { show: false }, lineStyle: { color: ink, type: 'dashed' },
-        data: [{ yAxis: average }]
+        symbol: 'none', silent: true,
+        label: {
+          show: true, position: 'insideEndTop', distance: 4,
+          formatter: () => `${year ? '月均' : '日均'} ${formatLedgerAmount(average)}`,
+          color: props.isDark ? '#93c5fd' : '#a33861',
+          backgroundColor: props.isDark ? 'rgba(15, 23, 36, 0.86)' : 'rgba(255, 249, 252, 0.90)',
+          borderRadius: 4, padding: [2, 6], fontSize: 10, fontWeight: 700
+        },
+        lineStyle: { color: ink, type: 'dashed' },
+        data: average > 0 ? [{ yAxis: average }] : []
       }
     }]
   }

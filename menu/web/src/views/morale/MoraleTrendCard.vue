@@ -114,7 +114,7 @@ function renderChart() {
   chartInstance.setOption({
     backgroundColor: 'transparent',
     animationDuration: 360,
-    grid: { top: 20, right: 22, bottom: 28, left: 66, containLabel: false },
+    grid: { top: 38, right: 28, bottom: 28, left: 66, containLabel: false },
     tooltip: {
       trigger: 'axis',
       confine: true,
@@ -152,6 +152,17 @@ function renderChart() {
       symbol: 'circle',
       symbolSize: 7,
       data: props.points.map(point => Number(point.morale || 0)),
+      // 点位标签复用摘要格式，并允许窄屏自动隐藏相互遮挡的文字。
+      label: {
+        show: true,
+        position: 'top',
+        distance: 8,
+        color: props.isDark ? '#f1f5f9' : '#3d2432',
+        fontSize: 11,
+        fontWeight: 700,
+        formatter: ({ value }) => formatLedgerAmount(value)
+      },
+      labelLayout: { hideOverlap: true },
       lineStyle: { width: 3, color: lineColor, shadowColor: lineColor, shadowBlur: 10 },
       itemStyle: { color: lineColor, borderColor: props.isDark ? '#0f1724' : '#fff8fb', borderWidth: 2 },
       areaStyle: {
