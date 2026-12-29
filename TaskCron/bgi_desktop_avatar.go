@@ -2,8 +2,10 @@ package TaskCron
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,22 +16,87 @@ import (
 	"auto-bgi/control"
 	"auto-bgi/genshin/childsession"
 	"auto-bgi/genshin/maintenance"
+	"auto-bgi/genshin/sessiontask"
 )
 
 // errBgiDesktopAvatarDLLMissing 用于区分需要用户手动下载的 DLL 缺失情况。
 var errBgiDesktopAvatarDLLMissing = errors.New("BgiDesktopAvatar.dll 不存在")
 
+// bgiDesktopAvatarTaskOptions 保存「启动BGI桌面分身」任务的可选参数。
+type bgiDesktopAvatarTaskOptions struct {
+	CloseGenshin bool `json:"closeGenshin"`
+}
+
+// bgiDesktopAvatarOneDragonTaskOptions 保存「启动BGI桌面分身并一条龙」任务参数。
+type bgiDesktopAvatarOneDragonTaskOptions struct {
+	Name         string `json:"name"`
+	CloseGenshin bool   `json:"closeGenshin"`
+}
+
+// parseBgiDesktopAvatarTaskOptions 兼容空参数（默认不关闭原神）与严格 JSON 参数。
+func parseBgiDesktopAvatarTaskOptions(raw string) (bgiDesktopAvatarTaskOptions, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return bgiDesktopAvatarTaskOptions{}, nil
+	}
+	if !strings.HasPrefix(trimmed, "{") {
+		return bgiDesktopAvatarTaskOptions{}, errors.New("启动BGI桌面分身参数必须是留空或 JSON 对象（如 {\"closeGenshin\":false}）")
+	}
+	var options bgiDesktopAvatarTaskOptions
+	if err := decodeStrictJSONObject(trimmed, &options); err != nil {
+		return bgiDesktopAvatarTaskOptions{}, fmt.Errorf("解析启动BGI桌面分身参数失败: %w", err)
+	}
+	return options, nil
+}
+
+// parseBgiDesktopAvatarOneDragonTaskOptions 兼容旧版纯文本名称（默认不关闭原神）与新 JSON 参数。
+func parseBgiDesktopAvatarOneDragonTaskOptions(raw string) (bgiDesktopAvatarOneDragonTaskOptions, error) {
+	trimmed := strings.TrimSpace(raw)
+	var options bgiDesktopAvatarOneDragonTaskOptions
+	if strings.HasPrefix(trimmed, "{") {
+		if err := decodeStrictJSONObject(trimmed, &options); err != nil {
+			return bgiDesktopAvatarOneDragonTaskOptions{}, fmt.Errorf("解析启动BGI桌面分身并一条龙参数失败: %w", err)
+		}
+	} else {
+		options.Name = trimmed
+	}
+	name, _, err := sessiontask.NormalizeTargets(sessiontask.OneDragon, options.Name, nil)
+	if err != nil {
+		return bgiDesktopAvatarOneDragonTaskOptions{}, err
+	}
+	options.Name = name
+	return options, nil
+}
+
+// decodeStrictJSONObject 拒绝未知字段与尾随内容，避免参数拼写错误被静默忽略。
+func decodeStrictJSONObject(raw string, target any) error {
+	decoder := json.NewDecoder(strings.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(target); err != nil {
+		return err
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		return errors.New("JSON 参数包含多余内容")
+	}
+	return nil
+}
+
 // 保留可替换入口，便于验证重启顺序和互斥逻辑而不触发真实注销、杀进程或 UIA。
 var (
 	logoffChildSessionFunc       = childsession.Logoff
-	closeMainBetterGIFunc        = control.CloseBetterGIAndGenshin
+	closeMainBetterGIFunc        = control.CloseBetterGIOnly
+	closeMainGenshinFunc         = control.CloseGenshinClientsOnly
 	startBgiDesktopAvatarDLLFunc = control.StartBGIAndConnect
 	logoffBgiDesktopAvatarFunc   = logoffBgiDesktopAvatar
 	bgiRestartSettleDelay        = 500 * time.Millisecond
 )
 
 // runBgiDesktopAvatar 作为定时任务入口，与一条龙、注销及原神更新互斥。
-func runBgiDesktopAvatar() error {
+func runBgiDesktopAvatar(data string) error {
+	options, err := parseBgiDesktopAvatarTaskOptions(data)
+	if err != nil {
+		return err
+	}
 	select {
 	case bgiDesktopAvatarOneDragonGate <- struct{}{}:
 		defer func() { <-bgiDesktopAvatarOneDragonGate }()
@@ -45,12 +112,12 @@ func runBgiDesktopAvatar() error {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
-	return startBgiDesktopAvatar(ctx)
+	return startBgiDesktopAvatar(ctx, options.CloseGenshin)
 }
 
-// startBgiDesktopAvatar 依次执行前置校验、注销旧分身、关闭主桌面 BetterGI、重启并连接桌面分身。
+// startBgiDesktopAvatar 依次执行前置校验、注销旧分身、关闭主桌面 BetterGI（可选关闭原神）、重启并连接桌面分身。
 // 调用方须在外层持有 bgiDesktopAvatarOneDragonGate 与 maintenance 锁，避免与一条龙入口互锁。
-func startBgiDesktopAvatar(ctx context.Context) error {
+func startBgiDesktopAvatar(ctx context.Context, closeGenshin bool) error {
 	// BetterGIAddress 是设置中保存的安装目录，桌面分身入口直接调用其中的 BetterGI.exe。
 	betterGIRoot := strings.TrimSpace(config.Cfg.BetterGIAddress)
 	if betterGIRoot == "" {
@@ -93,10 +160,21 @@ func startBgiDesktopAvatar(ctx context.Context) error {
 		autoLog.Sugar.Infof("启动前已注销旧的BGI桌面分身子会话: SessionID=%d", logoffResult.SessionID)
 	}
 
-	// 步骤 2：关闭当前交互会话中的主桌面 BetterGI 和原神（含国服、国际服及启动器）。
+	// 步骤 2a：仅关闭当前交互会话的主桌面 BetterGI.exe，不连带结束原神。
 	if err := closeMainBetterGIFunc(ctx); err != nil {
-		return fmt.Errorf("启动前关闭 BetterGI 和原神失败: %w", err)
+		return fmt.Errorf("启动前关闭 BetterGI 失败: %w", err)
 	}
+
+	// 步骤 2b：仅当用户明确开启时尝试关闭主桌面原神与启动器，失败仅记录警告并继续。
+	if closeGenshin {
+		if err := closeMainGenshinFunc(ctx); err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			autoLog.Sugar.Warnf("启动前关闭主桌面原神或启动器失败，继续重启 BetterGI 并启动分身: %v", err)
+		}
+	}
+
 	if bgiRestartSettleDelay > 0 {
 		timer := time.NewTimer(bgiRestartSettleDelay)
 		select {

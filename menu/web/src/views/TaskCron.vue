@@ -373,6 +373,43 @@
                       message="页面会自动生成任务参数，无需手动填写 JSON。"
                     />
                   </div>
+                  <div v-else-if="isBgiDesktopAvatarTask" class="one-dragon-group-cron-fields">
+                    <div class="maa-cron-field">
+                      <span class="maa-field-label">启动前关闭主桌面原神</span>
+                      <div>
+                        <a-switch
+                          v-model:checked="bgiDesktopAvatarForm.closeGenshin"
+                          checked-children="关闭主桌面原神"
+                          un-checked-children="不关闭原神"
+                        />
+                      </div>
+                      <span class="maa-field-help">默认关闭；开启后将尝试一并关闭主桌面原神客户端与米哈游启动器，若关闭失败仅记录警告并继续。</span>
+                    </div>
+                  </div>
+                  <div v-else-if="isBgiDesktopAvatarOneDragonTask" class="one-dragon-group-cron-fields">
+                    <div class="maa-cron-field">
+                      <span class="maa-field-label">一条龙配置名称 <em>*</em></span>
+                      <a-auto-complete
+                        v-model:value="bgiDesktopAvatarForm.name"
+                        :options="oneDragonConfigOptions"
+                        placeholder="选择或填写 BetterGI 一条龙配置名称（无需 .json）"
+                        allow-clear
+                        class="pink-input"
+                        @focus="ensureOneDragonConfigs"
+                      />
+                    </div>
+                    <div class="maa-cron-field">
+                      <span class="maa-field-label">启动前关闭主桌面原神</span>
+                      <div>
+                        <a-switch
+                          v-model:checked="bgiDesktopAvatarForm.closeGenshin"
+                          checked-children="关闭主桌面原神"
+                          un-checked-children="不关闭原神"
+                        />
+                      </div>
+                      <span class="maa-field-help">默认关闭；开启后将尝试一并关闭主桌面原神客户端与米哈游启动器，若关闭失败仅记录警告并继续。</span>
+                    </div>
+                  </div>
                   <div v-else-if="isOneDragonGroupStatusTask" class="one-dragon-group-cron-fields">
                     <div class="maa-cron-field">
                       <span class="maa-field-label">一条龙配置 <em>*</em></span>
@@ -1456,6 +1493,15 @@ const scriptQueueOptions = computed(() => scriptQueues.value.map(queue => ({ // 
   label: `${queue.name}（${Array.isArray(queue.scripts) ? queue.scripts.length : 0} 个脚本）`
 })))
 
+const BGI_DESKTOP_AVATAR_TASK = '启动BGI桌面分身'
+const BGI_DESKTOP_AVATAR_ONE_DRAGON_TASK = '启动BGI桌面分身并一条龙'
+const isBgiDesktopAvatarTask = computed(() => formState.name === BGI_DESKTOP_AVATAR_TASK)
+const isBgiDesktopAvatarOneDragonTask = computed(() => formState.name === BGI_DESKTOP_AVATAR_ONE_DRAGON_TASK)
+const bgiDesktopAvatarForm = reactive({
+  name: '',
+  closeGenshin: false
+})
+
 const isOneDragonGroupStatusTask = computed(() => formState.name === '一条龙配置组开启/关闭')
 
 const isMysSignInTask = computed(() => formState.name === '米游社签到')
@@ -1752,6 +1798,9 @@ const compareTaskCronByNextTime = (a, b) => {
 }
 
 const formatTaskData = item => {
+  if (item?.name === BGI_DESKTOP_AVATAR_TASK || item?.name === BGI_DESKTOP_AVATAR_ONE_DRAGON_TASK) {
+    return formatBgiDesktopAvatarDescription(item.name, item.data)
+  }
   if (item?.name === '更新原神') return formatGenshinUpdateDescription(item.data)
   if (item?.name === BOT_COMMAND_TASK) return formatBotCommandDescription(item.data)
   if (item?.name === AI_MONITOR_TASK) return aiMonitorSummary(item.aiMonitor) // 卡片和悬浮提示共用公开内容。
@@ -2183,6 +2232,61 @@ const resetMaaCronForm = () => {
   maaAdvancedKeys.value = []
 }
 
+const parseBgiDesktopAvatarParam = (taskName, rawData) => {
+  const trimmed = String(rawData || '').trim()
+  if (!trimmed) {
+    return { name: '', closeGenshin: false }
+  }
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return {
+          name: taskName === BGI_DESKTOP_AVATAR_ONE_DRAGON_TASK ? String(parsed.name || '').trim() : '',
+          closeGenshin: Boolean(parsed.closeGenshin)
+        }
+      }
+    } catch (error) {
+      return { name: '', closeGenshin: false }
+    }
+  }
+  if (taskName === BGI_DESKTOP_AVATAR_ONE_DRAGON_TASK) {
+    return { name: trimmed, closeGenshin: false }
+  }
+  return { name: '', closeGenshin: false }
+}
+
+const resetBgiDesktopAvatarForm = () => {
+  Object.assign(bgiDesktopAvatarForm, { name: '', closeGenshin: false })
+}
+
+const syncBgiDesktopAvatarData = () => {
+  if (isBgiDesktopAvatarTask.value) {
+    formState.data = JSON.stringify({ closeGenshin: Boolean(bgiDesktopAvatarForm.closeGenshin) })
+    return
+  }
+  if (isBgiDesktopAvatarOneDragonTask.value) {
+    formState.data = JSON.stringify({
+      name: String(bgiDesktopAvatarForm.name || '').trim(),
+      closeGenshin: Boolean(bgiDesktopAvatarForm.closeGenshin)
+    })
+  }
+}
+
+const applyBgiDesktopAvatarData = (taskName, data) => {
+  const parsed = parseBgiDesktopAvatarParam(taskName, data)
+  Object.assign(bgiDesktopAvatarForm, parsed)
+  syncBgiDesktopAvatarData()
+}
+
+const formatBgiDesktopAvatarDescription = (taskName, data) => {
+  const parsed = parseBgiDesktopAvatarParam(taskName, data)
+  if (taskName === BGI_DESKTOP_AVATAR_TASK) {
+    return parsed.closeGenshin ? '启动前关闭主桌面原神' : '启动前保留主桌面原神'
+  }
+  return `${parsed.name || '未填一条龙'} · ${parsed.closeGenshin ? '关闭主桌面原神' : '保留主桌面原神'}`
+}
+
 const resetOneDragonGroupCronForm = () => {
   Object.assign(oneDragonGroupCronForm, { config: '', groups: [], enabled: true })
   oneDragonGroupItems.value = []
@@ -2397,9 +2501,17 @@ const handleTaskNameChange = name => {
   resetSessionActionForm()
   scriptQueueCronName.value = '' // 切换任务时清理旧的脚本队列选择。
   resetMaaCronForm()
+  resetBgiDesktopAvatarForm()
   resetOneDragonGroupCronForm()
   resetMysSignInCronForm()
   resetMoongazerArtifactForm()
+  if (name === BGI_DESKTOP_AVATAR_TASK) {
+    syncBgiDesktopAvatarData()
+  }
+  if (name === BGI_DESKTOP_AVATAR_ONE_DRAGON_TASK) {
+    syncBgiDesktopAvatarData()
+    fetchOneDragonConfigs({ silent: true })
+  }
   if (isMaaPipelineName(name)) {
     syncMaaCronData()
     loadMaaCronOptions()
@@ -2426,6 +2538,10 @@ const handleTaskNameChange = name => {
 
 watch(maaCronForm, () => {
   syncMaaCronData()
+}, { deep: true })
+
+watch(bgiDesktopAvatarForm, () => {
+  syncBgiDesktopAvatarData()
 }, { deep: true })
 
 watch(oneDragonGroupCronForm, () => {
@@ -2507,6 +2623,7 @@ const handleSubmitTask = async () => {
     return
   }
   syncMaaCronData()
+  syncBgiDesktopAvatarData()
   syncOneDragonGroupCronData()
   syncMysSignInCronData()
   syncMoongazerArtifactData()
@@ -2584,6 +2701,7 @@ const resetForm = () => {
   scriptQueueCronName.value = '' // 重置新建表单时清除脚本队列选择。
   resetSessionActionForm()
   resetMaaCronForm()
+  resetBgiDesktopAvatarForm()
   resetOneDragonGroupCronForm()
   resetMysSignInCronForm()
   resetMoongazerArtifactForm()
@@ -2616,6 +2734,11 @@ const startEdit = (record) => {
   } else if (isMaaPipelineName(record.name)) {
     applyMaaCronData(record.data || '')
     loadMaaCronOptions()
+  } else if (record.name === BGI_DESKTOP_AVATAR_TASK) {
+    applyBgiDesktopAvatarData(record.name, record.data || '')
+  } else if (record.name === BGI_DESKTOP_AVATAR_ONE_DRAGON_TASK) {
+    applyBgiDesktopAvatarData(record.name, record.data || '')
+    fetchOneDragonConfigs({ silent: true })
   } else if (record.name === '一条龙配置组开启/关闭') {
     applyOneDragonGroupCronData(record.data || '')
     fetchOneDragonConfigs({ silent: true })
@@ -2626,6 +2749,7 @@ const startEdit = (record) => {
     applyMoongazerArtifactData(record.data || '')
   } else {
     resetMaaCronForm()
+    resetBgiDesktopAvatarForm()
     resetOneDragonGroupCronForm()
     resetMysSignInCronForm()
     resetMoongazerArtifactForm()
@@ -2638,6 +2762,11 @@ const applyPreset = (spec) => {
 }
 
 const applyParamExample = () => {
+  if (isBgiDesktopAvatarOneDragonTask.value) {
+    bgiDesktopAvatarForm.name = selectedTaskMeta.value?.param_example || ''
+    syncBgiDesktopAvatarData()
+    return
+  }
   if (isGenshinUpdateTask.value) { applyGenshinUpdateData(selectedTaskMeta.value?.param_example || ''); return }
   if (isBotCommandTask.value) { applyBotCommandData(selectedTaskMeta.value?.param_example || ''); syncBotCommandData(); return }
   if (isZzzTask.value) { applyZzzCronData(selectedTaskMeta.value?.param_example || ''); return } // 示例参数同步到专用选项控件。
@@ -2717,6 +2846,16 @@ const getTaskDataError = () => {
     syncScriptQueueCronData() // 提交前同步最新选择值。
     if (!scriptQueueCronName.value) return '请选择凯瑟琳工坊中的队列' // 拒绝空队列名称。
     return '' // 队列名称有效时跳过通用文本校验。
+  }
+  if (isBgiDesktopAvatarTask.value) {
+    syncBgiDesktopAvatarData()
+    return ''
+  }
+  if (isBgiDesktopAvatarOneDragonTask.value) {
+    const name = String(bgiDesktopAvatarForm.name || '').trim()
+    if (!name) return '请选择或填写 BetterGI 一条龙配置名称'
+    syncBgiDesktopAvatarData()
+    return ''
   }
   if (isOneDragonGroupStatusTask.value) {
     const config = String(oneDragonGroupCronForm.config || '').trim()

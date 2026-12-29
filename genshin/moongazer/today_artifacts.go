@@ -1,11 +1,14 @@
 package moongazer
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -50,16 +53,19 @@ type goodTodayExport struct {
 	Player struct {
 		Nickname string `json:"nickname"`
 	} `json:"gi_player"`
-	Artifacts []struct {
-		GIGUID              string                          `json:"gi_guid"`
-		SetKey              string                          `json:"setKey"`
-		SlotKey             string                          `json:"slotKey"`
-		Rarity              int                             `json:"rarity"`
-		Level               int                             `json:"level"`
-		MainStatKey         string                          `json:"mainStatKey"`
-		Substats            []RecommendationArtifactSubStat `json:"substats"`
-		UnactivatedSubstats []RecommendationArtifactSubStat `json:"unactivatedSubstats"`
-	} `json:"artifacts"`
+	Artifacts []goodTodayArtifact `json:"artifacts"`
+}
+
+// goodTodayArtifact 供完整快照和批次新增记录共用。
+type goodTodayArtifact struct {
+	GIGUID              string                          `json:"gi_guid"`
+	SetKey              string                          `json:"setKey"`
+	SlotKey             string                          `json:"slotKey"`
+	Rarity              int                             `json:"rarity"`
+	Level               int                             `json:"level"`
+	MainStatKey         string                          `json:"mainStatKey"`
+	Substats            []RecommendationArtifactSubStat `json:"substats"`
+	UnactivatedSubstats []RecommendationArtifactSubStat `json:"unactivatedSubstats"`
 }
 
 var todayArtifactAllowedValues = map[string][]float64{
@@ -186,7 +192,73 @@ func loadValidTodayExport(ctx context.Context, store *Store, id int64) (goodToda
 	return goodTodayExport{}, false, nil
 }
 
-// DetectTodayArtifacts 按账号比较切日前最近有效快照与今日最新有效快照。
+// isEmptyOrNullRaw 将缺失字段和显式 null 都视为没有值。
+func isEmptyOrNullRaw(raw json.RawMessage) bool {
+	raw = bytes.TrimSpace(raw)
+	return len(raw) == 0 || string(raw) == "null"
+}
+
+// loadTodayBatchArtifacts 通过会话首份快照定位账号，不依赖该快照仍保留原文。
+func loadTodayBatchArtifacts(ctx context.Context, store *Store, startMs int64, filterUID int64) (map[int64]map[string]goodTodayArtifact, error) {
+	result := make(map[int64]map[string]goodTodayArtifact)
+	batches := store.tables["batches"]
+	if batches == nil || !store.tables["snapshots"]["session"] || !batches["id"] || !batches["at"] || !batches["session"] || !batches["changes"] {
+		return result, nil
+	}
+	// 同一 GUID 重复新增时，以时间及批次 ID 较晚的记录为准。
+	query := `SELECT b.changes, s.uid FROM batches b
+        JOIN snapshots s ON s.id = b.session
+        WHERE b.at >= ? AND b.changes IS NOT NULL AND s.uid IS NOT NULL AND s.uid > 0`
+	args := []any{startMs}
+	if filterUID > 0 {
+		query += " AND s.uid = ?"
+		args = append(args, filterUID)
+	}
+	rows, err := store.db.QueryContext(ctx, query+" ORDER BY b.at ASC, b.id ASC", args...)
+	if err != nil {
+		return nil, fmt.Errorf("查询望月今日批次失败：%w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var compressed []byte
+		var uid int64
+		if err := rows.Scan(&compressed, &uid); err != nil {
+			return nil, err
+		}
+		raw, err := inflateJSON(compressed)
+		if err != nil {
+			return nil, fmt.Errorf("读取望月今日批次失败：%w", err)
+		}
+		var changes []change
+		if err := json.Unmarshal(raw, &changes); err != nil {
+			return nil, fmt.Errorf("解析望月今日批次失败：%w", err)
+		}
+		// 只接收整件新增，排除删除、替换以及强化产生的字段变化。
+		for _, c := range changes {
+			if len(c.Path) != 2 || c.Path[0] != "artifacts" || !isEmptyOrNullRaw(c.Before) || isEmptyOrNullRaw(c.After) {
+				continue
+			}
+			var art goodTodayArtifact
+			if err := json.Unmarshal(c.After, &art); err != nil {
+				return nil, fmt.Errorf("解析望月批次新增圣遗物失败：%w", err)
+			}
+			guid := strings.TrimSpace(art.GIGUID)
+			if guid == "" {
+				guid = strings.TrimSpace(c.Path[1])
+			}
+			if guid == "" {
+				continue
+			}
+			if result[uid] == nil {
+				result[uid] = make(map[string]goodTodayArtifact)
+			}
+			result[uid][guid] = art
+		}
+	}
+	return result, rows.Err()
+}
+
+// DetectTodayArtifacts 按账号合并今日批次新增和快照差集，仅推送最新背包中的胚子。
 func DetectTodayArtifacts(ctx context.Context, configDB *sql.DB, options TodayArtifactOptions, now time.Time) (TodayArtifactResult, error) {
 	if err := ValidateTodayArtifactOptions(options); err != nil {
 		return TodayArtifactResult{}, err
@@ -200,7 +272,12 @@ func DetectTodayArtifacts(ctx context.Context, configDB *sql.DB, options TodayAr
 		return TodayArtifactResult{}, err
 	}
 	defer store.Close()
-	snapshots, err := store.Snapshots(ctx)
+	// 旧库缺少批次摘要列时，仅在列举快照时关闭虚拟快照，增量查询仍使用原表结构。
+	snapshotStore := store
+	if b := store.tables["batches"]; b != nil && b.require("batches", "id", "at", "session", "characters", "weapons", "artifacts", "materials", "mora", "primogems") != nil {
+		snapshotStore = &Store{db: store.db, tables: map[string]tableColumns{"snapshots": store.tables["snapshots"]}}
+	}
+	snapshots, err := snapshotStore.Snapshots(ctx)
 	if err != nil {
 		return TodayArtifactResult{}, err
 	}
@@ -214,14 +291,26 @@ func DetectTodayArtifacts(ctx context.Context, configDB *sql.DB, options TodayAr
 		}
 		byUID[*snap.UID] = append(byUID[*snap.UID], snap)
 	}
-	result := TodayArtifactResult{Matched: []TodayArtifact{}}
-	uids := make([]int64, 0, len(byUID))
-	for uid := range byUID {
-		uids = append(uids, uid)
+	batchByUID, err := loadTodayBatchArtifacts(ctx, store, startMs, options.UID)
+	if err != nil {
+		return TodayArtifactResult{}, err
 	}
-	sort.Slice(uids, func(i, j int) bool { return uids[i] < uids[j] })
+	// 即使某个账号的原文已全部清理，也要统计其当日批次。
+	for uid := range batchByUID {
+		if _, ok := byUID[uid]; !ok {
+			byUID[uid] = nil
+		}
+	}
+	result := TodayArtifactResult{Matched: []TodayArtifact{}}
+	uids := slices.Sorted(maps.Keys(byUID))
 	// 仅在诊断中展示本地时间和脱敏账号。
 	formatTime := func(s *Snapshot) string { return time.UnixMilli(s.TakenAt).Local().Format("2006-01-02 15:04:05") }
+	formatSnapshot := func(s *Snapshot) string {
+		if s == nil {
+			return "=无"
+		}
+		return fmt.Sprintf("(id=%d, at=%s)", s.ID, formatTime(s))
+	}
 	for _, uid := range uids {
 		masked := maskTodayArtifactUID(uid)
 		snaps := byUID[uid]
@@ -239,62 +328,89 @@ func DetectTodayArtifacts(ctx context.Context, configDB *sql.DB, options TodayAr
 				break
 			}
 		}
-		if latestSnap == nil {
-			result.Diagnostics = append(result.Diagnostics, fmt.Sprintf("UID %s：今日(04:00起)无有效完整快照，跳过", masked))
+		latestByGUID := make(map[string]goodTodayArtifact, len(latest.Artifacts))
+		if latestSnap != nil {
+			for _, art := range latest.Artifacts {
+				if guid := strings.TrimSpace(art.GIGUID); guid != "" {
+					latestByGUID[guid] = art
+				}
+			}
+			// 优先使用切日前最近的有效快照，保留今日首次同步已包含的新增件。
+			for _, snap := range snaps[cut:] {
+				export, ok, err := loadValidTodayExport(ctx, store, snap.ID)
+				if err != nil {
+					return TodayArtifactResult{}, err
+				}
+				if ok {
+					baselineSnap, baseline = snap, export
+					break
+				}
+			}
+			// 无历史基准时从今日最早快照回退，最新快照及其之后的记录已检查过。
+			for i := cut - 1; baselineSnap == nil && i >= 0; i-- {
+				snap := snaps[i]
+				if snap.ID == latestSnap.ID {
+					break
+				}
+				export, ok, err := loadValidTodayExport(ctx, store, snap.ID)
+				if err != nil {
+					return TodayArtifactResult{}, err
+				}
+				if ok {
+					baselineSnap, baseline = snap, export
+				}
+			}
+		}
+		// 批次保留早间收获，最新快照覆盖强化后的属性。
+		batchNewCount, diffNewCount := len(batchByUID[uid]), 0
+		addedByGUID := make(map[string]goodTodayArtifact, batchNewCount)
+		for guid, art := range batchByUID[uid] {
+			if current, ok := latestByGUID[guid]; ok {
+				art = current
+			}
+			addedByGUID[guid] = art
+		}
+		// 快照差集补充离线或手机端收获，诊断单独记录去重前的差集数量。
+		if latestSnap != nil && baselineSnap != nil {
+			old := make(map[string]bool, len(baseline.Artifacts))
+			for _, artifact := range baseline.Artifacts {
+				if guid := strings.TrimSpace(artifact.GIGUID); guid != "" {
+					old[guid] = true
+				}
+			}
+			for _, artifact := range latest.Artifacts {
+				guid := strings.TrimSpace(artifact.GIGUID)
+				if guid == "" || old[guid] {
+					continue
+				}
+				diffNewCount++
+				if _, exists := addedByGUID[guid]; !exists {
+					addedByGUID[guid] = artifact
+				}
+			}
+		}
+		if latestSnap == nil && len(addedByGUID) == 0 {
+			result.Diagnostics = append(result.Diagnostics, fmt.Sprintf("UID %s：今日(04:00起)无有效完整快照且无批次新增，跳过", masked))
 			continue
 		}
-		// 优先使用切日前最近的有效快照，保留今日首次同步已包含的新增件。
-		for _, snap := range snaps[cut:] {
-			export, ok, err := loadValidTodayExport(ctx, store, snap.ID)
-			if err != nil {
-				return TodayArtifactResult{}, err
-			}
-			if ok {
-				baselineSnap, baseline = snap, export
-				break
-			}
-		}
-		// 无历史基准时从今日最早快照回退，最新快照及其之后的记录已检查过。
-		for i := cut - 1; baselineSnap == nil && i >= 0; i-- {
-			snap := snaps[i]
-			if snap.ID == latestSnap.ID {
-				break
-			}
-			export, ok, err := loadValidTodayExport(ctx, store, snap.ID)
-			if err != nil {
-				return TodayArtifactResult{}, err
-			}
-			if ok {
-				baselineSnap, baseline = snap, export
-			}
-		}
-		if baselineSnap == nil {
-			result.Diagnostics = append(result.Diagnostics, fmt.Sprintf("UID %s：仅有单份今日快照(id=%d, at=%s)且无历史基准快照，跳过", masked, latestSnap.ID, formatTime(latestSnap)))
+		if baselineSnap == nil && len(addedByGUID) == 0 {
+			result.Diagnostics = append(result.Diagnostics, fmt.Sprintf("UID %s：仅有单份今日快照(id=%d, at=%s)且无历史基准快照与批次新增，跳过", masked, latestSnap.ID, formatTime(latestSnap)))
 			continue
 		}
-		// 以非空 GUID 求差集，全星级数量仅用于诊断。
+		// 按 GUID 稳定输出，已消耗的五星只计入收获总数。
 		nickname := strings.TrimSpace(latest.Player.Nickname)
 		accountNew5, accountNewAll, accountMatched := 0, 0, 0
-		old := make(map[string]bool, len(baseline.Artifacts))
-		for _, artifact := range baseline.Artifacts {
-			if guid := strings.TrimSpace(artifact.GIGUID); guid != "" {
-				old[guid] = true
-			}
-		}
-		for _, artifact := range latest.Artifacts {
-			guid := strings.TrimSpace(artifact.GIGUID)
-			if guid == "" || old[guid] {
-				continue
-			}
+		for _, guid := range slices.Sorted(maps.Keys(addedByGUID)) {
 			accountNewAll++
 			result.TotalNewAll++
-			if artifact.Rarity != 5 {
+			if addedByGUID[guid].Rarity != 5 {
 				continue
 			}
 			// 五星件数包含未命中的圣遗物，命中项保留待激活词条。
 			accountNew5++
 			result.TotalNew++
-			if todayArtifactMatches(artifact.Substats, artifact.UnactivatedSubstats, options.Substats) {
+			artifact, inLatest := latestByGUID[guid]
+			if latestSnap != nil && inLatest && todayArtifactMatches(artifact.Substats, artifact.UnactivatedSubstats, options.Substats) {
 				result.Matched = append(result.Matched, TodayArtifact{
 					UID: uid, Nickname: nickname, SetKey: artifact.SetKey, SlotKey: artifact.SlotKey,
 					Rarity: artifact.Rarity, Level: artifact.Level, MainStat: artifact.MainStatKey,
@@ -304,8 +420,8 @@ func DetectTodayArtifacts(ctx context.Context, configDB *sql.DB, options TodayAr
 				accountMatched++
 			}
 		}
-		result.Diagnostics = append(result.Diagnostics, fmt.Sprintf("UID %s：baseline(id=%d, at=%s) -> latest(id=%d, at=%s)，新增五星=%d，全部新增=%d，命中=%d",
-			masked, baselineSnap.ID, formatTime(baselineSnap), latestSnap.ID, formatTime(latestSnap), accountNew5, accountNewAll, accountMatched))
+		result.Diagnostics = append(result.Diagnostics, fmt.Sprintf("UID %s：baseline%s -> latest%s，batches新增=%d，差集新增=%d，合并五星=%d，全部新增=%d，命中=%d",
+			masked, formatSnapshot(baselineSnap), formatSnapshot(latestSnap), batchNewCount, diffNewCount, accountNew5, accountNewAll, accountMatched))
 	}
 	return result, nil
 }

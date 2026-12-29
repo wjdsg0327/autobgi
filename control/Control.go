@@ -148,12 +148,31 @@ func CloseSoftwareForUpdate() error {
 	return closeSoftware(true)
 }
 
-// CloseBetterGIAndGenshin 关闭当前交互会话中的 BetterGI、原神客户端及启动器，不弹出 UAC。
-func CloseBetterGIAndGenshin(ctx context.Context) error {
-	processNames := []string{"BetterGI.exe", "YuanShen.exe", "GenshinImpact.exe", "HYP.exe"}
+// CloseBetterGIOnly 仅关闭当前交互会话中的 BetterGI.exe，不结束原神子进程且不弹出 UAC。
+func CloseBetterGIOnly(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if !CheckProcessRunning("BetterGI.exe") {
+		if autoLog.Sugar != nil {
+			autoLog.Sugar.Info("未发现 BetterGI.exe 进程，无需关闭")
+		}
+		return nil
+	}
+	if err := closeProcess("BetterGI.exe", false, false); err != nil {
+		return fmt.Errorf("%w（若 BetterGI 以管理员身份运行，请以管理员身份运行 ABGI）", err)
+	}
+	return nil
+}
+
+// CloseGenshinClientsOnly 尝试关闭当前交互会话中的原神客户端与米哈游启动器，不弹出 UAC。
+func CloseGenshinClientsOnly(ctx context.Context) error {
+	processNames := []string{"YuanShen.exe", "GenshinImpact.exe", "HYP.exe"}
+	var errs []error
 	for _, processName := range processNames {
 		if err := ctx.Err(); err != nil {
-			return err
+			errs = append(errs, err)
+			return errors.Join(errs...)
 		}
 		if !CheckProcessRunning(processName) {
 			if autoLog.Sugar != nil {
@@ -162,10 +181,10 @@ func CloseBetterGIAndGenshin(ctx context.Context) error {
 			continue
 		}
 		if err := closeProcess(processName, false, true); err != nil {
-			return fmt.Errorf("%w（若 %s 以管理员身份运行，请以管理员身份运行 ABGI）", err, processName)
+			errs = append(errs, fmt.Errorf("%w（若 %s 以管理员身份运行，请以管理员身份运行 ABGI）", err, processName))
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // closeSoftware 按当前配置关闭 BetterGI；设置为不关闭原神时保留 BetterGI 启动的原神子进程。

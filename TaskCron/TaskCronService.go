@@ -198,8 +198,8 @@ func AtOnceRun(c *gin.Context) {
 		return
 	}
 
-	// 更新、日志清理和分身一条龙都先校验参数，错误输入在受理前直接返回。
-	if typeName == genshinUpdateTaskName || typeName == genshinPreloadTaskName || typeName == bgiLogCleanupTaskName || typeName == bgiDesktopAvatarOneDragonTaskName || typeName == moongazerTodayArtifactTaskName {
+	// 更新、日志清理和桌面分身任务都先校验参数，错误输入在受理前直接返回。
+	if typeName == genshinUpdateTaskName || typeName == genshinPreloadTaskName || typeName == bgiLogCleanupTaskName || typeName == bgiDesktopAvatarTaskName || typeName == bgiDesktopAvatarOneDragonTaskName || typeName == moongazerTodayArtifactTaskName {
 		if err := validateTaskCronDataForSave(typeName, data); err != nil {
 			c.String(400, "任务参数错误: %v", err)
 			return

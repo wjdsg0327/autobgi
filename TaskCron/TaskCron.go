@@ -433,18 +433,18 @@ var TaskCronParamMetas = map[string]TaskCronParamMeta{
 		ParamPlaceholder: "通常留空",
 		ParamTip:         "触发后备份 BetterGI 的 User 目录。",
 	},
-	// 提醒用户准备群文件 DLL，并说明重启流程与目录位置。
+	// 提醒用户准备群文件 DLL，并说明默认保留主桌面原神及可选开关。
 	bgiDesktopAvatarTaskName: {
 		ParamPlaceholder: "通常留空",
-		ParamTip:         "触发时会先注销已有的 BetterGI 桌面分身、关闭当前会话的 BetterGI 和原神，再重新启动 BetterGI 并连接桌面分身。首次使用前请去群里下载 BgiDesktopAvatar.dll，放到 ABGI 程序目录下的 bin 文件夹中；如遇权限不足请以管理员身份运行 ABGI。",
+		ParamTip:         "默认仅注销旧分身并重启当前会话 BetterGI（不关闭主桌面原神）；可在下方开关中选择是否一并关闭主桌面原神与米哈游启动器（关闭原神失败时仅记录警告并继续）。首次使用前请去群里下载 BgiDesktopAvatar.dll，放到 ABGI 程序目录下的 bin 文件夹中；如遇权限不足请以管理员身份运行 ABGI。",
 	},
-	// 分身一条龙使用独立任务入口，只接收配置名称，不接收路径或命令行参数。
+	// 分身一条龙使用独立任务入口，只接收配置名称与可选关闭原神开关。
 	bgiDesktopAvatarOneDragonTaskName: {
 		ParamRequired:    true,
 		ParamPlaceholder: "填写 BetterGI 中的一条龙配置名称",
 		ParamFormat:      "一条龙名称",
 		ParamExample:     "每日一条龙",
-		ParamTip:         "请以管理员身份运行 ABGI。只填名称，不需要带 .json。触发时会先注销已有桌面分身并关闭当前会话的 BetterGI 和原神，再重新启动 BetterGI 并连接桌面分身，最后重启分身中的 BetterGI 传入一条龙参数。首次使用请将 BgiDesktopAvatar.dll 放到 ABGI 程序目录下的 bin 文件夹，程序不会自动下载 DLL。",
+		ParamTip:         "请以管理员身份运行 ABGI。选择或填写一条龙配置名称（不需要带 .json），默认重启当前会话 BetterGI 且不关闭主桌面原神；可在下方开关中选择是否一并关闭主桌面原神与米哈游启动器（关闭原神失败时仅记录警告并继续）。首次使用请将 BgiDesktopAvatar.dll 放到 ABGI 程序目录下的 bin 文件夹，程序不会自动下载 DLL。",
 	},
 	// 注销只操作系统确认属于当前 ABGI 用户的 BetterGI 子会话。
 	bgiDesktopAvatarLogoffTaskName: {
@@ -853,10 +853,10 @@ func InitTaskCron() {
 		control.CloseSoftware()
 		control.CloseYuanShen()
 	}
-	// 注册使用群文件 DLL 启动 BetterGI 桌面分身的无参数任务。
-	Task[bgiDesktopAvatarTaskName] = func(string) {
-		autoLog.Sugar.Infof("定时任务启动：%s-现在时间:%s", bgiDesktopAvatarTaskName, time.Now().Format("15:04:05"))
-		if err := runBgiDesktopAvatar(); err != nil {
+	// 注册使用群文件 DLL 启动 BetterGI 桌面分身的任务，支持按任务选择是否关闭主桌面原神。
+	Task[bgiDesktopAvatarTaskName] = func(data string) {
+		autoLog.Sugar.Infof("定时任务启动：%s-现在时间:%s 参数:[%s]", bgiDesktopAvatarTaskName, time.Now().Format("15:04:05"), strings.TrimSpace(data))
+		if err := runBgiDesktopAvatar(data); err != nil {
 			autoLog.Sugar.Errorf("%s失败: %v", bgiDesktopAvatarTaskName, err)
 			go Notice.SentText(fmt.Sprintf("%s失败: %v", bgiDesktopAvatarTaskName, err), config.Cfg.Notice.Type)
 			return
@@ -872,7 +872,11 @@ func InitTaskCron() {
 			go Notice.SentText(fmt.Sprintf("%s失败: %v", bgiDesktopAvatarOneDragonTaskName, err), config.Cfg.Notice.Type)
 			return
 		}
-		autoLog.Sugar.Infof("BGI桌面分身的新进程及一条龙启动参数已核验: 配置=[%s]；不代表游戏内任务已执行或完成", data)
+		displayName := data
+		if options, err := parseBgiDesktopAvatarOneDragonTaskOptions(data); err == nil {
+			displayName = options.Name
+		}
+		autoLog.Sugar.Infof("BGI桌面分身的新进程及一条龙启动参数已核验: 配置=[%s]；不代表游戏内任务已执行或完成", displayName)
 	}
 	// 注销系统确认的当前用户子会话，并区分无分身与实际注销结果。
 	Task[bgiDesktopAvatarLogoffTaskName] = func(string) {

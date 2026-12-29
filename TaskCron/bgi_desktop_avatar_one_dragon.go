@@ -22,12 +22,13 @@ import (
 var bgiDesktopAvatarOneDragonGate = make(chan struct{}, 1)
 
 // startBgiDesktopAvatarOneDragon 只适配宿主配置、原生连接和计划任务，不复用主实例一条龙入口。
-func startBgiDesktopAvatarOneDragon(configName string) error {
+func startBgiDesktopAvatarOneDragon(data string) error {
 	// 参数和权限必须在调用 DLL 前检查，拒绝无效名称或无法管理高权限分身的请求。
-	name, _, err := sessiontask.NormalizeTargets(sessiontask.OneDragon, configName, nil)
+	options, err := parseBgiDesktopAvatarOneDragonTaskOptions(data)
 	if err != nil {
 		return err
 	}
+	name := options.Name
 	if !windows.GetCurrentProcessToken().IsElevated() {
 		return errors.New("请以管理员身份运行 ABGI，再启动桌面分身一条龙")
 	}
@@ -55,7 +56,7 @@ func startBgiDesktopAvatarOneDragon(configName string) error {
 	defer release()
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 	defer cancel()
-	if err := startBgiDesktopAvatar(ctx); err != nil {
+	if err := startBgiDesktopAvatar(ctx, options.CloseGenshin); err != nil {
 		return err
 	}
 
