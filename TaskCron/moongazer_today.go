@@ -20,7 +20,7 @@ const moongazerTodayArtifactTaskName = "望月今日胚子检测"
 // 单独保留渲染和发送入口，方便验证图片失败后的回退行为。
 var (
 	sendMoongazerTodayImageFunc   = Notice.SendImage
-	renderMoongazerTodayImageFunc = moongazer.RenderTodayArtifactNotificationImage
+	renderMoongazerTodayImageFunc = moongazer.RenderTodayArtifactNotificationImageWithTheme
 	sentMoongazerTodayTextFunc    = sendMoongazerTodayPlainText
 )
 
@@ -91,8 +91,8 @@ func runMoongazerTodayArtifactWithMark(data string, mark string) {
 						autoLog.Sugar.Infof("望月今日胚子检测[定时/手动]: %s", line)
 					}
 				}
-				// 原图直接投递，任一阶段失败仅补发一次文字。
-				picture, ext, imageErr := renderMoongazerTodayImageFunc(options, result, mark, time.Now())
+				// 按当前网页主题渲染并投递原图，任一阶段失败仅补发一次文字。
+				picture, ext, imageErr := renderMoongazerTodayImageFunc(options, result, mark, time.Now(), config.NormalizeWebTheme(config.Cfg.WebTheme))
 				if imageErr == nil {
 					imageErr = moongazer.SendTodayArtifactImage(picture, ext, sendMoongazerTodayImageFunc)
 				}

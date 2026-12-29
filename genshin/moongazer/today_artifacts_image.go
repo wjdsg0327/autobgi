@@ -47,27 +47,230 @@ func loadTodayFont() {
 	}
 }
 
-// 卡片统一使用的深色鎏金调色板。
-const (
-	todayBgTop     = 0x0D1322
-	todayBgMid     = 0x161F34
-	todayBgBot     = 0x0F1525
-	todayGold      = 0xF6D386
-	todayGoldDeep  = 0xD8A852
-	todayHit       = 0xFFE294
-	todayWhite     = 0xF5F8FF
-	todaySubWhite  = 0xC7D2E6
-	todayMuted     = 0x8F9DB8
-	todayFooterInk = 0x7B89A6
-	todayPending   = 0x8594B0
-	todayCardTop   = 0x1F2940
-	todayCardBot   = 0x172033
-	todayBorder    = 0x324161
-)
+// todayPalette 集中管理通知图配色和透明度，两种主题共用同一套布局。
+type todayPalette struct {
+	// 画布与顶部装饰
+	bgTop, bgMid, bgBot int
+	glowLeft            int
+	glowLeftAlpha       float64
+	glowRight           int
+	glowRightAlpha      float64
+	sparkleA            int
+	sparkleAAlpha       float64
+	sparkleB            int
+	sparkleBAlpha       float64
+	sparkleC            int
+	sparkleCAlpha       float64
+	topBar              int
+	topBarAlpha         float64
+
+	// 品牌与状态胶囊
+	brandTop, brandBot, brandStroke       int
+	brandText                             int
+	title                                 int
+	totalTop, totalBot, totalStroke       int
+	totalText                             int
+	hitPillTop, hitPillBot, hitPillStroke int
+	hitPillText                           int
+
+	// 备注与检测条件
+	noteTop, noteBot, noteStroke int
+	noteBarTop, noteBarBot       int
+	noteText                     int
+	condTop, condBot, condStroke int
+	condText                     int
+
+	// 卡片阴影与容器
+	shadowRGB                    color.RGBA
+	shadowAlpha1, shadowAlpha2   float64
+	cardTop, cardBot, cardStroke int
+	cardHighlight                int
+	cardHighlightAlpha           float64
+
+	// 五星图标与托带
+	iconTop, iconBot, iconStroke int
+	iconGlow                     int
+	iconGlowAlpha                float64
+	iconPlaceholder              int
+	iconTrayRGB                  color.RGBA
+	iconStar                     int
+
+	// 卡片文字与等级
+	setName                         int
+	slotName                        int
+	levelTop, levelBot, levelStroke int
+	levelText                       int
+	accountText                     int
+
+	// 主词条
+	mainTop, mainBot, mainStroke int
+	mainBarTop, mainBarBot       int
+	mainLabel                    int
+	mainValue                    int
+
+	// 副词条与待激活标签
+	statNormal                            int
+	statPending                           int
+	statHit                               int
+	statHitTop, statHitBot, statHitStroke int
+	statHitBarTop, statHitBarBot          int
+	tagBg, tagStroke, tagText             int
+	tagHitBg, tagHitStroke, tagHitText    int
+
+	// 空状态与新月
+	emptyTop, emptyBot         int
+	emptyLine1                 int
+	emptyDivider               int
+	emptyLine2                 int
+	crescentGlow               int
+	crescentGlowAlpha          float64
+	crescentStart, crescentEnd int
+	crescentSparkleA           int
+	crescentSparkleB           int
+
+	// 页脚
+	footerLine int
+	footerText int
+}
+
+// 深色鎏金，沿用原通知图的全部色值。
+var todayDarkPalette = todayPalette{
+	bgTop: 0x0D1322, bgMid: 0x161F34, bgBot: 0x0F1525,
+	glowLeft: 0x8F6B2E, glowLeftAlpha: 0.14,
+	glowRight: 0x3B5E99, glowRightAlpha: 0.15,
+	sparkleA: 0xF6D386, sparkleAAlpha: 0.26,
+	sparkleB: 0xC8D8F5, sparkleBAlpha: 0.20,
+	sparkleC: 0xF6D386, sparkleCAlpha: 0.18,
+	topBar: 0xF6D386, topBarAlpha: 0.88,
+
+	brandTop: 0x3D2E16, brandBot: 0x2D2111, brandStroke: 0xD8A852,
+	brandText: 0xF8DA90,
+	title:     0xF6D386,
+	totalTop:  0x23314B, totalBot: 0x1B263B, totalStroke: 0x3A4F75,
+	totalText:  0xF6D386,
+	hitPillTop: 0x4A3617, hitPillBot: 0x352610, hitPillStroke: 0xD8A852,
+	hitPillText: 0xFFE393,
+
+	noteTop: 0x3D2D16, noteBot: 0x2E2212, noteStroke: 0xC7933E,
+	noteBarTop: 0xF6D386, noteBarBot: 0xD8A852,
+	noteText: 0xF8DA90,
+	condTop:  0x182236, condBot: 0x141D2E, condStroke: 0x2B3956,
+	condText: 0xC7D2E6,
+
+	shadowRGB:    color.RGBA{4, 7, 14, 255},
+	shadowAlpha1: 0.28, shadowAlpha2: 0.22,
+	cardTop: 0x1F2940, cardBot: 0x172033, cardStroke: 0x324161,
+	cardHighlight: 0xF6D386, cardHighlightAlpha: 0.72,
+
+	iconTop: 0x6F4819, iconBot: 0xC8943E, iconStroke: 0xF2CE82,
+	iconGlow: 0xFFF0BE, iconGlowAlpha: 0.20,
+	iconPlaceholder: 0xF5F8FF,
+	iconTrayRGB:     color.RGBA{18, 12, 6, 255},
+	iconStar:        0xFFE393,
+
+	setName:  0xF5F8FF,
+	slotName: 0xF6D386,
+	levelTop: 0x2E3E5C, levelBot: 0x25324B, levelStroke: 0x4A608A,
+	levelText:   0xF6D386,
+	accountText: 0x8F9DB8,
+
+	mainTop: 0x273552, mainBot: 0x1F2B44, mainStroke: 0x3A4E74,
+	mainBarTop: 0xF6D386, mainBarBot: 0xD8A852,
+	mainLabel: 0x8F9DB8,
+	mainValue: 0xFFE294,
+
+	statNormal:  0xF5F8FF,
+	statPending: 0x8594B0,
+	statHit:     0xFFE294,
+	statHitTop:  0x332A1A, statHitBot: 0x292216, statHitStroke: 0x6A5126,
+	statHitBarTop: 0xF6D386, statHitBarBot: 0xD8A852,
+	tagBg: 0x232F46, tagStroke: 0x3A4A68, tagText: 0x8FA0BF,
+	tagHitBg: 0x3D3018, tagHitStroke: 0x8D6B2F, tagHitText: 0xF6D386,
+
+	emptyTop: 0x1E283D, emptyBot: 0x161F31,
+	emptyLine1:   0xF6D386,
+	emptyDivider: 0xD8A852,
+	emptyLine2:   0xC7D2E6,
+	crescentGlow: 0xCFA04B, crescentGlowAlpha: 0.16,
+	crescentStart: 0xFCE7AC, crescentEnd: 0xC9953F,
+	crescentSparkleA: 0xFFF0C2,
+	crescentSparkleB: 0xF6D386,
+
+	footerLine: 0x3D4F72,
+	footerText: 0x7B89A6,
+}
+
+// 明亮樱花粉白，与默认网页主题一致。
+var todayPinkPalette = todayPalette{
+	bgTop: 0xFFF5F9, bgMid: 0xFFE9F2, bgBot: 0xFFF0F6,
+	glowLeft: 0xFFB3D1, glowLeftAlpha: 0.24,
+	glowRight: 0xFFD6E7, glowRightAlpha: 0.28,
+	sparkleA: 0xEB2F96, sparkleAAlpha: 0.22,
+	sparkleB: 0xF783AC, sparkleBAlpha: 0.24,
+	sparkleC: 0xEB2F96, sparkleCAlpha: 0.16,
+	topBar: 0xEB2F96, topBarAlpha: 0.85,
+
+	brandTop: 0xFFE4EF, brandBot: 0xFFD6E7, brandStroke: 0xFF85C0,
+	brandText: 0xC41D7F,
+	title:     0xC41D7F,
+	totalTop:  0xFFFFFF, totalBot: 0xFFF5F9, totalStroke: 0xFFADD2,
+	totalText:  0xC41D7F,
+	hitPillTop: 0xFF4D94, hitPillBot: 0xEB2F96, hitPillStroke: 0xD92684,
+	hitPillText: 0xFFFFFF,
+
+	noteTop: 0xFFF0F6, noteBot: 0xFFE6F0, noteStroke: 0xFF85C0,
+	noteBarTop: 0xEB2F96, noteBarBot: 0xD92684,
+	noteText: 0xB81D73,
+	condTop:  0xFFFFFF, condBot: 0xFFF8FB, condStroke: 0xFFD6E7,
+	condText: 0x5C3B4E,
+
+	shadowRGB:    color.RGBA{196, 118, 152, 255},
+	shadowAlpha1: 0.12, shadowAlpha2: 0.09,
+	cardTop: 0xFFFFFF, cardBot: 0xFFF9FC, cardStroke: 0xFFD6E7,
+	cardHighlight: 0xF759AB, cardHighlightAlpha: 0.72,
+
+	iconTop: 0x9A6623, iconBot: 0xDFA94D, iconStroke: 0xE8BA62,
+	iconGlow: 0xFFF3C8, iconGlowAlpha: 0.18,
+	iconPlaceholder: 0xFFFFFF,
+	iconTrayRGB:     color.RGBA{38, 22, 10, 255},
+	iconStar:        0xFFE8A3,
+
+	setName:  0x3D2233,
+	slotName: 0xD92684,
+	levelTop: 0xFFF0F6, levelBot: 0xFFE4EF, levelStroke: 0xFFADD2,
+	levelText:   0xC41D7F,
+	accountText: 0x8C6B7F,
+
+	mainTop: 0xFFF4F9, mainBot: 0xFFECF4, mainStroke: 0xFFD6E7,
+	mainBarTop: 0xEB2F96, mainBarBot: 0xD92684,
+	mainLabel: 0x8C6B7F,
+	mainValue: 0xC41D7F,
+
+	statNormal:  0x3D2233,
+	statPending: 0x9B7F90,
+	statHit:     0xC41D7F,
+	statHitTop:  0xFFEBF3, statHitBot: 0xFFE0EE, statHitStroke: 0xFF9CC9,
+	statHitBarTop: 0xEB2F96, statHitBarBot: 0xD92684,
+	tagBg: 0xF8ECF2, tagStroke: 0xE8C8D8, tagText: 0x8E6E81,
+	tagHitBg: 0xFFD6E7, tagHitStroke: 0xF759AB, tagHitText: 0xC41D7F,
+
+	emptyTop: 0xFFFFFF, emptyBot: 0xFFF9FC,
+	emptyLine1:   0xC41D7F,
+	emptyDivider: 0xFFADD2,
+	emptyLine2:   0x6E4E61,
+	crescentGlow: 0xFFB3D1, crescentGlowAlpha: 0.28,
+	crescentStart: 0xFF85C0, crescentEnd: 0xEB2F96,
+	crescentSparkleA: 0xFFE393,
+	crescentSparkleB: 0xFF9CC9,
+
+	footerLine: 0xF5C2D9,
+	footerText: 0x9A7B8E,
+}
 
 type todayCanvas struct {
 	*image.RGBA
 	title, name, body, small, tiny font.Face
+	palette                        todayPalette
 }
 
 func todayRGB(c int) color.RGBA { return color.RGBA{uint8(c >> 16), uint8(c >> 8), uint8(c), 255} }
@@ -83,7 +286,7 @@ func todayMix(a, b color.RGBA, t float64) color.RGBA {
 	return color.RGBA{mix(a.R, b.R), mix(a.G, b.G), mix(a.B, b.B), 255}
 }
 
-func (c todayCanvas) blend(x, y int, col color.RGBA, alpha float64) {
+func (c *todayCanvas) blend(x, y int, col color.RGBA, alpha float64) {
 	if alpha <= 0 || x < 0 || y < 0 || x >= c.Bounds().Dx() || y >= c.Bounds().Dy() {
 		return
 	}
@@ -94,7 +297,7 @@ func (c todayCanvas) blend(x, y int, col color.RGBA, alpha float64) {
 }
 
 // 像素中心到圆角边界的距离决定覆盖率；内缩一像素形成平滑描边。
-func (c todayCanvas) box(x, y, w, h, r, top, bottom, stroke int) {
+func (c *todayCanvas) box(x, y, w, h, r, top, bottom, stroke int) {
 	if w <= 0 || h <= 0 {
 		return
 	}
@@ -128,12 +331,12 @@ func (c todayCanvas) box(x, y, w, h, r, top, bottom, stroke int) {
 	}
 }
 
-// softShadow 在圆角卡片外围绘制轻微的深色柔影以拉开层级。
-func (c todayCanvas) softShadow(x, y, w, h, r int) {
+// softShadow 在圆角卡片外围绘制双层柔影以拉开层级。
+func (c *todayCanvas) softShadow(x, y, w, h, r int) {
 	for _, layer := range []struct {
 		pad, oy int
 		alpha   float64
-	}{{2, 3, 0.28}, {1, 2, 0.22}} {
+	}{{2, 3, c.palette.shadowAlpha1}, {1, 2, c.palette.shadowAlpha2}} {
 		lx, ly, lw, lh := x-layer.pad, y-layer.pad+layer.oy, w+layer.pad*2, h+layer.pad*2
 		lr := r + layer.pad
 		for j := 0; j < lh; j++ {
@@ -150,7 +353,7 @@ func (c todayCanvas) softShadow(x, y, w, h, r int) {
 				dx := max(0, lr-min(i, lw-1-i))
 				cov := float64(lr) + 0.5 - math.Hypot(max(0, float64(dx)-0.5), max(0, float64(dy)-0.5))
 				if cov > 0 {
-					c.blend(px, py, color.RGBA{4, 7, 14, 255}, layer.alpha*min(1, cov))
+					c.blend(px, py, c.palette.shadowRGB, layer.alpha*min(1, cov))
 				}
 			}
 		}
@@ -158,7 +361,7 @@ func (c todayCanvas) softShadow(x, y, w, h, r int) {
 }
 
 // fadeLine 绘制中央亮、两端渐隐的装饰细线。
-func (c todayCanvas) fadeLine(x, y, w, h, colHex int, peak float64) {
+func (c *todayCanvas) fadeLine(x, y, w, h, colHex int, peak float64) {
 	col := todayRGB(colHex)
 	half := float64(w) / 2
 	for i := 0; i < w; i++ {
@@ -171,7 +374,7 @@ func (c todayCanvas) fadeLine(x, y, w, h, colHex int, peak float64) {
 }
 
 // glow 在局部包围盒内叠加柔和径向光晕。
-func (c todayCanvas) glow(cx, cy, radius int, colHex int, peak float64) {
+func (c *todayCanvas) glow(cx, cy, radius int, colHex int, peak float64) {
 	col := todayRGB(colHex)
 	r := float64(radius)
 	x0, x1 := max(0, cx-radius), min(c.Bounds().Dx()-1, cx+radius)
@@ -190,7 +393,7 @@ func (c todayCanvas) glow(cx, cy, radius int, colHex int, peak float64) {
 }
 
 // sparkle 绘制克制的矢量四角星芒。
-func (c todayCanvas) sparkle(cx, cy, r int, colHex int, alpha float64) {
+func (c *todayCanvas) sparkle(cx, cy, r int, colHex int, alpha float64) {
 	col := todayRGB(colHex)
 	rf := float64(r)
 	for j := -r; j <= r; j++ {
@@ -207,7 +410,7 @@ func (c todayCanvas) sparkle(cx, cy, r int, colHex int, alpha float64) {
 }
 
 // star4 绘制小号五星菱形星点，适合图标框底部的 5★ 装饰带。
-func (c todayCanvas) star4(cx, cy int, r float64, colHex int, alpha float64) {
+func (c *todayCanvas) star4(cx, cy int, r float64, colHex int, alpha float64) {
 	col := todayRGB(colHex)
 	lim := int(math.Ceil(r)) + 1
 	for j := -lim; j <= lim; j++ {
@@ -225,14 +428,13 @@ func (c todayCanvas) star4(cx, cy int, r float64, colHex int, alpha float64) {
 	}
 }
 
-// crescent 绘制居中金色新月与伴星（望月空状态纹章）。
-func (c todayCanvas) crescent(cx, cy int, outerR float64) {
-	c.glow(cx, cy, int(outerR*2.2), 0xCFA04B, 0.16)
+// crescent 绘制居中新月与伴星（望月空状态纹章）。
+func (c *todayCanvas) crescent(cx, cy int, outerR float64) {
+	c.glow(cx, cy, int(outerR*2.2), c.palette.crescentGlow, c.palette.crescentGlowAlpha)
 	innerX := float64(cx) + outerR*0.42
 	innerY := float64(cy) - outerR*0.18
 	innerR := outerR * 0.84
 	lim := int(math.Ceil(outerR)) + 2
-	col := todayRGB(todayGold)
 	for j := -lim; j <= lim; j++ {
 		py := cy + j
 		for i := -lim; i <= lim; i++ {
@@ -248,20 +450,19 @@ func (c todayCanvas) crescent(cx, cy int, outerR float64) {
 				continue
 			}
 			cov := min(min(1, covOut), min(1, covIn))
-			// 月牙自左上到右下呈现柔和金光渐变
+			// 月牙自左上到右下呈现柔和色彩渐变
 			t := float64(i+j+lim*2) / float64(lim*4)
-			pixel := todayMix(todayRGB(0xFCE7AC), todayRGB(0xC9953F), t)
+			pixel := todayMix(todayRGB(c.palette.crescentStart), todayRGB(c.palette.crescentEnd), t)
 			c.blend(px, py, pixel, cov)
-			_ = col
 		}
 	}
-	c.sparkle(cx+int(outerR*0.58), cy-int(outerR*0.48), max(5, int(outerR*0.30)), 0xFFF0C2, 0.95)
-	c.sparkle(cx+int(outerR*0.92), cy-int(outerR*0.05), max(3, int(outerR*0.15)), todayGold, 0.72)
+	c.sparkle(cx+int(outerR*0.58), cy-int(outerR*0.48), max(5, int(outerR*0.30)), c.palette.crescentSparkleA, 0.95)
+	c.sparkle(cx+int(outerR*0.92), cy-int(outerR*0.05), max(3, int(outerR*0.15)), c.palette.crescentSparkleB, 0.72)
 }
 
-func (c todayCanvas) background() {
+func (c *todayCanvas) background() {
 	w, h := c.Bounds().Dx(), c.Bounds().Dy()
-	top, mid, bot := todayRGB(todayBgTop), todayRGB(todayBgMid), todayRGB(todayBgBot)
+	top, mid, bot := todayRGB(c.palette.bgTop), todayRGB(c.palette.bgMid), todayRGB(c.palette.bgBot)
 	midY := float64(h) * 0.42
 	for y := 0; y < h; y++ {
 		var col color.RGBA
@@ -274,20 +475,20 @@ func (c todayCanvas) background() {
 			c.SetRGBA(x, y, col)
 		}
 	}
-	// 顶部暖金与右上方月蓝氛围光晕，营造深空鎏金层次感
-	c.glow(w/5, -30, max(240, w/2), 0x8F6B2E, 0.14)
-	c.glow(w-60, 20, max(220, w/3), 0x3B5E99, 0.15)
+	// 顶部左右两侧的氛围光晕
+	c.glow(w/5, -30, max(240, w/2), c.palette.glowLeft, c.palette.glowLeftAlpha)
+	c.glow(w-60, 20, max(220, w/3), c.palette.glowRight, c.palette.glowRightAlpha)
 	// 克制的微星芒点缀（避开顶部标题与右侧状态胶囊）
-	c.sparkle(w-20, 86, 6, todayGold, 0.26)
-	c.sparkle(w-46, 108, 4, 0xC8D8F5, 0.20)
-	c.sparkle(20, h-54, 4, todayGold, 0.18)
-	// 顶部中央亮金渐隐饰条
-	c.fadeLine(0, 0, w, 3, todayGold, 0.88)
+	c.sparkle(w-20, 86, 6, c.palette.sparkleA, c.palette.sparkleAAlpha)
+	c.sparkle(w-46, 108, 4, c.palette.sparkleB, c.palette.sparkleBAlpha)
+	c.sparkle(20, h-54, 4, c.palette.sparkleC, c.palette.sparkleCAlpha)
+	// 顶部中央渐隐饰条
+	c.fadeLine(0, 0, w, 3, c.palette.topBar, c.palette.topBarAlpha)
 }
 
 func todayWidth(f font.Face, s string) int { return font.MeasureString(f, s).Ceil() }
 
-func (c todayCanvas) text(f font.Face, s string, x, cy, ink int) {
+func (c *todayCanvas) text(f font.Face, s string, x, cy, ink int) {
 	m := f.Metrics()
 	d := font.Drawer{Dst: c.RGBA, Src: image.NewUniform(todayRGB(ink)), Face: f, Dot: fixed.P(x, cy+(m.Ascent-m.Descent).Round()/2)}
 	d.DrawString(s)
@@ -326,10 +527,10 @@ func todayWrap(f font.Face, s string, w int) []string {
 }
 
 // 图标保留透明通道和宽高比，底部叠加 5 颗金星；缺少或损坏时使用部位单字。
-func (c todayCanvas) icon(a TodayArtifact, x, y int) {
+func (c *todayCanvas) icon(a TodayArtifact, x, y int) {
 	const size = 88
-	c.box(x, y, size, size, 13, 0x6F4819, 0xC8943E, 0xF2CE82)
-	c.glow(x+size/2, y+size/2-6, 38, 0xFFF0BE, 0.20)
+	c.box(x, y, size, size, 13, c.palette.iconTop, c.palette.iconBot, c.palette.iconStroke)
+	c.glow(x+size/2, y+size/2-6, 38, c.palette.iconGlow, c.palette.iconGlowAlpha)
 	drawn := false
 	if a.IconPath != "" {
 		if file, err := os.Open(a.IconPath); err == nil {
@@ -349,7 +550,7 @@ func (c todayCanvas) icon(a TodayArtifact, x, y int) {
 		if label == "" {
 			label = "?"
 		}
-		c.text(c.title, label, x+size/2-todayWidth(c.title, label)/2, y+(size-14)/2+1, todayWhite)
+		c.text(c.title, label, x+size/2-todayWidth(c.title, label)/2, y+(size-14)/2+1, c.palette.iconPlaceholder)
 	}
 	// 底部内嵌圆角半透明托带与 5★ 星阵（按圆角边界裁剪，避免直角突出）
 	const innerR = 11.0
@@ -360,19 +561,19 @@ func (c todayCanvas) icon(a TodayArtifact, x, y int) {
 			dx := max(0, int(innerR)-min(i-2, size-3-i))
 			cov := innerR + 0.5 - math.Hypot(max(0, float64(dx)-0.5), max(0, float64(dy)-0.5))
 			if cov > 0 {
-				c.blend(x+i, y+j, color.RGBA{18, 12, 6, 255}, (0.20+0.36*t)*min(1, cov))
+				c.blend(x+i, y+j, c.palette.iconTrayRGB, (0.20+0.36*t)*min(1, cov))
 			}
 		}
 	}
 	starY := y + size - 10
 	for k := 0; k < 5; k++ {
 		sx := x + size/2 + (k-2)*12
-		c.star4(sx, starY, 3.8, 0xFFE393, 0.96)
+		c.star4(sx, starY, 3.8, c.palette.iconStar, 0.96)
 	}
 }
 
-// 绘制单行副词条；命中条件整行暖金高亮，待激活词条显示独立胶囊标签。
-func (c todayCanvas) stat(s RecommendationArtifactSubStat, pending bool, filters []TodayArtifactSubstat, x, w, y int) {
+// 绘制单行副词条；命中条件整行高亮，待激活词条显示独立胶囊标签。
+func (c *todayCanvas) stat(s RecommendationArtifactSubStat, pending bool, filters []TodayArtifactSubstat, x, w, y int) {
 	name, percent := strings.CutSuffix(combatPanelStatName(s.Key), "%")
 	value := fmt.Sprintf("%g", s.Value)
 	if percent {
@@ -386,15 +587,15 @@ func (c todayCanvas) stat(s RecommendationArtifactSubStat, pending bool, filters
 		}
 	}
 	if hit {
-		c.box(x-8, y-14, w+16, 28, 7, 0x332A1A, 0x292216, 0x6A5126)
-		c.box(x-6, y-7, 3, 14, 2, todayGold, todayGoldDeep, 0)
+		c.box(x-8, y-14, w+16, 28, 7, c.palette.statHitTop, c.palette.statHitBot, c.palette.statHitStroke)
+		c.box(x-6, y-7, 3, 14, 2, c.palette.statHitBarTop, c.palette.statHitBarBot, 0)
 	}
-	ink := todayWhite
+	ink := c.palette.statNormal
 	if pending {
-		ink = todayPending
+		ink = c.palette.statPending
 	}
 	if hit {
-		ink = todayHit
+		ink = c.palette.statHit
 	}
 	valW := todayWidth(c.body, value)
 	vx := x + w - valW
@@ -412,9 +613,9 @@ func (c todayCanvas) stat(s RecommendationArtifactSubStat, pending bool, filters
 	c.text(c.body, fitName, nameX, y, ink)
 	if pending {
 		tx := nameX + todayWidth(c.body, fitName) + 8
-		tagBg, tagStroke, tagInk := 0x232F46, 0x3A4A68, 0x8FA0BF
+		tagBg, tagStroke, tagInk := c.palette.tagBg, c.palette.tagStroke, c.palette.tagText
 		if hit {
-			tagBg, tagStroke, tagInk = 0x3D3018, 0x8D6B2F, todayGold
+			tagBg, tagStroke, tagInk = c.palette.tagHitBg, c.palette.tagHitStroke, c.palette.tagHitText
 		}
 		pillW := todayWidth(c.tiny, "待激活") + 12
 		c.box(tx, y-9, pillW, 18, 9, tagBg, tagBg, tagStroke)
@@ -423,38 +624,38 @@ func (c todayCanvas) stat(s RecommendationArtifactSubStat, pending bool, filters
 	c.text(c.body, value, vx, y, ink)
 }
 
-func (c todayCanvas) card(a TodayArtifact, filters []TodayArtifactSubstat, x, y, w, h int) {
+func (c *todayCanvas) card(a TodayArtifact, filters []TodayArtifactSubstat, x, y, w, h int) {
 	c.softShadow(x, y, w, h, 16)
-	c.box(x, y, w, h, 16, todayCardTop, todayCardBot, todayBorder)
-	// 卡片顶部鎏金微光饰线
-	c.fadeLine(x+24, y+1, w-48, 2, todayGold, 0.72)
+	c.box(x, y, w, h, 16, c.palette.cardTop, c.palette.cardBot, c.palette.cardStroke)
+	// 卡片顶部微光饰线
+	c.fadeLine(x+24, y+1, w-48, 2, c.palette.cardHighlight, c.palette.cardHighlightAlpha)
 
 	c.icon(a, x+20, y+20)
 	left, right := x+124, x+w-20
 	set := RecommendationArtifactByKey(a.SetKey).Name
-	c.text(c.name, todayFit(c.name, set, right-left), left, y+34, todayWhite)
+	c.text(c.name, todayFit(c.name, set, right-left), left, y+34, c.palette.setName)
 
 	level := fmt.Sprintf("+%d", a.Level)
 	badge := todayWidth(c.small, level) + 18
 	slot := todayFit(c.body, combatPanelRelicPosition(a.SlotKey), right-left-badge-10)
-	c.text(c.body, slot, left, y+65, todayGold)
+	c.text(c.body, slot, left, y+65, c.palette.slotName)
 	bx := left + todayWidth(c.body, slot) + 10
-	c.box(bx, y+54, badge, 22, 8, 0x2E3E5C, 0x25324B, 0x4A608A)
-	c.text(c.small, level, bx+9, y+65, todayGold)
+	c.box(bx, y+54, badge, 22, 8, c.palette.levelTop, c.palette.levelBot, c.palette.levelStroke)
+	c.text(c.small, level, bx+9, y+65, c.palette.levelText)
 
 	nick := strings.TrimSpace(a.Nickname)
 	if nick == "" {
 		nick = "未记录昵称"
 	}
 	uid := " · UID " + maskTodayArtifactUID(a.UID)
-	c.text(c.small, todayFit(c.small, nick, right-left-todayWidth(c.small, uid))+uid, left, y+95, todayMuted)
+	c.text(c.small, todayFit(c.small, nick, right-left-todayWidth(c.small, uid))+uid, left, y+95, c.palette.accountText)
 
 	// 主词条区块
-	c.box(x+18, y+124, w-36, 46, 10, 0x273552, 0x1F2B44, 0x3A4E74)
-	c.box(x+30, y+138, 3, 18, 2, todayGold, todayGoldDeep, 0)
-	c.text(c.small, "主词条", x+41, y+147, todayMuted)
+	c.box(x+18, y+124, w-36, 46, 10, c.palette.mainTop, c.palette.mainBot, c.palette.mainStroke)
+	c.box(x+30, y+138, 3, 18, 2, c.palette.mainBarTop, c.palette.mainBarBot, 0)
+	c.text(c.small, "主词条", x+41, y+147, c.palette.mainLabel)
 	main := todayFit(c.name, combatPanelStatName(a.MainStat), w-146)
-	c.text(c.name, main, x+w-32-todayWidth(c.name, main), y+147, todayHit)
+	c.text(c.name, main, x+w-32-todayWidth(c.name, main), y+147, c.palette.mainValue)
 
 	// 副词条列表
 	cy := y + 196
@@ -469,11 +670,19 @@ func (c todayCanvas) card(a TodayArtifact, filters []TodayArtifactSubstat, x, y,
 // RenderTodayArtifactNotificationImage 将今日胚子检测结果渲染为 PNG（超 1.8MB 时自动转高质量 JPEG）。
 // 返回图片字节、扩展名（.png 或 .jpg）和错误。
 func RenderTodayArtifactNotificationImage(options TodayArtifactOptions, result TodayArtifactResult, mark string, now time.Time) ([]byte, string, error) {
+	return RenderTodayArtifactNotificationImageWithTheme(options, result, mark, now, "dark")
+}
+
+// RenderTodayArtifactNotificationImageWithTheme 按指定网页主题（dark 为深色鎏金，其余为明亮樱花粉白）渲染圣遗物通知图。
+func RenderTodayArtifactNotificationImageWithTheme(options TodayArtifactOptions, result TodayArtifactResult, mark string, now time.Time, theme string) ([]byte, string, error) {
 	todayFontOnce.Do(loadTodayFont)
 	if todayFont == nil {
 		return nil, "", fmt.Errorf("未找到可用的望月通知中文字体")
 	}
-	var c todayCanvas
+	c := todayCanvas{palette: todayPinkPalette}
+	if theme == "dark" {
+		c.palette = todayDarkPalette
+	}
 	for _, spec := range []struct {
 		face *font.Face
 		size float64
@@ -540,9 +749,9 @@ func RenderTodayArtifactNotificationImage(options TodayArtifactOptions, result T
 	// 顶部品牌与标题栏：ABGI 徽章 + 标题 + 状态胶囊
 	brandText := "ABGI"
 	brandW := todayWidth(c.small, brandText) + 22
-	c.box(padX, 27, brandW, 28, 8, 0x3D2E16, 0x2D2111, todayGoldDeep)
-	c.text(c.small, brandText, padX+11, 41, 0xF8DA90)
-	c.text(c.title, "望月今日胚子检测", padX+brandW+12, 41, todayGold)
+	c.box(padX, 27, brandW, 28, 8, c.palette.brandTop, c.palette.brandBot, c.palette.brandStroke)
+	c.text(c.small, brandText, padX+11, 41, c.palette.brandText)
+	c.text(c.title, "望月今日胚子检测", padX+brandW+12, 41, c.palette.title)
 
 	// 右侧状态胶囊（先画命中数，再画今日五星数）
 	rx := width - padX
@@ -550,15 +759,15 @@ func RenderTodayArtifactNotificationImage(options TodayArtifactOptions, result T
 		hitLabel := fmt.Sprintf("命中 ×%d", len(result.Matched))
 		hw := todayWidth(c.small, hitLabel) + 24
 		rx -= hw
-		c.box(rx, 26, hw, 30, 15, 0x4A3617, 0x352610, 0xD8A852)
-		c.text(c.small, hitLabel, rx+12, 41, 0xFFE393)
+		c.box(rx, 26, hw, 30, 15, c.palette.hitPillTop, c.palette.hitPillBot, c.palette.hitPillStroke)
+		c.text(c.small, hitLabel, rx+12, 41, c.palette.hitPillText)
 		rx -= 10
 	}
 	totalLabel := fmt.Sprintf("今日五星 ×%d", result.TotalNew)
 	tw := todayWidth(c.small, totalLabel) + 24
 	rx -= tw
-	c.box(rx, 26, tw, 30, 15, 0x23314B, 0x1B263B, 0x3A4F75)
-	c.text(c.small, totalLabel, rx+12, 41, todayGold)
+	c.box(rx, 26, tw, 30, 15, c.palette.totalTop, c.palette.totalBot, c.palette.totalStroke)
+	c.text(c.small, totalLabel, rx+12, 41, c.palette.totalText)
 
 	// 备注胶囊（仅存在备注时绘制）
 	y := 76
@@ -569,18 +778,18 @@ func RenderTodayArtifactNotificationImage(options TodayArtifactOptions, result T
 		}
 		nw := maxW + 40
 		nh := len(notes)*22 + 12
-		c.box(padX, y, nw, nh, 12, 0x3D2D16, 0x2E2212, 0xC7933E)
-		c.box(padX+12, y+nh/2-6, 3, 12, 2, todayGold, todayGoldDeep, 0)
+		c.box(padX, y, nw, nh, 12, c.palette.noteTop, c.palette.noteBot, c.palette.noteStroke)
+		c.box(padX+12, y+nh/2-6, 3, 12, 2, c.palette.noteBarTop, c.palette.noteBarBot, 0)
 		for i, s := range notes {
-			c.text(c.small, s, padX+24, y+17+i*22, 0xF8DA90)
+			c.text(c.small, s, padX+24, y+17+i*22, c.palette.noteText)
 		}
 		y += nh + 12
 	}
 
 	// 检测条件条带
-	c.box(padX, y, width-padX*2, condBoxH, 10, 0x182236, 0x141D2E, 0x2B3956)
+	c.box(padX, y, width-padX*2, condBoxH, 10, c.palette.condTop, c.palette.condBot, c.palette.condStroke)
 	for i, s := range conditions {
-		c.text(c.body, s, padX+17, y+21+i*24, todaySubWhite)
+		c.text(c.body, s, padX+17, y+21+i*24, c.palette.condText)
 	}
 
 	// 正文：空状态或圣遗物卡片网格
@@ -588,14 +797,14 @@ func RenderTodayArtifactNotificationImage(options TodayArtifactOptions, result T
 		emptyH := contentBottom - gridY
 		ex, ey, ew := padX, gridY, width-padX*2
 		c.softShadow(ex, ey, ew, emptyH, 16)
-		c.box(ex, ey, ew, emptyH, 16, 0x1E283D, 0x161F31, todayBorder)
-		c.fadeLine(ex+36, ey+1, ew-72, 2, todayGold, 0.72)
+		c.box(ex, ey, ew, emptyH, 16, c.palette.emptyTop, c.palette.emptyBot, c.palette.cardStroke)
+		c.fadeLine(ex+36, ey+1, ew-72, 2, c.palette.cardHighlight, c.palette.cardHighlightAlpha)
 		c.crescent(width/2, ey+58, 22)
 		line1 := fmt.Sprintf("吾已收摄 %d 件五星圣遗物", result.TotalNew)
 		line2 := "然此间并无契合天命之遗物降世。"
-		c.text(c.name, line1, (width-todayWidth(c.name, line1))/2, ey+118, todayGold)
-		c.fadeLine(width/2-110, ey+138, 220, 1, todayGoldDeep, 0.45)
-		c.text(c.body, line2, (width-todayWidth(c.body, line2))/2, ey+162, todaySubWhite)
+		c.text(c.name, line1, (width-todayWidth(c.name, line1))/2, ey+118, c.palette.emptyLine1)
+		c.fadeLine(width/2-110, ey+138, 220, 1, c.palette.emptyDivider, 0.45)
+		c.text(c.body, line2, (width-todayWidth(c.body, line2))/2, ey+162, c.palette.emptyLine2)
 	} else {
 		cy := gridY
 		for i, a := range result.Matched {
@@ -609,10 +818,10 @@ func RenderTodayArtifactNotificationImage(options TodayArtifactOptions, result T
 
 	// 底部 ABGI 品牌页脚
 	fy := height - 22
-	c.fadeLine(padX, height-40, width-padX*2, 1, 0x3D4F72, 0.75)
-	c.text(c.small, "ABGI × 望月 · 今日圣遗物胚子检测", padX, fy, todayFooterInk)
+	c.fadeLine(padX, height-40, width-padX*2, 1, c.palette.footerLine, 0.75)
+	c.text(c.small, "ABGI × 望月 · 今日圣遗物胚子检测", padX, fy, c.palette.footerText)
 	stamp := now.Format("2006-01-02 15:04")
-	c.text(c.small, stamp, width-padX-todayWidth(c.small, stamp), fy, todayFooterInk)
+	c.text(c.small, stamp, width-padX-todayWidth(c.small, stamp), fy, c.palette.footerText)
 
 	return encodeTodayImage(c.RGBA)
 }

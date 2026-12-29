@@ -22,7 +22,7 @@ const moongazerTodayArtifactsBehavior = "moongazer_today_artifacts"
 // 保留独立的渲染、图片发送与纯文本回退入口。
 var (
 	sendMoongazerTodayImageFunc   = Notice.SendImage
-	renderMoongazerTodayImageFunc = moongazer.RenderTodayArtifactNotificationImage
+	renderMoongazerTodayImageFunc = moongazer.RenderTodayArtifactNotificationImageWithTheme
 	sentNoticeTextFunc            = sendMoongazerTodayPlainText
 )
 
@@ -117,8 +117,8 @@ func executeMoongazerTodayArtifactsAction(ctx ActionContext) (string, error) {
 			autoLog.Sugar.Infof("望月今日胚子检测[日志编排]: %s", line)
 		}
 	}
-	// 图片通知失败只补发文本，不改变后续节点的执行状态。
-	picture, ext, imageErr := renderMoongazerTodayImageFunc(options, result, mark, time.Now())
+	// 按当前网页主题渲染，图片通知失败只补发文本，不改变后续节点的执行状态。
+	picture, ext, imageErr := renderMoongazerTodayImageFunc(options, result, mark, time.Now(), config.NormalizeWebTheme(config.Cfg.WebTheme))
 	if imageErr == nil {
 		imageErr = moongazer.SendTodayArtifactImage(picture, ext, sendMoongazerTodayImageFunc)
 	}
