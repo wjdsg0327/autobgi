@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"unicode"
 
 	"github.com/gin-gonic/gin"
 )
@@ -57,6 +58,76 @@ func (s *Service) RunManagedScript(ctx context.Context, connectionID, scriptName
 	}
 	defer lock.Unlock()
 	return gateway.QuickAction(ctx, remote, "script", normalizedName)
+}
+
+// RunOneLong 异步编排入口使用已登记节点启动指定的一条龙。
+func (s *Service) RunOneLong(ctx context.Context, connectionID, name string) error {
+	normalizedName, err := normalizeActionName(name, "一条龙名称")
+	if err != nil {
+		return err
+	}
+	if strings.Contains(normalizedName, "{{") || strings.Contains(normalizedName, "}}") {
+		return fmt.Errorf("%w: 一条龙名称不支持日志模板", ErrConnectionInvalid)
+	}
+	connectionID = strings.TrimSpace(connectionID)
+	if connectionID == "" || strings.IndexFunc(connectionID, unicode.IsControl) >= 0 || strings.Contains(connectionID, "{{") || strings.Contains(connectionID, "}}") {
+		return fmt.Errorf("%w: 团酱节点 ID 格式错误", ErrConnectionInvalid)
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	_, remote, err := s.resolveRemote(ctx, connectionID)
+	if err != nil {
+		return err
+	}
+	lockValue, _ := s.actionLocks.LoadOrStore(connectionID, &sync.Mutex{})
+	lock := lockValue.(*sync.Mutex)
+	if !lock.TryLock() {
+		return errors.New("该节点已有启动操作正在执行")
+	}
+	defer lock.Unlock()
+	return s.gateway.StartOneLong(ctx, remote, normalizedName)
+}
+
+// RunScriptGroups 异步编排入口使用已登记节点启动指定的配置组。
+func (s *Service) RunScriptGroups(ctx context.Context, connectionID string, names []string) error {
+	connectionID = strings.TrimSpace(connectionID)
+	if connectionID == "" || strings.IndexFunc(connectionID, unicode.IsControl) >= 0 || strings.Contains(connectionID, "{{") || strings.Contains(connectionID, "}}") {
+		return fmt.Errorf("%w: 团酱节点 ID 格式错误", ErrConnectionInvalid)
+	}
+	seen := make(map[string]struct{}, len(names))
+	normalizedNames := make([]string, 0, len(names))
+	for _, value := range names {
+		if strings.Contains(value, "{{") || strings.Contains(value, "}}") {
+			return fmt.Errorf("%w: 配置组名称不支持日志模板", ErrConnectionInvalid)
+		}
+		name, err := normalizeActionName(value, "配置组名称")
+		if err != nil {
+			return err
+		}
+		if _, ok := seen[name]; ok {
+			continue
+		}
+		seen[name] = struct{}{}
+		normalizedNames = append(normalizedNames, name)
+	}
+	if len(normalizedNames) == 0 || len(normalizedNames) > 100 {
+		return fmt.Errorf("%w: names 必须包含 1 到 100 个配置组", ErrConnectionInvalid)
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	_, remote, err := s.resolveRemote(ctx, connectionID)
+	if err != nil {
+		return err
+	}
+	lockValue, _ := s.actionLocks.LoadOrStore(connectionID, &sync.Mutex{})
+	lock := lockValue.(*sync.Mutex)
+	if !lock.TryLock() {
+		return errors.New("该节点已有启动操作正在执行")
+	}
+	defer lock.Unlock()
+	return s.gateway.StartScriptGroups(ctx, remote, normalizedNames)
 }
 
 // ManagedScripts 复用目标节点凯瑟琳工坊的列表接口。

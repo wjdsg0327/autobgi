@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"unicode"
 
 	"auto-bgi/abgiAi/monitor"
 	"auto-bgi/models"
@@ -61,6 +62,16 @@ func prepareRuleActions(ruleID uint, req ruleUpsertRequest, previous []models.Lo
 				return nil, fmt.Errorf("第 %d 个远程凯瑟琳工坊脚本节点参数无效", i+1)
 			}
 			action.Data = string(data)
+		} else if item.Behavior == runRemoteBGITaskBehavior {
+			cfg, err := parseRemoteBGITaskConfig(item.Data)
+			if err != nil {
+				return nil, fmt.Errorf("第 %d 个团酱一条龙/配置组节点：%w", i+1, err)
+			}
+			data, err := json.Marshal(cfg)
+			if err != nil {
+				return nil, fmt.Errorf("第 %d 个团酱一条龙/配置组节点参数无效", i+1)
+			}
+			action.Data = string(data)
 		} else if item.Behavior == aiMonitorBehavior {
 			old, found := byID[item.ID]
 			// 拒绝旧编辑窗口或重复传入的 ID，防止凭据串用或在停用规则中被意外清空。
@@ -106,6 +117,144 @@ func parseRemoteManagedScriptConfig(data string) (remoteManagedScriptConfig, err
 	}
 	if strings.Contains(cfg.ConnectionID, "{{") || strings.Contains(cfg.ConnectionID, "}}") || strings.Contains(cfg.ScriptName, "{{") || strings.Contains(cfg.ScriptName, "}}") {
 		return cfg, errors.New("远程凯瑟琳工坊脚本参数不支持日志模板")
+	}
+	return cfg, nil
+}
+
+// remoteBGITaskConfig 是远程一条龙和配置组行为持久化的公开参数。
+type remoteBGITaskConfig struct {
+	ConnectionID string   `json:"connectionId"`
+	TaskType     string   `json:"taskType"`
+	Name         string   `json:"name,omitempty"`
+	Names        []string `json:"names,omitempty"`
+}
+
+// decodeRemoteBGITaskFields 先解析对象字段并检查重复键，避免结构体解码丢失重复输入。
+func decodeRemoteBGITaskFields(data string) (map[string]json.RawMessage, error) {
+	decoder := json.NewDecoder(strings.NewReader(data))
+	var fields map[string]json.RawMessage
+	if err := decoder.Decode(&fields); err != nil || fields == nil {
+		return nil, errors.New("参数必须是 JSON 对象")
+	}
+	// 只接受一个完整 JSON 对象，拒绝对象后的第二个 JSON 值。
+	if decoder.Decode(&struct{}{}) != io.EOF {
+		return nil, errors.New("参数只能包含一个 JSON 对象")
+	}
+
+	// map 解码会覆盖重复键，因此重新扫描对象键，确保每个键只出现一次。
+	keyDecoder := json.NewDecoder(strings.NewReader(data))
+	start, err := keyDecoder.Token()
+	if err != nil {
+		return nil, errors.New("参数必须是 JSON 对象")
+	}
+	delimiter, ok := start.(json.Delim)
+	if !ok || delimiter != '{' {
+		return nil, errors.New("参数必须是 JSON 对象")
+	}
+	seen := make(map[string]struct{}, len(fields))
+	for keyDecoder.More() {
+		keyToken, err := keyDecoder.Token()
+		if err != nil {
+			return nil, errors.New("参数对象字段格式错误")
+		}
+		key, ok := keyToken.(string)
+		if !ok {
+			return nil, errors.New("参数对象字段名格式错误")
+		}
+		if _, exists := seen[key]; exists {
+			return nil, errors.New("参数对象不能包含重复字段")
+		}
+		seen[key] = struct{}{}
+		var value json.RawMessage
+		if err := keyDecoder.Decode(&value); err != nil {
+			return nil, errors.New("参数对象字段值格式错误")
+		}
+	}
+	if end, err := keyDecoder.Token(); err != nil || end != json.Delim('}') {
+		return nil, errors.New("参数对象格式错误")
+	}
+	return fields, nil
+}
+
+// parseRemoteBGITaskConfig 严格解析远程一条龙和配置组参数，禁止日志模板替换。
+func parseRemoteBGITaskConfig(data string) (remoteBGITaskConfig, error) {
+	var cfg remoteBGITaskConfig
+	fields, err := decodeRemoteBGITaskFields(data)
+	if err != nil {
+		return cfg, errors.New("团酱一条龙/配置组参数必须是包含 connectionId、taskType 和任务名称的 JSON")
+	}
+	// 只允许协议定义的精确字段名，大小写错误的字段会在结构体解码前被拒绝。
+	allowedFields := map[string]struct{}{
+		"connectionId": {},
+		"taskType":     {},
+		"name":         {},
+		"names":        {},
+	}
+	for key := range fields {
+		if _, ok := allowedFields[key]; !ok {
+			return cfg, errors.New("团酱一条龙/配置组参数包含未知或大小写错误字段")
+		}
+	}
+	// 通过字段是否出现区分省略字段与显式 null，按任务类型拒绝互斥字段。
+	_, hasName := fields["name"]
+	_, hasNames := fields["names"]
+	decoder := json.NewDecoder(strings.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&cfg); err != nil {
+		return cfg, errors.New("团酱一条龙/配置组参数必须是包含 connectionId、taskType 和任务名称的 JSON")
+	}
+	if decoder.Decode(&struct{}{}) != io.EOF {
+		return cfg, errors.New("团酱一条龙/配置组参数只能包含一个 JSON 对象")
+	}
+	cfg.ConnectionID = strings.TrimSpace(cfg.ConnectionID)
+	if cfg.ConnectionID == "" || strings.IndexFunc(cfg.ConnectionID, unicode.IsControl) >= 0 {
+		return cfg, errors.New("团酱节点 ID 不能为空或包含控制字符")
+	}
+	if strings.Contains(cfg.ConnectionID, "{{") || strings.Contains(cfg.ConnectionID, "}}") {
+		return cfg, errors.New("团酱一条龙/配置组参数不支持日志模板")
+	}
+	switch cfg.TaskType {
+	case "one_long":
+		if hasNames {
+			return cfg, errors.New("一条龙模式不能提供 names")
+		}
+		cfg.Name = strings.TrimSpace(cfg.Name)
+		if cfg.Name == "" {
+			return cfg, errors.New("一条龙名称不能为空")
+		}
+		if len([]rune(cfg.Name)) > 512 || strings.IndexFunc(cfg.Name, unicode.IsControl) >= 0 {
+			return cfg, errors.New("一条龙名称长度或字符格式错误")
+		}
+		if strings.Contains(cfg.Name, "{{") || strings.Contains(cfg.Name, "}}") {
+			return cfg, errors.New("一条龙名称不支持日志模板")
+		}
+	case "script_groups":
+		if hasName {
+			return cfg, errors.New("配置组模式不能提供 name")
+		}
+		seen := make(map[string]struct{}, len(cfg.Names))
+		normalizedNames := make([]string, 0, len(cfg.Names))
+		for _, value := range cfg.Names {
+			if strings.Contains(value, "{{") || strings.Contains(value, "}}") {
+				return cfg, errors.New("配置组名称不支持日志模板")
+			}
+			value = strings.TrimSpace(value)
+			if value == "" || len([]rune(value)) > 512 || strings.IndexFunc(value, unicode.IsControl) >= 0 {
+				return cfg, errors.New("配置组名称长度或字符格式错误")
+			}
+			if _, ok := seen[value]; ok {
+				continue
+			}
+			seen[value] = struct{}{}
+			normalizedNames = append(normalizedNames, value)
+		}
+		if len(normalizedNames) == 0 || len(normalizedNames) > 100 {
+			return cfg, errors.New("配置组名称必须去重后包含 1 到 100 项")
+		}
+		cfg.Name = ""
+		cfg.Names = normalizedNames
+	default:
+		return cfg, errors.New("团酱一条龙/配置组 taskType 无效")
 	}
 	return cfg, nil
 }

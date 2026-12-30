@@ -111,6 +111,8 @@ func registerAuthAndModuleRoutes(ginServer *gin.Engine, needAuth *gin.RouterGrou
 	abgiTeam.RegisterRoutes(needAuth, teamService)
 	if teamService != nil {
 		LogKeyword.RunRemoteManagedScriptFunc = teamService.RunManagedScript
+		LogKeyword.RunRemoteOneLongFunc = teamService.RunOneLong
+		LogKeyword.RunRemoteScriptGroupsFunc = teamService.RunScriptGroups
 	}
 	if sessionActionsService != nil {
 		SessionActions.RegisterRoutes(ginServer, sessionActionsService)

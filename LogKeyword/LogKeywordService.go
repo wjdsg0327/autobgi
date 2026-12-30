@@ -61,6 +61,9 @@ const (
 	startMoongazerBehavior         = "start_moongazer"
 	stopMoongazerBehavior          = "stop_moongazer"
 	runRemoteManagedScriptBehavior = "run_remote_managed_script"
+	runRemoteBGITaskBehavior       = "run_remote_bgi_task"
+	// 远端一条龙和配置组启动需等待 BetterGI 检查，与 abgiTeam 网关的五分钟超时保持一致。
+	remoteBGITaskTimeout = 5 * time.Minute
 )
 
 type ruleActionRequest struct {
@@ -118,6 +121,12 @@ var RunMaaPipelineFunc func(data string) (string, error)
 
 // RunRemoteManagedScriptFunc 由外部注入，避免 LogKeyword 直接依赖团酱服务。
 var RunRemoteManagedScriptFunc func(ctx context.Context, connectionID, scriptName string) error
+
+// RunRemoteOneLongFunc 由外部注入，避免 LogKeyword 直接依赖团酱服务。
+var RunRemoteOneLongFunc func(ctx context.Context, connectionID, name string) error
+
+// RunRemoteScriptGroupsFunc 由外部注入，避免 LogKeyword 直接依赖团酱服务。
+var RunRemoteScriptGroupsFunc func(ctx context.Context, connectionID string, names []string) error
 
 var startRDPProfileFunc = OneRemote.StartRDPProfile
 var logoffRDPProfileFunc = OneRemote.LogoffRDPProfile
@@ -880,6 +889,43 @@ var behaviorOptions = []BehaviorOption{
 		},
 	},
 	{
+		Value:           runRemoteBGITaskBehavior,
+		Label:           "团酱-一条龙/配置组",
+		Description:     "选择团酱 ABGI 节点并异步触发其一条龙或配置组，立即继续后续节点",
+		DataPlaceholder: `{"connectionId":"团酱节点ID","taskType":"one_long","name":"一条龙名称"}`,
+		Function: func(ctx ActionContext) (string, error) {
+			cfg, err := parseRemoteBGITaskConfig(ctx.Payload)
+			if err != nil {
+				return "", err
+			}
+			switch cfg.TaskType {
+			case "one_long":
+				if RunRemoteOneLongFunc == nil {
+					return "", errors.New("团酱节点远程执行服务尚未初始化")
+				}
+				go func() {
+					requestCtx, cancel := context.WithTimeout(context.Background(), remoteBGITaskTimeout)
+					defer cancel()
+					if err := RunRemoteOneLongFunc(requestCtx, cfg.ConnectionID, cfg.Name); err != nil {
+						autoLog.Sugar.Errorf("远端一条龙执行失败：节点=%s 一条龙=%s 原因=%v", cfg.ConnectionID, cfg.Name, err)
+					}
+				}()
+			case "script_groups":
+				if RunRemoteScriptGroupsFunc == nil {
+					return "", errors.New("团酱节点远程执行服务尚未初始化")
+				}
+				go func() {
+					requestCtx, cancel := context.WithTimeout(context.Background(), remoteBGITaskTimeout)
+					defer cancel()
+					if err := RunRemoteScriptGroupsFunc(requestCtx, cfg.ConnectionID, cfg.Names); err != nil {
+						autoLog.Sugar.Errorf("远端配置组执行失败：节点=%s 配置组=%s 原因=%v", cfg.ConnectionID, strings.Join(cfg.Names, ","), err)
+					}
+				}()
+			}
+			return "remote_bgi_task_scheduled", nil
+		},
+	},
+	{
 		Value:           "run_session_action",
 		Label:           "启动会话程序",
 		Description:     "在选定的 RDP 档案会话中异步启动会话程序动作模板",
@@ -1220,6 +1266,11 @@ func validateRuleRequest(req *ruleUpsertRequest) error {
 				return fmt.Errorf("第 %d 个远程凯瑟琳工坊脚本行为参数无效：%w", i+1, err)
 			}
 		}
+		if item.Behavior == runRemoteBGITaskBehavior {
+			if _, err := parseRemoteBGITaskConfig(item.Data); err != nil {
+				return fmt.Errorf("第 %d 个团酱一条龙/配置组行为参数无效：%w", i+1, err)
+			}
+		}
 		if item.Behavior == moongazerTodayArtifactsBehavior {
 			if _, _, err := parseMoongazerTodayArtifactActionData(item.Data); err != nil {
 				return fmt.Errorf("第 %d 个望月今日胚子检测行为参数无效：%w", i+1, err)
@@ -1433,8 +1484,8 @@ func ExecuteAction(action models.LogAutomationAction, ctx ActionContext) (string
 	if action.Behavior == moongazerTodayArtifactsBehavior {
 		// 今日胚子参数是 JSON，必须保持原文，避免日志模板渲染破坏结构。
 		ctx.Payload = action.Data
-	} else if action.Behavior == runRemoteManagedScriptBehavior {
-		// 远程工坊参数禁止模板渲染，保持保存时选定的固定节点和脚本。
+	} else if action.Behavior == runRemoteManagedScriptBehavior || action.Behavior == runRemoteBGITaskBehavior {
+		// 远程行为禁止模板渲染，保持保存时选定的固定节点及任务目标。
 		ctx.Payload = action.Data
 	} else {
 		ctx.Payload = renderActionData(action.Data, ctx)

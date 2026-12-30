@@ -208,7 +208,7 @@
                           show-search
                           allow-clear
                           :filter-option="filterRemoteConnectionOption"
-                          @focus="loadAbgiTeamConnections"
+                          @focus="() => loadAbgiTeamConnections()"
                           @change="value => handleRemoteConnectionChange(action, value)"
                         />
                         <a-auto-complete
@@ -222,6 +222,53 @@
                           @change="value => updateRemoteManagedScriptJSON(action, { scriptName: value })"
                         />
                         <span v-if="remoteManagedScriptHint" class="remote-managed-script-hint">{{ remoteManagedScriptHint }}</span>
+                      </div>
+                      <!-- 远程任务按团酱节点读取目录，离线时仍可手填一条龙或按执行顺序添加配置组。 -->
+                      <div v-else-if="action.behavior === 'run_remote_bgi_task'" class="remote-bgi-task-fields">
+                        <a-select
+                          :value="getRemoteBGITaskField(action, 'connectionId') || undefined"
+                          :options="abgiTeamConnectionOptions"
+                          :loading="abgiTeamConnectionsLoading"
+                          placeholder="选择团酱节点"
+                          show-search
+                          allow-clear
+                          :filter-option="filterRemoteConnectionOption"
+                          @focus="() => loadAbgiTeamConnections()"
+                          @change="value => handleRemoteBGITaskConnectionChange(action, value)"
+                        />
+                        <a-select
+                          :value="getRemoteBGITaskField(action, 'taskType')"
+                          :options="remoteBGITaskTypeOptions"
+                          placeholder="选择任务类型"
+                          @change="value => handleRemoteBGITaskTypeChange(action, value)"
+                        />
+                        <a-auto-complete
+                          v-if="getRemoteBGITaskField(action, 'taskType') === 'one_long'"
+                          class="remote-bgi-task-target"
+                          :value="getRemoteBGITaskField(action, 'name')"
+                          :options="getRemoteBGIOneLongOptions(action)"
+                          :filter-option="filterRemoteScriptOption"
+                          placeholder="选择或输入一条龙名称"
+                          allow-clear
+                          @focus="() => loadRemoteBGICatalog(getRemoteBGITaskField(action, 'connectionId'))"
+                          @change="value => updateRemoteBGITaskJSON(action, { name: value })"
+                        />
+                        <a-select
+                          v-else-if="getRemoteBGITaskField(action, 'taskType') === 'script_groups'"
+                          class="remote-bgi-task-target"
+                          mode="tags"
+                          :value="getRemoteBGITaskField(action, 'names')"
+                          :options="getRemoteBGIScriptGroupOptions(action)"
+                          :token-separators="[]"
+                          :loading="getRemoteBGICatalogLoading(action)"
+                          :filter-option="filterRemoteScriptOption"
+                          placeholder="按执行顺序选择配置组，或输入名称后按回车添加"
+                          allow-clear
+                          @focus="() => loadRemoteBGICatalog(getRemoteBGITaskField(action, 'connectionId'))"
+                          @inputKeyDown="event => handleRemoteBGIGroupKeyDown(action, event)"
+                          @change="value => updateRemoteBGITaskJSON(action, { names: value })"
+                        />
+                        <span v-if="getRemoteBGICatalogHint(action)" class="remote-bgi-task-hint">{{ getRemoteBGICatalogHint(action) }}</span>
                       </div>
                       <MaaRunConfigEditor
                         v-else-if="action.behavior === 'run_maa_pipeline'"
@@ -981,12 +1028,17 @@ const taskCronTypes = ref([])
 const taskCronTypeLoading = ref(false)
 const scriptQueues = ref([]) // 保存日志编排可选择的持久化脚本队列。
 const scriptQueueLoading = ref(false) // 指示日志编排队列列表加载状态。
-const abgiTeamConnections = ref([]) // 日志远程脚本行为可选的团酱节点。
+const abgiTeamConnections = ref([]) // 远程工坊脚本和 BGI 任务共用的团酱节点。
 const abgiTeamConnectionsLoading = ref(false) // 团酱节点列表读取状态。
 const remoteManagedScripts = ref([]) // 当前节点凯瑟琳工坊脚本昵称候选。
 const remoteManagedScriptsLoading = ref(false) // 远端工坊脚本列表读取状态。
 const remoteManagedScriptHint = ref('') // 节点离线或脚本目录不可用时保留手填提示。
 let remoteManagedScriptsRequestId = 0 // 记录最近一次脚本候选请求，避免旧节点响应覆盖新节点。
+const remoteBGICatalogMap = ref({}) // 每个团酱节点独立保存任务目录、提示和请求序号。
+const remoteBGITaskTypeOptions = [ // 任务类型与远端执行接口的标识一致。
+  { value: 'one_long', label: '一条龙' },
+  { value: 'script_groups', label: '配置组' }
+]
 const obsInventory = ref({ scenes: [], inputs: [] })
 const obsInventoryLoading = ref(false)
 const editingId = ref(0)
@@ -1015,6 +1067,7 @@ const environmentReferenceBehaviors = new Set([
   'run_vbs',
   'run_managed_script', // 脚本昵称依赖本机凯瑟琳工坊记录，纳入导入时的环境引用统计。
   'run_remote_managed_script', // 远程脚本依赖导入目标环境中的团酱节点登记。
+  'run_remote_bgi_task', // 一条龙和配置组名称依赖指定团酱节点的任务目录。
   'start_group',
   'start_oneLong',
   'obs_set_program_scene',
@@ -1039,6 +1092,7 @@ const dangerousBehaviors = new Set([
   'run_vbs',
   'run_managed_script', // 管理脚本同样会执行本机程序，复用现有导入行为提示。
   'run_remote_managed_script', // 远程工坊脚本会在指定团酱节点执行。
+  'run_remote_bgi_task', // 远程任务会启动指定团酱节点的一条龙或配置组。
   'mouse_operation',
   'keyboard_operation',
   AI_MONITOR_BEHAVIOR, // 监控命中异常时会向配置的模型发送画面，并可能执行键鼠补救。
@@ -1300,6 +1354,7 @@ const hasActionData = (action) => {
     return isCreateOnceTaskCronDataComplete(action)
   }
   if (action?.behavior === 'run_remote_managed_script') return isRemoteManagedScriptDataComplete(action)
+  if (action?.behavior === 'run_remote_bgi_task') return isRemoteBGITaskDataComplete(action)
   return Boolean(String(action?.data || '').trim())
 }
 
@@ -1680,8 +1735,8 @@ const ensureScriptQueues = () => { // 队列行为首次获得焦点时刷新队
 // 解析团酱接口响应中常见的数据包装，兼容页面已有 API 返回结构。
 const unwrapAbgiTeamPayload = response => response?.data ?? response?.msg ?? response
 
-// 按需加载可选节点，失败时仍允许规则保留原始节点 ID。
-const loadAbgiTeamConnections = async () => {
+// 首屏静默预加载节点名称，编辑时读取失败再提示用户。
+const loadAbgiTeamConnections = async (silent = false) => {
   if (abgiTeamConnectionsLoading.value) return
   abgiTeamConnectionsLoading.value = true
   try {
@@ -1692,7 +1747,7 @@ const loadAbgiTeamConnections = async () => {
       .map(connection => ({ ...connection, id: String(connection.id) }))
   } catch (error) {
     abgiTeamConnections.value = []
-    message.warning('读取团酱节点失败，可继续手动填写脚本昵称')
+    if (!silent) message.warning('读取团酱节点失败，可继续手动填写脚本昵称或任务名称')
   } finally {
     abgiTeamConnectionsLoading.value = false
   }
@@ -1727,6 +1782,68 @@ const ensureRemoteManagedScriptResources = action => {
   loadAbgiTeamConnections()
   const connectionId = getRemoteManagedScriptField(action, 'connectionId')
   if (connectionId) loadRemoteManagedScripts(connectionId)
+}
+
+// 目录与多选标签共用名称规范，保留首次出现的顺序。
+const normalizeRemoteBGITaskNames = values => [...new Set(
+  (Array.isArray(values) ? values : []).map(value => String(value ?? '').trim()).filter(Boolean)
+)]
+
+// 渲染时只读取当前节点的缓存，未选择节点时不创建目录。
+const getRemoteBGICatalogState = connectionId => {
+  const id = String(connectionId || '').trim()
+  return Object.hasOwn(remoteBGICatalogMap.value, id) ? remoteBGICatalogMap.value[id] : undefined
+}
+
+const getRemoteBGITaskCatalog = action => getRemoteBGICatalogState(getRemoteBGITaskField(action, 'connectionId'))
+const getRemoteBGIOneLongOptions = action => (getRemoteBGITaskCatalog(action)?.oneLongs || [])
+  .map(name => ({ value: name, label: name }))
+const getRemoteBGIScriptGroupOptions = action => (getRemoteBGITaskCatalog(action)?.scriptGroups || [])
+  .map(name => ({ value: name, label: name }))
+const getRemoteBGICatalogLoading = action => Boolean(getRemoteBGITaskCatalog(action)?.loading)
+
+// 同一节点可能只有一种任务，另一类目录为空时不打扰已有候选的编辑器。
+const getRemoteBGICatalogHint = action => {
+  const { connectionId, taskType } = getRemoteBGITaskObject(action)
+  const state = getRemoteBGICatalogState(connectionId)
+  // 一条龙自动补全与配置组选择器共用节点加载提示。
+  if (state?.loading) return '正在读取该节点任务目录...'
+  if (!state?.hint) return ''
+  const names = taskType === 'script_groups' ? state.scriptGroups : state.oneLongs
+  return names.length ? '' : state.hint
+}
+
+// 每个节点只接收自己的最新响应，聚焦刷新时保留已填写的目标。
+const loadRemoteBGICatalog = async connectionId => {
+  const id = String(connectionId || '').trim()
+  if (!id) return
+  if (!getRemoteBGICatalogState(id)) {
+    remoteBGICatalogMap.value = {
+      ...remoteBGICatalogMap.value,
+      [id]: { oneLongs: [], scriptGroups: [], loading: false, hint: '', requestId: 0 }
+    }
+  }
+  const state = getRemoteBGICatalogState(id)
+  const requestId = ++state.requestId
+  state.loading = true
+  state.hint = ''
+  try {
+    const response = await apiMethods.getAbgiTeamCatalog(id)
+    if (requestId !== state.requestId) return
+    const payload = unwrapAbgiTeamPayload(response)
+    state.oneLongs = normalizeRemoteBGITaskNames(payload?.oneLongs)
+    state.scriptGroups = normalizeRemoteBGITaskNames(payload?.scriptGroups)
+    if (!state.oneLongs.length || !state.scriptGroups.length) {
+      state.hint = '该节点暂无此类任务，可手动输入名称'
+    }
+  } catch (error) {
+    if (requestId !== state.requestId) return
+    state.oneLongs = []
+    state.scriptGroups = []
+    state.hint = '节点离线或任务目录读取失败，可手动输入名称'
+  } finally {
+    if (requestId === state.requestId) state.loading = false
+  }
 }
 
 const filterRemoteConnectionOption = (input, option) => {
@@ -1840,6 +1957,7 @@ const summarizeDangerousActions = (rules) => {
   if (has(MOONGAZER_BEHAVIORS)) categories.push('望月客户端启停（使用本机保存的项目目录）') // 导入的启停操作会在接收规则的机器上生效。
   if (has(new Set(['run_bat', 'run_vbs', 'run_managed_script']))) categories.push('脚本执行') // 将管理脚本归入现有脚本执行分类。
   if (has(new Set(['run_remote_managed_script']))) categories.push('远程凯瑟琳工坊脚本执行') // 远程脚本在导入规则中明确标注执行目标类型。
+  if (values.includes('run_remote_bgi_task')) categories.push('远程团酱一条龙/配置组执行') // 提醒导入者复核远程任务目标。
   if (has(new Set(['close_bgi_and_game', 'restart_bgi', 'restart_multi_user']))) categories.push('重启或关闭程序')
   if (has(new Set(['start_multi_user', 'logoff_multi_user', 'start_rdp_profile', 'logoff_rdp_profile']))) categories.push('启动或注销多用户及 RDP 会话')
   if (has(new Set(['run_session_action']))) categories.push('启动会话程序')
@@ -2201,6 +2319,11 @@ const handleBehaviorChange = (action) => {
     action.data = JSON.stringify({ connectionId: '', scriptName: '' })
     ensureRemoteManagedScriptResources(action)
   }
+  // 新建远程任务默认选择一条龙，选择节点后再读取对应目录。
+  if (action.behavior === 'run_remote_bgi_task') {
+    action.data = JSON.stringify({ connectionId: '', taskType: 'one_long', name: '' })
+    loadAbgiTeamConnections()
+  }
   if (String(action.behavior || '').startsWith('obs_')) {
     loadOBSInventory()
   }
@@ -2217,8 +2340,8 @@ const getSessionActionObject = (action) => {
 
 const getSessionActionField = (action, field) => String(getSessionActionObject(action)[field] || '').trim()
 
-// 远程脚本节点参数统一按契约保存为 connectionId 与 scriptName。
-const getRemoteManagedScriptObject = action => {
+// 两类团酱行为共用安全解析，参数损坏时仍可重新选择节点和目标。
+const parseRemoteActionObject = action => {
   try {
     const parsed = JSON.parse(String(action?.data || ''))
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
@@ -2227,10 +2350,10 @@ const getRemoteManagedScriptObject = action => {
   }
 }
 
-const getRemoteManagedScriptField = (action, field) => String(getRemoteManagedScriptObject(action)[field] || '').trim()
+const getRemoteManagedScriptField = (action, field) => String(parseRemoteActionObject(action)[field] || '').trim()
 
 const updateRemoteManagedScriptJSON = (action, patch) => {
-  const current = getRemoteManagedScriptObject(action)
+  const current = parseRemoteActionObject(action)
   action.data = JSON.stringify({
     connectionId: String(patch?.connectionId ?? current.connectionId ?? '').trim(),
     scriptName: String(patch?.scriptName ?? current.scriptName ?? '').trim()
@@ -2257,6 +2380,92 @@ const getRemoteManagedScriptDataError = action => {
   if (scriptName.includes('{{') || scriptName.includes('}}')) return '脚本昵称不能包含 {{ 或 }}'
   return ''
 }
+
+// 读取远程任务时补齐编辑器字段，未知类型保留给表单校验。
+const getRemoteBGITaskObject = action => {
+  const data = parseRemoteActionObject(action)
+  return {
+    connectionId: String(data.connectionId ?? '').trim(),
+    taskType: String(data.taskType ?? 'one_long'),
+    name: String(data.name ?? '').trim(),
+    names: normalizeRemoteBGITaskNames(data.names)
+  }
+}
+
+const getRemoteBGITaskField = (action, field) => getRemoteBGITaskObject(action)[field] ?? ''
+
+// 仅拦截重复名称的回车，避免事件冒泡到下拉列表后反选已选配置组。
+const handleRemoteBGIGroupKeyDown = (action, event) => {
+  if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return
+  const name = event.target?.value?.trim()
+  if (!name || !getRemoteBGITaskField(action, 'names').includes(name)) return
+  event.preventDefault()
+  event.stopPropagation()
+  message.info('该配置组已在执行列表中')
+}
+
+// 编辑与提交共用白名单，只序列化当前类型需要的目标字段。
+const serializeRemoteBGITask = ({ connectionId, taskType = 'one_long', name, names }) => {
+  const id = String(connectionId ?? '').trim()
+  return taskType === 'script_groups'
+    ? JSON.stringify({ connectionId: id, taskType, names: normalizeRemoteBGITaskNames(names) })
+    : JSON.stringify({ connectionId: id, taskType, name: String(name ?? '').trim() })
+}
+
+const updateRemoteBGITaskJSON = (action, patch) => {
+  action.data = serializeRemoteBGITask({ ...parseRemoteActionObject(action), ...patch })
+}
+
+// 切换节点保留同名目标；切换任务类型则清空旧目标并复用已读取的目录。
+const handleRemoteBGITaskConnectionChange = (action, connectionId) => {
+  updateRemoteBGITaskJSON(action, { connectionId })
+  loadRemoteBGICatalog(connectionId)
+}
+
+const handleRemoteBGITaskTypeChange = (action, taskType) => {
+  updateRemoteBGITaskJSON(action, { taskType, name: '', names: [] })
+  const id = getRemoteBGITaskField(action, 'connectionId')
+  if (id && !getRemoteBGICatalogState(id)) loadRemoteBGICatalog(id)
+}
+
+// 逐项校验原始字段，按后端的 Unicode 控制字符范围检查节点和目标。
+const getRemoteBGITaskTextError = (text, label) => {
+  if (typeof text !== 'string' || !text.trim()) return `${label}不能为空`
+  if (/\p{Cc}/u.test(text.trim())) return `${label}不能包含控制字符`
+  if (text.includes('{{') || text.includes('}}')) return `${label}不能包含 {{ 或 }}`
+  return ''
+}
+
+// 按 Unicode 字符计数，节点 ID 不受任务名称长度限制。
+const getRemoteBGITaskNameError = (text, label) => {
+  const error = getRemoteBGITaskTextError(text, label)
+  if (error) return error
+  return Array.from(text.trim()).length > 512 ? `${label}不能超过 512 个字符` : ''
+}
+
+const getRemoteBGITaskDataError = action => {
+  const data = parseRemoteActionObject(action)
+  const { connectionId, taskType, name, names } = data
+  const connectionError = getRemoteBGITaskTextError(connectionId, '团酱节点 ID')
+  if (connectionError) return connectionError
+  if (taskType !== 'one_long' && taskType !== 'script_groups') return '请选择一条龙或配置组任务类型'
+  // 按原始 JSON 的键校验，互斥字段即使为空也不能随任务提交。
+  const allowedKeys = ['connectionId', 'taskType', taskType === 'one_long' ? 'name' : 'names']
+  const extraKey = Object.keys(data).find(key => !allowedKeys.includes(key))
+  if (extraKey !== undefined) return `当前任务类型不允许包含字段 ${JSON.stringify(extraKey)}`
+  if (taskType === 'one_long') return getRemoteBGITaskNameError(name, '一条龙名称')
+  if (!Array.isArray(names) || !names.length) return '请至少选择或填写一个配置组'
+  for (const [index, group] of names.entries()) {
+    const error = getRemoteBGITaskNameError(group, `第 ${index + 1} 个配置组名称`)
+    if (error) return error
+  }
+  // 与远端执行一致，配置组数量按去重后的名称统计。
+  if (normalizeRemoteBGITaskNames(names).length > 100) return '配置组不能超过 100 个'
+  return ''
+}
+
+// 预览与保存使用相同的完整性判断，不要求目标必须出现在远端目录中。
+const isRemoteBGITaskDataComplete = action => !getRemoteBGITaskDataError(action)
 
 const updateSessionActionJSON = (action, patch) => {
   const current = getSessionActionObject(action)
@@ -2460,6 +2669,8 @@ const isControlTaskCronDataComplete = (action) => {
 const serializeActionData = (action) => {
   // 表单即使来自旧数据，也只提交望月启停动作本身。
   if (MOONGAZER_BEHAVIORS.has(action?.behavior)) return ''
+  // 即使编辑时未修改目标，也按当前任务类型剔除多余字段。
+  if (action?.behavior === 'run_remote_bgi_task') return serializeRemoteBGITask(parseRemoteActionObject(action))
   if (action?.behavior === 'keyboard_operation') {
     const editor = getKeyboardEditor(action)
     if (!editor.dirty) {
@@ -2532,6 +2743,14 @@ const formatActionData = (action) => {
   const data = action?.data || ''
   if (action?.behavior === 'keyboard_operation') {
     return formatKeyboardActionData(action)
+  }
+  // 规则卡片和编辑预览共用节点名称，离线时仍展示已保存的目标及顺序。
+  if (action?.behavior === 'run_remote_bgi_task') {
+    const { connectionId, taskType, name, names } = getRemoteBGITaskObject(action)
+    const connectionName = remoteManagedConnectionNameMap.value.get(connectionId) || connectionId || '未选择节点'
+    return taskType === 'script_groups'
+      ? `${connectionName} / 配置组：${names.length ? names.join('、') : '未选择配置组'}`
+      : `${connectionName} / 一条龙：${name || '未选择一条龙'}`
   }
   if (!data) return '未填写参数'
   if (action?.behavior === 'play_macro') {
@@ -2607,7 +2826,7 @@ const validateForm = () => {
     message.warning('还有行为节点未选择具体行为')
     return false
   }
-  // 逐个校验独立模型配置，明确指出出错的行为序号。
+  // 逐个校验独立配置，明确指出出错的行为序号。
   for (const [index, action] of formState.actions.entries()) {
     // 同步两种检测节点；一次性任务由下方统一检查延迟和内层参数。
     syncArtifactAction(action)
@@ -2615,6 +2834,14 @@ const validateForm = () => {
       const error = validateMoongazerArtifactDraft(action.moongazerArtifact)
       if (error) {
         message.warning(`第 ${index + 1} 个行为（${MOONGAZER_ARTIFACT_TASK}）${error}`)
+        return false
+      }
+    }
+    // 远程任务允许离线手填，保存前只校验任务参数。
+    if (action.behavior === 'run_remote_bgi_task') {
+      const error = getRemoteBGITaskDataError(action)
+      if (error) {
+        message.warning(`第 ${index + 1} 个行为（团酱-一条龙/配置组）${error}`)
         return false
       }
     }
@@ -2810,11 +3037,15 @@ const startEdit = (rule) => {
   if (formState.actions.some((item) => item.behavior === 'run_session_action')) {
     loadSessionActionResources()
   }
-  if (formState.actions.some(item => item.behavior === 'run_remote_managed_script')) {
+  // 两类远程行为共用节点列表，同一团酱节点的任务目录只预加载一次。
+  const remoteBGITasks = formState.actions.filter(item => item.behavior === 'run_remote_bgi_task')
+  if (remoteBGITasks.length || formState.actions.some(item => item.behavior === 'run_remote_managed_script')) {
     loadAbgiTeamConnections()
     formState.actions.filter(item => item.behavior === 'run_remote_managed_script').forEach(item => {
       loadRemoteManagedScripts(getRemoteManagedScriptField(item, 'connectionId'))
     })
+    const connectionIds = new Set(remoteBGITasks.map(item => getRemoteBGITaskField(item, 'connectionId')).filter(Boolean))
+    connectionIds.forEach(id => loadRemoteBGICatalog(id))
   }
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -2845,7 +3076,11 @@ onMounted(async () => {
   // 在异步加载前绑定已挂载的编辑区，卡片从手柄拖动，预览从节点胶囊拖动。
   flowEditorSortable = createActionSortable(flowEditorListRef.value, '.flow-editor-item', '.flow-node-drag-handle')
   previewSortable = createActionSortable(previewActionListRef.value, '.preview-action-item', '.preview-chip')
-  await Promise.all([loadBehaviorOptions(), loadRules(), loadMacros(), loadRDPProfiles(), loadOBSInventory(), loadScriptQueues(true)])
+  // 首屏规则卡片直接显示已登记的团酱节点名称。
+  await Promise.all([
+    loadBehaviorOptions(), loadRules(), loadMacros(), loadRDPProfiles(), loadOBSInventory(),
+    loadScriptQueues(true), loadAbgiTeamConnections(true)
+  ])
 })
 
 // 页面离开时销毁两个实例，释放事件监听和拖动过程中产生的临时 DOM。
@@ -3354,13 +3589,21 @@ onBeforeUnmount(() => {
   gap: 10px;
 }
 
-.remote-managed-script-fields {
+/* 团酱任务与远程工坊共用两列布局，目标独占一行以容纳多个配置组。 */
+.remote-managed-script-fields,
+.remote-bgi-task-fields {
   display: grid;
   grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr);
   gap: 8px;
 }
 
-.remote-managed-script-hint {
+.remote-bgi-task-target {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.remote-managed-script-hint,
+.remote-bgi-task-hint {
   grid-column: 1 / -1;
   color: #946072;
   font-size: 12px;
@@ -4087,7 +4330,9 @@ onBeforeUnmount(() => {
     grid-template-columns: 1fr;
   }
 
-  .remote-managed-script-fields {
+  /* 窄屏下节点与任务类型分别占一行。 */
+  .remote-managed-script-fields,
+  .remote-bgi-task-fields {
     grid-template-columns: 1fr;
   }
 
