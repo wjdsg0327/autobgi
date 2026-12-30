@@ -22,6 +22,8 @@ func RegisterRoutes(authenticated *gin.RouterGroup) {
 func RegisterRoutesWithConfig(authenticated *gin.RouterGroup, db *sql.DB) {
 	group := authenticated.Group("/moongazer")
 	cfg := &projectConfig{db: db}
+	// 最新背包只读取服务端配置的望月目录。
+	group.GET("/inventory/latest", cfg.latestInventory())
 	group.GET("/accounts", func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
 		accounts, err := ListAccounts(c.Request.Context(), db)
