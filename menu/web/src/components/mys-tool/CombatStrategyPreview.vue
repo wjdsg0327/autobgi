@@ -1,11 +1,11 @@
 <template>
   <!-- 这个面板只展示策略的近似执行顺序，不会修改传入的 JSON 数据。 -->
-  <section class="combat-preview" aria-label="战斗策略动画演示">
+  <section ref="previewHost" class="combat-preview" aria-label="战斗策略预览">
     <!-- 头部同时说明估算口径和当前轮次的总时长。 -->
     <header class="preview-header">
       <div>
-        <h3 class="preview-title">战斗策略动画演示</h3>
-        <p class="preview-note">按策略优先级生成一轮近似时序；可连续播放两轮及以上，技能冷却未结束时会明确提示并保留倒计时。</p>
+        <h3 class="preview-title">策略预览</h3>
+        <p class="preview-note">一轮约 {{ formatTime(totalDuration) }} · {{ actionEvents.length }} 个动作</p>
       </div>
       <span class="preview-duration">{{ formatTime(totalDuration) }} 一轮</span>
     </header>
@@ -17,7 +17,12 @@
     </div>
 
     <!-- 有动作时提供播放控制、速度选择和可拖动的时间进度。 -->
-    <template v-else>
+      <template v-else>
+       <div class="preview-compact-timeline" aria-label="本轮动作顺序">
+        <span v-for="(event, index) in actionEvents" :key="event.key" :class="{ active: isActive(event) }"><small>{{ index + 1 }}</small>{{ event.character }} · {{ event.displayName }}</span>
+       </div>
+       <details class="preview-details">
+        <summary>动画演示与详细时间轴</summary>
       <div class="preview-controls">
         <button class="control-button control-primary" type="button" @click="togglePlayback">
           <span aria-hidden="true">{{ playing ? '❚❚' : '▶' }}</span>
@@ -171,6 +176,7 @@
         </div>
       </div>
 
+       </details>
       <!-- 当前动作卡片解释命令、条件和剩余冷却，帮助用户核对动画含义。 -->
       <div class="current-event-card" :class="{ muted: !activeEvent }">
         <template v-if="activeEvent">
@@ -214,6 +220,7 @@ const props = defineProps({
   strategy: { type: Object, default: null },
   rotationSteps: { type: Array, default: () => [] },
   characterRecords: { type: Array, default: () => [] },
+  active: { type: Boolean, default: true },
 })
 
 // 固定动画交互使用的速度选项，避免影响策略本身的节奏估算。
@@ -232,6 +239,17 @@ const cdReadyNotice = ref(null)
 let cdReadyNoticeTimer = 0
 // 记录头像加载失败的角色，失败后显示首字占位而不是显示破图图标。
 const avatarFailures = ref(new Set())
+const pageVisible = ref(typeof document === 'undefined' || document.visibilityState !== 'hidden')
+const previewHost = ref(null)
+const viewportVisible = ref(true)
+const canAnimate = computed(() => props.active && pageVisible.value && viewportVisible.value)
+let visibilityObserver
+function updateVisibility() {
+  pageVisible.value = document.visibilityState !== 'hidden'
+  if (!canAnimate.value) pausePlayback()
+}
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', updateVisibility)
+watch(canAnimate, (visible) => { if (!visible) pausePlayback() })
 
 // 兼容时间线工具可能返回数组或带 events 字段的结果对象。
 const rawTimeline = computed(() => {
@@ -439,11 +457,22 @@ watch(() => [props.strategy, props.rotationSteps], () => {
 onBeforeUnmount(() => {
   stopAnimationFrame()
   clearCdReadyNoticeTimer()
+  visibilityObserver?.disconnect()
+  if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', updateVisibility)
+})
+
+// 只有接近视口且所在面板激活时才继续计时，切换页签后暂停动画。
+watch(previewHost, (element) => {
+  visibilityObserver?.disconnect()
+  if (element && typeof IntersectionObserver !== 'undefined') {
+    visibilityObserver = new IntersectionObserver(([entry]) => { viewportVisible.value = Boolean(entry?.isIntersecting) })
+    visibilityObserver.observe(element)
+  }
 })
 
 // 开始或暂停当前循环的 requestAnimationFrame 播放。
 function togglePlayback() {
-  if (!timeline.value.length) return
+  if (!timeline.value.length || !canAnimate.value) return
   if (playing.value) pausePlayback()
   else {
     if (currentTime.value >= totalDuration.value) {
@@ -481,7 +510,7 @@ function setPlaybackRate(rate) {
 }
 // 推进时间，在每轮结束时决定是进入下一轮还是停止播放。
 function stepPlayback(timestamp) {
-  if (!playing.value) return
+  if (!playing.value || !canAnimate.value) { pausePlayback(); return }
   const elapsed = Math.max(0, timestamp - lastFrameTime.value) / 1000
   lastFrameTime.value = timestamp
   const previousTime = currentTime.value
@@ -766,6 +795,12 @@ function normalizeTimeline(items) {
 <style scoped>
 /* 预览面板使用独立的浅色卡片，能够嵌入弹窗和简洁模式两种背景。 */
 .combat-preview { --preview-bg: #f7f9fc; --preview-border: #e5e9f2; --preview-text: #263247; --preview-muted: #7b879e; --preview-accent: #6c63ff; background: var(--preview-bg); border: 1px solid var(--preview-border); border-radius: 14px; padding: 16px; color: var(--preview-text); overflow: hidden; }
+.preview-details { margin-top: 10px; }
+.preview-details > summary { width: fit-content; cursor: pointer; color: var(--preview-muted); font-size: 12px; }
+.preview-compact-timeline { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; }
+.preview-compact-timeline > span { flex: 0 0 auto; max-width: 220px; overflow: hidden; padding: 6px 8px; border: 1px solid var(--preview-border); border-radius: 8px; background: var(--preview-bg); color: var(--preview-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.preview-compact-timeline > span.active { border-color: var(--preview-accent); color: var(--preview-text); }
+.preview-compact-timeline small { margin-right: 5px; opacity: .7; }
 .preview-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .preview-title { margin: 0; font-size: 16px; line-height: 1.4; }
 .preview-note { margin: 3px 0 0; color: var(--preview-muted); font-size: 12px; }

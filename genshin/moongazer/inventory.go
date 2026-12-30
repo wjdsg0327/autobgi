@@ -27,15 +27,16 @@ var errInventoryNotFound = errors.New("望月暂无可用背包快照")
 
 // LatestInventory 展示同一次采集的背包数据，未采集的余额保留为 null。
 type LatestInventory struct {
-	UID           string             `json:"uid"`
-	Nickname      string             `json:"nickname"`
-	SnapshotID    int64              `json:"snapshotId"`
-	TakenAt       int64              `json:"takenAt"`
-	Mora          *int64             `json:"mora"`
-	Primogems     *int64             `json:"primogems"`
-	AcquaintFate  *int64             `json:"acquaintFate"`
-	OriginalResin *InventoryResin    `json:"originalResin"`
-	Artifacts     InventoryArtifacts `json:"artifacts"`
+	UID             string             `json:"uid"`
+	Nickname        string             `json:"nickname"`
+	SnapshotID      int64              `json:"snapshotId"`
+	TakenAt         int64              `json:"takenAt"`
+	Mora            *int64             `json:"mora"`
+	Primogems       *int64             `json:"primogems"`
+	IntertwinedFate *int64             `json:"intertwinedFate"`
+	AcquaintFate    *int64             `json:"acquaintFate"`
+	OriginalResin   *InventoryResin    `json:"originalResin"`
+	Artifacts       InventoryArtifacts `json:"artifacts"`
 }
 
 // InventoryResin 同时保留采集值和当前值，下一点恢复时间为 Unix 毫秒。
@@ -101,23 +102,25 @@ func (s *Store) LatestInventory(ctx context.Context, now int64) (*LatestInventor
 		return nil, fmt.Errorf("解析望月快照失败：%w", err)
 	}
 	result.Nickname = strings.TrimSpace(parsed.Player.text("nickname"))
-	result.AcquaintFate = parsed.acquaintFate()
+	result.IntertwinedFate = parsed.materialBalance("IntertwinedFate", "intertwinedFate")
+	result.AcquaintFate = parsed.materialBalance("AcquaintFate", "acquaintFate")
 	result.OriginalResin = parsed.originalResin(now)
 	return result, nil
 }
 
-// acquaintFate 优先采用显式余额；只有非空材料表才允许将缺失的相遇之缘视为零。
-func (raw botSnapshot) acquaintFate() *int64 {
+// materialBalance 供两种缘复用，按来源优先级读取余额，显式零值也直接返回。
+func (raw botSnapshot) materialBalance(key, playerKey string) *int64 {
 	for _, source := range []botObject{raw.GIMaterials, raw.Materials, raw.Player} {
-		if v, ok := source.integer("AcquaintFate"); ok {
+		if v, ok := source.integer(key); ok {
 			v = max(0, v)
 			return &v
 		}
 	}
-	if v, ok := raw.Player.integer("acquaintFate"); ok {
+	if v, ok := raw.Player.integer(playerKey); ok {
 		v = max(0, v)
 		return &v
 	}
+	// 仅非空材料表中的缺项视为零；没有材料数据时保留 nil，表示余额未知。
 	if len(raw.GIMaterials) > 0 || len(raw.Materials) > 0 {
 		return new(int64)
 	}

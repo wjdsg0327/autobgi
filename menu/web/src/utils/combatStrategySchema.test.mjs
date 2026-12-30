@@ -14,6 +14,8 @@ import {
   extractConditionFunctionNames,
   STRATEGY_TEMPLATES
 } from './combatStrategySchema.mjs'
+import { normalizeConditionExpression } from './combatStrategyConditions.mjs'
+import { validateGeneratedCombatStrategy } from './combatStrategyGenerated.mjs'
 
 test('isValidActionName follows BetterGI action name rules', () => {
   assert.equal(isValidActionName('胡桃-元素爆发'), true)
@@ -167,4 +169,59 @@ test('strategy templates produce valid actions', () => {
       }
     }
   }
+})
+
+// 条件函数参数必须按签名和返回类型校验，修复仅允许安全的 AST 级改写。
+test('condition signatures, numeric arguments, and safe normalization', () => {
+  for (const expression of ['low-hp(1)', 'low-hp(0.5)']) {
+    const result = validateConditionExpression(expression)
+    assert.ok(result.errors.some((error) => error.includes('low-hp()')))
+    assert.equal(normalizeConditionExpression(expression, { actionCharacter: '沃雅妮莎' }).expression, expression)
+  }
+  assert.deepEqual(validateConditionExpression('low-hp()').errors, [])
+  const sameCharacter = normalizeConditionExpression('low-hp(沃雅妮莎)', { actionCharacter: '沃雅妮莎' })
+  assert.equal(sameCharacter.expression, 'low-hp()')
+  assert.ok(sameCharacter.warnings.length)
+  assert.equal(normalizeConditionExpression('low-hp(钟离)', { actionCharacter: '沃雅妮莎' }).expression, 'low-hp(钟离)')
+  assert.equal(normalizeConditionExpression('low-hp(沃雅妮莎)').expression, 'low-hp(沃雅妮莎)')
+
+  for (const expression of ['min()', 'min(1)', 'min(1,2,3)', 'min(true, low-hp())']) {
+    assert.ok(validateConditionExpression(expression).errors.length, expression)
+  }
+  assert.deepEqual(validateConditionExpression('min(1, 2)').errors, [])
+  assert.deepEqual(validateConditionExpression('max(since(A), since(B))').errors, [])
+  for (const expression of ['battle-time (5)', 'battle-time (5, false)']) {
+    assert.deepEqual(validateConditionExpression(expression).errors, [])
+    assert.equal(normalizeConditionExpression(expression).expression, expression)
+  }
+  assert.equal(normalizeConditionExpression('battle-time()').expression, 't')
+  for (const expression of ['battle-time(true)', 'last-exec(true)', 'count(A, true, false)']) {
+    assert.ok(validateConditionExpression(expression).errors.length, expression)
+  }
+  // 复合布尔节点不可作为数值或动作目标参数。
+  for (const expression of ['battle-time(1 > 0)', 'min(!false, 2)', 'count(low-hp())']) {
+    assert.ok(validateConditionExpression(expression).errors.length, expression)
+  }
+  assert.match(validateConditionExpression('Q-ready()').errors[0], /区分大小写/u)
+  assert.equal(normalizeConditionExpression('Q-ready()').expression, 'q-ready()')
+  assert.ok(validateConditionExpression('in-party(通用)').errors[0].includes('伪角色'))
+})
+
+test('generated strategy validates known and pseudo characters and Int32 indices', () => {
+  const create = (character, index = 1) => ({
+    Info: { PreActions: [] },
+    Actions: [{ Name: '动作A', Character: character, Action: 'check', Index: index, Condition: { Expression: 'true' }, MorePriorities: [] }]
+  })
+  const known = new Set(['钟离'])
+  assert.ok(validateGeneratedCombatStrategy(create('玛拉妮'), { knownCharacters: known }).some((error) => error.includes('未知角色')))
+  assert.ok(validateGeneratedCombatStrategy(create('通用'), { knownCharacters: known }).some((error) => error.includes('伪角色')))
+  assert.ok(validateGeneratedCombatStrategy(create('钟离', 2147483648), { knownCharacters: known }).some((error) => error.includes('32 位整数')))
+  assert.deepEqual(validateGeneratedCombatStrategy(create('钟离'), { knownCharacters: known }), [])
+  assert.deepEqual(validateGeneratedCombatStrategy(create('任意'), {}), [])
+  const invalidPriority = create('钟离')
+  invalidPriority.Actions[0].MorePriorities = [{ Expression: 'true', Priority: -2147483649 }]
+  assert.ok(validateGeneratedCombatStrategy(invalidPriority, { knownCharacters: known }).some((error) => error.includes('额外优先级')))
+  const tooManyPriorities = create('钟离')
+  tooManyPriorities.Actions[0].MorePriorities = Array.from({ length: 21 }, () => ({ Expression: 'true', Priority: 1 }))
+  assert.ok(validateGeneratedCombatStrategy(tooManyPriorities, { knownCharacters: known }).some((error) => error.includes('不能超过 20 条')))
 })

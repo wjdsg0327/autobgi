@@ -4,6 +4,7 @@ import (
 	"auto-bgi/combatStrategy"
 	"encoding/json"
 	"fmt"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -67,11 +68,26 @@ func validateJSONStrategyContent(data []byte) error {
 		if name := jsonStringField(fields, "Name"); name != "" {
 			actionNames[strings.ToLower(name)] = struct{}{}
 		}
+		if rawIndex, exists := findJSONField(fields, "Index"); exists {
+			var actionIndex int32
+			if string(rawIndex) == "null" || json.Unmarshal(rawIndex, &actionIndex) != nil {
+				return fmt.Errorf("动作的 Index 必须是 %d 至 %d 范围内的 32 位有符号整数", math.MinInt32, math.MaxInt32)
+			}
+			actionNames[strconv.FormatInt(int64(actionIndex), 10)] = struct{}{}
+		}
 	}
+	// 只提取安全检查所需字段，避免给原本允许的状态节点增加无关结构约束。
+	safetyDocument := &combatStrategy.JSONDocument{}
 	for index, action := range actions {
 		if err := validateJSONAction(action, index, actionNames); err != nil {
 			return err
 		}
+		var fields map[string]json.RawMessage
+		_ = json.Unmarshal(action, &fields)
+		safetyDocument.Actions = append(safetyDocument.Actions, combatStrategy.JSONAction{Name: jsonStringField(fields, "Name"), Action: jsonStringField(fields, "Action")})
+	}
+	if issues := combatStrategy.ValidateActionInputSafety(safetyDocument); len(issues) > 0 {
+		return fmt.Errorf("输入安全检查失败：%s", strings.Join(issues, "；"))
 	}
 	return nil
 }
@@ -81,6 +97,12 @@ func validateJSONAction(raw json.RawMessage, index int, actionNames map[string]s
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &fields); err != nil {
 		return fmt.Errorf("动作 %d 必须是对象", index+1)
+	}
+	if rawIndex, exists := findJSONField(fields, "Index"); exists {
+		var actionIndex int32
+		if string(rawIndex) == "null" || json.Unmarshal(rawIndex, &actionIndex) != nil {
+			return fmt.Errorf("动作 %d 的 Index 必须是 32 位有符号整数", index+1)
+		}
 	}
 	name := jsonStringField(fields, "Name")
 	if name != "" && !jsonStrategyActionNamePattern.MatchString(name) {
@@ -122,6 +144,12 @@ func validateJSONAction(raw json.RawMessage, index int, actionNames map[string]s
 			var priorityFields map[string]json.RawMessage
 			if err := json.Unmarshal(rawPriority, &priorityFields); err != nil {
 				return fmt.Errorf("动作 %d 的第 %d 条 MorePriorities 必须是对象", index+1, priorityIndex+1)
+			}
+			if priorityRaw, exists := findJSONField(priorityFields, "Priority"); exists {
+				var priority int32
+				if string(priorityRaw) == "null" || json.Unmarshal(priorityRaw, &priority) != nil {
+					return fmt.Errorf("动作 %d 的第 %d 条 MorePriorities.Priority 必须是 32 位有符号整数", index+1, priorityIndex+1)
+				}
 			}
 			if err := combatStrategy.ValidateCondition(jsonStringField(priorityFields, "Expression"), actionNames); err != nil {
 				return fmt.Errorf("动作 %d 的第 %d 条 MorePriorities 无效: %w", index+1, priorityIndex+1, err)
@@ -165,6 +193,9 @@ func validateJSONCommandString(value string, allowEmpty bool) error {
 		name := strings.ToLower(match[1])
 		if _, exists := jsonStrategyCommandNames[name]; !exists {
 			return fmt.Errorf("不支持的指令 %q", command)
+		}
+		if strings.Contains(command, "(") && strings.TrimSpace(match[2]) == "" {
+			return fmt.Errorf("指令 %q 不能使用空括号调用，请填写参数或使用该指令允许的裸名称", command)
 		}
 		if err := validateJSONCommandArguments(name, match[2]); err != nil {
 			return fmt.Errorf("指令 %q: %w", command, err)
@@ -216,6 +247,10 @@ func splitJSONCommands(value string) ([]string, error) {
 // validateJSONCommandArguments 校验常用指令参数，保持与前端基础校验一致。
 func validateJSONCommandArguments(name, rawArgs string) error {
 	if strings.TrimSpace(rawArgs) == "" {
+		switch name {
+		case "wait", "after", "keydown", "keyup", "keypress", "mousedown", "mouseup", "moveby", "scroll", "verticalscroll":
+			return fmt.Errorf("必须填写非空参数，不能使用裸指令或空括号")
+		}
 		return nil
 	}
 	args := strings.Split(rawArgs, ",")
@@ -230,10 +265,18 @@ func validateJSONCommandArguments(name, rawArgs string) error {
 		if len(args) > 2 {
 			return fmt.Errorf("最多只能填写两个参数")
 		}
+		seen := map[string]bool{}
 		for _, arg := range args {
 			if arg != "hold" && arg != "wait" && arg != "fast" {
 				return fmt.Errorf("不支持参数 %q", arg)
 			}
+			if seen[arg] {
+				return fmt.Errorf("参数 %q 不能重复", arg)
+			}
+			seen[arg] = true
+		}
+		if seen["fast"] && seen["wait"] {
+			return fmt.Errorf("fast 与 wait 不能同时使用")
 		}
 	case "q", "burst", "ready", "check", "jump", "j":
 		return fmt.Errorf("不能填写参数")
@@ -290,7 +333,7 @@ func validateJSONCommandArguments(name, rawArgs string) error {
 // validateJSONSeconds 校验动作时长的数值范围。
 func validateJSONSeconds(value string, allowZero bool) error {
 	seconds, err := strconv.ParseFloat(value, 64)
-	if err != nil || seconds < 0 || (!allowZero && seconds == 0) {
+	if err != nil || math.IsNaN(seconds) || math.IsInf(seconds, 0) || seconds < 0 || (!allowZero && seconds == 0) {
 		return fmt.Errorf("持续时间必须是合法秒数")
 	}
 	return nil

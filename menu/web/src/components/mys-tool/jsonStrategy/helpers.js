@@ -11,9 +11,24 @@ export const getApiErrorCode = (error) => {
 };
 
 // 将后端错误码和网关状态转换成用户可以直接执行的中文处理建议。
+// 提取 AI 接口的结构化错误明细，供提示与失败草稿修复共用。
+export const extractAIErrorDetails = (error) => {
+  const source = error?.response?.data?.data || error?.response?.data || error?.data || {};
+  return {
+    errorCode: getApiErrorCode(error),
+    summary: String(source?.summary || source?.message || source?.error || error?.message || ''),
+    detailMessage: String(source?.detailMessage || source?.rawMessage || source?.message || source?.error || error?.message || error?.error || ''),
+    diagnostics: Array.isArray(source?.diagnostics) ? source.diagnostics : [],
+    failedDraft: source?.failedDraft && typeof source.failedDraft === 'object' ? source.failedDraft : null,
+    warnings: Array.isArray(source?.warnings) ? source.warnings : [],
+    retryAfterSeconds: Number(source?.retry_after_seconds ?? error?.retry_after_seconds) || 0,
+  };
+};
+
 export const requestErrorMessage = (error, fallback) => {
+  const details = extractAIErrorDetails(error);
   const responseData = error?.response?.data?.data || error?.response?.data || {};
-  const rawMessage = String(responseData?.message || responseData?.error || error?.message || error?.error || error?.msg || "");
+  const rawMessage = details.detailMessage || String(error?.msg || "");
   const statusCode = Number(responseData?.statusCode || error?.statusCode || error?.response?.status || error?.status || 0);
   const errorCode = getApiErrorCode(error);
   const guidance = {
@@ -24,7 +39,7 @@ export const requestErrorMessage = (error, fallback) => {
     AI_UPSTREAM_BAD_GATEWAY: "AI 上游服务暂时不可用，请稍后按原参数重试；当前策略没有被修改。",
     AI_UPSTREAM_TIMEOUT: "AI 上游服务响应超时，请稍后重试或使用降档快速重试；当前策略没有被修改。",
   };
-  if (guidance[errorCode]) return guidance[errorCode];
+  if (guidance[errorCode]) return rawMessage && rawMessage !== guidance[errorCode] ? `${guidance[errorCode]}（${rawMessage}）` : guidance[errorCode];
   if (
     statusCode === 504 ||
     errorCode === "AI_UPSTREAM_TIMEOUT" ||

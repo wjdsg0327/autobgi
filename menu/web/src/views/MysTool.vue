@@ -654,6 +654,7 @@
         :mys-error="characterError"
         :mys-uid="characterRole?.game_uid || mysPanelSelection?.uid"
         :prefill-team="pendingPrefillTeam"
+        :mys-selection="mysPanelSelection"
         @read-cache="loadCharacterInfo"
         @go-panel="switchWorkspace('characters')"
       />

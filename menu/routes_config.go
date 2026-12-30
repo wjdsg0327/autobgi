@@ -243,6 +243,7 @@ func registerConfigRoutes(needAuth *gin.RouterGroup) {
 		aiController.GET("/status", abgiAi.AiStatus)
 		aiController.POST("/memory/clear", abgiAi.ClearAiMemory)
 		aiController.POST("/combat-strategy", abgiAi.CombatStrategyAgentHandler)
+		aiController.POST("/combat-strategy/chat", abgiAi.CombatStrategyChatHandler)         // 提供带服务端首轮调度证据的只读策略问答。
 		aiController.POST("/combat-strategy/from-log", abgiAi.CombatLogStrategyAgentHandler) // 使用当前执行日志生成经过校验的四人队伍策略。
 		// 日志优化分离只读定位、只读分析和显式确认覆盖，全部沿用现有鉴权。
 		aiController.POST("/combat-strategy/log-optimization/candidates", abgiAi.CombatLogOptimizationCandidatesHandler)

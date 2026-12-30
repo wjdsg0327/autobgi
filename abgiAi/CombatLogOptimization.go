@@ -24,6 +24,7 @@ import (
 	"unicode/utf8"
 
 	"auto-bgi/bgipath"
+	"auto-bgi/combatStrategy"
 	"auto-bgi/config"
 	"github.com/gin-gonic/gin"
 )
@@ -628,12 +629,24 @@ func CombatLogOptimizationAnalyzeHandler(c *gin.Context) {
 	}
 	// 元信息不属于本功能优化范围，保持原文件值并重新执行共享校验。
 	result.Strategy.Info = original.Info
+	// 只规范化 AI 产生的候选，不改写磁盘原策略、版本哈希或预览凭证保护逻辑。
+	repairWarnings, repairErr := combatStrategy.RepairGeneratedStrategy(result.Strategy)
+	if repairErr != nil {
+		c.JSON(502, gin.H{"status": "error", "message": "优化结果规范化失败: " + repairErr.Error()})
+		return
+	}
 	options := combatStrategyResultValidationOptions("refine", current)
 	options.allowDuplicateIndexes = true
-	if _, err = validateAndNormalizeCombatStrategyWithOptions(result.Strategy, options); err != nil {
+	normalizationWarnings, err := validateAndNormalizeCombatStrategyWithOptions(result.Strategy, options)
+	if err != nil {
 		c.JSON(502, gin.H{"status": "error", "message": "优化结果校验失败: " + err.Error()})
 		return
 	}
+	if issues := combatStrategy.ValidateActionInputSafety(result.Strategy); len(issues) > 0 {
+		c.JSON(502, gin.H{"status": "error", "message": "优化结果输入安全检查失败: " + strings.Join(issues, "；")})
+		return
+	}
+	result.Warnings = normalizeCombatStrategyWarnings(append(append(result.Warnings, repairWarnings...), normalizationWarnings...))
 	result.Strategy.Info = original.Info
 	content, err := json.MarshalIndent(result.Strategy, "", "  ")
 	if err != nil || len(content) > maxCombatStrategyJSONBytes {

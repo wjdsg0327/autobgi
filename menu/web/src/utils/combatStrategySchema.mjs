@@ -1,25 +1,10 @@
 // 条件解析和分支排序共用纯函数，避免编辑、预览和 AI 返回的语义漂移。
-import { validateCombatConditionAst, combatConditionConstant } from "./combatStrategyConditions.mjs";
+import { validateCombatConditionAst, combatConditionConstant, normalizeConditionExpression, CONDITION_FUNCTION_NAMES } from "./combatStrategyConditions.mjs";
 import { sortCombatStrategyActions } from "./combatStrategyBranches.mjs";
 // BetterGI JSON 战斗策略的指令/条件元数据与客户端校验。
 // 校验规则与后端 abgiAi/CombatStrategyAgent.go 保持一致，对齐 BetterGI JSON 解析器。
 
-export const BUILTIN_CONDITION_NAMES = new Set([
-  "last-exec",
-  "q-ready",
-  "e-ready",
-  "e-cd",
-  "low-hp",
-  "battle-time",
-  "in-party",
-  "onfield",
-  "t",
-  "since",
-  "count",
-  "min",
-  "max",
-  "last-check",
-]);
+export const BUILTIN_CONDITION_NAMES = CONDITION_FUNCTION_NAMES;
 
 export const MODERN_CONDITION_NAMES = new Set(["onfield", "min", "max", "last-check"]);
 export const MODERN_CONDITION_VERSION = "0.63.1";
@@ -87,7 +72,7 @@ export const CONDITION_FUNCTIONS = [
     label: "低血量",
     args: "无参数",
     version: "0.62.2",
-    description: "当前在场角色处于低血量；只检测在场角色，不能当作全队血量",
+    description: "参数：无；返回：布尔值。观测当前在场角色的低血量状态，不检查后台角色，也不接受阈值或角色名。正例 low-hp()；反例 low-hp(1)、low-hp(钟离)。",
     example: "low-hp()",
   },
   {
@@ -95,7 +80,7 @@ export const CONDITION_FUNCTIONS = [
     label: "开战计时",
     args: "1 个秒数",
     version: "0.62.2",
-    description: "战斗开始后经过的时间是否超过给定秒数",
+    description: "参数：第 1 位为秒数（数值，必填），第 2 位为 true/false（布尔值，选填）；返回：布尔值。观测战斗计时是否达到给定秒数。正例 battle-time(5)、battle-time(5, false)；反例 battle-time(true)。读取秒数请用 t。",
     example: "battle-time(5)",
   },
   {
@@ -135,7 +120,7 @@ export const CONDITION_FUNCTIONS = [
     label: "上次动作",
     args: "最多 3 个参数",
     version: "0.62.2",
-    description: "判断目标动作距离上次执行的时间，可指定秒数、方向和动作名",
+    description: "参数：第 1 位为秒数（数值，必填），第 2 位为 true/false（布尔值，选填），第 3 位为动作名或 Index（选填）；返回：布尔值。观测目标动作最近一次执行时间。正例 last-exec(15)、last-exec(15, false, 动作名)；反例 last-exec(true)。",
     example: "last-exec(15)",
   },
   {
@@ -143,7 +128,7 @@ export const CONDITION_FUNCTIONS = [
     label: "战斗时间",
     args: "内置时间值",
     version: "0.62.2",
-    description: "BetterGI 内置战斗计时值（秒），具体语义以 BetterGI 文档为准",
+    description: "参数：无；返回：数值（秒）。观测当前战斗经过时间，可直接比较。正例 t > 5；反例 t(5)。",
     example: "t > 5",
   },
   {
@@ -151,7 +136,7 @@ export const CONDITION_FUNCTIONS = [
     label: "取小值",
     args: "2 个数值",
     version: "0.63.1",
-    description: "返回两个数值中较小的一个",
+    description: "参数：第 1、2 位均为数值；返回：数值，取较小值。正例 min(1, 2)、min(since(A), since(B))；反例 min(true, 2)、min(1)。",
     example: "min(since(a), since(b)) > 3",
   },
   {
@@ -159,7 +144,7 @@ export const CONDITION_FUNCTIONS = [
     label: "取大值",
     args: "2 个数值",
     version: "0.63.1",
-    description: "返回两个数值中较大的一个",
+    description: "参数：第 1、2 位均为数值；返回：数值，取较大值。正例 max(1, 2)、max(since(A), since(B))；反例 max(false, 2)、max(1)。",
     example: "max(since(a), since(b)) > 3",
   },
   {
@@ -462,6 +447,7 @@ export const validateConditionExpression = (expression, options = {}) => {
     fail("条件表达式不能为空");
     return { errors, warnings, usedFunctions };
   }
+  if (text.includes("_")) fail("条件标识符不支持下划线（_）");
   if ([...text].length > 1000) fail("条件表达式过长（超过 1000 字符）");
   if (!CONDITION_ALLOWED_PATTERN.test(text)) fail("条件表达式包含 BetterGI 不支持的字符");
   if (/==|!=|>=|<=/u.test(text)) fail("比较只支持 >、<、=，不支持 ==、!=、>=、<=");

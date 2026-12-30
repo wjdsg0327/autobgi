@@ -8,8 +8,10 @@ import (
 	"auto-bgi/genshin/moongazer"
 	"auto-bgi/models"
 	"bytes"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -17,19 +19,29 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
 )
 
+// 默认 TXT 文件名保持历史接口兼容。
 const generatedStrategyFileName = "ABGI生成策略.txt"
 
+// ErrStrategyVersionConflict 允许 Handler 使用 errors.Is 稳定映射到 HTTP 409。
+var ErrStrategyVersionConflict = errors.New("STRATEGY_VERSION_CONFLICT")
+
+// strategySaveMutex 将本进程内的版本检查、备份及替换作为一个不可交错的操作。
+var strategySaveMutex sync.Mutex
+
+// generateRequest 保留原有字段，并为 JSON 保存提供可选乐观锁版本。
 type generateRequest struct {
-	CharacterName  string   `json:"characterName"`
-	CharacterNames []string `json:"characterNames"`
-	Content        string   `json:"content"`
-	Format         string   `json:"format"`
-	FileName       string   `json:"fileName"`
+	CharacterName   string   `json:"characterName"`
+	CharacterNames  []string `json:"characterNames"`
+	Content         string   `json:"content"`
+	Format          string   `json:"format"`
+	FileName        string   `json:"fileName"`
+	ExpectedVersion string   `json:"expectedVersion,omitempty"`
 }
 
 // StrategyFileItem 是战斗策略工作台统一文件列表中的一项。
@@ -129,6 +141,7 @@ func Generated(c *gin.Context) {
 			"content":  content,
 			"format":   strategyFormat,
 			"fileName": strategyFileName,
+			"version":  strategyContentVersionIfExists([]byte(content), exists),
 		},
 	})
 }
@@ -149,17 +162,22 @@ func Generate(c *gin.Context) {
 
 	names := normalizeGenerateCharacterNames(req.CharacterNames, req.CharacterName)
 	strategyFileName := generatedStrategyFileName
+	var savedContent string
 	if strategyFormat == "json" {
 		strategyFileName, err = normalizeStrategyFileName(strategyFormat, req.FileName)
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
 			return
 		}
-		if _, _, err = GenerateJSONStrategyFile(strategyFileName, req.Content); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
+		if _, savedContent, err = GenerateJSONStrategyFileWithVersion(strategyFileName, req.Content, req.ExpectedVersion); err != nil {
+			status := http.StatusBadRequest
+			if errors.Is(err, ErrStrategyVersionConflict) {
+				status = http.StatusConflict
+			}
+			c.JSON(status, gin.H{"status": "error", "message": err.Error(), "code": strategySaveErrorCode(err)})
 			return
 		}
-	} else if _, _, err = GenerateStrategyFileForCharacters(names, req.Content); err != nil {
+	} else if _, savedContent, err = GenerateStrategyFileForCharacters(names, req.Content); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
 		return
 	}
@@ -171,6 +189,7 @@ func Generate(c *gin.Context) {
 			"characterNames": names,
 			"format":         strategyFormat,
 			"fileName":       strategyFileName,
+			"version":        strategyContentVersion([]byte(savedContent)),
 		},
 	})
 }
@@ -194,6 +213,10 @@ func File(c *gin.Context) {
 	}
 	base, err := unifiedStrategyRoot()
 	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
+		return
+	}
+	if _, err = strategyPathWithinRoot(base, path); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"status": "error", "message": err.Error()})
 		return
 	}
@@ -228,7 +251,7 @@ func File(c *gin.Context) {
 		return
 	}
 	format := strings.TrimPrefix(strings.ToLower(filepath.Ext(path)), ".")
-	c.JSON(http.StatusOK, gin.H{"status": "success", "data": gin.H{"path": path, "format": format, "content": string(content)}})
+	c.JSON(http.StatusOK, gin.H{"status": "success", "data": gin.H{"path": path, "format": format, "content": string(content), "version": strategyContentVersion(content)}})
 }
 
 // listStrategyFiles 通过物理根目录遍历，跳过链接文件，避免扫描越出 AutoFight。
@@ -319,7 +342,7 @@ func unifiedStrategyRoot() (string, error) {
 
 // normalizeUnifiedStrategyPath 允许统一接口使用子目录，并严格限制扩展名。
 func normalizeUnifiedStrategyPath(raw string) (string, error) {
-	raw = strings.TrimSpace(strings.ReplaceAll(raw, "\\", "/"))
+	raw = strings.ReplaceAll(raw, "\\", "/")
 	if raw == "" || len(raw) > 240 || strings.HasPrefix(raw, "/") || filepath.VolumeName(raw) != "" {
 		return "", fmt.Errorf("策略路径不能为空、不能为绝对路径且不能超过 240 字节")
 	}
@@ -332,8 +355,16 @@ func normalizeUnifiedStrategyPath(raw string) (string, error) {
 				return "", fmt.Errorf("策略路径不能含控制字符")
 			}
 		}
+		deviceName := strings.ToUpper(strings.SplitN(part, ".", 2)[0])
+		if deviceName == "CON" || deviceName == "PRN" || deviceName == "AUX" || deviceName == "NUL" || deviceName == "CONIN$" || deviceName == "CONOUT$" ||
+			(len([]rune(deviceName)) == 4 && (strings.HasPrefix(deviceName, "COM") || strings.HasPrefix(deviceName, "LPT")) && strings.ContainsRune("123456789¹²³", []rune(deviceName)[3])) {
+			return "", fmt.Errorf("策略路径不能使用 Windows 保留设备名称")
+		}
 	}
 	clean := filepath.Clean(filepath.FromSlash(raw))
+	if !filepath.IsLocal(clean) {
+		return "", fmt.Errorf("策略路径必须是 AutoFight 目录内的安全相对路径")
+	}
 	extension := strings.ToLower(filepath.Ext(clean))
 	if extension != ".txt" && extension != ".json" {
 		return "", fmt.Errorf("战斗策略文件必须使用 .txt 或 .json 扩展名")
@@ -363,13 +394,28 @@ func ReadGeneratedJSONStrategyFile(fileName string) (string, bool, error) {
 	return readGeneratedStrategyFile(fileName)
 }
 
+// readGeneratedStrategyFile 使用与统一读取接口相同的物理根目录及链接越界保护。
 func readGeneratedStrategyFile(fileName string) (string, bool, error) {
-	betterGIRoot := strings.TrimSpace(config.Cfg.BetterGIAddress)
-	if betterGIRoot == "" {
-		return "", false, fmt.Errorf("BetterGIAddress 为空，无法定位战斗策略目录")
+	fileName, err := normalizeUnifiedStrategyPath(fileName)
+	if err != nil {
+		return "", false, err
 	}
-
-	data, err := os.ReadFile(generatedStrategyPath(betterGIRoot, fileName))
+	base, err := unifiedStrategyRoot()
+	if err != nil {
+		return "", false, err
+	}
+	if _, err = strategyPathWithinRoot(base, fileName); err != nil {
+		return "", false, err
+	}
+	root, err := os.OpenRoot(base)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return "", false, nil
+		}
+		return "", false, fmt.Errorf("打开战斗策略目录失败: %w", err)
+	}
+	defer root.Close()
+	data, err := root.ReadFile(fileName)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return "", false, nil
@@ -422,6 +468,11 @@ func GenerateStrategyFileForCharacters(characterNames []string, rawContent strin
 
 // GenerateJSONStrategyFile 校验文件名和 JSON 内容后写入指定策略文件。
 func GenerateJSONStrategyFile(fileName string, rawContent string) (string, string, error) {
+	return GenerateJSONStrategyFileWithVersion(fileName, rawContent, "")
+}
+
+// GenerateJSONStrategyFileWithVersion 在可选版本检查后，以单份备份和同目录临时文件替换 JSON。
+func GenerateJSONStrategyFileWithVersion(fileName string, rawContent string, expectedVersion string) (string, string, error) {
 	fileName, err := normalizeStrategyFileName("json", fileName)
 	if err != nil {
 		return "", "", err
@@ -432,27 +483,161 @@ func GenerateJSONStrategyFile(fileName string, rawContent string) (string, strin
 		return "", "", err
 	}
 
-	betterGIRoot := strings.TrimSpace(config.Cfg.BetterGIAddress)
-	if betterGIRoot == "" {
-		return "", "", fmt.Errorf("BetterGIAddress 为空，无法定位战斗策略目录")
-	}
-
-	outputDir, err := bgipath.ResolveBetterGIUserSubpath(betterGIRoot, "AutoFight")
+	outputDir, err := unifiedStrategyRoot()
 	if err != nil {
 		return "", "", err
 	}
+	outputPath, err := strategyPathWithinRoot(outputDir, fileName)
+	if err != nil {
+		return "", "", err
+	}
+	strategySaveMutex.Lock()
+	defer strategySaveMutex.Unlock()
 	if err = os.MkdirAll(outputDir, 0755); err != nil {
 		return "", "", fmt.Errorf("创建战斗策略目录失败: %w", err)
 	}
-
-	outputPath := generatedStrategyPath(betterGIRoot, fileName)
-	if err = os.WriteFile(outputPath, []byte(content), 0644); err != nil {
-		return "", "", fmt.Errorf("写入 JSON 战斗策略文件失败: %w", err)
+	root, err := os.OpenRoot(outputDir)
+	if err != nil {
+		return "", "", fmt.Errorf("打开战斗策略目录失败: %w", err)
+	}
+	defer root.Close()
+	parent := filepath.Dir(fileName)
+	if err = root.MkdirAll(parent, 0755); err != nil {
+		return "", "", fmt.Errorf("创建策略子目录失败: %w", err)
+	}
+	directory, err := root.OpenRoot(parent)
+	if err != nil {
+		return "", "", fmt.Errorf("策略子目录不安全或无法访问: %w", err)
+	}
+	defer directory.Close()
+	// CreateTemp 使用经物理路径核实的目录；后续文件访问与重命名仍受目录句柄约束。
+	physicalRoot, err := filepath.EvalSymlinks(outputDir)
+	if err != nil {
+		return "", "", err
+	}
+	physicalParent, err := filepath.EvalSymlinks(filepath.Join(outputDir, parent))
+	if err != nil {
+		return "", "", err
+	}
+	relativeParent, err := filepath.Rel(physicalRoot, physicalParent)
+	if err != nil || relativeParent == ".." || strings.HasPrefix(relativeParent, ".."+string(filepath.Separator)) || filepath.IsAbs(relativeParent) {
+		return "", "", fmt.Errorf("策略子目录超出 AutoFight 根目录")
+	}
+	leaf := filepath.Base(fileName)
+	existed := false
+	mode := os.FileMode(0644)
+	if info, statErr := directory.Lstat(leaf); statErr == nil {
+		if !info.Mode().IsRegular() {
+			return "", "", fmt.Errorf("策略路径不是普通文件，不能覆盖链接或目录")
+		}
+		existed, mode = true, info.Mode().Perm()
+	} else if !os.IsNotExist(statErr) {
+		return "", "", fmt.Errorf("读取策略文件属性失败: %w", statErr)
+	}
+	var previous []byte
+	if existed {
+		previous, err = directory.ReadFile(leaf)
+		if err != nil {
+			return "", "", fmt.Errorf("读取现有策略失败: %w", err)
+		}
+	}
+	currentVersion := strategyContentVersionIfExists(previous, existed)
+	if expectedVersion != "" && expectedVersion != currentVersion {
+		return "", "", fmt.Errorf("%w：策略已被其他操作修改或删除，请重新读取后保存", ErrStrategyVersionConflict)
+	}
+	temporary, err := stageStrategyFile(directory, physicalParent, []byte(content), mode)
+	if err != nil {
+		return "", "", err
+	}
+	defer directory.Remove(temporary)
+	if existed {
+		backup, backupErr := stageStrategyFile(directory, physicalParent, previous, mode)
+		if backupErr != nil {
+			return "", "", fmt.Errorf("创建策略备份失败，未修改原文件: %w", backupErr)
+		}
+		defer directory.Remove(backup)
+		if err = directory.Rename(backup, leaf+".bak"); err != nil {
+			return "", "", fmt.Errorf("替换策略备份失败，未修改原文件: %w", err)
+		}
+	}
+	// 使用目录约束的 Rename 覆盖替换：Windows os.Rename 支持 MOVEFILE_REPLACE_EXISTING，
+	// 当前 os.Root.Rename 同样启用 REPLACE_IF_EXISTS，并额外防止目录链接越界。
+	// 不先删除目标，替换失败时保留原文件，避免 Windows 文件占用造成数据丢失。
+	if err = directory.Rename(temporary, leaf); err != nil {
+		return "", "", fmt.Errorf("原子替换 JSON 战斗策略失败，原文件仍保留: %w", err)
 	}
 
 	return outputPath, content, nil
 }
 
+// stageStrategyFile 将数据写入同目录随机临时文件，落盘、关闭后才允许调用方替换。
+func stageStrategyFile(directory *os.Root, physicalParent string, data []byte, mode os.FileMode) (name string, err error) {
+	file, err := os.CreateTemp(physicalParent, ".abgi-strategy-*")
+	if err != nil {
+		return "", fmt.Errorf("创建策略临时文件失败: %w", err)
+	}
+	name = filepath.Base(file.Name())
+	defer func() {
+		_ = file.Close()
+		if err != nil {
+			_ = directory.Remove(name)
+		}
+	}()
+	if err = file.Chmod(mode); err != nil {
+		return name, err
+	}
+	if _, err = file.Write(data); err != nil {
+		return name, fmt.Errorf("写入策略临时文件失败: %w", err)
+	}
+	if err = file.Sync(); err != nil {
+		return name, fmt.Errorf("持久化策略临时文件失败: %w", err)
+	}
+	if err = file.Close(); err != nil {
+		return name, fmt.Errorf("关闭策略临时文件失败: %w", err)
+	}
+	return name, nil
+}
+
+// strategyContentVersion 仅标记文件内容版本，不承担任何加密或认证用途。
+func strategyContentVersion(content []byte) string {
+	sum := sha256.Sum256(content)
+	return fmt.Sprintf("%x-%d", sum[:8], len(content))
+}
+
+// strategyContentVersionIfExists 将不存在与现存空文件区分开来。
+func strategyContentVersionIfExists(content []byte, exists bool) string {
+	if !exists {
+		return ""
+	}
+	return strategyContentVersion(content)
+}
+
+// strategySaveErrorCode 保证冲突码可直接供前端识别。
+func strategySaveErrorCode(err error) string {
+	if errors.Is(err, ErrStrategyVersionConflict) {
+		return "STRATEGY_VERSION_CONFLICT"
+	}
+	return "STRATEGY_SAVE_FAILED"
+}
+
+// strategyPathWithinRoot 验证清洗后仍处于根目录；实际读写再由 os.Root 防止符号链接越界。
+func strategyPathWithinRoot(base, relative string) (string, error) {
+	if !filepath.IsLocal(relative) {
+		return "", fmt.Errorf("策略路径必须是 AutoFight 目录内的安全相对路径")
+	}
+	root, err := filepath.Abs(base)
+	if err != nil {
+		return "", err
+	}
+	path := filepath.Join(root, relative)
+	checked, err := filepath.Rel(root, path)
+	if err != nil || checked == ".." || strings.HasPrefix(checked, ".."+string(filepath.Separator)) || filepath.IsAbs(checked) {
+		return "", fmt.Errorf("策略路径超出 AutoFight 根目录")
+	}
+	return path, nil
+}
+
+// normalizeJSONStrategyContent 保持字段内容不变，只校验并格式化 JSON。
 func normalizeJSONStrategyContent(rawContent string) (string, error) {
 	data := []byte(strings.TrimSpace(rawContent))
 	if len(data) == 0 {
@@ -494,6 +679,7 @@ func normalizeJSONStrategyContent(rawContent string) (string, error) {
 	return formatted.String(), nil
 }
 
+// findJSONField 按大小写不敏感方式读取官方 JSON 字段。
 func findJSONField(fields map[string]json.RawMessage, target string) (json.RawMessage, bool) {
 	for key, value := range fields {
 		if strings.EqualFold(key, target) {
@@ -503,26 +689,20 @@ func findJSONField(fields map[string]json.RawMessage, target string) (json.RawMe
 	return nil, false
 }
 
+// generatedStrategyPath 保留旧 TXT 写入路径拼接方式。
 func generatedStrategyPath(betterGIRoot string, fileName string) string {
 	return filepath.Join(bgipath.UserDirOrDefault(betterGIRoot), "AutoFight", fileName)
 }
 
+// normalizeStrategyFileName 允许 JSON 使用安全子目录，未填扩展名时保持自动补全行为。
 func normalizeStrategyFileName(strategyFormat string, rawFileName string) (string, error) {
 	if strategyFormat == "txt" {
 		return generatedStrategyFileName, nil
 	}
 
-	fileName := strings.TrimSpace(rawFileName)
-	if fileName == "" {
+	fileName := strings.ReplaceAll(rawFileName, "\\", "/")
+	if strings.TrimSpace(fileName) == "" {
 		return "", fmt.Errorf("JSON 战斗策略文件名不能为空")
-	}
-	if filepath.Base(fileName) != fileName || strings.ContainsAny(fileName, `<>:"/\|?*`) {
-		return "", fmt.Errorf("JSON 战斗策略文件名不能包含路径或特殊字符")
-	}
-	for _, char := range fileName {
-		if char < 32 {
-			return "", fmt.Errorf("JSON 战斗策略文件名不能包含控制字符")
-		}
 	}
 	if strings.HasSuffix(fileName, ".") || strings.HasSuffix(fileName, " ") {
 		return "", fmt.Errorf("JSON 战斗策略文件名不能以点或空格结尾")
@@ -535,18 +715,10 @@ func normalizeStrategyFileName(strategyFormat string, rawFileName string) (strin
 		return "", fmt.Errorf("JSON 战斗策略文件必须使用 .json 扩展名")
 	}
 
-	baseName := strings.TrimSuffix(fileName, filepath.Ext(fileName))
-	if strings.TrimSpace(baseName) == "" {
-		return "", fmt.Errorf("JSON 战斗策略主文件名不能为空")
-	}
-	deviceName := strings.ToUpper(strings.SplitN(baseName, ".", 2)[0])
-	if deviceName == "CON" || deviceName == "PRN" || deviceName == "AUX" || deviceName == "NUL" ||
-		(len(deviceName) == 4 && (strings.HasPrefix(deviceName, "COM") || strings.HasPrefix(deviceName, "LPT")) && deviceName[3] >= '1' && deviceName[3] <= '9') {
-		return "", fmt.Errorf("JSON 战斗策略文件名不能使用 Windows 保留名称")
-	}
-	return fileName, nil
+	return normalizeUnifiedStrategyPath(fileName)
 }
 
+// normalizeStrategyFormat 保持默认 TXT 与显式 JSON 的原有约定。
 func normalizeStrategyFormat(rawFormat string) (string, error) {
 	strategyFormat := strings.ToLower(strings.TrimSpace(rawFormat))
 	if strategyFormat == "" || strategyFormat == "txt" {
@@ -558,6 +730,7 @@ func normalizeStrategyFormat(rawFormat string) (string, error) {
 	return "", fmt.Errorf("不支持的战斗策略格式: %s", rawFormat)
 }
 
+// normalizeGenerateCharacterNames 去重并兼容旧版单角色字段。
 func normalizeGenerateCharacterNames(characterNames []string, fallback string) []string {
 	result := make([]string, 0, len(characterNames)+1)
 	seen := make(map[string]struct{}, len(characterNames)+1)

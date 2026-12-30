@@ -136,6 +136,15 @@ export function useTxtStrategyEditor(options = {}) {
     activeIndex.value = 0; selectedAction.value = -1; checkedActions.value = []; remoteDiagnostics.value = []; saveError.value = ''
     await nextTick(); code.value?.reset(content.value)
   }
+  // 外部工作台加载与内部读取共用完整事务，避免正文、版本和保存基线分离。
+  async function loadExternalContent(filePath, text, fileVersion = '') {
+    openRequest++
+    loading.value = true
+    try {
+      await resetDocument({ path: filePath, content: text, version: fileVersion })
+      saveName.value = ''
+    } finally { loading.value = false }
+  }
   // 切换文档使旧读取失效；读取未结束时禁止保存，避免内容与路径来自不同文档。
   async function newDocument() { if (busy.value || !await guard() || busy.value) return; openRequest++; loading.value = false; saveName.value = ''; await resetDocument() }
   async function loadFiles() {
@@ -186,20 +195,22 @@ export function useTxtStrategyEditor(options = {}) {
     return candidate
   }
   function prepareSave(asCopy = false, overwrite = false) {
-    if (busy.value || !catalogReady.value) return
-    if (loading.value) { message.info('正在读取策略，请稍后保存'); return }
+    if (busy.value || !catalogReady.value) return Promise.resolve(false)
+    if (loading.value) { message.info('正在读取策略，请稍后保存'); return Promise.resolve(false) }
     saveError.value = ''
-    if (errors.value.length) { message.warning('请先修正语法错误，再保存策略'); return }
-    if (owned.value && !asCopy && !overwrite) { performSave(path.value, 'update'); return }
+    if (errors.value.length) { message.warning('请先修正语法错误，再保存策略'); return Promise.resolve(false) }
+    if (owned.value && !asCopy && !overwrite) return performSave(path.value, 'update')
     saveMode.value = overwrite ? 'update' : 'create'
     const target = overwrite ? path.value : path.value ? nextCopyName(path.value) : saveName.value || '新战斗策略.txt'
     const slash = target.lastIndexOf('/')
     saveDirectory.value = slash < 0 ? '' : target.slice(0, slash)
     saveName.value = target.slice(slash + 1)
     saveOpen.value = true
+    return new Promise((resolve) => { pendingSaveResolve = resolve })
   }
+  let pendingSaveResolve = null
   async function performSave(target, mode) {
-    if (busy.value || loading.value) return
+    if (busy.value || loading.value) return false
     busy.value = true; saveError.value = ''
     const snapshot = content.value
     try {
@@ -207,18 +218,24 @@ export function useTxtStrategyEditor(options = {}) {
       path.value = result.path; version.value = result.version; savedContent.value = normalizeNewlines(snapshot); owned.value = true; saveOpen.value = false
       recoverableDraft.value = null; persistDraft(); await loadFiles()
       message.success(mode === 'create' ? '策略已保存，请在 BetterGI 中选择新策略' : '已保存，原内容已自动备份')
+      return content.value === savedContent.value
     } catch (error) {
       saveError.value = explain(error)
       if (content.value === snapshot && Array.isArray(error?.diagnostics)) remoteDiagnostics.value = error.diagnostics
+      return false
     } finally { busy.value = false }
   }
   async function submitSave() {
     const filename = saveName.value.trim()
-    if (!filename || /[\\/]/u.test(filename)) { saveError.value = '请输入不含目录分隔符的文件名'; return }
+    if (!filename || /[\\/]/u.test(filename)) { saveError.value = '请输入不含目录分隔符的文件名'; pendingSaveResolve?.(false); pendingSaveResolve = null; return false }
     const target = `${saveDirectory.value ? `${saveDirectory.value}/` : ''}${/\.txt$/iu.test(filename) ? filename : `${filename}.txt`}`
-    if (saveMode.value === 'update' && !await confirm('覆盖原策略', `将更新 ${path.value}，保存前会自动备份原文件。`)) return
-    await performSave(target, saveMode.value)
+    if (saveMode.value === 'update' && !await confirm('覆盖原策略', `将更新 ${path.value}，保存前会自动备份原文件。`)) { pendingSaveResolve?.(false); pendingSaveResolve = null; return false }
+    const result = await performSave(target, saveMode.value)
+    pendingSaveResolve?.(result); pendingSaveResolve = null
+    return result
   }
+  // 关闭保存对话框等同取消，保证等待中的工作台切换可以结束。
+  function cancelPendingSave() { saveOpen.value = false; pendingSaveResolve?.(false); pendingSaveResolve = null }
   function download() {
     const url = URL.createObjectURL(new Blob([content.value], { type: 'text/plain;charset=utf-8' }))
     const link = document.createElement('a'); link.href = url; link.download = path.value.split('/').pop() || '战斗策略草稿.txt'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
@@ -418,5 +435,5 @@ export function useTxtStrategyEditor(options = {}) {
   })
   onBeforeUnmount(() => { persistDraft(); disposed.value = true; validationRequest++; openRequest++; clearTimeout(validationTimer); clearTimeout(draftTimer); window.removeEventListener('beforeunload', beforeUnload) })
 
-  return { code, fileInput, content, path, owned, catalog, catalogReady, loading, busy, files, directories, listError, catalogError, snippetError, saveError, remoteError, recoverableDraft, fileSearch, librarySearch, libraryTab, mobileView, insertionMode, activeIndex, selectedAction, checkedActions, newCharacter, previewRound, roundInput, saveOpen, saveName, saveDirectory, saveMode, snippetOpen, snippetDraft, snippetRepeat, snippetTarget, favoriteOpen, favoriteDraft, favoriteBusy, parsed, segment, dirty, diagnostics, errors, warnings, visibleFiles, characterOptions, libraryItems, preview, snippetText, snippetDiagnostics, snippetTimings, newDocument, loadFiles, openFile, importFile, recoverDraft, discardDraft, prepareSave, submitSave, download, copy, selectSegment, selectAction, onSelection, appendSegment, remove, move, duplicate, updateRounds, addAction, updateAction, jumpTo, fixComment, fixDiagnostic, batchDuplicate, batchDelete, batchAdjustDuration, openSnippet, setTiming, submitSnippet, refreshSnippets, favoriteSelection, editFavorite, saveFavorite, deleteFavorite, loadCatalog }
+  return { code, fileInput, content, path, owned, version, catalog, catalogReady, loading, busy, files, directories, listError, catalogError, snippetError, saveError, remoteError, recoverableDraft, fileSearch, librarySearch, libraryTab, mobileView, insertionMode, activeIndex, selectedAction, checkedActions, newCharacter, previewRound, roundInput, saveOpen, saveName, saveDirectory, saveMode, snippetOpen, snippetDraft, snippetRepeat, snippetTarget, favoriteOpen, favoriteDraft, favoriteBusy, parsed, segment, dirty, diagnostics, errors, warnings, visibleFiles, characterOptions, libraryItems, preview, snippetText, snippetDiagnostics, snippetTimings, newDocument, loadFiles, openFile, importFile, recoverDraft, discardDraft, loadExternalContent, prepareSave, submitSave, cancelPendingSave, download, copy, selectSegment, selectAction, onSelection, appendSegment, remove, move, duplicate, updateRounds, addAction, updateAction, jumpTo, fixComment, fixDiagnostic, batchDuplicate, batchDelete, batchAdjustDuration, openSnippet, setTiming, submitSnippet, refreshSnippets, favoriteSelection, editFavorite, saveFavorite, deleteFavorite, loadCatalog }
 }

@@ -1,10 +1,11 @@
 // AI 候选先经过确定性修复与校验，失败时保留编辑器当前内容，不把错误交给用户手工处理。
 import { isValidActionName, validateActionCommands, validateConditionExpression, validatePreAction, conditionUsesImplicitCharacter, findBlockedCombatActions, conditionConstantValue, strategyHasExecutableCheck } from './combatStrategySchema.mjs';
 import { sortCombatStrategyActions } from './combatStrategyBranches.mjs';
+import { normalizeConditionExpression } from './combatStrategyConditions.mjs';
 
 // 仅转换旧 AI 提示词产出的动作衔接形式和无参 battle-time，保持与后端修复器一致。
 function repairLegacyCondition(expression, action, names) {
-  let result = String(expression ?? '').replace(/(^|[^\p{L}\p{N}_-])battle-time(\s*\(\s*\))?(?=$|[^\p{L}\p{N}_(-])/giu, '$1t');
+  let result = normalizeConditionExpression(expression, { actionCharacter: action?.Character, actionNames: new Set([...names.keys()]) }).expression;
   result = result.replace(/(^|[^\p{L}\p{N}-])last-exec\s*=\s*([\p{L}][\p{L}\p{N}-]*|-?\d+)(?=\s*(?:&&|\|\||\)|$))/giu, (match, prefix, target) => {
     const resolved = names.get(target.toLowerCase());
     // 没有可信目标时不猜测名称，保留原式交给校验和服务端自动修复。
@@ -43,6 +44,9 @@ export function prepareGeneratedCombatStrategy(document, options = {}) {
         if (/last-exec\s*=/i.test(branch.Expression) && !/last-exec\s*=/i.test(repaired)) {
           warnings.push(`已将「${action.Name}」的旧式动作衔接条件改为目标动作执行后仅衔接一次`);
         }
+        if (/low-hp\s*\(/i.test(branch.Expression) && /low-hp\s*\(/i.test(repaired) && !/low-hp\s*\([^)]/i.test(repaired)) {
+          warnings.push(`已将「${action.Name}」中与动作角色一致的 low-hp 参数规范为 low-hp()`);
+        }
         branch.Expression = repaired;
       }
     });
@@ -78,6 +82,8 @@ export function prepareGeneratedCombatStrategy(document, options = {}) {
 export function validateGeneratedCombatStrategy(strategy, options = {}) {
   if (!strategy?.Info || !Array.isArray(strategy.Actions) || !strategy.Actions.length) return ['缺少 Info 或 Actions'];
   const errors = [];
+  const knownCharacters = options.knownCharacters instanceof Set ? options.knownCharacters : new Set(Array.isArray(options.knownCharacters) ? options.knownCharacters : []);
+  const strictCharacters = knownCharacters.size > 0;
   const actionNames = new Set();
   if (strategy.Actions.length > 512) errors.push('动作数不能超过 512');
   strategy.Actions.forEach((action, index) => {
@@ -86,16 +92,22 @@ export function validateGeneratedCombatStrategy(strategy, options = {}) {
     if (actionNames.has(name.toLowerCase())) errors.push(`动作名重复：${name}`);
     actionNames.add(name.toLowerCase());
   });
-  const expressionOptions = { actionNames, knownCharacters: options.knownCharacters, strictReferences: true };
+  const expressionOptions = { actionNames, knownCharacters: strictCharacters ? knownCharacters : undefined, strictReferences: true };
   strategy.Actions.forEach((action, index) => {
     const label = action?.Name || `动作 ${index + 1}`;
     if (!Number.isInteger(action?.Index) || action.Index < -2147483648 || action.Index > 2147483647) errors.push(`${label}：Index 必须是 32 位整数`);
+    const character = String(action?.Character ?? '').trim();
+    if (character && strictCharacters) {
+      const pseudo = new Set(['*', '通用', '万能', '当前', '当前角色', '任意', '任意角色', '任意队员', '全部', '全员', '所有角色', '全角色', 'current', 'currentcharacter', 'any', 'all']);
+      if (pseudo.has(character.replaceAll(' ', '').toLowerCase())) errors.push(`${label}：Character 不能使用伪角色名「${character}」`);
+      else if (!knownCharacters.has(character)) errors.push(`${label}：未知角色「${character}」`);
+    }
     validateActionCommands(action?.Action, { allowEmpty: true }).errors.forEach((error) => errors.push(`${label}：${error.message}`));
     if (!action?.Condition || !Array.isArray(action?.MorePriorities)) { errors.push(`${label}：Condition 或 MorePriorities 类型错误`); return; }
     if (action.MorePriorities.length > 20) errors.push(`${label}：MorePriorities 不能超过 20 条`);
     [action.Condition, ...action.MorePriorities].forEach((branch, branchIndex) => {
       if (branchIndex > 0 && (!Number.isInteger(branch?.Priority) || branch.Priority < -2147483648 || branch.Priority > 2147483647)) errors.push(`${label}：额外优先级必须是 32 位整数`);
-      validateConditionExpression(branch?.Expression, expressionOptions).errors.forEach((error) => errors.push(`${label}：${error}`));
+      validateConditionExpression(branch?.Expression, { ...expressionOptions, actionCharacter: character }).errors.forEach((error) => errors.push(`${label}：${error}`));
       if (!action.Character && conditionUsesImplicitCharacter(branch?.Expression)) errors.push(`${label}：无角色条件必须指定角色`);
     });
   });

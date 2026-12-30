@@ -1,7 +1,7 @@
 <template>
   <section class="game-team-panel" aria-label="望月游戏队伍战斗策略生成">
     <div class="game-team-toolbar">
-      <div class="game-team-uid">
+      <div v-if="!context" class="game-team-uid">
         <span class="game-team-label">望月 UID</span>
         <a-select
           v-if="uidOptions.length"
@@ -16,9 +16,10 @@
         <span v-else class="game-team-muted">{{ loading ? '读取中…' : '暂无可用 UID' }}</span>
         <a-button size="small" :loading="loading" @click="loadTeams(selectedUid)">刷新队伍</a-button>
       </div>
+      <span v-else class="game-team-muted">{{ loading ? '正在读取望月队伍…' : selectedUid ? `望月 UID ${selectedUid}` : '望月队伍' }}</span>
       <div class="game-team-quick-actions">
-        <a-button size="small" type="link" :disabled="!teams.length" @click="selectAllTeams">全选</a-button>
-        <a-button size="small" type="link" :disabled="!selectedSlots.length" @click="selectedSlots = []">清空</a-button>
+        <a-button size="small" type="link" :disabled="generating || !teams.length" @click="selectAllTeams">全选</a-button>
+        <a-button size="small" type="link" :disabled="generating || !selectedSlots.length" @click="selectedSlots = []">清空</a-button>
       </div>
     </div>
 
@@ -150,7 +151,7 @@
           </div>
           <div class="game-team-batch-item-actions" @click.stop>
             <a-button v-if="item.status === 'done'" size="small" @click="applyBatchItemToCanvas(item)">应用到画布</a-button>
-            <a-button v-if="item.status === 'error'" size="small" :disabled="generating" @click="retrySingleBatchItem(item)">重试此队</a-button>
+            <a-button v-if="item.status === 'error' || item.status === 'pending'" size="small" :disabled="generating || batchSaving" @click="retrySingleBatchItem(item)">重试此队</a-button>
           </div>
         </article>
       </div>
@@ -175,13 +176,15 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Modal, message } from 'ant-design-vue'
 import { apiMethods } from '@/utils/api'
+import { extractAIErrorDetails, requestErrorMessage } from './jsonStrategy/helpers.js'
 
 const props = defineProps({
   moongazerUid: { type: String, default: '' },
   thinkingLevel: { type: String, default: 'medium' },
   scenario: { type: String, default: 'overworld' },
+  context: { type: Object, default: null },
 })
-const emit = defineEmits(['update:scenario', 'candidate-ready', 'apply-strategy', 'refresh-files'])
+const emit = defineEmits(['update:scenario', 'candidate-ready', 'generation-error', 'apply-strategy', 'refresh-files'])
 
 const loading = ref(false)
 const configured = ref(true)
@@ -197,11 +200,14 @@ const submitError = ref('')
 const batchResults = ref([])
 const activeBatchKey = ref('')
 const batchSaving = ref(false)
-let activeAbortController = null
-let cancelRequested = false
+// 请求序号与结果批次分别管理，取消后晚到的回包无法修改新批次。
+let activeRun = null
+let nextBatchId = 0
+let loadSequence = 0
+let disposed = false
 
 const unwrap = (response) => {
-  if (response?.status === 'error') throw new Error(response.message || response.error || '请求失败')
+  if (response?.status === 'error') throw response
   return response?.data && typeof response.data === 'object' ? response.data : response || {}
 }
 
@@ -228,7 +234,7 @@ const makeStrategyFileName = (team) => {
 }
 
 const selectedTeams = computed(() => teams.value.filter((team) => selectedSlots.value.includes(team.slot)))
-const canSubmit = computed(() => !generating.value && !loading.value && selectedTeams.value.length > 0)
+const canSubmit = computed(() => !generating.value && !loading.value && !batchSaving.value && selectedTeams.value.length > 0)
 const submitLabel = computed(() => {
   const count = selectedTeams.value.length
   if (!count) return '请先选择至少一支游戏队伍'
@@ -257,52 +263,63 @@ const selectAllTeams = () => {
   selectedSlots.value = teams.value.map((team) => team.slot)
 }
 
+// 受控模式复用上层快照；独立调用才提供 UID 选择、刷新和网络回退。
+const setTeams = (uid, list) => {
+  const nextUid = String(uid || '').trim()
+  const changed = selectedUid.value !== nextUid
+  if (changed) cancelGeneration()
+  selectedUid.value = nextUid
+  teams.value = Array.isArray(list) ? list : []
+  const validSlots = new Set(teams.value.map((team) => team.slot))
+  selectedSlots.value = changed ? [] : selectedSlots.value.filter(slot => validSlots.has(slot))
+  if (!selectedSlots.value.length && teams.value.length) selectedSlots.value = [(teams.value.find(team => team.current) || teams.value[0]).slot]
+}
 const loadTeams = async (uid = '') => {
+  if (props.context) return
+  const request = ++loadSequence
   loading.value = true
   loadError.value = ''
   try {
     const data = unwrap(await apiMethods.getMoongazerStrategyPanel(uid || undefined))
+    if (request !== loadSequence) return
     configured.value = data?.configured !== false
-    const options = Array.isArray(data?.uids)
-      ? data.uids.map((item) => ({ value: String(item.uid), label: item.label || `UID ${item.uid}` }))
-      : []
-    uidOptions.value = options
-    selectedUid.value = String(data?.selectedUid || uid || options[0]?.value || '').trim()
-    teams.value = Array.isArray(data?.teams) ? data.teams : []
-    const validSlots = new Set(teams.value.map((team) => team.slot))
-    selectedSlots.value = selectedSlots.value.filter((slot) => validSlots.has(slot))
-    if (!selectedSlots.value.length && teams.value.length) {
-      const current = teams.value.find((team) => team.current)
-      selectedSlots.value = [current ? current.slot : teams.value[0].slot]
-    }
+    uidOptions.value = Array.isArray(data?.uids) ? data.uids.map(item => ({ value: String(item.uid), label: item.label || `UID ${item.uid}` })) : []
+    setTeams(data?.selectedUid || uid || uidOptions.value[0]?.value, data?.teams)
   } catch (error) {
-    loadError.value = error?.message || error?.error || '读取望月游戏队伍失败'
-    teams.value = []
-    selectedSlots.value = []
-  } finally {
-    loading.value = false
-  }
+    if (request !== loadSequence) return
+    loadError.value = requestErrorMessage(error, '读取望月游戏队伍失败')
+    setTeams(uid, [])
+  } finally { if (request === loadSequence) loading.value = false }
 }
 
-const requestOne = async (teamList, signal) => {
+const freezeTeam = (team) => Object.freeze({ slot: team.slot, name: team.name || '', characters: Object.freeze([...team.characters]), current: Boolean(team.current) })
+const beginRun = () => {
+  const run = { controller: new AbortController() }
+  activeRun = run
+  generating.value = true
+  return run
+}
+const finishRun = (run) => {
+  if (activeRun === run) { activeRun = null; generating.value = false }
+}
+const cancelGeneration = () => {
+  const run = activeRun
+  if (!run) return
+  finishRun(run)
+  run.controller.abort()
+  for (const item of batchResults.value) if (item.status === 'running') item.status = 'pending'
+}
+const requestOne = async (snapshot, teamList, signal) => {
   const payload = {
     mode: 'panel-generate',
     dataSource: 'moongazer',
-    moongazerUid: selectedUid.value || undefined,
-    selectedTeams: teamList.map((team) => ({
-      slot: team.slot,
-      name: team.name || '',
-      characters: [...team.characters],
-      current: Boolean(team.current),
-    })),
-    scenario: props.scenario || 'overworld',
-    thinkingLevel: props.thinkingLevel || 'medium',
-    instruction: instruction.value.trim(),
+    moongazerUid: snapshot.moongazerUid || undefined,
+    selectedTeams: teamList,
+    scenario: snapshot.scenario,
+    thinkingLevel: snapshot.thinkingLevel,
+    instruction: snapshot.instruction,
   }
   const response = await apiMethods.generateAutoFightStrategyWithAI(payload, signal)
-  if (response?.status === 'error') {
-    throw new Error(response.message || response.error || 'AI 生成失败')
-  }
   const data = unwrap(response)
   if (data?.needsClarification) {
     throw new Error(data.clarification || data.summary || 'AI 需要更多信息')
@@ -316,103 +333,60 @@ const requestOne = async (teamList, signal) => {
 const startGeneration = async () => {
   if (!canSubmit.value) return
   submitError.value = ''
-  cancelRequested = false
-  const chosen = [...selectedTeams.value]
-
-  if (chosen.length === 1 || multiTeamMode.value === 'merged') {
-    generating.value = true
-    const controller = new AbortController()
-    activeAbortController = controller
-    try {
-      const result = await requestOne(chosen, controller.signal)
-      const defaultFileBase = chosen.length === 1
-        ? sanitizeFileName(displayTeamName(chosen[0]))
-        : sanitizeFileName(`多队通用_${chosen.length}队`)
-      emit('candidate-ready', {
-        result,
-        suggestedFileBase: defaultFileBase,
-        selectedTeams: chosen,
-      })
-    } catch (error) {
-      if (!cancelRequested && error?.name !== 'CanceledError' && error?.name !== 'AbortError') {
-        submitError.value = error?.message || error?.error || error?.response?.data?.message || '生成策略失败'
-      }
-    } finally {
-      if (activeAbortController === controller) activeAbortController = null
-      generating.value = false
+  const snapshot = Object.freeze({
+    id: ++nextBatchId, moongazerUid: selectedUid.value, scenario: props.scenario || 'overworld',
+    thinkingLevel: props.thinkingLevel || 'medium', instruction: instruction.value.trim(),
+    teams: Object.freeze(selectedTeams.value.map(freezeTeam)), mode: multiTeamMode.value,
+  })
+  const run = beginRun()
+  const chosen = snapshot.teams
+  batchResults.value = []
+  activeBatchKey.value = ''
+  try {
+    if (chosen.length === 1 || snapshot.mode === 'merged') {
+      const result = await requestOne(snapshot, chosen, run.controller.signal)
+      if (activeRun !== run) return
+      emit('candidate-ready', { result, suggestedFileBase: sanitizeFileName(chosen.length === 1 ? displayTeamName(chosen[0]) : `多队通用_${chosen.length}队`), selectedTeams: chosen, ...sourceContext(snapshot) })
+      return
     }
-    return
-  }
-
-  // 逐队分别生成模式
-  generating.value = true
-  batchResults.value = chosen.map((team) => ({
-    key: `slot-${team.slot}`,
-    team,
-    teamName: displayTeamName(team),
-    fileName: makeStrategyFileName(team),
-    status: 'pending',
-    result: null,
-    error: '',
-  }))
-  activeBatchKey.value = batchResults.value[0]?.key || ''
-
-  for (let i = 0; i < batchResults.value.length; i += 1) {
-    if (cancelRequested) break
-    const item = batchResults.value[i]
-    item.status = 'running'
-    activeBatchKey.value = item.key
-    const controller = new AbortController()
-    activeAbortController = controller
-    try {
-      const result = await requestOne([item.team], controller.signal)
-      item.result = result
-      item.status = 'done'
-    } catch (error) {
-      if (cancelRequested || error?.name === 'CanceledError' || error?.name === 'AbortError') {
-        item.status = 'pending'
-        break
-      }
-      item.error = error?.message || error?.error || error?.response?.data?.message || '生成失败'
-      item.status = 'error'
-    } finally {
-      if (activeAbortController === controller) activeAbortController = null
+    batchResults.value = chosen.map((team, index) => ({ key: `${snapshot.id}:${index}`, snapshot, team, teamName: displayTeamName(team), fileName: makeStrategyFileName(team), status: 'pending', result: null, error: '' }))
+    const rows = batchResults.value.slice()
+    for (const item of rows) {
+      if (activeRun !== run) break
+      await generateBatchItem(run, item)
     }
-  }
-  generating.value = false
+  } catch (error) {
+    if (activeRun === run) {
+      const details = extractAIErrorDetails(error)
+      const source = { dataSource: 'moongazer', moongazerUid: snapshot.moongazerUid, scenario: snapshot.scenario, selectedTeams: chosen, selectedCharacters: [...new Set(chosen.flatMap(team => team.characters))] }
+      submitError.value = [requestErrorMessage(error, '生成策略失败'), ...details.diagnostics, ...details.warnings].map(item => typeof item === 'string' ? item : JSON.stringify(item)).join('；')
+      emit('generation-error', { error, details, source })
+    }
+  } finally { finishRun(run) }
 }
 
-const retrySingleBatchItem = async (item) => {
-  if (generating.value || !item) return
-  generating.value = true
-  cancelRequested = false
+const sourceContext = (snapshot) => ({ dataSource: 'moongazer', moongazerUid: snapshot.moongazerUid, scenario: snapshot.scenario })
+const generateBatchItem = async (run, item) => {
+  activeBatchKey.value = item.key
   item.status = 'running'
   item.error = ''
-  const controller = new AbortController()
-  activeAbortController = controller
   try {
-    const result = await requestOne([item.team], controller.signal)
+    const result = await requestOne(item.snapshot, [item.team], run.controller.signal)
+    if (activeRun !== run) return
     item.result = result
     item.status = 'done'
-    activeBatchKey.value = item.key
   } catch (error) {
-    if (!cancelRequested && error?.name !== 'CanceledError' && error?.name !== 'AbortError') {
-      item.error = error?.message || error?.error || error?.response?.data?.message || '重试失败'
-      item.status = 'error'
-    } else {
-      item.status = 'error'
-    }
-  } finally {
-    if (activeAbortController === controller) activeAbortController = null
-    generating.value = false
+    if (activeRun !== run) return
+    const details = extractAIErrorDetails(error)
+    item.error = [requestErrorMessage(error, '生成失败'), ...details.diagnostics, ...details.warnings].map(value => typeof value === 'string' ? value : JSON.stringify(value)).join('；')
+    emit('generation-error', { error, details, source: { dataSource: 'moongazer', moongazerUid: item.snapshot.moongazerUid, scenario: item.snapshot.scenario, selectedTeams: [item.team], selectedCharacters: item.team.characters } })
+    item.status = 'error'
   }
 }
-
-const cancelGeneration = () => {
-  cancelRequested = true
-  activeAbortController?.abort()
-  activeAbortController = null
-  generating.value = false
+const retrySingleBatchItem = async (item) => {
+  if (generating.value || batchSaving.value || !batchResults.value.includes(item)) return
+  const run = beginRun()
+  try { await generateBatchItem(run, item) } finally { finishRun(run) }
 }
 
 const applyBatchItemToCanvas = (item) => {
@@ -422,6 +396,8 @@ const applyBatchItemToCanvas = (item) => {
     strategy: item.result.strategy,
     fileBaseName: baseName,
     selectedCharacters: item.team.characters,
+    selectedTeams: [item.team],
+    ...sourceContext(item.snapshot),
   })
 }
 
@@ -439,56 +415,37 @@ const uniqueFileName = (fileName, existingSet) => {
   return candidate
 }
 
+// 同名统一另存；所有即将写入的名字提前保留，避免覆盖已有文件或本批其他队伍。
+let conflictDialog
 const askConflictResolution = (conflicts) => new Promise((resolve) => {
-  Modal.confirm({
-    title: `检测到 ${conflicts.length} 个同名策略文件`,
-    content: `BetterGI AutoFight 目录已存在以下文件：${conflicts.join('、')}。点击“覆盖原文件”将直接更新；点击“自动加后缀”将保留原文件并另存新文件。`,
-    okText: '覆盖原文件',
-    cancelText: '自动加后缀',
-    closable: true,
-    onOk: () => resolve('overwrite'),
-    onCancel: (arg) => {
-      if (arg && arg.triggerCancel) resolve('cancel')
-      else resolve('suffix')
-    },
-  })
-})
+  conflictDialog = Modal.confirm({ title: '批量写入发现同名策略', content: `以下名称会自动加后缀：${conflicts.join('、')}。`, okText: '自动加后缀并写入', cancelText: '取消', onOk: () => { resolve(true) }, onCancel: () => { resolve(false) } })
+}).finally(() => { conflictDialog = null })
 
 const saveAllBatchResults = async () => {
-  const succeeded = batchSucceededResults.value
-  if (!succeeded.length) return
+  if (generating.value || batchSaving.value || !batchSucceededResults.value.length) return
+  const succeeded = batchSucceededResults.value.map(row => ({ row, fileName: row.fileName, teamName: row.teamName, content: JSON.stringify(row.result.strategy, null, 2) }))
   batchSaving.value = true
   try {
-    let existingSet = new Set()
-    try {
-      const filesRes = unwrap(await apiMethods.getAllAutoFightFiles())
-      const items = Array.isArray(filesRes?.items) ? filesRes.items : Array.isArray(filesRes) ? filesRes : []
-      existingSet = new Set(items.map((item) => String(item?.name || item?.path || '').trim().toLowerCase()).filter(Boolean))
-    } catch {
-      existingSet = new Set()
-    }
-
-    const planned = succeeded.map((item) => item.fileName)
-    const conflicts = [...new Set(planned.filter((name) => existingSet.has(name.toLowerCase())))]
-    let mode = 'overwrite'
-    if (conflicts.length) {
-      mode = await askConflictResolution(conflicts)
-      if (mode === 'cancel') return
-    }
-
-    const usedNames = new Set(existingSet)
+    const filesRes = unwrap(await apiMethods.getAllAutoFightFiles())
+    const items = Array.isArray(filesRes?.items) ? filesRes.items : Array.isArray(filesRes) ? filesRes : null
+    if (!items) throw new Error('策略文件列表格式无效')
+    if (disposed) return
+    const usedNames = new Set(items.map(item => String(item?.path || item?.name || '').trim().toLowerCase()).filter(Boolean))
+    const conflicts = new Set()
+    const plan = succeeded.map((item) => {
+      const targetName = uniqueFileName(item.fileName, usedNames)
+      if (targetName !== item.fileName) conflicts.add(item.fileName)
+      usedNames.add(targetName.toLowerCase())
+      return { ...item, targetName }
+    })
+    if (conflicts.size && !await askConflictResolution([...conflicts])) return
     let okCount = 0
     const failed = []
-    for (const item of succeeded) {
-      const targetName = mode === 'suffix' ? uniqueFileName(item.fileName, usedNames) : item.fileName
-      usedNames.add(targetName.toLowerCase())
+    for (const item of plan) {
+      if (disposed) break
       try {
-        await apiMethods.generateAutoFightStrategy({
-          format: 'json',
-          fileName: targetName,
-          content: JSON.stringify(item.result.strategy, null, 2),
-        })
-        item.fileName = targetName
+        unwrap(await apiMethods.generateAutoFightStrategy({ format: 'json', fileName: item.targetName, content: item.content }))
+        item.row.fileName = item.targetName
         okCount += 1
       } catch (error) {
         failed.push(`${item.teamName}（${error?.message || error?.error || '写入失败'}）`)
@@ -502,24 +459,35 @@ const saveAllBatchResults = async () => {
     if (failed.length) {
       message.warning(`以下策略写入失败：${failed.join('、')}`)
     }
+  } catch (error) {
+    if (!disposed) message.error(`未写入策略：${requestErrorMessage(error, '无法读取 BetterGI 文件列表')}`)
   } finally {
     batchSaving.value = false
   }
 }
 
 watch(() => props.moongazerUid, (uid) => {
-  if (uid && uid !== selectedUid.value) {
-    selectedUid.value = uid
-    loadTeams(uid)
-  }
+  if (!props.context && uid && uid !== selectedUid.value) loadTeams(uid)
 })
 
+watch(() => [props.context?.moongazerUid, props.context?.gameTeams, props.context?.moongazerLoading, props.context?.moongazerConfigured, props.context?.moongazerError], ([uid, list, pending, ready, error]) => {
+  if (!props.context) return
+  loading.value = Boolean(pending)
+  configured.value = ready !== false
+  loadError.value = error || ''
+  if (uid !== selectedUid.value || list !== teams.value) setTeams(uid, list)
+}, { immediate: true })
+
 onMounted(() => {
-  loadTeams(selectedUid.value)
+  if (props.context) props.context.loadMoongazer?.()
+  else loadTeams(selectedUid.value)
 })
 
 onBeforeUnmount(() => {
+  disposed = true
+  loadSequence++
   cancelGeneration()
+  conflictDialog?.destroy()
 })
 </script>
 

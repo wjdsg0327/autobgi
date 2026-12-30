@@ -13,13 +13,13 @@
         <a-button type="primary" :loading="vm.busy" :disabled="!vm.catalogReady" @click="vm.prepareSave()">{{ vm.path && !vm.owned ? '另存为副本' : '保存策略' }}</a-button>
         <a-dropdown v-if="vm.path"><a-button :disabled="vm.busy">更多保存 ▾</a-button><template #overlay><a-menu><a-menu-item @click="vm.prepareSave(true)">另存为副本</a-menu-item><a-menu-item @click="vm.prepareSave(false, true)">覆盖原文件（自动备份）</a-menu-item></a-menu></template></a-dropdown>
       </div>
-      <input ref="fileInput" type="file" accept=".txt,text/plain" hidden @change="vm.importFile" />
     </header>
+    <input ref="fileInput" type="file" accept=".txt,text/plain" hidden @change="handleImport" />
 
     <!-- 恢复草稿由用户主动选择，加载列表或切换账户不会替换正文。 -->
-    <a-alert v-if="vm.recoverableDraft" type="info" show-icon message="发现上次未保存的草稿" class="txt-notice"><template #description><a-button size="small" @click="vm.recoverDraft">恢复草稿</a-button><a-button type="link" size="small" @click="vm.discardDraft">丢弃旧草稿</a-button></template></a-alert>
+    <a-alert v-if="vm.recoverableDraft" type="info" show-icon message="发现上次未保存的草稿" class="txt-notice"><template #description><a-button size="small" @click="recoverDraft">恢复草稿</a-button><a-button type="link" size="small" @click="vm.discardDraft">丢弃旧草稿</a-button></template></a-alert>
     <a-alert v-if="vm.catalogError" type="error" :message="vm.catalogError" show-icon class="txt-notice"><template #description><a-button size="small" @click="vm.loadCatalog">重试加载动作目录</a-button></template></a-alert>
-    <a-alert v-if="vm.saveError" type="error" :message="vm.saveError" show-icon class="txt-notice"><template #description><span>编辑内容已保留。</span><a-button v-if="vm.path" type="link" @click="vm.openFile(vm.path)">重新读取</a-button><a-button type="link" @click="vm.prepareSave(true)">另存为</a-button></template></a-alert>
+    <a-alert v-if="vm.saveError" type="error" :message="vm.saveError" show-icon class="txt-notice"><template #description><span>编辑内容已保留。</span><template v-if="!props.embedded"><a-button v-if="vm.path" type="link" @click="vm.openFile(vm.path)">重新读取</a-button><a-button type="link" @click="vm.prepareSave(true)">另存为</a-button></template></template></a-alert>
 
     <div class="txt-layout">
       <!-- 文件栏从 BetterGI 实际目录读取，完整相对路径用于区分子目录同名策略。 -->
@@ -34,7 +34,7 @@
        </aside>
 
        <!-- 桌面默认分屏，小屏幕自动切换为单栏；编辑器实例始终保留。 -->
-        <div class="txt-view-switch"><span>编辑视图</span><a-radio-group v-model:value="editorView" button-style="solid" aria-label="编辑视图"><a-radio-button value="split">分屏对比</a-radio-button><a-radio-button value="visual">仅中文编排</a-radio-button><a-radio-button value="text">仅 TXT 文本</a-radio-button></a-radio-group></div>
+        <div class="txt-view-switch"><span>编辑视图</span><a-radio-group v-model:value="editorView" button-style="solid" aria-label="编辑视图"><a-radio-button value="split">分屏对比</a-radio-button><a-radio-button value="visual">仅中文编排</a-radio-button><a-radio-button value="text">仅 TXT 文本</a-radio-button></a-radio-group><a-button v-if="props.embedded" size="small" @click="openAuxDrawer('library')">连招库</a-button></div>
        <main v-show="editorView !== 'text'" class="txt-visual txt-panel">
         <div class="txt-panel-title"><strong>出场与动作</strong><span>{{ vm.parsed.segments.length }} 段</span></div>
         <div class="txt-new-character"><a-select v-model:value="vm.newCharacter" :options="vm.characterOptions" show-search placeholder="选择角色" aria-label="新增出场角色" /><a-button :disabled="!vm.catalogReady" @click="vm.appendSegment()">＋ 出场段</a-button></div>
@@ -62,7 +62,7 @@
 
        <section v-show="editorView !== 'visual'" class="txt-text txt-panel">
         <div class="txt-panel-title"><strong>TXT 文本</strong><span>Ctrl+S 保存 · Ctrl+F 查找</span></div>
-        <TxtCodeEditor v-if="vm.catalogReady" ref="code" v-model="vm.content" :catalog="vm.catalog" :diagnostics="vm.diagnostics" @selection="vm.onSelection" @save="vm.prepareSave()" @focus="vm.insertionMode = 'text'" />
+        <TxtCodeEditor v-if="vm.catalogReady" ref="code" v-model="vm.content" :catalog="vm.catalog" :diagnostics="vm.diagnostics" @selection="vm.onSelection" @save="save" @focus="vm.insertionMode = 'text'" />
         <a-skeleton v-else active />
         <div class="txt-text-status"><span :class="vm.errors.length ? 'error' : 'success'">{{ vm.errors.length ? `${vm.errors.length} 个错误` : '语法检查通过' }}</span><span>{{ vm.warnings.length }} 条建议</span><span>{{ vm.content.split('\n').length }} 行</span></div>
         <p class="txt-hint">{{ vm.insertionMode === 'text' ? '新动作插入文本光标位置' : '新动作插入当前选中动作之后，未选动作则追加到段末' }}。空行和注释按原文保留。</p>
@@ -91,16 +91,6 @@
        </a-tabs>
         </div>
 
-        <!-- 嵌入工作台把低频辅助内容放入抽屉，主画布只保留编排和源码。 -->
-        <div v-if="props.embedded" class="txt-embedded-tools">
-          <div class="txt-embedded-tool-copy"><strong>策略辅助区</strong><span>连招库、执行顺序和语法检查按需展开</span></div>
-          <div class="txt-row">
-            <a-button @click="openAuxDrawer('library')">连招库</a-button>
-            <a-button @click="openAuxDrawer('preview')">执行顺序预览</a-button>
-            <a-button :danger="vm.errors.length > 0" @click="openAuxDrawer('diagnostics')">检查结果 <a-badge v-if="vm.errors.length" :count="vm.errors.length" :overflow-count="99" /></a-button>
-          </div>
-        </div>
-
         <!-- 抽屉内复用 TXT 的原有辅助逻辑，不改变插入、预览和诊断行为。 -->
         <a-drawer v-if="props.embedded" v-model:open="auxDrawerOpen" :title="auxDrawerTitle" placement="right" width="min(760px, 94vw)" root-class-name="txt-aux-drawer">
           <div class="txt-bottom-tabs txt-panel txt-bottom-tabs--drawer">
@@ -127,8 +117,8 @@
      </div>
 
     <!-- 文件名与目标目录分开输入，更新模式不允许偷偷切换覆盖目标。 -->
-    <a-modal v-model:open="vm.saveOpen" :title="vm.saveMode === 'update' ? '覆盖原策略' : '保存新的 TXT 策略'" ok-text="保存" cancel-text="取消" :confirm-loading="vm.busy" @ok="vm.submitSave">
-      <a-form layout="vertical"><a-form-item label="保存目录"><a-select v-model:value="vm.saveDirectory" :disabled="vm.saveMode === 'update'" :options="vm.directories.map(value => ({ value, label: value || 'AutoFight 根目录' }))" /></a-form-item><a-form-item label="文件名"><a-input v-model:value="vm.saveName" :disabled="vm.saveMode === 'update'" placeholder="例如：我的钟那芙琴.txt" @press-enter="vm.submitSave" /></a-form-item></a-form><a-alert v-if="vm.saveError" type="error" :message="vm.saveError" /><p class="txt-hint">{{ vm.saveMode === 'create' ? '新建不会覆盖同名文件，保存后请在 BetterGI 选择新策略。' : '覆盖前会备份原文件，检测到外部修改时将停止保存。' }}</p>
+    <a-modal v-model:open="vm.saveOpen" :title="vm.saveMode === 'update' ? '覆盖原策略' : '保存新的 TXT 策略'" ok-text="保存" cancel-text="取消" :confirm-loading="vm.busy" :ok-button-props="{ disabled: vm.errors.length > 0 }" @ok="submitSave" @cancel="vm.cancelPendingSave">
+      <a-form layout="vertical"><a-form-item label="保存目录"><a-select v-model:value="vm.saveDirectory" :disabled="vm.saveMode === 'update'" :options="vm.directories.map(value => ({ value, label: value || 'AutoFight 根目录' }))" /></a-form-item><a-form-item label="文件名"><a-input v-model:value="vm.saveName" :disabled="vm.saveMode === 'update'" placeholder="例如：我的钟那芙琴.txt" @press-enter="submitSave" /></a-form-item></a-form><a-alert v-if="vm.saveError" type="error" :message="vm.saveError" /><p class="txt-hint">{{ vm.saveMode === 'create' ? '新建不会覆盖同名文件，保存后请在 BetterGI 选择新策略。' : '覆盖前会备份原文件，检测到外部修改时将停止保存。' }}</p>
     </a-modal>
 
     <!-- 连招调整仅修改插入副本，不直接改变内置模板或主机收藏。 -->
@@ -146,9 +136,12 @@
 
 <script setup>
 // 编排界面只承载交互，解析、文件与收藏状态分别放在辅助模块中。
-import { computed, defineAsyncComponent, reactive, ref, watch } from 'vue'
-import { Empty } from 'ant-design-vue'
+import { computed, defineAsyncComponent, nextTick, reactive, ref, watch } from 'vue'
+import { Empty, message } from 'ant-design-vue'
+import { EditorView } from '@codemirror/view'
+import { undoDepth, redoDepth } from '@codemirror/commands'
 import { useTxtStrategyEditor } from './useTxtStrategyEditor.mjs'
+import { normalizeNewlines } from './txtStrategyModel.mjs'
 import TxtActionFields from './TxtActionFields.vue'
 const TxtCodeEditor = defineAsyncComponent(() => import('./TxtCodeEditor.vue'))
 const props = defineProps({
@@ -156,10 +149,12 @@ const props = defineProps({
   characterRecords: { type: Array, default: () => [] },
   dataSource: { type: String, default: 'mys' },
   moongazerUid: { type: [String, Number], default: '' },
+  strategyContext: { type: Object, default: null },
+  documentId: { type: Number, default: 0 },
   // 外层 CombatStrategyWorkbench 接管统一顶栏和策略文件树时启用嵌入契约。
   embedded: { type: Boolean, default: false },
 })
-const emit = defineEmits(['convert-to-json', 'state-change'])
+const emit = defineEmits(['convert-to-json', 'state-change', 'saved'])
 const characterRecords = ref(props.characterRecords)
 const dataSource = ref(props.dataSource)
 const editorView = ref('split')
@@ -176,7 +171,7 @@ const auxDrawerTitle = computed(() => ({ library: '连招库', preview: '执行�
 let dragged = null
 
 // 转换事件携带当前文件名和正文，父页面负责切换 JSON 编辑器并注入草稿。
-function convertToJson() { emit('convert-to-json', { fileName: vm.path || '新战斗策略.txt', content: vm.content }) }
+function convertToJson() { if (vm.content.trim()) emit('convert-to-json', { fileName: fileName.value || '新战斗策略.txt', content: vm.content }); else message.info('请先编写或导入 TXT 策略。') }
 
 // 拖动仅允许在同一个角色段内重排，跨段操作由文本编辑显式完成。
 function startDrag(index, event) { dragged = { segment: vm.activeIndex, index }; event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(index)) }
@@ -190,44 +185,122 @@ function openAuxDrawer(tab = 'library') {
   auxDrawerOpen.value = true
 }
 
-// 外层加载 TXT 草稿时保留文件名和正文，保存仍由当前编辑器的校验与保存流程负责。
-function loadExternalContent(fileName, content) {
-  vm.path = String(fileName || '')
-  vm.owned = false
-  vm.content = String(content ?? '')
+// 使用现有草稿恢复事务初始化正文、保存基线和版本，并清空跨文档的编辑器历史。
+const draftName = ref('')
+const revision = ref(0)
+const restoredDocument = ref(0)
+const fileName = computed(() => vm.path || draftName.value)
+const docId = computed(() => `txt-${props.documentId}-${restoredDocument.value}`)
+async function loadExternalContent(path, content, version) {
+  const text = normalizeNewlines(String(content ?? ''))
+  await vm.loadExternalContent(String(path || ''), text, String(version || ''))
+  draftName.value = ''
+  restoredDocument.value++
+  await nextTick()
+  code.value?.reset(text)
+  emitState()
 }
+async function recoverDraft() {
+  await vm.recoverDraft()
+  restoredDocument.value++
+  draftName.value = ''
+  await nextTick()
+  emitState()
+}
+
+// 导入复用 TXT 校验与 UTF-8 解码；工作台也可直接交接 File。
+function importFile(file) {
+  if (!file) return fileInput.value?.click()
+  return handleImport({ target: { files: [file], value: '' } })
+}
+async function handleImport(event) {
+  const file = event.target.files?.[0]
+  await vm.importFile(event)
+  if (file && !vm.path && vm.saveName === file.name && !vm.loading) {
+    draftName.value = file.name
+    restoredDocument.value++
+  }
+  await nextTick()
+  emitState()
+}
+function save() { return vm.prepareSave() }
+function submitSave() { if (!vm.errors.length) return vm.submitSave(); vm.cancelPendingSave(); return false }
+watch(() => vm.busy, (busy, wasBusy) => {
+  if (wasBusy && !busy && vm.owned && !vm.saveError && vm.path) emit('saved', { fileName: vm.path, version: vm.version, documentId: docId.value })
+})
+
+// 用源码区间或角色、动作名称定位，不根据模型文本修改策略。
+async function locateFinding(finding) {
+  const name = String(finding?.actionName || '').trim().toLowerCase()
+  const character = String(finding?.character || '').trim()
+  const segments = vm.parsed.segments
+  let segmentIndex = -1, actionIndex = -1
+  for (const [index, segment] of segments.entries()) {
+    if (character && segment.character !== character) continue
+    const match = segment.actions.findIndex(action => [action.text, action.method, action.definition?.label].some(value => name && String(value || '').toLowerCase() === name))
+    if (match >= 0) { segmentIndex = index; actionIndex = match; break }
+    if (character && segmentIndex < 0) segmentIndex = index
+  }
+  const segment = segments[segmentIndex]
+  const line = Number(finding?.line || finding?.lineNumber || /(?:line|行)\s*(\d+)/iu.exec(finding?.path || '')?.[1])
+  const lines = vm.content.split('\n')
+  const offset = Number.isInteger(line) && line > 0 && line <= lines.length ? lines.slice(0, line - 1).reduce((sum, text) => sum + text.length + 1, 0) : -1
+  const range = segment?.actions[actionIndex] || (offset >= 0 ? { from: offset, to: offset + lines[line - 1].length } : segment)
+  if (!range) return false
+  if (segment) { vm.selectSegment(segmentIndex); if (actionIndex >= 0) vm.selectAction(actionIndex) }
+  if (editorView.value === 'visual') editorView.value = 'split'
+  await nextTick()
+  code.value?.focusRange(range.from, range.to)
+  return true
+}
+function getAssistantSnapshot() {
+  const action = vm.segment?.actions[vm.selectedAction]
+  return {
+    document: { id: docId.value, revision: revision.value, format: 'txt', fileName: fileName.value, content: vm.content, dirty: vm.dirty },
+    team: { characters: [...new Set(vm.parsed.segments.map(item => item.character))] },
+    context: props.strategyContext || { dataSource: props.dataSource, moongazerUid: props.moongazerUid },
+    diagnostics: vm.diagnostics,
+    focus: { character: vm.segment?.character || '', actionName: action?.text || '' },
+  }
+}
+function applyAssistantSuggestion() { message.info('请先将 TXT 转为 JSON，再应用微调建议。'); return false }
 
 // 统一状态事件让工作台顶栏无需了解 TXT 编辑器内部的响应式字段。
 function emitState() {
+  const editorDom = code.value?.$el?.querySelector?.('.cm-editor')
+  const editor = editorDom && EditorView.findFromDOM(editorDom)
   emit('state-change', {
-    fileName: vm.path || vm.saveName || '',
+    fileName: fileName.value,
+    localPath: vm.path,
     format: 'txt',
     dirty: Boolean(vm.dirty),
     canSave: Boolean(vm.catalogReady && !vm.loading && !vm.busy && !vm.errors.length),
     busy: Boolean(vm.busy || vm.loading),
-    canUndo: Boolean(vm.dirty),
-    canRedo: false,
+    canUndo: Boolean(editor && undoDepth(editor.state)),
+    canRedo: Boolean(editor && redoDepth(editor.state)),
     errorCount: vm.errors.length,
     warningCount: vm.warnings.length,
   })
 }
 
-watch(
-  [() => vm.path, () => vm.saveName, () => vm.dirty, () => vm.catalogReady, () => vm.loading, () => vm.busy, () => vm.errors.length, () => vm.warnings.length],
-  emitState,
-  { immediate: true, flush: 'sync' },
-)
+watch([() => vm.content, fileName], () => { revision.value++ }, { flush: 'sync' })
+watch([revision, docId, () => vm.dirty, () => vm.catalogReady, () => vm.loading, () => vm.busy, () => vm.diagnostics, () => vm.activeIndex, () => vm.selectedAction, code], emitState, { immediate: true, flush: 'post' })
 
 // 工作台契约只暴露动作，不暴露内部 vm，避免外层依赖 TXT 实现细节。
 defineExpose({
   openFile: vm.openFile,
   loadExternalContent,
   newDocument: vm.newDocument,
-  save: vm.prepareSave,
+  save,
   undo: () => code.value?.undo(),
   redo: () => code.value?.redo(),
   openAuxDrawer,
   convertToJson,
+  importFile,
+  exportFile: vm.download,
+  locateFinding,
+  getAssistantSnapshot,
+  applyAssistantSuggestion,
 })
 </script>
 
