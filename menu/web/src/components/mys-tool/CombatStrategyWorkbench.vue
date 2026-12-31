@@ -46,6 +46,7 @@
       :mys-error="mysError"
       :mys-uid="mysUid"
       :mys-selection="mysSelection"
+      :team="assistantSnapshot?.team"
       @update:context="handleContextUpdate"
       @read-cache="$emit('read-cache')"
       @go-panel="goPanel"
@@ -86,6 +87,7 @@
           :key="activeStrategy.id"
           ref="jsonEditorRef"
           embedded
+          :remember-file-name="false"
           :strategy-context="strategyContext"
           :character-records="strategyContext.records"
           :character-loaded="strategyContext.loaded"
@@ -116,7 +118,7 @@ import CombatStrategyEmptyGuide from './CombatStrategyEmptyGuide.vue'
 import TxtCombatStrategyEditor from './TxtCombatStrategyEditor.vue'
 import JsonCombatStrategyEditor from './JsonCombatStrategyEditor.vue'
 import CombatStrategyChatDrawer from './CombatStrategyChatDrawer.vue'
-import { normalizePrefillTeam, requestErrorMessage } from './jsonStrategy/helpers.js'
+import { normalizePrefillTeam, readStrategyParts, requestErrorMessage } from './jsonStrategy/helpers.js'
 
 const props = defineProps({
   mysRecords: { type: Array, default: () => [] },
@@ -136,8 +138,10 @@ const filePicker = ref(null)
 const sidebarPreference = ref(null)
 const layoutWidth = ref(0)
 const chatOpen = ref(false)
-const chatDocked = computed(() => layoutWidth.value >= 960)
-const sidebarCollapsed = computed(() => sidebarPreference.value === false || (chatOpen.value && chatDocked.value && layoutWidth.value < 1280) || (sidebarPreference.value === null && layoutWidth.value < 720))
+// 给动作列表和指令编辑留出空间，避免停靠聊天后右侧控件被裁切。
+const chatDocked = computed(() => layoutWidth.value >= 1120)
+const compactDock = computed(() => chatOpen.value && chatDocked.value && layoutWidth.value < 1410)
+const sidebarCollapsed = computed(() => sidebarPreference.value === false || compactDock.value || (sidebarPreference.value === null && layoutWidth.value < 720))
 let openSequence = 0
 let observer
 const activeStrategy = ref(null)
@@ -179,13 +183,12 @@ const handleSaved = (result) => {
 const toggleChat = () => { syncAssistantSnapshot(); chatOpen.value = !chatOpen.value }
 const toggleSidebar = () => {
   const show = sidebarCollapsed.value
-  if (show && chatDocked.value && layoutWidth.value < 1280) chatOpen.value = false
+  if (show && compactDock.value) chatOpen.value = false
   sidebarPreference.value = show
 }
 const openChecks = () => {
-  const tab = currentState.value.errorCount || currentState.value.warningCount ? 'diagnostics' : 'preview'
-  if (currentFormat.value === 'txt') txtEditorRef.value?.openAuxDrawer?.(tab)
-  else jsonEditorRef.value?.openPreviewDrawer?.(tab)
+  if (currentFormat.value === 'txt') txtEditorRef.value?.openAuxDrawer?.('diagnostics')
+  else jsonEditorRef.value?.openPreviewDrawer?.('diagnostics')
 }
 const locateFinding = async (finding) => {
   const editor = activeEditor.value
@@ -199,17 +202,21 @@ let discardPrompt
 let discardDialog
 const confirmDiscardIfDirty = async () => {
   await nextTick()
-  if (currentState.value.busy) { message.info('请等待保存完成后再切换策略。'); return false }
+  if (currentState.value.saving) { message.info('请等待保存完成后再切换策略。'); return false }
   if (!currentState.value.dirty) return true
   if (!discardPrompt) discardPrompt = new Promise((resolve) => {
-    const finish = (value) => { resolve(value); discardDialog?.destroy() }
+    // 先结束三选一对话框，再打开 TXT 的命名对话框；保存失败或取消均留在当前文档。
+    const finish = (choice) => {
+      discardDialog?.destroy()
+      resolve(choice === 'save' ? Promise.resolve(saveCurrent()).then(result => result === true, () => false) : choice)
+    }
     discardDialog = Modal.confirm({
       title: '当前策略尚未保存',
       content: '请选择如何处理当前修改。',
       footer: () => h('div', { style: 'display:flex;justify-content:flex-end;gap:8px' }, [
         h(Button, { onClick: () => finish(false) }, () => '取消'),
         h(Button, { onClick: () => finish(true) }, () => '放弃修改'),
-        h(Button, { type: 'primary', onClick: async () => finish(await saveCurrent() === true) }, () => '保存并继续'),
+        h(Button, { type: 'primary', disabled: !currentState.value.canSave, onClick: () => finish('save') }, () => '保存并继续'),
       ]),
       closable: true,
       onCancel: () => resolve(false),
@@ -225,7 +232,7 @@ const beginSwitch = async () => {
 const editorRevision = () => activeEditor.value?.getAssistantSnapshot?.()?.document?.revision
 const verifySwitch = async (request, original) => {
   if (request !== openSequence) return false
-  if (original !== editorRevision() || currentState.value.busy) {
+  if (original !== editorRevision() || currentState.value.saving) {
     if (!await confirmDiscardIfDirty()) return false
   }
   return request === openSequence
@@ -253,6 +260,7 @@ async function openLocalFile(item) {
     if (request !== openSequence) return
     if (response?.status !== 'success') throw response
     const data = response.data
+    if (data?.content == null) throw new Error('文件读取未返回正文，已保留当前草稿。')
     const content = format === 'json' ? parseJsonFile(data.content) : data.content
     if (!await verifySwitch(request, original)) return
     const editor = await mountDocument(request, format, { localPath: item.path })
@@ -266,7 +274,7 @@ async function openLocalFile(item) {
 }
 const parseJsonFile = (text) => {
   const value = typeof text === 'string' ? JSON.parse(text.replace(/^\uFEFF/u, '')) : text
-  if (!value || Array.isArray(value) || typeof value !== 'object') throw new Error('策略文件必须是 JSON 对象。')
+  readStrategyParts(value)
   return value
 }
 const importFile = () => filePicker.value?.click()
@@ -285,7 +293,7 @@ async function handleImport(event) {
     const strategy = format === 'json' ? parseJsonFile(text) : null
     if (!await verifySwitch(request, original)) return
     const editor = await mountDocument(request, format)
-    if (format === 'txt') await editor?.importFile(file)
+    if (format === 'txt') await editor?.importFile(file, text)
     else await editor?.importFile(file, strategy)
     syncAssistantSnapshot()
   } catch (error) {
@@ -302,7 +310,8 @@ const startPanelGeneration = async (instruction) => {
 }
 const openTemplate = async () => (await newJson())?.loadUniversalTemplate?.()
 const openBatch = async () => {
-  const editor = currentFormat.value === 'json' && activeStrategy.value ? activeEditor.value : activeStrategy.value && currentFormat.value === 'txt' ? (message.info('请先转为 JSON 再打开批量生成。'), null) : await newJson()
+  // 批量起稿独立于当前文件，避免把某队结果误写回先前打开的策略。
+  const editor = await newJson()
   editor?.openBatchPanel?.()
 }
 const handleTxtToJson = async (draft) => {

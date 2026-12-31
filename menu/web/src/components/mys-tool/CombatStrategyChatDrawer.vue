@@ -22,9 +22,12 @@
           </button>
         </div>
         <div v-if="item.warnings?.length" class="strategy-chat-warning"><strong>分析边界</strong><ul><li v-for="(warning, index) in item.warnings" :key="index">{{ warning }}</li></ul></div>
+        <!-- 显示将提交的建议正文，TXT 与旧修订都不提供直接微调入口。 -->
         <template v-if="item.suggestedInstruction">
-          <button type="button" class="strategy-chat-apply" @click="$emit('apply-suggestion', { instruction: item.suggestedInstruction, documentId: item.documentId, baseRevision: item.baseRevision })">一键按建议微调策略</button>
-          <small v-if="snapshot?.document?.format === 'txt'" class="strategy-chat-warning">TXT 需要先转为 JSON 才能微调。</small>
+          <p>微调建议：{{ item.suggestedInstruction }}</p>
+          <small v-if="snapshot?.document?.format === 'txt'" class="strategy-chat-warning">TXT 仅支持问答，请先转为 JSON 再微调。</small>
+          <small v-else-if="item.baseRevision !== snapshot?.document?.revision" class="strategy-chat-warning">策略内容已变化，请重新提问。</small>
+          <button v-else type="button" class="strategy-chat-apply" @click="$emit('apply-suggestion', { instruction: item.suggestedInstruction, documentId: item.documentId, baseRevision: item.baseRevision })">一键按建议微调策略</button>
         </template>
       </article>
       <p v-if="!messages.length && !busy" class="strategy-chat-empty">可以问我：某角色为什么第一轮站着不动、技能为什么不触发、如何优化充能或缩短循环。</p>
@@ -35,7 +38,7 @@
       </div>
     </div>
     <form class="strategy-chat-compose" @submit.prevent="busy ? stopRequest() : send(input)">
-      <textarea v-model="input" rows="2" maxlength="4000" aria-label="策略反馈问题" placeholder="描述你想检查的问题…（Enter 发送，Shift+Enter 换行）" :disabled="busy" @keydown.enter.exact.prevent="send(input)" />
+      <textarea v-model="input" rows="2" maxlength="4000" aria-label="策略反馈问题" placeholder="描述你想检查的问题…（Enter 发送，Shift+Enter 换行）" :disabled="busy" @keydown.enter.exact="onEnter" />
       <button v-if="busy" type="button" class="strategy-chat-stop" @click="stopRequest">停止</button>
       <button v-else type="submit" :disabled="!snapshot || !input.trim()">发送</button>
     </form>
@@ -47,7 +50,7 @@
 // 对当前策略上下文执行只读问答，并隔离不同文档的会话。
 import { computed, nextTick, ref, watch, onBeforeUnmount } from 'vue'
 import { apiMethods } from '@/utils/api'
-import { requestErrorMessage } from './jsonStrategy/helpers.js'
+import { requestErrorMessage, strategySourceFields } from './jsonStrategy/helpers.js'
 
 const props = defineProps({
   open: Boolean,
@@ -63,7 +66,8 @@ const busy = ref(false)
 const error = ref('')
 const messagesEl = ref(null)
 let controller = null
-const prompts = computed(() => [`为什么${props.snapshot?.focus?.character || '某角色'}第一轮不动`, '如何缩短循环', '检查潜在卡死'])
+// 当前节点没有指定角色时，优先询问队伍中的第一名角色。
+const prompts = computed(() => [`为什么${props.snapshot?.focus?.character || names(props.snapshot?.team?.characters)[0] || '某角色'}第一轮不动`, '如何缩短循环', '检查潜在卡死'])
 const context = computed(() => ({ ...props.context, ...props.snapshot?.context }))
 const names = (items) => [...new Set((Array.isArray(items) ? items : []).map(item => String(typeof item === 'string' ? item : item?.name || '').trim()).filter(Boolean))]
 const teamLabel = computed(() => names(props.snapshot?.team?.characters).join('、') || '未指定队伍')
@@ -104,16 +108,24 @@ const retryLast = () => {
   return send(messages.value[messages.value.length - 1].content, { reuseLastUser: true })
 }
 
+// 中文输入法确认候选时保留回车事件，不提前提交问题。
+function onEnter(event) {
+  if (event.isComposing || event.keyCode === 229) return
+  event.preventDefault()
+  send(input.value)
+}
+
 // 发送纯文本提问，消息和 findings 均通过文本插值安全渲染。
 async function send(value, { reuseLastUser = false } = {}) {
   const question = String(value || '').trim()
-  const snapshot = props.getSnapshot?.() || props.snapshot
+  const snapshot = props.getSnapshot ? props.getSnapshot() : props.snapshot
   if (!question || busy.value || !snapshot?.document) return
   if (!reuseLastUser) {
     input.value = ''
     messages.value.push({ role: 'user', content: question })
   }
-  await scrollToBottom()
+  // 首次异步让出控制权之前绑定控制器，避免快速双击或切文档后产生孤立请求。
+  void scrollToBottom()
   const history = trimHistory(messages.value)
   const document = snapshot.document || {}
   const requestId = document.id
@@ -129,15 +141,20 @@ async function send(value, { reuseLastUser = false } = {}) {
       format: document.format === 'txt' ? 'txt' : 'json', messages: history,
       ...(document.format === 'txt' ? { strategyText: document.content } : { strategyJson: document.content }),
       fileName: document.fileName || '', scenario: snapshot.team?.scenario || source.scenario || 'overworld',
-      selectedCharacters: names(snapshot.team?.characters).slice(0, 32), selectedTeams: selectedTeams.map(team => team.slice(0, 4)),
-      dataSource: source.dataSource || 'mys', mysSelection: source.mysSelection || undefined,
-      moongazerUid: source.moongazerUid || undefined, diagnostics: snapshot.diagnostics || [],
+      selectedCharacters: names(snapshot.team?.characters).slice(0, 32), selectedTeams,
+      ...strategySourceFields(source), diagnostics: snapshot.diagnostics || [],
       ...(typeof snapshot.runtimeObservations === 'string' ? { runtimeObservations: snapshot.runtimeObservations } : {}),
     }, request.signal)
-    if (controller !== request || requestId !== (props.snapshot?.document?.id ?? requestId)) return
+    if (controller !== request || requestId !== props.snapshot?.document?.id) return
     if (response?.status !== 'success') throw response
     const data = response.data || {}
-    messages.value.push({ role: 'assistant', content: String(data.reply || '未返回分析内容'), findings: Array.isArray(data.findings) ? data.findings.filter(item => item && typeof item === 'object') : [], suggestedInstruction: String(data.suggestedInstruction || ''), warnings: Array.isArray(data.warnings) ? data.warnings : [], documentId: requestId, baseRevision: document.revision })
+    messages.value.push({
+      role: 'assistant', content: String(data.reply || '未返回分析内容'),
+      findings: Array.isArray(data.findings) ? data.findings.filter(item => item && typeof item === 'object') : [],
+      suggestedInstruction: String(data.suggestedInstruction || '').trim(),
+      warnings: Array.isArray(data.warnings) ? data.warnings : [],
+      documentId: requestId, baseRevision: document.revision,
+    })
     await scrollToBottom()
   } catch (cause) {
     if (controller === request && !request.signal.aborted) {

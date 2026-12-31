@@ -21,7 +21,7 @@
     <a-alert v-if="vm.catalogError" type="error" :message="vm.catalogError" show-icon class="txt-notice"><template #description><a-button size="small" @click="vm.loadCatalog">重试加载动作目录</a-button></template></a-alert>
     <a-alert v-if="vm.saveError" type="error" :message="vm.saveError" show-icon class="txt-notice"><template #description><span>编辑内容已保留。</span><template v-if="!props.embedded"><a-button v-if="vm.path" type="link" @click="vm.openFile(vm.path)">重新读取</a-button><a-button type="link" @click="vm.prepareSave(true)">另存为</a-button></template></template></a-alert>
 
-    <div class="txt-layout">
+    <div class="txt-layout" :class="{ 'txt-layout--single': editorView !== 'split' }">
       <!-- 文件栏从 BetterGI 实际目录读取，完整相对路径用于区分子目录同名策略。 -->
         <aside v-if="!props.embedded" class="txt-files txt-panel" :class="{ 'txt-files--collapsed': filesCollapsed }">
          <div class="txt-panel-title"><strong v-if="!filesCollapsed">策略文件</strong><a-button type="text" size="small" :aria-expanded="!filesCollapsed" aria-controls="txt-file-list" @click="filesCollapsed = !filesCollapsed">{{ filesCollapsed ? '展开' : '折叠' }}</a-button><a-button v-if="!filesCollapsed" type="text" size="small" aria-label="刷新策略文件" @click="vm.loadFiles">刷新</a-button></div>
@@ -201,7 +201,10 @@ async function loadExternalContent(path, content, version) {
   emitState()
 }
 async function recoverDraft() {
+  // 用户取消恢复时保留当前文档标识与反馈历史。
+  const original = vm.recoverableDraft
   await vm.recoverDraft()
+  if (!original || vm.recoverableDraft === original) return
   restoredDocument.value++
   draftName.value = ''
   await nextTick()
@@ -209,8 +212,15 @@ async function recoverDraft() {
 }
 
 // 导入复用 TXT 校验与 UTF-8 解码；工作台也可直接交接 File。
-function importFile(file) {
+function importFile(file, decodedText) {
   if (!file) return fileInput.value?.click()
+  // 工作台已经在旧文档卸载前完成 UTF-8 解码，直接交接正文，避免再次读取文件。
+  if (props.embedded && typeof decodedText === 'string' && !vm.path && !vm.dirty) {
+    draftName.value = vm.saveName = file.name
+    vm.content = normalizeNewlines(decodedText)
+    restoredDocument.value++
+    return nextTick(() => code.value?.reset(vm.content))
+  }
   return handleImport({ target: { files: [file], value: '' } })
 }
 async function handleImport(event) {
@@ -274,6 +284,7 @@ function emitState() {
     localPath: vm.path,
     format: 'txt',
     dirty: Boolean(vm.dirty),
+    saving: Boolean(vm.busy || vm.saveOpen),
     canSave: Boolean(vm.catalogReady && !vm.loading && !vm.busy && !vm.errors.length),
     busy: Boolean(vm.busy || vm.loading),
     canUndo: Boolean(editor && undoDepth(editor.state)),
@@ -284,7 +295,7 @@ function emitState() {
 }
 
 watch([() => vm.content, fileName], () => { revision.value++ }, { flush: 'sync' })
-watch([revision, docId, () => vm.dirty, () => vm.catalogReady, () => vm.loading, () => vm.busy, () => vm.diagnostics, () => vm.activeIndex, () => vm.selectedAction, code], emitState, { immediate: true, flush: 'post' })
+watch([revision, docId, () => vm.dirty, () => vm.catalogReady, () => vm.loading, () => vm.busy, () => vm.saveOpen, () => vm.diagnostics, () => vm.activeIndex, () => vm.selectedAction, code], emitState, { immediate: true, flush: 'post' })
 
 // 工作台契约只暴露动作，不暴露内部 vm，避免外层依赖 TXT 实现细节。
 defineExpose({
@@ -307,8 +318,14 @@ defineExpose({
 <style scoped>
 /* 工作区沿用页面的粉紫色与圆角，层级依靠留白和细边框区分。 */
 .txt-workspace { --txt-accent: #704c79; --txt-border: #e9e3ed; color: #3f3349; }
-.txt-workspace--embedded { min-height: 0; }
+.txt-workspace--embedded { min-height: 0; container-type: inline-size; }
 .txt-workspace--embedded .txt-layout { grid-template-columns: minmax(320px, 1fr) minmax(340px, 1.15fr); }
+/* 仅文本、仅编排或聊天占用画布时，让可见的编辑区使用全部宽度。 */
+.txt-workspace--embedded .txt-layout--single { grid-template-columns: minmax(0, 1fr); }
+@container (max-width: 680px) {
+  .txt-workspace--embedded .txt-layout { grid-template-columns: minmax(0, 1fr); }
+  .txt-workspace--embedded .txt-view-switch { flex-wrap: wrap; }
+}
 .txt-workspace--embedded .txt-view-switch,
 .txt-workspace--embedded .txt-embedded-tools { grid-column: 1 / -1; }
 .txt-workspace--embedded .txt-text-status { margin-bottom: 0; }

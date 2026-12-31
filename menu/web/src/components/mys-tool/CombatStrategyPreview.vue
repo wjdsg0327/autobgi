@@ -5,7 +5,7 @@
     <header class="preview-header">
       <div>
         <h3 class="preview-title">策略预览</h3>
-        <p class="preview-note">一轮约 {{ formatTime(totalDuration) }} · {{ actionEvents.length }} 个动作</p>
+        <p class="preview-note">{{ actionEvents.length }} 个动作 · 按优先级估算</p>
       </div>
       <span class="preview-duration">{{ formatTime(totalDuration) }} 一轮</span>
     </header>
@@ -19,10 +19,12 @@
     <!-- 有动作时提供播放控制、速度选择和可拖动的时间进度。 -->
       <template v-else>
        <div class="preview-compact-timeline" aria-label="本轮动作顺序">
-        <span v-for="(event, index) in actionEvents" :key="event.key" :class="{ active: isActive(event) }"><small>{{ index + 1 }}</small>{{ event.character }} · {{ event.displayName }}</span>
+        <button v-for="(event, index) in actionEvents" :key="event.key" type="button" :class="{ active: isActive(event) }" :title="eventTitle(event)" @click="seekEvent(event)"><small>{{ index + 1 }}</small>{{ event.character || '当前角色' }} · {{ event.displayName }}</button>
        </div>
-       <details class="preview-details">
-        <summary>动画演示与详细时间轴</summary>
+       <details class="preview-details" @toggle="animationOpen = $event.target.open">
+        <summary>动画演示</summary>
+        <!-- 展开后再创建场景和详细泳道；折叠时释放相关节点并停止计时。 -->
+        <template v-if="animationOpen">
       <div class="preview-controls">
         <button class="control-button control-primary" type="button" @click="togglePlayback">
           <span aria-hidden="true">{{ playing ? '❚❚' : '▶' }}</span>
@@ -176,6 +178,7 @@
         </div>
       </div>
 
+        </template>
        </details>
       <!-- 当前动作卡片解释命令、条件和剩余冷却，帮助用户核对动画含义。 -->
       <div class="current-event-card" :class="{ muted: !activeEvent }">
@@ -211,7 +214,7 @@
 
 <script setup>
 // 使用 Vue 的响应式 API 维护播放状态，动画只在当前组件内运行。
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
 // 使用命名空间导入兼容不同版本时间线工具，旧版本缺少某个导出时仍可走本地兜底。
 import * as timelineUtils from '@/utils/combatStrategyTimeline.mjs'
 
@@ -242,7 +245,8 @@ const avatarFailures = ref(new Set())
 const pageVisible = ref(typeof document === 'undefined' || document.visibilityState !== 'hidden')
 const previewHost = ref(null)
 const viewportVisible = ref(true)
-const canAnimate = computed(() => props.active && pageVisible.value && viewportVisible.value)
+const animationOpen = ref(false)
+const canAnimate = computed(() => animationOpen.value && props.active && pageVisible.value && viewportVisible.value)
 let visibilityObserver
 function updateVisibility() {
   pageVisible.value = document.visibilityState !== 'hidden'
@@ -250,6 +254,13 @@ function updateVisibility() {
 }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', updateVisibility)
 watch(canAnimate, (visible) => { if (!visible) pausePlayback() })
+onDeactivated(pausePlayback)
+
+// 紧凑时间轴也能跳转到动作摘要，不需要打开动画演示。
+function seekEvent(event) {
+  pausePlayback()
+  currentTime.value = event.start
+}
 
 // 兼容时间线工具可能返回数组或带 events 字段的结果对象。
 const rawTimeline = computed(() => {
@@ -490,6 +501,7 @@ function togglePlayback() {
 function pausePlayback() {
   playing.value = false
   stopAnimationFrame()
+  clearCdReadyNotice()
 }
 // 把播放头归零并清空循环进度和技能就绪提示。
 function resetPlayback() {
@@ -798,8 +810,8 @@ function normalizeTimeline(items) {
 .preview-details { margin-top: 10px; }
 .preview-details > summary { width: fit-content; cursor: pointer; color: var(--preview-muted); font-size: 12px; }
 .preview-compact-timeline { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; }
-.preview-compact-timeline > span { flex: 0 0 auto; max-width: 220px; overflow: hidden; padding: 6px 8px; border: 1px solid var(--preview-border); border-radius: 8px; background: var(--preview-bg); color: var(--preview-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.preview-compact-timeline > span.active { border-color: var(--preview-accent); color: var(--preview-text); }
+.preview-compact-timeline > button { cursor: pointer; flex: 0 0 auto; max-width: 220px; overflow: hidden; padding: 6px 8px; border: 1px solid var(--preview-border); border-radius: 8px; background: var(--preview-bg); color: var(--preview-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.preview-compact-timeline > button.active { border-color: var(--preview-accent); color: var(--preview-text); }
 .preview-compact-timeline small { margin-right: 5px; opacity: .7; }
 .preview-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .preview-title { margin: 0; font-size: 16px; line-height: 1.4; }

@@ -117,6 +117,8 @@ const props = defineProps({
   mysError: { type: String, default: '' },
   mysUid: { type: [String, Number], default: '' },
   mysSelection: { type: Object, default: null },
+  // 当前文档的队伍与望月可选队伍目录分开，避免将整个目录当成已选队伍。
+  team: { type: Object, default: null },
   initialSource: { type: String, default: '' },
   initialMoongazerUid: { type: String, default: '' },
 })
@@ -193,9 +195,13 @@ const effectiveLoaded = computed(() => dataSource.value === 'mys' ? props.mysLoa
 const effectiveLoading = computed(() => dataSource.value === 'mys' ? props.mysLoading : loading.value)
 const effectiveError = computed(() => dataSource.value === 'mys' ? props.mysError : error.value)
 const compactSummary = computed(() => {
-  const uid = dataSource.value === 'mys' ? props.mysUid : moongazerUid.value
-  const state = effectiveLoading.value ? '读取中' : effectiveError.value ? '读取失败' : effectiveLoaded.value ? `${effectiveRecords.value.length} 位角色` : '未读取'
-  return `${uid ? `UID ${uid}` : '未选择 UID'} · ${state}`
+  const uid = dataSource.value === 'mys' ? props.mysSelection?.uid || props.mysUid : moongazerUid.value
+  const currentTeam = dataSource.value === 'moongazer' && gameTeams.value.find(team => team.current)
+  const members = props.team?.characters?.length ? props.team.characters : currentTeam?.characters || []
+  const count = props.team?.selectedTeams?.length || 0
+  const team = count > 1 ? `已选 ${count} 队` : members.join('、') || '未选队伍'
+  const state = effectiveLoading.value ? '读取中' : effectiveError.value ? '读取失败' : effectiveLoaded.value ? `快照 ${effectiveRecords.value.length} 位角色` : '快照未读取'
+  return `${team} · ${uid ? `UID ${uid}` : '未选择 UID'} · ${state}`
 })
 
 // 父页面只接收一个统一上下文，编辑器不需要知道另一种数据源的内部请求状态。
@@ -234,6 +240,8 @@ const loadPanel = async (uid = '') => {
     const options = makeUidOptions(value, list)
     uidOptions.value = options
     const requestedUid = String(value?.selectedUid || uid || moongazerUid.value || value?.uid || value?.game_uid || options[0]?.value || '').trim()
+    // 指定 UID 不存在时不能用服务端默认账户的快照替代。
+    if (uid && requestedUid !== String(uid)) throw new Error(`未找到 UID ${uid} 的快照，请重新选择望月 UID。`)
     moongazerUid.value = requestedUid
     writeStorage(MOONGAZER_UID_KEY, requestedUid)
     configured.value = value?.configured !== false

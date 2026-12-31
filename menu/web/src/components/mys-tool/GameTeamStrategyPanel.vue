@@ -5,7 +5,7 @@
         <span class="game-team-label">望月 UID</span>
         <a-select
           v-if="uidOptions.length"
-          v-model:value="selectedUid"
+          :value="selectedUid"
           size="small"
           :options="uidOptions"
           :loading="loading"
@@ -16,7 +16,7 @@
         <span v-else class="game-team-muted">{{ loading ? '读取中…' : '暂无可用 UID' }}</span>
         <a-button size="small" :loading="loading" @click="loadTeams(selectedUid)">刷新队伍</a-button>
       </div>
-      <span v-else class="game-team-muted">{{ loading ? '正在读取望月队伍…' : selectedUid ? `望月 UID ${selectedUid}` : '望月队伍' }}</span>
+      <span v-else class="game-team-muted">{{ loading ? '正在读取望月队伍…' : '望月游戏队伍' }}</span>
       <div class="game-team-quick-actions">
         <a-button size="small" type="link" :disabled="generating || !teams.length" @click="selectAllTeams">全选</a-button>
         <a-button size="small" type="link" :disabled="generating || !selectedSlots.length" @click="selectedSlots = []">清空</a-button>
@@ -150,7 +150,7 @@
             {{ item.error }}
           </div>
           <div class="game-team-batch-item-actions" @click.stop>
-            <a-button v-if="item.status === 'done'" size="small" @click="applyBatchItemToCanvas(item)">应用到画布</a-button>
+            <a-button v-if="item.status === 'done'" size="small" :disabled="batchSaving" @click="applyBatchItemToCanvas(item)">应用到草稿</a-button>
             <a-button v-if="item.status === 'error' || item.status === 'pending'" size="small" :disabled="generating || batchSaving" @click="retrySingleBatchItem(item)">重试此队</a-button>
           </div>
         </article>
@@ -176,6 +176,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Modal, message } from 'ant-design-vue'
 import { apiMethods } from '@/utils/api'
+// 逐队结果也必须经过和 JSON 候选相同的执行校验，失败项只供手动修正。
+import { prepareGeneratedCombatStrategy, validateGeneratedCombatStrategy } from '@/utils/combatStrategyGenerated.mjs'
 import { extractAIErrorDetails, requestErrorMessage } from './jsonStrategy/helpers.js'
 
 const props = defineProps({
@@ -207,7 +209,7 @@ let loadSequence = 0
 let disposed = false
 
 const unwrap = (response) => {
-  if (response?.status === 'error') throw response
+  if (response?.status && !['success', 'ok'].includes(response.status)) throw response
   return response?.data && typeof response.data === 'object' ? response.data : response || {}
 }
 
@@ -234,7 +236,7 @@ const makeStrategyFileName = (team) => {
 }
 
 const selectedTeams = computed(() => teams.value.filter((team) => selectedSlots.value.includes(team.slot)))
-const canSubmit = computed(() => !generating.value && !loading.value && !batchSaving.value && selectedTeams.value.length > 0)
+const canSubmit = computed(() => Boolean(selectedUid.value) && !generating.value && !loading.value && !batchSaving.value && selectedTeams.value.length > 0)
 const submitLabel = computed(() => {
   const count = selectedTeams.value.length
   if (!count) return '请先选择至少一支游戏队伍'
@@ -267,7 +269,12 @@ const selectAllTeams = () => {
 const setTeams = (uid, list) => {
   const nextUid = String(uid || '').trim()
   const changed = selectedUid.value !== nextUid
-  if (changed) cancelGeneration()
+  // UID 变化时连同旧批次的重试入口一起失效，避免混用不同账号的结果。
+  if (changed) {
+    cancelGeneration()
+    batchResults.value = []
+    activeBatchKey.value = submitError.value = ''
+  }
   selectedUid.value = nextUid
   teams.value = Array.isArray(list) ? list : []
   const validSlots = new Set(teams.value.map((team) => team.slot))
@@ -284,6 +291,7 @@ const loadTeams = async (uid = '') => {
     if (request !== loadSequence) return
     configured.value = data?.configured !== false
     uidOptions.value = Array.isArray(data?.uids) ? data.uids.map(item => ({ value: String(item.uid), label: item.label || `UID ${item.uid}` })) : []
+    if (uid && data.selectedUid && String(data.selectedUid) !== String(uid)) throw new Error('所选望月 UID 不可用，请重新选择。')
     setTeams(data?.selectedUid || uid || uidOptions.value[0]?.value, data?.teams)
   } catch (error) {
     if (request !== loadSequence) return
@@ -373,7 +381,16 @@ const generateBatchItem = async (run, item) => {
   try {
     const result = await requestOne(item.snapshot, [item.team], run.controller.signal)
     if (activeRun !== run) return
-    item.result = result
+    // 批量写入不会经过编辑器的应用按钮，因此在计入成功项之前完成校验。
+    const options = { knownCharacters: new Set(item.team.characters) }
+    try {
+      const prepared = prepareGeneratedCombatStrategy(result.strategy, options)
+      item.result = { ...result, strategy: prepared.strategy, warnings: [...new Set([...(result.warnings || []), ...prepared.warnings])] }
+    } catch (cause) {
+      cause.errorCode = 'AI_REPAIR_FAILED'
+      cause.data = { failedDraft: result.strategy, diagnostics: validateGeneratedCombatStrategy(result.strategy, options), warnings: result.warnings }
+      throw cause
+    }
     item.status = 'done'
   } catch (error) {
     if (activeRun !== run) return
@@ -423,13 +440,17 @@ const askConflictResolution = (conflicts) => new Promise((resolve) => {
 
 const saveAllBatchResults = async () => {
   if (generating.value || batchSaving.value || !batchSucceededResults.value.length) return
+  // 等待目录或重名确认期间可能切换 UID；旧批次不得继续发起写入。
+  const batch = batchResults.value
+  const currentBatch = () => !disposed && batchResults.value === batch
   const succeeded = batchSucceededResults.value.map(row => ({ row, fileName: row.fileName, teamName: row.teamName, content: JSON.stringify(row.result.strategy, null, 2) }))
   batchSaving.value = true
   try {
     const filesRes = unwrap(await apiMethods.getAllAutoFightFiles())
     const items = Array.isArray(filesRes?.items) ? filesRes.items : Array.isArray(filesRes) ? filesRes : null
-    if (!items) throw new Error('策略文件列表格式无效')
-    if (disposed) return
+    // 先验证列表中每一项都可用于查重；不可靠的清单不能当作空目录。
+    if (!items || items.some(item => !String(item?.path || item?.name || '').trim())) throw new Error('策略文件列表格式无效')
+    if (!currentBatch()) return
     const usedNames = new Set(items.map(item => String(item?.path || item?.name || '').trim().toLowerCase()).filter(Boolean))
     const conflicts = new Set()
     const plan = succeeded.map((item) => {
@@ -442,7 +463,7 @@ const saveAllBatchResults = async () => {
     let okCount = 0
     const failed = []
     for (const item of plan) {
-      if (disposed) break
+      if (!currentBatch()) break
       try {
         unwrap(await apiMethods.generateAutoFightStrategy({ format: 'json', fileName: item.targetName, content: item.content }))
         item.row.fileName = item.targetName

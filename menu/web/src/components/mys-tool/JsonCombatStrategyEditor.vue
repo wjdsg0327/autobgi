@@ -1,5 +1,5 @@
 <template>
-  <section class="json-strategy-workbench" :class="{ 'json-strategy-workbench--embedded': props.embedded }">
+  <section ref="editorRoot" class="json-strategy-workbench" :class="{ 'json-strategy-workbench--embedded': props.embedded }">
     <header v-if="!props.embedded" class="json-strategy-header">
       <div class="json-strategy-heading">
         <span class="json-strategy-kicker">BetterGI JSON Strategy</span>
@@ -69,7 +69,7 @@
     </header>
 
     <!-- 简洁模式使用向导承载主流程，避免普通用户一开始面对 JSON 和 BetterGI 术语。 -->
-    <section v-if="!advancedEditorVisible" class="json-strategy-wizard">
+    <section v-if="!props.embedded && !advancedEditorVisible" class="json-strategy-wizard">
       <div class="json-strategy-wizard-head">
         <div>
           <span class="json-strategy-guided-kicker">JSON 战斗策略向导</span>
@@ -218,24 +218,27 @@
       </div>
     </section>
 
-      <div v-if="advancedEditorVisible && props.embedded" class="json-strategy-meta-summary">
-        <div>
-          <strong>{{ strategyInfo.name || "未命名策略" }}</strong>
-          <span>{{ strategyFileName || "尚未填写文件名" }} · BetterGI/User/AutoFight</span>
-        </div>
+      <!-- 嵌入态把起稿和微调放在最上方，文件名与保存状态由工作台展示。 -->
+      <section v-if="props.embedded" class="json-strategy-quick-bar">
+        <a-input v-model:value="quickInstruction" :maxlength="6000" :placeholder="hasMeaningfulDraft ? '描述需要微调的地方，例如：缩短第一轮循环' : '一句话描述队伍和战斗目标'" @press-enter="startQuickGeneration(quickInstruction)" />
+        <a-button type="primary" :loading="aiGenerating" :disabled="aiGenerating || !quickInstruction.trim()" @click="startQuickGeneration(quickInstruction)">{{ hasMeaningfulDraft ? '微调策略' : '一句话生成' }}</a-button>
+        <a-button @click="openAIDrawer(hasMeaningfulDraft ? 'refine' : 'generate')">更多 AI 选项</a-button>
+        <!-- 收起候选可继续核对差异，不会自动应用或要求重新生成。 -->
+        <a-button v-if="pendingCandidate" size="small" @click="aiPreviewVisible = true">查看候选</a-button>
         <a-button type="link" size="small" @click="metaExpanded = !metaExpanded">
-          {{ metaExpanded ? "收起设置" : "更多设置" }}
+          {{ metaExpanded ? '收起设置' : strategyFileName ? '文件设置' : '填写文件名' }}
         </a-button>
-      </div>
+      </section>
       <div v-if="advancedEditorVisible && (!props.embedded || metaExpanded)" class="json-strategy-meta">
       <label class="json-strategy-field">
-        <span>JSON 文件名或相对路径</span>
+        <span>JSON 文件名</span>
         <a-input
           v-model:value="strategyFileBaseName"
           :placeholder="aiRecommendedFileName || '例如：芙宁娜通用循环'"
         >
           <template #addonAfter>.json</template>
         </a-input>
+        <small v-if="fileNameError" class="json-strategy-inline-error">{{ fileNameError }}</small>
         <small v-if="aiRecommendedFileName" class="json-strategy-file-recommendation">
           AI 推荐：<button type="button" @click="applyRecommendedFileName">{{ aiRecommendedFileName }}</button>
         </small>
@@ -462,7 +465,7 @@
           <div class="json-strategy-ai-retry-actions">
             <a-button v-if="aiMode !== 'game-teams' && lastAIPayload" size="small" @click="retryAIRequest">按原参数重试</a-button>
             <a-button v-if="aiMode !== 'game-teams' && lastAIPayload" size="small" @click="retryAIRequestFast">降档快速重试</a-button>
-            <a-button v-if="failedDraft" size="small" @click="loadFailedDraft">载入失败草稿修正</a-button>
+            <a-button v-if="failedDraft" size="small" @click="loadFailedDraft">载入草稿手动修正</a-button>
           </div>
           <ul v-if="aiRequestError.diagnostics.length" class="json-strategy-diagnostic-details"><li v-for="(item, index) in aiRequestError.diagnostics" :key="index">{{ diagnosticText(item) }}</li></ul>
           <details v-if="failedDraft"><summary>查看失败草稿 JSON</summary><pre class="json-strategy-failed-json">{{ failedDraftJSON }}</pre></details>
@@ -470,18 +473,11 @@
       </a-alert>
     </section>
 
-    <!-- 嵌入态提供单行意图入口，复用抽屉中的 AI 请求和候选确认流程。 -->
-    <section v-if="props.embedded" class="json-strategy-quick-bar">
-      <a-input v-model:value="quickInstruction" :maxlength="6000" placeholder="一句话生成或微调策略，例如：优化充能循环，保留当前队伍" @press-enter="startQuickGeneration(quickInstruction)" />
-      <a-button type="primary" :loading="aiGenerating" :disabled="aiGenerating || !quickInstruction.trim()" @click="startQuickGeneration(quickInstruction)">生成 / 微调</a-button>
-      <a-button @click="openAIDrawer(aiMode === 'refine' ? 'refine' : 'generate')">更多 AI 选项</a-button>
-    </section>
-
     <!-- 嵌入态 AI 面板使用同一份请求状态，避免复制后端调用和校验逻辑。 -->
     <a-drawer v-if="props.embedded || embeddedDrawerTab !== 'ai'" v-model:open="embeddedDrawerOpen" :title="embeddedDrawerTitle" placement="right" width="min(620px, 94vw)" root-class-name="json-strategy-embedded-drawer" destroy-on-close @close="handleEmbeddedDrawerClose">
         <input v-if="props.embedded" ref="txtImportInputRef" class="json-strategy-file-input" type="file" accept=".txt,text/plain" @change="handleTxtImportFile" />
       <section v-if="embeddedDrawerTab === 'ai'" class="json-strategy-embedded-ai">
-        <div class="json-strategy-embedded-ai-head"><div><strong>AI 策略智能体</strong><small>{{ aiPanelSubtitle }}</small></div><a-segmented v-model:value="aiMode" :options="aiModeOptions" /></div>
+        <div class="json-strategy-embedded-ai-head"><div><strong>AI 策略智能体</strong><small>{{ aiPanelSubtitle }}</small></div><a-segmented v-model:value="aiMode" :disabled="aiGenerating" :options="aiModeOptions" /></div>
         <label class="json-strategy-thinking-control"><span>思考等级</span><div class="json-strategy-reasoning-slider"><ReasoningEffortSlider :options="reasoningSliderOptions" /></div><small>低 · 平衡 · 高，等级越高推理更充分</small></label>
         <div v-if="aiMode === 'convert'" class="json-strategy-ai-source">
           <div class="json-strategy-ai-source-actions"><a-button @click="openTxtImportPicker"><UploadOutlined /> 导入 TXT</a-button><a-button :loading="txtSourceLoading" @click="loadGeneratedTxtSource"><FolderOpenOutlined /> 读取 BetterGI TXT</a-button></div>
@@ -519,7 +515,7 @@
             <div class="json-strategy-ai-retry-actions">
               <a-button v-if="aiMode !== 'game-teams' && lastAIPayload" size="small" @click="retryAIRequest">按原参数重试</a-button>
               <a-button v-if="aiMode !== 'game-teams' && lastAIPayload" size="small" @click="retryAIRequestFast">降档快速重试</a-button>
-              <a-button v-if="failedDraft" size="small" @click="loadFailedDraft">载入失败草稿修正</a-button>
+              <a-button v-if="failedDraft" size="small" @click="loadFailedDraft">载入草稿手动修正</a-button>
             </div>
             <ul v-if="aiRequestError.diagnostics.length" class="json-strategy-diagnostic-details"><li v-for="(item, index) in aiRequestError.diagnostics" :key="index">{{ diagnosticText(item) }}</li></ul>
             <details v-if="failedDraft"><summary>查看失败草稿 JSON</summary><pre class="json-strategy-failed-json">{{ failedDraftJSON }}</pre></details>
@@ -527,12 +523,13 @@
         </a-alert>
         <a-alert v-if="loadError" type="warning" show-icon :message="loadError" />
       </section>
-      <section v-else-if="embeddedDrawerTab === 'preview'" class="json-strategy-embedded-preview">
+      <!-- 检查与预览可以互相切换，有运行提示时同样能查看时间轴。 -->
+      <a-segmented v-if="embeddedDrawerTab !== 'ai'" v-model:value="embeddedDrawerTab" :options="[{label:'检查结果', value:'diagnostics'}, {label:'执行预览', value:'preview'}]" />
+      <section v-if="embeddedDrawerTab === 'preview'" class="json-strategy-embedded-preview">
         <div class="json-strategy-section-head"><div><span>执行顺序预览</span><small>{{ strategyActions.length }} 个动作 · {{ strategyCharacterNames.length }} 名角色</small></div><a-tag :color="strategyHasCheck ? 'success' : 'warning'">{{ strategyHasCheck ? '包含结束检测' : '建议补充 check' }}</a-tag></div>
-        <div class="json-strategy-embedded-timeline"><article v-for="(step, index) in simpleTimelineSteps" :key="`${step.actionName || 'action'}-${index}`"><span>{{ index + 1 }}</span><div><strong>{{ step.character || '当前角色' }}</strong><b>{{ step.actionName || `动作 ${index + 1}` }}</b><p>{{ step.summary }}</p><small v-if="step.trigger">条件：{{ step.trigger }}</small></div></article><a-empty v-if="!simpleTimelineSteps.length" description="暂无可预览动作" /></div>
-        <CombatStrategyPreview v-if="strategyActions.length" :strategy="strategyDocument" :rotation-steps="simpleTimelineSteps" :character-records="characterRecords" class="json-strategy-preview-host" />
+        <CombatStrategyPreview :active="embeddedDrawerOpen" :strategy="strategyDocument" :rotation-steps="simpleTimelineSteps" :character-records="characterRecords" class="json-strategy-preview-host" />
       </section>
-      <section v-else class="json-strategy-embedded-diagnostics">
+      <section v-else-if="embeddedDrawerTab === 'diagnostics'" class="json-strategy-embedded-diagnostics">
         <div class="json-strategy-section-head"><div><span>语法诊断</span><small>{{ validationErrors.length }} 个错误 · {{ compatibilityWarnings.length }} 条运行提示</small></div><a-tag :color="validationErrors.length ? 'error' : 'success'">{{ validationErrors.length ? '需要处理' : '可以保存' }}</a-tag></div>
         <a-alert v-if="!validationErrors.length && !compatibilityWarnings.length && !drawerDiagnostics.length" type="success" show-icon message="Info、Actions 与动作名称均有效，可以保存。" />
         <ul v-if="validationErrors.length" class="json-strategy-embedded-diagnostic-list"><li v-for="error in validationErrors" :key="error" class="error">{{ error }}</li></ul>
@@ -1182,7 +1179,7 @@
       </aside>
     </div>
 
-    <section v-else-if="wizardStep >= 3" class="json-strategy-simple-result">
+    <section v-else-if="!props.embedded && wizardStep >= 3" class="json-strategy-simple-result">
       <div class="json-strategy-simple-head">
         <div>
           <span class="json-strategy-guided-kicker">当前策略概览</span>
@@ -1390,6 +1387,7 @@
             <!-- AI 候选在应用前即可播放，帮助用户确认出场顺序、动作时长和参考 CD。 -->
             <CombatStrategyPreview
               v-if="aiCandidate?.strategy?.Actions?.length"
+              :active="aiPreviewVisible"
               :strategy="aiCandidate.strategy"
               :rotation-steps="aiRotationSteps"
               :character-records="characterRecords"
@@ -1509,7 +1507,7 @@
       </div>
       <template #footer>
         <a-button @click="aiPreviewVisible = false">继续编辑要求</a-button>
-         <a-button type="primary" :disabled="!aiCandidate?.strategy" @click="applyAIStrategy()">应用到草稿</a-button>
+         <a-button type="primary" :disabled="!aiCandidate?.strategy || aiCandidate.needsClarification" @click="applyAIStrategy()">应用到草稿</a-button>
       </template>
     </a-modal>
 
@@ -1675,7 +1673,9 @@ import {
   normalizePrefillTeam,
   normalizeRecommendedFileName,
   normalizeResponseData,
+  readStrategyParts,
   requestErrorMessage,
+  strategySourceFields,
   sanitizePrefillFileName,
 } from "@/components/mys-tool/jsonStrategy/helpers";
 // 历史栈只接收编辑器状态引用，保持主组件现有状态和 watch 关系不变。
@@ -1745,6 +1745,15 @@ const aiPreviewVisible = ref(false);
 const aiCandidate = ref(null);
 const aiSelectedDiffKeys = ref([]);
 const aiPreviewTab = ref("conclusion");
+// 保留已应用的分析供时间轴使用，只有尚未应用的候选提供再次审阅入口。
+const pendingCandidate = ref(false);
+const showCandidate = (candidate) => {
+  aiCandidate.value = candidate;
+  pendingCandidate.value = !candidate.needsClarification && Boolean(candidate.strategy);
+  aiPreviewTab.value = "conclusion";
+  aiPreviewVisible.value = true;
+  wizardStep.value = 2;
+};
 const advancedEditorVisible = ref(props.embedded); // 嵌入工作台直接进入高级画布，独立页面继续使用向导首屏。
 // 嵌入工作台默认收起元数据，避免文件名、作者和说明在首屏堆叠成大块表单。
 const metaExpanded = ref(!props.embedded);
@@ -1788,7 +1797,7 @@ const wizardSourceOptions = [
     icon: ThunderboltOutlined,
   },
 ];
-// 只有用户真正编辑或加载过策略时才显示“继续当前草稿”，避免初次进入就把默认占位动作当成草稿。
+// 仅实际编辑或载入的正文可作为微调基线；选择角色和预览候选不改变正文。
 const hasMeaningfulDraft = computed(() => {
   const hasCustomAction = strategyActions.value.some((action) =>
     String(action?.Name || "") !== "通用攻击" ||
@@ -1798,8 +1807,9 @@ const hasMeaningfulDraft = computed(() => {
   );
   return Boolean(
     savedDocumentSnapshot.value ||
-    aiCandidate.value ||
-    selectedCharacters.value.length ||
+    (strategyActions.value.length && !blankSnapshot.value) ||
+    strategyActions.value.length > 1 ||
+    configItems.value.length || preActions.value.length ||
     hasCustomAction,
   );
 });
@@ -1838,6 +1848,16 @@ const strategyActions = ref([]);
 const preActions = ref([]);
 const configItems = ref([]);
 const strategyFileBaseName = ref("");
+// 文件名输入只编辑最后一段，应用 AI 推荐名也保留原相对目录。
+const strategyDirectory = ref("");
+const editorRoot = ref(null);
+const blankSnapshot = ref("");
+const setFilePath = (fileName) => {
+  const path = String(fileName || "").trim().replaceAll("\\", "/").replace(/\.json$/iu, "");
+  const split = path.lastIndexOf("/") + 1;
+  strategyDirectory.value = path.slice(0, split);
+  strategyFileBaseName.value = path.slice(split);
+};
 // 保留官方 Info 扩展字段，避免编辑器保存时丢失描述和未来字段。
 const strategyInfo = reactive({ name: "ABGI JSON 战斗策略", author: "", description: "" });
 const documentExtras = ref({});
@@ -1859,6 +1879,8 @@ let readSequence = 0; // 连续读取只接收最后一次结果。
 let documentController = new AbortController();
 let fileReadController = null;
 const repairDiagnostics = ref(null); // 非空表示当前草稿必须通过完整执行校验。
+// 拒绝直接写回失败正文；撤销回原稿或仅修改文件名也不能解除限制。
+const rejectedDrafts = reactive(new Set());
 const drawerDiagnostics = ref([]); // 外部传入的一组诊断仅供预览。
 // 历史模块复用主组件的响应式数据，外部公开的撤销和重做入口保持不变。
 const {
@@ -2069,7 +2091,7 @@ const jsonContent = computed(() => JSON.stringify(strategyDocument.value, null, 
 const jsonLineCount = computed(() => jsonContent.value.split("\n").length);
 const strategyFileName = computed(() => {
   const baseName = strategyFileBaseName.value.trim();
-  return baseName ? `${baseName}.json` : "";
+  return baseName ? `${strategyDirectory.value}${baseName}.json` : "";
 });
 // 优先使用 AI 的策略名称，并根据传奇 Boss 要求补充文件名语义。
 const aiRecommendedFileName = computed(() => {
@@ -2101,8 +2123,9 @@ const fileNameError = computed(() => {
   if (!baseName) return "请填写 JSON 文件名";
   if (/\.json$/iu.test(baseName)) return "文件名无需重复填写 .json 扩展名";
   // 逐段校验相对路径，以便原位保存子目录策略，同时拒绝绝对路径和目录跳转。
-  const segments = baseName.split("/");
-  if (new TextEncoder().encode(`${baseName}.json`).length > 240) return "JSON 相对路径不能超过 240 字节";
+  if (/[\\/]/u.test(baseName)) return "文件名不能包含目录分隔符";
+  const segments = `${strategyDirectory.value}${baseName}`.split("/");
+  if (new TextEncoder().encode(strategyFileName.value).length > 240) return "JSON 相对路径不能超过 240 字节";
   if (segments.some((part) => !part || /[<>:"\\|?*\u0000-\u001f]/u.test(part))) return "请输入有效的 JSON 相对路径";
   if (segments.some((part) => /[. ]$/u.test(part))) return "文件名或目录不能以点或空格结尾";
   if (segments.some((part) => /^(con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[1-9¹²³])(?:\.|$)/iu.test(part))) return "文件名或目录不能使用 Windows 保留名称";
@@ -2788,7 +2811,7 @@ const preActionErrors = computed(() => preActions.value.map((item) => validatePr
 const strategyDiagnostics = computed(() => analyzeCombatStrategy(strategyActions.value));
 
 // 用最后一次保存快照判断当前是否存在未写入 BetterGI 的修改。
-const isDirty = computed(() => savedDocumentSnapshot.value !== jsonContent.value || savedFileName.value !== strategyFileName.value);
+const isDirty = computed(() => (savedDocumentSnapshot.value || blankSnapshot.value) !== jsonContent.value || savedFileName.value !== strategyFileName.value);
 
 // 文档文本或名称变化时单调递增 revision，供聊天建议检测过期基线。
 let lastRevisionSource = "";
@@ -2815,9 +2838,9 @@ const getAssistantSnapshot = () => ({
     selectedTeams: (teamOrigin.value?.selectedTeams || []).map((team) => [...team.characters]),
     scenario: aiScenario.value,
   },
-  context: { ...(props.strategyContext || {}), ...sourceSelection.value },
+  context: strategySourceFields(sourceSelection.value),
   diagnostics: [
-    ...(repairDiagnostics.value || []),
+    ...(validationErrors.value.length ? repairDiagnostics.value || [] : []),
     ...validationErrors.value.map((message) => ({ severity: "error", message })),
     ...compatibilityWarnings.value.map((message) => ({ severity: "warning", message })),
   ],
@@ -2829,6 +2852,7 @@ const validationErrors = computed(() => {
   if (fileNameError.value) errors.push(fileNameError.value);
   if (!strategyInfo.name.trim()) errors.push("请填写策略名称");
   if (!strategyActions.value.length) errors.push("至少需要一个动作节点");
+  if (rejectedDrafts.has(jsonContent.value)) errors.push("这是未通过校验的原始草稿，请按诊断修改策略正文后再保存");
 
   strategyActions.value.forEach((action, index) => {
     const label = action.Name.trim() || `动作 ${index + 1}`;
@@ -2921,7 +2945,7 @@ const compatibilityWarnings = computed(() => {
   return warnings;
 });
 
-const canSave = computed(() => !saving.value && validationErrors.value.length === 0);
+const canSave = computed(() => !saving.value && !loadingExisting.value && !universalLoading.value && validationErrors.value.length === 0);
 
 // 重算面板的两角色检测节奏，按 Index 和额外优先级顺序检查。
 function validateRepairCheckCadence(actions) {
@@ -2950,23 +2974,21 @@ function validateRepairCheckCadence(actions) {
 }
 
 // 已应用队伍优先使用生成时的来源，避免切换全局账号后误用其他面板。
-const sourceSelection = computed(() => ({
-  dataSource: teamOrigin.value?.dataSource || props.strategyContext?.dataSource || props.dataSource,
-  moongazerUid: teamOrigin.value?.moongazerUid ?? (props.strategyContext?.moongazerUid || props.moongazerUid),
-  mysSelection: teamOrigin.value?.mysSelection ?? (props.strategyContext?.mysSelection || props.mysSelection),
-}));
+const sourceSelection = computed(() => teamOrigin.value || props.strategyContext || props);
 
 // 生成保留队伍槽位、标签和成员；聊天快照单独投影出成员数组。
 const createTeamOrigin = (source = {}) => ({
-  dataSource: source.dataSource || props.strategyContext?.dataSource || props.dataSource,
-  moongazerUid: source.moongazerUid ?? (props.strategyContext?.moongazerUid || props.moongazerUid),
-  mysSelection: cloneJsonValue(source.mysSelection ?? props.strategyContext?.mysSelection ?? props.mysSelection, null),
+  ...strategySourceFields({
+    dataSource: source.dataSource || props.strategyContext?.dataSource || props.dataSource,
+    moongazerUid: source.moongazerUid ?? (props.strategyContext?.moongazerUid || props.moongazerUid),
+    mysSelection: source.mysSelection ?? props.strategyContext?.mysSelection ?? props.mysSelection,
+  }),
   scenario: source.scenario || aiScenario.value,
   selectedTeams: cloneJsonValue(source.selectedTeams || [], []).filter((team) => Array.isArray(team?.characters)),
 });
 const useTeamOrigin = (origin, characters) => {
   teamOrigin.value = origin;
-  selectedCharacters.value = [...new Set(characters || origin.selectedTeams.flatMap((team) => team.characters))];
+  selectedCharacters.value = [...new Set(origin.selectedTeams.length ? origin.selectedTeams.flatMap((team) => team.characters) : characters || [])];
   aiScenario.value = origin.scenario;
   panelStrategyTeamActive.value = true;
 };
@@ -3006,9 +3028,7 @@ const handleGameTeamCandidate = ({ result, suggestedFileBase, ...source }) => {
   if (unionChars.length) data.selectedCharacters = unionChars;
   // 新候选到达后清除上一次批量生成留下的错误草稿。
   aiRequestError.value = failedDraft.value = null;
-  aiCandidate.value = data;
-  aiPreviewVisible.value = true;
-  wizardStep.value = 2;
+  showCandidate(data);
 };
 
 // 游戏队伍生成失败沿用 AI 错误面板，保留结构化失败草稿供修正。
@@ -3022,6 +3042,9 @@ const handleGameTeamApply = ({ strategy, fileBaseName, selectedCharacters: teamC
   try {
     const prepared = prepareGeneratedCombatStrategy(strategy, { knownCharacters: knownCharacterSet.value });
     applyStrategyDocument(prepared.strategy);
+    // 逐队结果接管画布后，先前候选和失败信息不再属于此草稿。
+    pendingCandidate.value = false;
+    aiCandidate.value = aiRequestError.value = failedDraft.value = null;
     if (fileBaseName && useSuggestedName) strategyFileBaseName.value = sanitizePrefillFileName(fileBaseName);
     repairDiagnostics.value = null;
     useTeamOrigin(createTeamOrigin(source), teamChars);
@@ -3050,7 +3073,9 @@ const openPreviewDrawer = (tab = "preview") => {
 // AI 聊天的一键建议进入现有候选通道，始终要求用户再应用到草稿。
 const applyAssistantSuggestion = (instruction) => {
   const text = String(instruction || "").trim();
-  if (!text || aiGenerating.value) return;
+  if (!text) return;
+  if (aiGenerating.value) return message.info("已有生成请求，请等待完成或先取消");
+  if (!hasMeaningfulDraft.value) return message.info("请先编写或生成策略，再按建议微调");
   openAIDrawer("refine");
   aiInstruction.value = text;
   if (!props.embedded) wizardStep.value = 2;
@@ -3064,13 +3089,16 @@ const locateAction = (finding) => {
   const pathIndex = /^Actions\[(\d+)\]/iu.exec(String(finding?.path || ""));
   const action = (name && strategyActions.value.find((item) => String(item.Name || "").trim().toLowerCase() === name && (!character || item.Character === character)))
     || (name && strategyActions.value.find((item) => String(item.Name || "").trim().toLowerCase() === name))
-    || (pathIndex && strategyActions.value[Number(pathIndex[1])]);
+    || (pathIndex && strategyActions.value[Number(pathIndex[1])])
+    || (character && strategyActions.value.find((item) => item.Character === character));
   if (!action) return false;
   selectAction(action.id);
   // 分组视图中展开定位到的角色卡片。
   const group = action.Character.trim() || "当前角色";
   if (!expandedCharacterGroups.value.includes(group)) expandedCharacterGroups.value = [...expandedCharacterGroups.value, group];
   embeddedDrawerOpen.value = false;
+  // 仅在当前实例中滚动，避免误定位到独立弹窗的同名动作。
+  nextTick(() => editorRoot.value?.querySelector('.json-strategy-action-item--active')?.scrollIntoView({ block: 'nearest' }));
   return true;
 };
 
@@ -3078,14 +3106,21 @@ const locateAction = (finding) => {
 const startQuickGeneration = (instruction) => {
   const text = String(instruction || "").trim();
   if (!text || aiGenerating.value) return;
-  openAIDrawer(hasMeaningfulDraft.value ? "refine" : "generate");
+  // 预填名单还未应用成策略时，按选定的角色面板起稿。
+  const panelSelected = pendingPrefillTeam.value || selectedCharacters.value.length;
+  openAIDrawer(hasMeaningfulDraft.value ? "refine" : panelSelected ? "panel-generate" : "generate");
   aiInstruction.value = text;
   quickInstruction.value = "";
   if (!props.embedded) wizardStep.value = 2;
   void requestAIStrategy();
 };
 
-const actionErrorCount = (action) => diagnosticsFor(action).errors.length;
+const actionErrorCount = (action) => {
+  const localCount = diagnosticsFor(action).errors.length;
+  if (!repairDiagnostics.value || !validationErrors.value.length) return localCount;
+  const path = `Actions[${strategyActions.value.indexOf(action)}]`;
+  return localCount + repairDiagnostics.value.filter(item => item?.actionName ? item.actionName === action.Name : item?.path?.startsWith(path)).length;
+};
 
 const filterCharacterOption = (input, option) =>
   String(option?.label || option?.value || "")
@@ -3204,7 +3239,7 @@ const buildAIPayload = () => {
     mode: aiMode.value,
     thinkingLevel: thinkingLevel.value,
     scenario: aiScenario.value,
-    ...cloneJsonValue(sourceSelection.value, {}),
+    ...strategySourceFields(sourceSelection.value),
   };
   if (aiMode.value === "convert") {
     payload.sourceText = txtSource.value;
@@ -3214,7 +3249,7 @@ const buildAIPayload = () => {
     payload.instruction = aiInstruction.value.trim();
   }
   if (aiMode.value === "refine") {
-      payload.currentStrategy = strategyDocument.value;
+      payload.currentStrategy = cloneJsonValue(strategyDocument.value, {});
       // 面板策略应用后，微调请求继续携带原队伍，避免 AI 改用缓存中的其他角色。
       if (panelStrategyTeamActive.value && selectedCharacters.value.length >= 1 && selectedCharacters.value.length <= 4) {
         payload.selectedCharacters = [...selectedCharacters.value];
@@ -3268,6 +3303,7 @@ const requestAIStrategy = async (payloadOverride = null) => {
   const requestMode = payload.mode || aiMode.value;
   const requestCharacters = Array.isArray(payload.selectedCharacters) ? [...payload.selectedCharacters] : [];
   lastAIPayload.value = cloneJsonValue(payload, {});
+  pendingCandidate.value = false;
   aiRequestError.value = null;
   failedDraft.value = null;
   aiCandidate.value = null;
@@ -3294,9 +3330,7 @@ const requestAIStrategy = async (payloadOverride = null) => {
         invalidClarification.errorCode = "AI_OUTPUT_INVALID";
         throw invalidClarification;
       }
-      aiCandidate.value = data;
-      aiPreviewVisible.value = true;
-      wizardStep.value = 2;
+      showCandidate(data);
       return;
     }
     if (!data.strategy || !Array.isArray(data.strategy.Actions)) {
@@ -3316,9 +3350,7 @@ const requestAIStrategy = async (payloadOverride = null) => {
     }
     data.strategy = prepared.strategy;
     data.warnings = [...new Set([...(data.warnings || []), ...prepared.warnings])];
-    aiCandidate.value = data;
-    aiPreviewVisible.value = true;
-    wizardStep.value = 2;
+    showCandidate(data);
   } catch (error) {
     if (controller.signal.aborted || error?.name === "CanceledError" || error?.code === "ERR_CANCELED" || requestId !== aiRequestSequence) return;
     setAIError(error, null, payload);
@@ -3331,7 +3363,11 @@ const requestAIStrategy = async (payloadOverride = null) => {
 };
 
 // 诊断数据允许服务端返回字符串或结构化字段，界面完整保留可读信息。
-const diagnosticText = (item) => typeof item === "string" ? item : JSON.stringify(item);
+const diagnosticText = (item) => {
+  if (typeof item === "string") return item;
+  const location = [item?.actionName, item?.path, item?.code].filter(Boolean).join(" · ");
+  return [location, item?.message, item?.expression, item?.signature].filter(Boolean).join("：") || JSON.stringify(item);
+};
 
 // 服务端直接返回原始策略对象；本地执行校验失败也保留候选和完整诊断。
 const setAIError = (error, localStrategy = null, source = null) => {
@@ -3351,7 +3387,14 @@ const loadFailedDraft = () => {
   try {
     const draft = failedDraft.value;
     applyStrategyDocument(draft.strategy, { allowIncomplete: true });
+    pendingCandidate.value = false;
+    aiCandidate.value = null;
+    rejectedDrafts.add(jsonContent.value);
     repairDiagnostics.value = draft.diagnostics;
+    // 优先定位首个有路径的错误；缺少文件名时同步展开设置。
+    const first = draft.diagnostics.find(item => item?.actionName || item?.path?.startsWith('Actions['));
+    if (first) locateAction(first);
+    if (fileNameError.value) metaExpanded.value = true;
     if (draft.source && (draft.source.selectedTeams?.length || draft.source.selectedCharacters?.length)) {
       useTeamOrigin(createTeamOrigin(draft.source), draft.source.selectedCharacters);
     }
@@ -3367,7 +3410,7 @@ const loadFailedDraft = () => {
 };
 
 const applyAIStrategy = () => {
-  if (!aiCandidate.value?.strategy) return;
+  if (!aiCandidate.value?.strategy || aiCandidate.value.needsClarification) return;
   try {
     const candidate = cloneJsonValue(aiCandidate.value.strategy, {});
     const diff = aiDiff.value;
@@ -3438,6 +3481,7 @@ const applyAIStrategy = () => {
     }
     // 用户没有自定义文件名时，直接采用 AI 根据策略名称生成的推荐文件名。
     if (autoName) strategyFileBaseName.value = sanitizePrefillFileName(autoName);
+    pendingCandidate.value = false;
     aiPreviewVisible.value = false;
     aiMode.value = "refine";
     wizardSource.value = "refine";
@@ -3929,18 +3973,6 @@ const normalizeImportedAction = (rawAction, index) => {
 const configValueToText = (value) =>
   typeof value === "string" ? value : JSON.stringify(value);
 
-const readStrategyParts = (document, allowIncomplete = false) => {
-  if (!document || typeof document !== "object" || Array.isArray(document)) {
-    throw new Error("JSON 顶层必须是对象");
-  }
-  const info = readField(document, ["Info"]);
-  const actions = readField(document, ["Actions"]);
-  const validInfo = info && typeof info === "object" && !Array.isArray(info);
-  if (!validInfo && !allowIncomplete) throw new Error("JSON 缺少 Info 节点");
-  if ((!Array.isArray(actions) || !actions.length) && !allowIncomplete) throw new Error("Actions 必须是非空数组");
-  return { info: validInfo ? info : {}, actions: Array.isArray(actions) ? actions : [] };
-};
-
 const applyStrategyDocument = (document, { allowIncomplete = false } = {}) => {
   const { info, actions } = readStrategyParts(document, allowIncomplete);
   // 整体替换策略时暂停快照，避免导入过程产生大量中间撤销点。
@@ -3987,7 +4019,7 @@ const resetStrategy = () => {
   aiCandidate.value = null;
   aiPreviewVisible.value = false;
   aiSelectedDiffKeys.value = [];
-  if (props.rememberFileName) localStorage.removeItem(rememberedFileNameKey); // 仅独立编辑器的新建操作清除记忆文件名。
+  rememberStrategyPath("");
   resetStrategyContent();
 };
 
@@ -4008,6 +4040,8 @@ const resetStrategyContent = () => {
   strategyActions.value = [action];
   selectedActionId.value = action.id;
   editorTab.value = "action";
+  // 未触碰的占位动作不算用户修改，也不能被当作微调基线。
+  blankSnapshot.value = jsonContent.value;
   nextTick(() => {
     if (operation !== documentOperation) return;
     history.suspend = false;
@@ -4040,6 +4074,7 @@ const applyTxtSource = (content, fileName = "") => {
 
 // 文件切换时清空队伍、候选、助手输入与请求状态。
 const resetAssistantAndTeamState = () => {
+  pendingCandidate.value = false;
   aiCandidate.value = null;
   failedDraft.value = null;
   aiRequestError.value = null;
@@ -4085,6 +4120,8 @@ const beginDocumentChange = () => {
   resetAssistantAndTeamState();
   documentId.value = newDocumentId();
   documentVersions.clear();
+  rejectedDrafts.clear();
+  strategyDirectory.value = blankSnapshot.value = "";
   savedDocumentSnapshot.value = savedFileName.value = "";
   saveConflict.value = loadError.value = "";
   clearTimeout(history.timer);
@@ -4106,7 +4143,7 @@ const replaceDocument = (fileName, obj, version, persisted) => {
   const normalized = typeof obj === "string" ? JSON.parse(obj.replace(/^\uFEFF/u, "")) : obj;
   readStrategyParts(normalized);
   beginDocumentChange();
-  strategyFileBaseName.value = String(fileName || "").trim().replaceAll("\\", "/").replace(/\.json$/iu, "");
+  setFilePath(fileName);
   applyStrategyDocument(normalized);
   if (persisted) {
     savedDocumentSnapshot.value = jsonContent.value;
@@ -4207,7 +4244,7 @@ const downloadJSONContent = () => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = strategyFileName.value;
+  link.download = `${strategyFileBaseName.value.trim()}.json`;
   link.click();
   URL.revokeObjectURL(url);
 };
@@ -4241,11 +4278,11 @@ const saveStrategy = async () => {
       fileName: snapshot.fileName,
       characterNames,
       content: snapshot.content,
-      documentId: snapshot.docId,
-      expectedVersion: snapshot.expectedVersion,
+      ...(snapshot.expectedVersion ? { expectedVersion: snapshot.expectedVersion } : {}),
     }, { signal: documentController.signal });
     if (saveSequence !== savedSnapshotSequence || documentId.value !== snapshot.docId) return false;
-    if (response?.status && response.status !== "success") throw response;
+    // 兼容网关把冲突放在业务回包中的情况，异常响应不能推进已保存基线。
+    if (response?.status !== "success" || getApiErrorCode(response) === "STRATEGY_VERSION_CONFLICT") throw response;
     const data = normalizeResponseData(response);
     const matchesCurrent = strategyFileName.value === snapshot.fileName && jsonContent.value === snapshot.content;
     // 已落盘的快照是下一次保存的基线；当前名称或内容已变化时仍为未保存。
@@ -4254,7 +4291,8 @@ const saveStrategy = async () => {
     const version = String(data.version || "");
     documentVersions.set(versionPathKey(snapshot.fileName), version);
     emit("saved", { fileName: data.fileName || snapshot.fileName, version, documentId: snapshot.docId });
-    if (props.rememberFileName && matchesCurrent) localStorage.setItem(rememberedFileNameKey, snapshot.fileName.replace(/\.json$/iu, "").trim());
+    // 文件已写入时，浏览器存储被禁用不应导致误报保存失败。
+    if (matchesCurrent) rememberStrategyPath(snapshot.fileName);
     wizardStep.value = 3;
     message.success(matchesCurrent ? `已保存 ${snapshot.fileName}` : `已保存 ${snapshot.fileName} 的提交版本，后续编辑仍在草稿中`);
     return matchesCurrent;
@@ -4292,6 +4330,15 @@ const loadCharacters = async () => {
   }
 };
 
+// 记忆相对路径而非末级文件名，独立编辑器再次打开时仍指向原目录。
+const rememberStrategyPath = (path) => {
+  if (!props.rememberFileName) return;
+  try {
+    if (path) localStorage.setItem(rememberedFileNameKey, path.replace(/\.json$/iu, ""));
+    else localStorage.removeItem(rememberedFileNameKey);
+  } catch { /* 隐私模式下仍能正常编辑和保存。 */ }
+};
+
 const loadGeneratedStrategy = async (showFeedback = true, target = strategyFileName.value) => {
   if (!target || (target === strategyFileName.value && fileNameError.value)) {
     if (showFeedback) message.warning(fileNameError.value);
@@ -4310,7 +4357,7 @@ const loadGeneratedStrategy = async (showFeedback = true, target = strategyFileN
     const data = normalizeResponseData(response);
     if (data.exists && data.content) {
       loadExternalStrategy(data.fileName || target, data.content, data.version);
-      if (props.rememberFileName) localStorage.setItem(rememberedFileNameKey, strategyFileBaseName.value.trim()); // 日志预览手动读取同名文件时也保持记忆隔离。
+      rememberStrategyPath(strategyFileName.value);
       if (showFeedback) message.success(`已读取 ${strategyFileName.value}`);
       return true;
     }
@@ -4372,8 +4419,9 @@ onMounted(async () => {
     } // 完成外部策略初始化异常处理。
   } else {
     resetStrategyContent();
-    const rememberedFileName = props.rememberFileName ? localStorage.getItem(rememberedFileNameKey)?.trim() : "";
-    if (rememberedFileName) strategyFileBaseName.value = rememberedFileName;
+    if (props.rememberFileName) {
+      try { setFilePath(localStorage.getItem(rememberedFileNameKey)); } catch { /* 无浏览器存储时保留空白文件名。 */ }
+    }
   }
   applyPrefillTeam(props.prefillTeam);
   receiveExternalTxtDraft(props.externalTxtDraft);
@@ -4391,7 +4439,8 @@ watch(
     revision: documentRevision.value,
     dirty: isDirty.value,
     canSave: canSave.value,
-    busy: Boolean(saving.value || aiGenerating.value || loadingExisting.value || universalLoading.value || txtSourceLoading.value),
+    saving: saving.value,
+    busy: saving.value,
     canUndo: canUndo.value,
     canRedo: canRedo.value,
     errorCount: validationErrors.value.length,
@@ -4442,15 +4491,23 @@ defineExpose({
 .json-strategy-quick-bar :deep(.ant-input) { flex: 1 1 240px; width: auto; }
 .json-strategy-diagnostic-details { overflow-wrap: anywhere; margin-block: 8px; padding-inline-start: 20px; }
 .json-strategy-failed-json { max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-.json-strategy-workbench--embedded { overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
-.json-strategy-workbench--embedded .json-strategy-layout { grid-template-columns: 276px minmax(440px, 1fr); min-height: 0; }
+.json-strategy-workbench--embedded { container-type: inline-size; overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
+.json-strategy-workbench--embedded .json-strategy-layout { grid-template-columns: clamp(215px, 32%, 276px) minmax(0, 1fr); min-height: 0; }
+/* 侧栏、聊天和父布局都会压缩画布，按实际可用宽度切换为上下布局。 */
+@container (max-width: 680px) {
+  .json-strategy-workbench--embedded .json-strategy-layout { display: block; }
+  .json-strategy-workbench--embedded .json-strategy-action-list { max-height: 280px; }
+  .json-strategy-workbench--embedded .json-strategy-form-grid,
+  .json-strategy-workbench--embedded .json-strategy-meta { grid-template-columns: minmax(0, 1fr); }
+}
 .json-strategy-meta-summary { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 22px; background: rgba(255, 248, 252, 0.82); }
 .json-strategy-meta-summary > div { display: grid; min-width: 0; gap: 2px; }
 .json-strategy-meta-summary strong, .json-strategy-meta-summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .json-strategy-meta-summary strong { color: #493454; font-size: 13px; }
 .json-strategy-meta-summary span { color: #6f6478; font-size: 11px; }
 .json-strategy-embedded-ai, .json-strategy-embedded-preview, .json-strategy-embedded-diagnostics { display: grid; gap: 14px; }
-.json-strategy-embedded-ai-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.json-strategy-embedded-ai-head { display: grid; gap: 10px; min-width: 0; }
+.json-strategy-embedded-ai-head :deep(.ant-segmented) { overflow-x: auto; }
 .json-strategy-embedded-ai-head > div { display: grid; gap: 3px; }
 .json-strategy-embedded-ai-head strong { color: #493454; font-size: 16px; }
 .json-strategy-embedded-ai-head small { color: #6f6478; font-size: 11px; }
