@@ -187,7 +187,7 @@ export function useTxtStrategyEditor(options = {}) {
   }
   function discardDraft() { const key = recoverableDraft.value?._key; recoverableDraft.value = null; try { if (key) localStorage.removeItem(key) } catch { message.warning('浏览器不允许清理草稿') } }
 
-  // 打开既有文件默认另存副本，只有本会话创建的文件可直接保存。
+  // 已有打开文件时直接原子覆盖原文件，仅新建或显式另存为时弹出文件名输入框。
   function nextCopyName(source) {
     const base = source.replace(/\.txt$/iu, '') || '新战斗策略'
     let candidate = `${base}-副本.txt`, number = 2
@@ -199,9 +199,9 @@ export function useTxtStrategyEditor(options = {}) {
     if (loading.value) { message.info('正在读取策略，请稍后保存'); return Promise.resolve(false) }
     saveError.value = ''
     if (errors.value.length) { message.warning('请先修正语法错误，再保存策略'); return Promise.resolve(false) }
-    if (owned.value && !asCopy && !overwrite) return performSave(path.value, 'update')
-    saveMode.value = overwrite ? 'update' : 'create'
-    const target = overwrite ? path.value : path.value ? nextCopyName(path.value) : saveName.value || '新战斗策略.txt'
+    if (path.value && !asCopy) return performSave(path.value, 'update')
+    saveMode.value = overwrite && path.value ? 'update' : 'create'
+    const target = overwrite && path.value ? path.value : path.value ? nextCopyName(path.value) : saveName.value || '新战斗策略.txt'
     const slash = target.lastIndexOf('/')
     saveDirectory.value = slash < 0 ? '' : target.slice(0, slash)
     saveName.value = target.slice(slash + 1)
@@ -217,7 +217,7 @@ export function useTxtStrategyEditor(options = {}) {
       const result = unwrap(await api.saveTxtStrategy({ path: target, content: snapshot, mode, expectedVersion: mode === 'update' ? version.value : '' }))
       path.value = result.path; version.value = result.version; savedContent.value = normalizeNewlines(snapshot); owned.value = true; saveOpen.value = false
       recoverableDraft.value = null; persistDraft(); await loadFiles()
-      message.success(mode === 'create' ? '策略已保存，请在 BetterGI 中选择新策略' : '已保存，原内容已自动备份')
+      message.success(mode === 'create' ? '策略已保存' : '策略已保存并覆盖原文件')
       return content.value === savedContent.value
     } catch (error) {
       saveError.value = explain(error)
@@ -229,7 +229,6 @@ export function useTxtStrategyEditor(options = {}) {
     const filename = saveName.value.trim()
     if (!filename || /[\\/]/u.test(filename)) { saveError.value = '请输入不含目录分隔符的文件名'; pendingSaveResolve?.(false); pendingSaveResolve = null; return false }
     const target = `${saveDirectory.value ? `${saveDirectory.value}/` : ''}${/\.txt$/iu.test(filename) ? filename : `${filename}.txt`}`
-    if (saveMode.value === 'update' && !await confirm('覆盖原策略', `将更新 ${path.value}，保存前会自动备份原文件。`)) { pendingSaveResolve?.(false); pendingSaveResolve = null; return false }
     const result = await performSave(target, saveMode.value)
     pendingSaveResolve?.(result); pendingSaveResolve = null
     return result

@@ -550,19 +550,9 @@ func GenerateJSONStrategyFileWithVersion(fileName string, rawContent string, exp
 		return "", "", err
 	}
 	defer directory.Remove(temporary)
-	if existed {
-		backup, backupErr := stageStrategyFile(directory, physicalParent, previous, mode)
-		if backupErr != nil {
-			return "", "", fmt.Errorf("创建策略备份失败，未修改原文件: %w", backupErr)
-		}
-		defer directory.Remove(backup)
-		if err = directory.Rename(backup, leaf+".bak"); err != nil {
-			return "", "", fmt.Errorf("替换策略备份失败，未修改原文件: %w", err)
-		}
-	}
-	// 使用目录约束的 Rename 覆盖替换：Windows os.Rename 支持 MOVEFILE_REPLACE_EXISTING，
-	// 当前 os.Root.Rename 同样启用 REPLACE_IF_EXISTS，并额外防止目录链接越界。
-	// 不先删除目标，替换失败时保留原文件，避免 Windows 文件占用造成数据丢失。
+	// 使用目录约束的 Rename 直接原子覆盖替换，不额外生成 .bak 副本文件。
+	// Windows os.Rename 支持 MOVEFILE_REPLACE_EXISTING，os.Root.Rename 同样启用 REPLACE_IF_EXISTS，
+	// 并额外防止目录链接越界；替换失败时保留原文件，避免 Windows 文件占用造成数据丢失。
 	if err = directory.Rename(temporary, leaf); err != nil {
 		return "", "", fmt.Errorf("原子替换 JSON 战斗策略失败，原文件仍保留: %w", err)
 	}

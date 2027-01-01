@@ -10,8 +10,8 @@
          <a-button @click="vm.copy()">复制</a-button>
          <a-button :disabled="!vm.content" @click="convertToJson">转为 JSON 策略</a-button>
         <a-button @click="code?.undo()">撤销</a-button><a-button @click="code?.redo()">重做</a-button>
-        <a-button type="primary" :loading="vm.busy" :disabled="!vm.catalogReady" @click="vm.prepareSave()">{{ vm.path && !vm.owned ? '另存为副本' : '保存策略' }}</a-button>
-        <a-dropdown v-if="vm.path"><a-button :disabled="vm.busy">更多保存 ▾</a-button><template #overlay><a-menu><a-menu-item @click="vm.prepareSave(true)">另存为副本</a-menu-item><a-menu-item @click="vm.prepareSave(false, true)">覆盖原文件（自动备份）</a-menu-item></a-menu></template></a-dropdown>
+        <a-button type="primary" :loading="vm.busy" :disabled="!vm.catalogReady" @click="vm.prepareSave()">保存策略</a-button>
+        <a-dropdown v-if="vm.path"><a-button :disabled="vm.busy">更多保存 ▾</a-button><template #overlay><a-menu><a-menu-item @click="vm.prepareSave(true)">另存为副本</a-menu-item><a-menu-item @click="vm.prepareSave(false, true)">覆盖原文件</a-menu-item></a-menu></template></a-dropdown>
       </div>
     </header>
     <input ref="fileInput" type="file" accept=".txt,text/plain" hidden @change="handleImport" />
@@ -29,7 +29,7 @@
            <a-input v-model:value="vm.fileSearch" placeholder="搜索文件或目录" allow-clear aria-label="搜索策略文件" />
            <a-alert v-if="vm.listError" type="warning" :message="vm.listError" class="txt-notice" />
            <a-spin :spinning="vm.loading"><div id="txt-file-list" class="txt-file-list"><button v-for="file in vm.visibleFiles" :key="file.path" class="txt-file" :class="{ selected: vm.path === file.path }" :disabled="vm.busy" @click="vm.openFile(file.path)"><span>TXT</span><strong>{{ file.path }}</strong><small>{{ (file.size / 1024).toFixed(1) }} KB</small></button><a-empty v-if="!vm.visibleFiles.length" :image="simpleImage" description="暂无策略，可新建或导入" /></div></a-spin>
-           <p class="txt-hint">读取 BetterGI 的 AutoFight 目录及子目录。打开已有文件后默认另存副本。</p>
+           <p class="txt-hint">读取 BetterGI 的 AutoFight 目录及子目录，保存时直接覆盖原文件。</p>
          </template>
        </aside>
 
@@ -118,7 +118,7 @@
 
     <!-- 文件名与目标目录分开输入，更新模式不允许偷偷切换覆盖目标。 -->
     <a-modal v-model:open="vm.saveOpen" :title="vm.saveMode === 'update' ? '覆盖原策略' : '保存新的 TXT 策略'" ok-text="保存" cancel-text="取消" :confirm-loading="vm.busy" :ok-button-props="{ disabled: vm.errors.length > 0 }" @ok="submitSave" @cancel="vm.cancelPendingSave">
-      <a-form layout="vertical"><a-form-item label="保存目录"><a-select v-model:value="vm.saveDirectory" :disabled="vm.saveMode === 'update'" :options="vm.directories.map(value => ({ value, label: value || 'AutoFight 根目录' }))" /></a-form-item><a-form-item label="文件名"><a-input v-model:value="vm.saveName" :disabled="vm.saveMode === 'update'" placeholder="例如：我的钟那芙琴.txt" @press-enter="submitSave" /></a-form-item></a-form><a-alert v-if="vm.saveError" type="error" :message="vm.saveError" /><p class="txt-hint">{{ vm.saveMode === 'create' ? '新建不会覆盖同名文件，保存后请在 BetterGI 选择新策略。' : '覆盖前会备份原文件，检测到外部修改时将停止保存。' }}</p>
+      <a-form layout="vertical"><a-form-item label="保存目录"><a-select v-model:value="vm.saveDirectory" :disabled="vm.saveMode === 'update'" :options="vm.directories.map(value => ({ value, label: value || 'AutoFight 根目录' }))" /></a-form-item><a-form-item label="文件名"><a-input v-model:value="vm.saveName" :disabled="vm.saveMode === 'update'" placeholder="例如：我的钟那芙琴.txt" @press-enter="submitSave" /></a-form-item></a-form><a-alert v-if="vm.saveError" type="error" :message="vm.saveError" /><p class="txt-hint">{{ vm.saveMode === 'create' ? '新建不会覆盖同名文件，保存后请在 BetterGI 选择新策略。' : '将直接覆盖原文件，不创建副本；检测到外部修改时将停止保存。' }}</p>
     </a-modal>
 
     <!-- 连招调整仅修改插入副本，不直接改变内置模板或主机收藏。 -->

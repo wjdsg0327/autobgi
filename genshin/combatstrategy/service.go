@@ -292,9 +292,6 @@ func (s *Service) Save(req SaveRequest) (FileDocument, error) {
 		if original.BOM {
 			data = append([]byte{0xef, 0xbb, 0xbf}, data...)
 		}
-		if err = s.backup(path, old); err != nil {
-			return FileDocument{}, fmt.Errorf("备份失败，原文件未覆盖：%w", err)
-		}
 	}
 	// 所选父目录必须已经存在，避免路径输入意外创建目录树。
 	if info, err := root.Stat(filepath.Dir(path)); err != nil || !info.IsDir() {
@@ -367,39 +364,6 @@ func (s *Service) dataRoot() (*os.Root, error) {
 		return nil, err
 	}
 	return os.OpenRoot(dir)
-}
-func (s *Service) backup(path string, data []byte) error {
-	root, err := s.dataRoot()
-	if err != nil {
-		return err
-	}
-	defer root.Close()
-	// 同一路径但不同 BetterGI 安装目录的备份互相隔离。
-	bgi, _ := s.Roots()
-	dir := "backups/" + digest([]byte(strings.ToLower(bgi+"/"+path)))
-	if err = root.MkdirAll(dir, 0700); err != nil {
-		return err
-	}
-	id, err := randomID()
-	if err != nil {
-		return err
-	}
-	name := dir + "/" + time.Now().UTC().Format("20060102T150405.000000000") + "-" + id + ".bak"
-	if err = root.WriteFile(name, data, 0600); err != nil {
-		return err
-	}
-	entries, err := fs.ReadDir(root.FS(), dir)
-	if err != nil {
-		return err
-	}
-	// ReadDir 按名称排序，时间前缀保证保留最近十份。
-	for len(entries) > 10 {
-		if err = root.Remove(dir + "/" + entries[0].Name()); err != nil {
-			return err
-		}
-		entries = entries[1:]
-	}
-	return nil
 }
 
 // readSnippets 在文件损坏时返回错误，不把未知状态当空收藏覆盖。
