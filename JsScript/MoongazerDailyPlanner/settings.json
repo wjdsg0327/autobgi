@@ -16,8 +16,7 @@
     "label": "目标账号 UID（默认自动选择望月最新快照）",
     "name": "targetUid",
     "options": [
-      "自动选择最新快照",
-      "127464805"
+      "自动选择最新快照"
     ],
     "type": "select"
   },
@@ -87,11 +86,12 @@
     "name": "combatStrategyPath",
     "options": [
       "使用 BetterGI 默认策略",
-      "aa.json",
       "万能.json",
       "万能战斗策略（萌新推荐）.txt",
       "传奇.json",
+      "双雷感电游击.json",
       "四人小怪速刷队.json",
+      "水雷冰三重反应队.json",
       "测试.json",
       "火神挖矿.txt",
       "狗粮.txt",

@@ -204,6 +204,16 @@
                             </div>
 
                             <div class="group-actions">
+                                <!-- 收益分析仅面向包含锄地一条龙 JS 脚本的配置组，使用独立弹窗隔离角色与请求状态。 -->
+                                <button
+                                    v-if="hasHoeingOneDragonScript(group)"
+                                    type="button"
+                                    class="btn group-settings-btn"
+                                    :disabled="!selectedFile"
+                                    @click.stop="openHoeingMoraleAnalysis(group)"
+                                >
+                                    💰 锄地收益分析
+                                </button>
                                 <button
                                     v-if="canEditGroupSettings(group)"
                                     type="button"
@@ -656,6 +666,14 @@
             @close="combatOptimizationSnapshot = null"
         />
         <GroupDetailDialog ref="groupDetailDialog" />
+        <!-- 保存打开时的文件与组名快照，避免文件切换后串用上下文。 -->
+        <HoeingMoraleAnalysisModal
+            v-if="hoeingMoraleContext"
+            :open="!!hoeingMoraleContext"
+            :file="hoeingMoraleContext.file"
+            :group-name="hoeingMoraleContext.groupName"
+            @update:open="!$event && (hoeingMoraleContext = null)"
+        />
     </div>
 </template>
 
@@ -664,14 +682,18 @@ import api, { apiMethods } from '@/utils/api'
 import GroupDetailDialog from '@/components/list-groups/GroupDetailDialog.vue'
 import JsonCombatStrategyEditor from '@/components/mys-tool/JsonCombatStrategyEditor.vue'
 import CombatLogOptimizationDialog from '@/components/mys-tool/CombatLogOptimizationDialog.vue'
+// 收益分析的样式和数据生命周期由独立组件维护。
+import HoeingMoraleAnalysisModal from './other/HoeingMoraleAnalysisModal.vue'
 
 export default {
     name: 'Other',
-    components: { GroupDetailDialog, JsonCombatStrategyEditor, CombatLogOptimizationDialog },
+    components: { GroupDetailDialog, JsonCombatStrategyEditor, CombatLogOptimizationDialog, HoeingMoraleAnalysisModal },
     data() {
         return {
             logFiles: [],
             selectedFile: '',
+            // 仅记录当前打开的配置组分析上下文，不复用其他日志弹窗状态。
+            hoeingMoraleContext: null,
             analysisData: [],
             taskTypeFilter: 'all',
             taskTypeFilters: [],
@@ -726,6 +748,8 @@ export default {
     watch: {
         selectedFile(newVal, oldVal) {
             this.closeGroupLogModal()
+            // 切换文件时关闭旧分析，防止用户误把旧结果当成新文件数据。
+            this.hoeingMoraleContext = null
             if (newVal && newVal !== oldVal) {
                 this.loadAnalysisData()
             }
@@ -782,6 +806,21 @@ export default {
         }
     },
     methods: {
+        // 仅当配置组内执行过「锄地一条龙」JS 脚本时展示收益分析入口。
+        hasHoeingOneDragonScript(group) {
+            if (!this.isConfigGroup(group)) return false
+            const tasks = Array.isArray(group?.LogAnalysis2Json) ? group.LogAnalysis2Json : []
+            return tasks.some(sub => {
+                const name = String(sub?.JsonName || '')
+                if (!name.includes('开始执行JS脚本')) return false
+                return name.includes('锄地一条龙') || name.toLowerCase().includes('autohoeingonedragon')
+            })
+        },
+        // 打开时固定日志文件和配置组名称，非锄地一条龙配置组不提供入口。
+        openHoeingMoraleAnalysis(group) {
+            if (!this.selectedFile || !this.hasHoeingOneDragonScript(group)) return
+            this.hoeingMoraleContext = { file: this.selectedFile, groupName: group.GroupName }
+        },
         // 统一识别任务类型，并为同名任务生成隔离状态的复合键
         getTaskType(group) { return group?.TaskType || 'group' },
         isConfigGroup(group) { return this.getTaskType(group) === 'group' },

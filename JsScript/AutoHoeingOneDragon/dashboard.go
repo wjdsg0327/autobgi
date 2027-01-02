@@ -360,6 +360,55 @@ type routePath struct { // 保存静态路线解析结果。
 	Monsters         []Monster // 保存描述中的怪物明细。
 } // 结束静态路线结构定义。
 
+// CatalogRoute 暴露完整路线库中用于收益分析的只读路线信息。
+type CatalogRoute struct { // 保存路线匹配键和脚本预计收益分类。
+	Key                   string  `json:"key"`                   // 保存相对于 pathing 根目录的规范路线键。
+	FileName              string  `json:"fileName"`              // 保存路线 JSON 文件名。
+	Name                  string  `json:"name"`                  // 保存 info.name 展示名。
+	ExpectedMora          float64 `json:"expectedMora"`          // 保存路线图鉴预计摩拉。
+	ExpectedSmall         int     `json:"expectedSmall"`         // 保存预计普通怪数量。
+	ExpectedElite         int     `json:"expectedElite"`         // 保存预计精英数量，包含传奇档位。
+	ExpectedLegendary3000 int     `json:"expectedLegendary3000"` // 保存预计单只掉落 3000 摩拉的传奇怪数量。
+} // 结束只读路线信息定义。
+
+// LoadRouteCatalog 读取 BetterGI 用户脚本目录中的完整 pathing 路线库和 monsterInfo 图鉴。
+func LoadRouteCatalog(root string) ([]CatalogRoute, []string, error) { // 提供分析服务复用的完整路线目录。
+	directory, err := scriptDirectoryForManagement(root) // 沿用脚本管理入口解析 BetterGI 用户目录。
+	if err != nil {                                      // 检查 BetterGI 根目录解析结果。
+		return nil, nil, err // 返回目录配置错误。
+	} // 结束根目录解析检查。
+	monsters, warnings := loadMonsterInfo(filepath.Join(directory, "assets", "monsterInfo.json")) // 读取脚本怪物图鉴。
+	paths, pathWarnings, err := loadPathDocuments(filepath.Join(directory, "pathing"), monsters)  // 递归解析完整路线库。
+	warnings = append(warnings, pathWarnings...)                                                  // 保留图鉴和路线解析警告。
+	if err != nil {                                                                               // 检查路线目录读取结果。
+		return nil, warnings, fmt.Errorf("读取完整锄地路线库失败: %w", err) // 返回明确的路线库错误。
+	} // 结束路线读取检查。
+	result := make([]CatalogRoute, 0, len(paths)) // 初始化稳定路线结果。
+	for _, path := range paths {                  // 转换脚本内部路线结构。
+		item := CatalogRoute{Key: path.Key, FileName: path.FileName, Name: path.Name} // 保存路线基础字段。
+		calculatedMora := 0.0                                                         // 初始化图鉴怪物公式预计收益。
+		for _, monster := range path.Monsters {                                       // 按图鉴解析结果统计怪物档位。
+			calculatedMora += monster.ExpectedMora // 累加路线怪物预计摩拉。
+			switch monster.Type {                  // 复用路线解析器归一化后的怪物类型。
+			case "普通": // 处理普通怪。
+				item.ExpectedSmall += monster.Count // 累加预计小怪数量。
+			case "精英": // 处理精英怪。
+				item.ExpectedElite += monster.Count                                                        // 累加预计精英数量。
+				if strings.Contains(monster.Name, "传奇") || int(math.Round(200*monster.MoraRate)) == 3000 { // 识别图鉴名称或倍率标记的传奇档位。
+					item.ExpectedLegendary3000 += monster.Count // 单独累计预计 3000 摩拉数量。
+				} // 结束传奇档位识别。
+			} // 结束怪物类型分类。
+		} // 结束怪物图鉴遍历。
+		item.ExpectedMora = calculatedMora // 默认使用图鉴怪物公式预计摩拉。
+		if path.ExplicitMora != nil {      // 路线描述提供预计收入时优先采用显式值。
+			item.ExpectedMora = *path.ExplicitMora // 保存路线描述中的显式预计收益。
+		} // 结束显式预计收益处理。
+		result = append(result, item) // 添加完整路线条目。
+	} // 结束路线结构转换。
+	sort.Slice(result, func(i, j int) bool { return result[i].Key < result[j].Key }) // 按规范化路线键稳定排序。
+	return result, warnings, nil                                                     // 返回完整路线目录及解析警告。
+} // 结束完整路线库读取。
+
 func loadPathDocuments(directory string, monsterMap map[string]monsterInfo) ([]routePath, []string, error) { // 遍历并解析 pathing 下的所有路线。
 	paths := []routePath{}                        // 建立路线数组。
 	warnings := []string{}                        // 建立路线级警告数组。
