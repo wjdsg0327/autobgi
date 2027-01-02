@@ -30,7 +30,6 @@
             <a-date-picker
               v-model:value="selectedDate"
               value-format="YYYY-MM-DD"
-              :disabled="loading"
               allow-clear
               placeholder="选择日期"
               @change="handleFetchData"
@@ -167,7 +166,8 @@
       <div class="toolbar">
         <div class="toolbar-left">
           <span class="result-info">
-            <span v-if="localKeyword">筛选 <strong>{{ filteredLogs.length }}</strong> 条</span>
+            <span v-if="queryError" role="alert">{{ queryError }}</span>
+            <span v-else-if="localKeyword">筛选 <strong>{{ filteredLogs.length }}</strong> 条</span>
             <span v-else>共 <strong>{{ filteredLogs.length }}</strong> 条</span>
           </span>
           
@@ -210,12 +210,18 @@
               <div class="log-message">
                 <a-typography-paragraph
                   class="log-text"
-                  :ellipsis="ellipsisConfig"
+                  :ellipsis="localKeyword ? false : ellipsisConfig"
                   :copyable="{ text: record.msg }"
-                  :content="record.msg"
+                  :content="localKeyword ? undefined : record.msg"
                 >
-                  <template v-if="localKeyword && record.msg">
-                    <span v-html="highlightKeyword(record.msg)"></span>
+                  <!-- 日志与关键词均按纯文本渲染，禁止解释消息中的 HTML。 -->
+                  <template v-if="localKeyword">
+                    <span
+                      class="highlight-fragments"
+                      :class="{ 'is-collapsed': !expandedMessages.has(record.id) }"
+                      v-highlight-clamp="{ id: record.id, expanded: expandedMessages.has(record.id) }"
+                    ><template v-for="(part, index) in highlightKeyword(record.msg)" :key="index"><mark v-if="part.match" class="log-highlight">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
+                    <a v-if="overflowMessages.has(record.id) && !expandedMessages.has(record.id)" class="ant-typography-expand" role="button" tabindex="0" @click="expandMessage(record.id)" @keydown.enter.prevent="expandMessage(record.id)" @keydown.space.prevent="expandMessage(record.id)">展开</a>
                   </template>
                 </a-typography-paragraph>
               </div>
@@ -229,7 +235,7 @@
           <template #emptyText>
             <div class="empty-placeholder">
               <img src="https://gw.alipayobjects.com/zos/antfincdn/ZHrcdLPrvN/empty.svg" alt="empty" />
-              <p>{{ logs.length === 0 ? '暂无日志数据' : '没有找到匹配的结果' }}</p>
+              <p>{{ queryError || (logs.length === 0 ? '暂无日志数据' : '没有找到匹配的结果') }}</p>
             </div>
           </template>
         </a-table>
@@ -258,12 +264,18 @@
             <div class="card-body">
               <a-typography-paragraph
                 class="card-text"
-                :ellipsis="{ rows: 3, expandable: true, symbol: '展开' }"
+                :ellipsis="localKeyword ? false : { rows: 3, expandable: true, symbol: '展开' }"
                 :copyable="{ text: log.msg }"
-                :content="log.msg"
+                :content="localKeyword ? undefined : log.msg"
               >
-                <template v-if="localKeyword && log.msg">
-                  <span v-html="highlightKeyword(log.msg)"></span>
+                <!-- 移动端使用相同的安全文本片段，不使用 v-html。 -->
+                <template v-if="localKeyword">
+                  <span
+                    class="highlight-fragments mobile-fragments"
+                    :class="{ 'is-collapsed': !expandedMessages.has(log.id) }"
+                    v-highlight-clamp="{ id: log.id, expanded: expandedMessages.has(log.id) }"
+                  ><template v-for="(part, index) in highlightKeyword(log.msg)" :key="index"><mark v-if="part.match" class="log-highlight">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
+                  <a v-if="overflowMessages.has(log.id) && !expandedMessages.has(log.id)" class="ant-typography-expand" role="button" tabindex="0" @click="expandMessage(log.id)" @keydown.enter.prevent="expandMessage(log.id)" @keydown.space.prevent="expandMessage(log.id)">展开</a>
                 </template>
               </a-typography-paragraph>
             </div>
@@ -276,7 +288,7 @@
 
         <div class="empty-placeholder" v-else>
           <img src="https://gw.alipayobjects.com/zos/antfincdn/ZHrcdLPrvN/empty.svg" alt="empty" />
-          <p>{{ logs.length === 0 ? '暂无日志数据' : '没有找到匹配的结果' }}</p>
+          <p>{{ queryError || (logs.length === 0 ? '暂无日志数据' : '没有找到匹配的结果') }}</p>
         </div>
 
         <!-- 移动端分页 -->
@@ -300,7 +312,7 @@
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
 import locale from 'ant-design-vue/es/date-picker/locale/zh_CN'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import {
   FileSearchOutlined,
@@ -332,9 +344,17 @@ dayjs.locale('zh-cn')
 // --- State Definition ---
 const datePickerLocale = ref(locale)
 const localKeyword = ref('')
+// 搜索高亮自行保留原有的两行/三行折叠；非搜索状态仍使用原生 Typography。
+const expandedMessages = ref(new Set())
+const overflowMessages = ref(new Set())
 const selectedDate = ref(null)
 const loading = ref(false)
+// 请求序号隔离快速切日及卸载后的旧响应；错误状态与无数据状态明确区分。
+const queryError = ref('')
+let logRequestSequence = 0
 const logs = ref([])
+// 中文注释：记录当前显示日志对应日期，失败时只清理由日期切换产生的旧结果。
+let displayedLogDate = ''
 const levelFilter = ref('ALL')
 const windowWidth = ref(window.innerWidth)
 const windowHeight = ref(window.innerHeight)
@@ -520,20 +540,30 @@ const normalizeLogs = (raw) => {
 }
 
 const fetchLogs = async () => {
+  const sequence = ++logRequestSequence
+  const date = selectedDate.value || ''
+  const requestedLogDate = date ? dayjs(date).format('YYYY-MM-DD') : ''
   loading.value = true
+  queryError.value = ''
   try {
-    const res = await apiMethods.queryAutoLogs(selectedDate.value)
+    const res = await apiMethods.queryAutoLogs(date)
+    if (sequence !== logRequestSequence) return
     if (res?.status === 'success') {
       logs.value = normalizeLogs(res.msg).reverse()
+      displayedLogDate = requestedLogDate
+      mobileCurrentPage.value = 1
     } else {
-      logs.value = []
-      message.warning(res?.msg || '未查询到数据')
+      throw new Error(typeof res?.msg === 'string' ? res.msg : '服务端未能完成查询')
     }
   } catch (err) {
-    logs.value = []
-    message.error('日志获取失败: ' + err.message)
+    if (sequence !== logRequestSequence) return
+    // 中文注释：同一日期已有成功数据时保留画面，日期变化或无数据时才清空。
+    if (displayedLogDate !== requestedLogDate || !logs.value.length) logs.value = []
+    queryError.value = `${date || '默认日期'} 日志查询失败：${err?.message || '请检查网络后重试'}`
+    message.error(queryError.value)
   } finally {
-    loading.value = false
+    // 旧请求不能提前结束新请求的加载状态。
+    if (sequence === logRequestSequence) loading.value = false
   }
 }
 
@@ -550,13 +580,36 @@ const handleReset = () => {
 
 const refresh = () => fetchLogs()
 
-const highlightKeyword = (text) => {
-    if (!localKeyword.value) return text
-    const k = localKeyword.value
-    // 简单的正则替换，生产环境建议转义正则字符
-    const reg = new RegExp(`(${k})`, 'gi') 
-    return text.replace(reg, '<span style="background-color: #ffe58f; color: #d46b08; font-weight: bold; padding: 0 2px; border-radius: 2px;">$1</span>')
+// 将正则元字符全部转义，搜索括号、方括号和 .* 等内容也只做字面匹配。
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+// 高亮返回文本片段而不是 HTML；使用捕获组保留原文大小写及完整内容。
+const highlightKeyword = text => {
+  const value = String(text ?? '')
+  const term = localKeyword.value.trim()
+  if (!term) return [{ text: value, match: false }]
+  const expression = new RegExp(`(${escapeRegExp(term)})`, 'gi')
+  return value.split(expression).map((part, index) => ({ text: part, match: index % 2 === 1 }))
 }
+
+// 只测量当前已渲染消息节点，不遍历全页、不创建定时器或全局观察器。
+const measureHighlight = (el, binding) => {
+  const { id, expanded } = binding.value
+  if (expanded) return
+  nextTick(() => {
+    if (!el.isConnected || !el.classList.contains('is-collapsed')) return
+    if (el.scrollHeight > el.clientHeight + 1) overflowMessages.value.add(id)
+    else overflowMessages.value.delete(id)
+  })
+}
+const vHighlightClamp = { mounted: measureHighlight, updated: measureHighlight }
+
+// 展开操作不接触日志内容，关键词或数据变化时恢复默认折叠。
+const expandMessage = id => expandedMessages.value.add(id)
+watch([localKeyword, logs], () => {
+  expandedMessages.value = new Set()
+  overflowMessages.value = new Set()
+})
 
 // 修改：返回 class 名称而非 color，便于 CSS 控制
 const getLevelConfig = (level = '') => {
@@ -651,84 +704,12 @@ const handleResize = () => {
 onMounted(() => {
   fetchLogs()
   window.addEventListener('resize', handleResize)
-  
-  // 修复日期选择器样式 - 终极版
-  const fixDatePickerStyles = () => {
-    const applyFix = () => {
-      // 修复所有日历面板
-      const panels = document.querySelectorAll('.ant-picker-dropdown')
-      panels.forEach(panel => {
-        panel.setAttribute('style', panel.getAttribute('style') + '; z-index: 99999 !important;')
-      })
-      
-      // 修复容器
-      const containers = document.querySelectorAll('.ant-picker-panel-container, .ant-picker-panel, .ant-picker-date-panel, .ant-picker-body')
-      containers.forEach(container => {
-        container.setAttribute('style', container.getAttribute('style') + '; width: 280px !important; min-width: 280px !important;')
-      })
-      
-      // 修复表格
-      const tables = document.querySelectorAll('.ant-picker-dropdown table')
-      tables.forEach(table => {
-        table.setAttribute('style', 'width: 100% !important; min-width: 100% !important; table-layout: fixed !important; border-collapse: separate !important; border-spacing: 0 !important;')
-      })
-      
-      // 修复 thead 和 tbody
-      const groups = document.querySelectorAll('.ant-picker-dropdown thead, .ant-picker-dropdown tbody')
-      groups.forEach(group => {
-        group.setAttribute('style', 'width: 100% !important; display: table-row-group !important;')
-      })
-      
-      // 修复表行
-      const rows = document.querySelectorAll('.ant-picker-dropdown tr')
-      rows.forEach(row => {
-        row.setAttribute('style', 'width: 100% !important; display: table-row !important;')
-      })
-      
-      // 修复单元格 - 最关键
-      const cells = document.querySelectorAll('.ant-picker-dropdown th, .ant-picker-dropdown td')
-      cells.forEach(cell => {
-        cell.setAttribute('style', 'width: 14.285714% !important; min-width: 14.285714% !important; max-width: 14.285714% !important; display: table-cell !important; border: none !important; padding: 4px !important; margin: 0 !important; text-align: center !important; box-sizing: border-box !important;')
-      })
-      
-      console.log('日历修复已执行:', {
-        panels: panels.length,
-        tables: tables.length,
-        rows: rows.length,
-        cells: cells.length
-      })
-    }
-    
-    // 立即执行
-    setTimeout(applyFix, 0)
-    setTimeout(applyFix, 100)
-    setTimeout(applyFix, 300)
-    setTimeout(applyFix, 500)
-    
-    // 监听DOM变化
-    const observer = new MutationObserver(() => {
-      applyFix()
-    })
-    
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: false
-    })
-    
-    // 持续检查
-    const interval = setInterval(applyFix, 200)
-    
-    setTimeout(() => {
-      clearInterval(interval)
-      console.log('日历修复监听结束')
-    }, 10000)
-  }
-  
-  fixDatePickerStyles()
+  // 日期选择器沿用静态样式，不再扫描全页或反复拼接内联样式。
 })
 
-onUnmounted(() => {
+onBeforeUnmount(() => {
+  // 卸载开始立即作废所有在途查询。
+  logRequestSequence++
   window.removeEventListener('resize', handleResize)
   if (refreshTimer) {
     clearInterval(refreshTimer)
@@ -1844,6 +1825,25 @@ onUnmounted(() => {
 }
 
 /* ==================== 高亮显示 ==================== */
+/* 安全 mark 元素沿用原关键词高亮的黄色底色与细圆角。 */
+.log-highlight {
+  background-color: #ffe58f;
+  color: #d46b08;
+  font-weight: bold;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+/* 高亮插槽使用原来的桌面两行、移动端三行上限，保留展开入口。 */
+.highlight-fragments { white-space: pre-wrap; overflow-wrap: anywhere; }
+.highlight-fragments.is-collapsed {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.mobile-fragments.is-collapsed { -webkit-line-clamp: 3; }
+
 :deep(.highlight) {
   background: linear-gradient(135deg, rgba(255, 77, 125, 0.2) 0%, rgba(255, 107, 157, 0.2) 100%) !important;
   color: #f5576c !important;
@@ -2433,7 +2433,7 @@ html[data-theme="dark"] .auto-log-page .ant-pagination-item-active a {
 }
 
 /* 关键词高亮保留提示语义，蓝色柔底替代原有亮黄色背景。 */
-html[data-theme="dark"] .auto-log-page :is(.log-text span[style], .card-text span[style], .highlight) {
+html[data-theme="dark"] .auto-log-page :is(.log-highlight, .highlight) {
   background: var(--abgi-accent-soft) !important;
   border-color: var(--abgi-border) !important;
   color: #fbbf24 !important;

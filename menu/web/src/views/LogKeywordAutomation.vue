@@ -641,6 +641,21 @@
                   <span class="stat-chip"><b>{{ ruleStats.keywordCount }}</b> 个关键词</span>
                   <span class="stat-chip"><b>{{ ruleStats.actionCount }}</b> 个行为节点</span>
                 </div>
+                <!-- 规则筛选条原位放在标题区下方，不改变右侧规则卡片布局。 -->
+                <div class="rule-filter-bar">
+                  <a-input
+                    v-model:value="ruleKeywordFilter"
+                    class="rule-filter-input"
+                    allow-clear
+                    placeholder="搜索规则关键词"
+                  />
+                  <a-segmented
+                    v-model:value="ruleStatusFilter"
+                    class="rule-filter-status"
+                    :options="ruleStatusOptions"
+                  />
+                  <span class="rule-filter-count">匹配 {{ filteredRuleList.length }} / 共 {{ ruleList.length }}</span>
+                </div>
               </div>
               <div class="transfer-actions">
                 <a-upload
@@ -688,11 +703,14 @@
               </div>
             </div>
 
-            <a-empty v-if="!ruleList.length" description="还没有日志编排规则，先创建一条试试" />
+            <a-empty
+              v-if="!filteredRuleList.length"
+              :description="ruleList.length ? '没有匹配的日志编排规则' : '还没有日志编排规则，先创建一条试试'"
+            />
 
             <div v-else class="rule-grid">
               <article
-                v-for="rule in ruleList"
+                v-for="rule in filteredRuleList"
                 :key="rule.id"
                 class="rule-card"
               >
@@ -971,6 +989,7 @@
 <script setup>
 // 两个排序入口共享 Vue 状态，并随组件挂载和卸载管理 Sortable 实例。
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, DownloadOutlined, EditOutlined, HolderOutlined, NodeIndexOutlined, UploadOutlined } from '@ant-design/icons-vue'
 import Sortable from 'sortablejs'
@@ -1042,6 +1061,14 @@ const remoteBGITaskTypeOptions = [ // 任务类型与远端执行接口的标识
 const obsInventory = ref({ scenes: [], inputs: [] })
 const obsInventoryLoading = ref(false)
 const editingId = ref(0)
+// 规则列表筛选状态只影响右侧卡片，统计仍以完整规则集合为准。
+const ruleKeywordFilter = ref('')
+const ruleStatusFilter = ref('all')
+const ruleStatusOptions = [
+  { label: '全部', value: 'all' },
+  { label: '已启用', value: 'enabled' },
+  { label: '已停用', value: 'disabled' }
+]
 const importing = ref(false)
 const parsingImport = ref(false)
 const importPreviewVisible = ref(false)
@@ -1052,6 +1079,10 @@ let importRequestId = 0
 let actionSeed = 1
 let keywordSeed = 1
 const maaEditorRefs = new Map()
+// 保存会话 ID、编辑对象 ID 和草稿快照，避免旧响应复位新规则草稿。
+let ruleSubmitSessionId = 0
+const ruleDraftSnapshot = ref('')
+let allowRulePageLeave = false
 
 const environmentReferenceBehaviors = new Set([
   'play_macro',
@@ -1252,6 +1283,33 @@ const ruleStats = computed(() => ruleList.value.reduce((stats, rule) => {
   return stats
 }, { keywordCount: 0, actionCount: 0 }))
 
+// 规则关键词筛选支持状态胶囊，并保持原始规则顺序和卡片结构。
+const filteredRuleList = computed(() => {
+  const keyword = ruleKeywordFilter.value.trim().toLowerCase()
+  return ruleList.value.filter(rule => {
+    if (ruleStatusFilter.value === 'enabled' && !rule.enabled) return false
+    if (ruleStatusFilter.value === 'disabled' && rule.enabled) return false
+    if (!keyword) return true
+    return (Array.isArray(rule.keywords) ? rule.keywords : [])
+      .some(item => keywordText(item).toLowerCase().includes(keyword))
+  })
+})
+
+// 以表单完整对象生成快照，覆盖关键词、节点顺序和各类专用节点草稿。
+const getRuleDraftSnapshot = () => JSON.stringify(formState)
+const isRuleDraftDirty = computed(() => saving.value || getRuleDraftSnapshot() !== ruleDraftSnapshot.value)
+const markRuleDraftClean = () => {
+  ruleDraftSnapshot.value = getRuleDraftSnapshot()
+}
+
+// 重置、切换和离开页面共用同一条未保存确认提示。
+const confirmDiscardRuleDraft = () => {
+  if (!isRuleDraftDirty.value) return true
+  return window.confirm('当前规则草稿有未保存修改，确定放弃这些修改吗？')
+}
+
+markRuleDraftClean()
+
 const findBehavior = (value) => behaviorOptions.value.find((item) => item.value === value)
 
 // 监控服务只返回公开参数和密钥状态，编辑时据此判断是否仍可使用原密钥。
@@ -1436,7 +1494,7 @@ const taskCronOptions = computed(() => taskCrons.value
     if (!id || !name) return null
     return {
       value: String(id),
-      label: `#${id} ${getTaskDisplayName(name)}｜${mark || '无备注'}（${status === 1 ? '运行中' : '已暂停'}）`, // 只更新下拉显示，不改旧规则依赖的 name。
+       label: `#${id} ${getTaskDisplayName(name)}｜${mark || '无备注'}（${status === 1 ? '已启用' : '已暂停'}）`, // 只更新下拉显示，不改旧规则依赖的 name。
       id,
       name,
       mark,
@@ -2791,12 +2849,20 @@ const formatActionData = (action) => {
   return data
 }
 
-const resetForm = () => {
+const resetForm = ({ confirmDiscard = true, invalidateSubmit = true } = {}) => {
   if (importing.value || parsingImport.value || importPreviewVisible.value) return
+  if (confirmDiscard && !confirmDiscardRuleDraft()) return false
+  // 手动重置使旧保存响应失效，保存成功复位则保留当前提交会话。
+  if (invalidateSubmit) {
+    ruleSubmitSessionId += 1
+    saving.value = false
+  }
   editingId.value = 0
   formState.keywords = [createKeyword()]
   formState.enabled = true
   formState.actions = [createEmptyAction()]
+  markRuleDraftClean()
+  return true
 }
 
 const validateForm = () => {
@@ -2963,6 +3029,10 @@ const submitRule = async () => {
   if (!validateForm()) {
     return
   }
+  // 记录提交时的编辑对象与草稿快照，响应返回前的切换或输入会使复位失效。
+  const submitSessionId = ++ruleSubmitSessionId
+  const submittedEditingId = editingId.value
+  const submittedDraftSnapshot = getRuleDraftSnapshot()
   saving.value = true
   try {
     const payload = buildPayload()
@@ -2973,18 +3043,28 @@ const submitRule = async () => {
       await apiMethods.createLogAutomationRule(payload)
       message.success('规则已创建')
     }
-    resetForm()
+    const canResetSubmittedDraft = submitSessionId === ruleSubmitSessionId
+      && editingId.value === submittedEditingId
+      && getRuleDraftSnapshot() === submittedDraftSnapshot
+    if (canResetSubmittedDraft) resetForm({ confirmDiscard: false, invalidateSubmit: false })
+    // 旧响应只刷新规则列表，绝不清空当前的新草稿。
     await loadRules()
   } catch (error) {
-    const msg = error?.error || error?.message || (isEditing.value ? '更新规则失败' : '创建规则失败')
-    message.error(msg)
+    if (submitSessionId === ruleSubmitSessionId) {
+      const msg = error?.error || error?.message || (isEditing.value ? '更新规则失败' : '创建规则失败')
+      message.error(msg)
+    }
   } finally {
-    saving.value = false
+    if (submitSessionId === ruleSubmitSessionId) saving.value = false
   }
 }
 
 const startEdit = (rule) => {
   if (!rulesLoaded.value || importing.value || parsingImport.value || importPreviewVisible.value) return
+  if (!confirmDiscardRuleDraft()) return
+  // 切换规则后让旧保存请求失去复位权限。
+  ruleSubmitSessionId += 1
+  saving.value = false
   editingId.value = Number(rule.id) || 0
   formState.keywords = (rule.keywords || []).map((item) => createKeyword(
     keywordText(item),
@@ -3045,8 +3125,9 @@ const startEdit = (rule) => {
       loadRemoteManagedScripts(getRemoteManagedScriptField(item, 'connectionId'))
     })
     const connectionIds = new Set(remoteBGITasks.map(item => getRemoteBGITaskField(item, 'connectionId')).filter(Boolean))
-    connectionIds.forEach(id => loadRemoteBGICatalog(id))
+      connectionIds.forEach(id => loadRemoteBGICatalog(id))
   }
+  markRuleDraftClean()
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
@@ -3058,7 +3139,7 @@ const deleteRule = async (id) => {
     await apiMethods.deleteLogAutomationRule(id)
     message.success('规则已删除')
     if (editingId.value === id) {
-      resetForm()
+      resetForm({ confirmDiscard: false })
     }
     await loadRules()
   } catch (error) {
@@ -3069,10 +3150,24 @@ const deleteRule = async (id) => {
 
 const goHome = () => {
   if (importing.value || parsingImport.value) return
+  if (!confirmDiscardRuleDraft()) return
+  // 已明确确认离开时跳过浏览器的第二次 beforeunload 提示。
+  allowRulePageLeave = true
   window.location.href = '/'
 }
 
+// 浏览器刷新、关闭标签页或地址跳转时继续保护未保存规则草稿。
+const handleRuleBeforeUnload = (event) => {
+  if (allowRulePageLeave || !isRuleDraftDirty.value) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+
+// 路由切换使用同一份草稿判断，避免从菜单离开时丢失编辑内容。
+onBeforeRouteLeave(() => allowRulePageLeave || confirmDiscardRuleDraft())
+
 onMounted(async () => {
+  window.addEventListener('beforeunload', handleRuleBeforeUnload)
   // 在异步加载前绑定已挂载的编辑区，卡片从手柄拖动，预览从节点胶囊拖动。
   flowEditorSortable = createActionSortable(flowEditorListRef.value, '.flow-editor-item', '.flow-node-drag-handle')
   previewSortable = createActionSortable(previewActionListRef.value, '.preview-action-item', '.preview-chip')
@@ -3085,6 +3180,7 @@ onMounted(async () => {
 
 // 页面离开时销毁两个实例，释放事件监听和拖动过程中产生的临时 DOM。
 onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', handleRuleBeforeUnload)
   flowEditorSortable?.destroy()
   previewSortable?.destroy()
   flowEditorSortable = null
@@ -3897,6 +3993,36 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* 规则筛选条沿用标题区胶囊风格，窄屏时在标题下方自然换行。 */
+.rule-filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.rule-filter-input {
+  width: min(260px, 100%);
+}
+
+.rule-filter-input :deep(.ant-input),
+.rule-filter-input :deep(.ant-input-affix-wrapper) {
+  border-radius: 999px;
+  border-color: rgba(255, 192, 213, 0.8);
+}
+
+.rule-filter-status {
+  border-radius: 999px;
+  background: rgba(255, 244, 248, 0.92);
+}
+
+.rule-filter-count {
+  color: #8d4a66;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .stat-chip {

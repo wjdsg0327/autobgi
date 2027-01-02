@@ -532,6 +532,18 @@
       <a-form layout="vertical"><a-form-item label="新名称" required><a-input v-model:value="renameName" maxlength="80" show-count @press-enter="renameConfig" /></a-form-item></a-form>
     </a-modal>
 
+    <!-- 同时说明本次需要保存的独立文件，沿用一条龙的现有弹窗。 -->
+    <a-modal :open="startDraftLabels.length > 0" title="启动前确认" :width="520" :mask-closable="false"
+      @cancel="resolveStartDraft('cancel')">
+      <p>以下内容有未保存修改：{{ startDraftLabels.join('、') }}。</p>
+      <p>“保存并启动”会先保存以上内容；“运行已保存版”会保留草稿，使用磁盘上的配置。</p>
+      <template #footer>
+        <a-button @click="resolveStartDraft('cancel')">取消</a-button>
+        <a-button @click="resolveStartDraft('saved')">运行已保存版</a-button>
+        <a-button type="primary" @click="resolveStartDraft('save')">保存并启动</a-button>
+      </template>
+    </a-modal>
+
     <!-- 流程图只读取当前编辑器状态，关闭弹窗不会触发保存或重新加载。 -->
     <a-modal
       v-model:open="showFlowModal"
@@ -902,6 +914,8 @@ const loadingConfig = ref(false)
 const saving = ref(false)
 // 单独记录一条龙启动请求，避免连续点击重复启动。
 const startingOneLong = ref(false)
+const startDraftLabels = ref([])
+let startDraftResolver
 const showAddTaskModal = ref(false)
 const showCreateModal = ref(false)
 const showRenameModal = ref(false)
@@ -987,7 +1001,8 @@ const tasks = computed(() => editorState.value.tasks)
 const hasConfig = computed(() => Boolean(originalName.value))
 const dirty = computed(() => !configsEqual(editorState.value, savedSnapshot.value))
 // 页面离开和切换配置时统一检查所有未保存修改。
-const autoPickDirty = computed(() => JSON.stringify(autoPickState) !== JSON.stringify(autoPickSavedSnapshot.value))
+const autoPickDirty = computed(() => JSON.stringify(autoPickState) !== JSON.stringify(autoPickSavedSnapshot.value) ||
+  AUTO_PICK_LIST_DEFINITIONS.some(definition => Boolean(autoPickDrafts[definition.key]?.trim() || autoPickPasteBuffers[definition.key]?.trim())))
 // 导入只会替换名单数组，因此只在名单自身有未保存修改时提示覆盖确认。
 const autoPickListsDirty = computed(() => AUTO_PICK_LIST_DEFINITIONS.some(definition => JSON.stringify(autoPickState.lists[definition.key]) !== JSON.stringify(autoPickSavedSnapshot.value.lists[definition.key])))
 // 顶部保存按钮和未保存标记同时覆盖当前一条龙设置与 BetterGI 全局任务参数。
@@ -1344,18 +1359,38 @@ const loadAutoPick = async ({ silent = false } = {}) => {
 
 // 保存自动拾取名单；BetterGI 运行时允许直接写入，由面板提示缓存刷新方式。
 const saveAutoPick = async () => {
+  if (autoPickLoading.value || autoPickSaving.value || !autoPickDirty.value) return false
   autoPickSaving.value = true
   try {
     for (const definition of AUTO_PICK_LIST_DEFINITIONS) {
-      const normalized = normalizeAutoPickList(autoPickState.lists[definition.key])
+      // 保存并启动时一并提交仍留在输入框中的新行和粘贴项。
+      const pending = [autoPickDrafts[definition.key], autoPickPasteBuffers[definition.key]]
+        .flatMap(value => String(value || '').split(/\r?\n/))
+      const normalized = normalizeAutoPickList([...autoPickState.lists[definition.key], ...pending])
       autoPickState.lists[definition.key].splice(0, autoPickState.lists[definition.key].length, ...normalized)
+      autoPickDrafts[definition.key] = ''
+      autoPickPasteBuffers[definition.key] = ''
     }
+    const submitted = cloneAutoPickState(autoPickState)
+    // 中文注释：把名单以外的输入缓存也纳入请求快照，避免响应清空请求期间的新草稿。
+    const submittedDrafts = Object.fromEntries(AUTO_PICK_LIST_DEFINITIONS.map(definition => [definition.key, autoPickDrafts[definition.key]]))
+    const submittedPasteBuffers = Object.fromEntries(AUTO_PICK_LIST_DEFINITIONS.map(definition => [definition.key, autoPickPasteBuffers[definition.key]]))
     const response = await apiMethods.saveBgiAutoPick(buildAutoPickPayload())
-    const normalized = normalizeAutoPickResponse(response, cloneAutoPickState(autoPickState))
-    applyAutoPickState(normalized)
+    if (!response?.success) throw new Error(response?.message || response?.error || '自动拾取保存响应无效')
+    const normalized = normalizeAutoPickResponse(response, submitted)
+    const draftsUnchanged = AUTO_PICK_LIST_DEFINITIONS.every(definition => autoPickDrafts[definition.key] === submittedDrafts[definition.key])
+    const pasteBuffersUnchanged = AUTO_PICK_LIST_DEFINITIONS.every(definition => autoPickPasteBuffers[definition.key] === submittedPasteBuffers[definition.key])
+    if (JSON.stringify(autoPickState) === JSON.stringify(submitted) && draftsUnchanged && pasteBuffersUnchanged) applyAutoPickState(normalized)
+    else {
+      // 中文注释：保存响应只更新基准版本，保留请求期间新改的名单、选项和输入缓存。
+      autoPickState.betterGIRunning = normalized.betterGIRunning
+      autoPickSavedSnapshot.value = cloneAutoPickState(normalized)
+    }
     message.success('自动拾取名单已保存')
+    return true
   } catch (error) {
     message.error(`保存自动拾取名单失败：${errorText(error)}`)
+    return false
   } finally {
     autoPickSaving.value = false
   }
@@ -1639,14 +1674,14 @@ const handleConfigChange = async nextName => {
 
 // 顶部保存统一提交当前一条龙文件和 BetterGI 全局任务参数。
 const saveConfig = async () => {
-  if (!canSaveConfig.value) return
+  if (!canSaveConfig.value) return false
   normalizeArtifactDomainRewards(editorState.value.settings)
   const configValidation = validateConfig(editorState.value)
   // 材料选择按当前掉落校验，未改动的旧目标允许原样保存。
   const taskValidation = validateTaskSettings(taskSettings, options.domains, taskSettingsSavedSnapshot.value.autoDomain)
   if (configValidation || taskValidation) {
     message.warning(configValidation || taskValidation)
-    return
+    return false
   }
 
   // 固定本次提交内容，保存期间继续编辑的内容不会被响应覆盖。
@@ -1694,10 +1729,11 @@ const saveConfig = async () => {
     })
     if (!completed) {
       if (partialSaveText()) message.warning(`${partialSaveText()}其余修改仍未保存。`)
-      return
+      return false
     }
     message.success('配置已保存')
     // 服务端已返回写入后的草稿和版本；普通保存不改变配置名单，无需再次覆盖编辑器。
+    return true
   } catch (error) {
     const prefix = partialSaveText()
     if (errorCode(error) === 'BGI_CONFIG_CONFLICT') {
@@ -1705,22 +1741,48 @@ const saveConfig = async () => {
     } else {
       message.error(`${prefix}${pendingLabel || '配置'}保存失败：${errorText(error)}`)
     }
+    return false
   } finally {
     saving.value = false
   }
 }
 
-// 只启动已经保存的当前配置，名单和配置修改均需先手动保存。
+// 关闭弹窗和取消同义，返回选择而不触碰任何草稿。
+const resolveStartDraft = choice => {
+  startDraftLabels.value = []
+  const resolve = startDraftResolver
+  startDraftResolver = undefined
+  resolve?.(choice)
+}
+
+// 复用原保存、运行中确认及冲突校验，任一失败均不发送启动请求。
 const startCurrentOneLong = async () => {
   if (!canStartOneLong.value) return
-  if (hasUnsavedChanges.value) {
-    message.warning('请先保存当前页面的修改，再启动一条龙')
-    return
-  }
-
   const name = originalName.value
   startingOneLong.value = true
   try {
+    if (hasUnsavedChanges.value) {
+      const saveConfigDraft = configEditorDirty.value
+      const saveAutoPickDraft = autoPickDirty.value
+      const choice = await new Promise(resolve => {
+        startDraftResolver = resolve
+        startDraftLabels.value = [
+          dirty.value && '一条龙配置',
+          taskSettingsDirty.value && '全局任务参数',
+          saveAutoPickDraft && '自动拾取名单'
+        ].filter(Boolean)
+      })
+      if (choice === 'cancel' || name !== originalName.value || name !== currentName.value) return
+      if (choice === 'save') {
+        if (saveConfigDraft && configEditorDirty.value && !(await saveConfig())) return
+        if (saveAutoPickDraft && autoPickDirty.value && !(await saveAutoPick())) return
+        if (hasUnsavedChanges.value) {
+          message.warning('保存期间有新修改，草稿已保留，本次未启动')
+          return
+        }
+      }
+    }
+    if (name !== originalName.value || name !== currentName.value || loadingList.value || loadingConfig.value || saving.value || autoPickLoading.value || autoPickSaving.value) return
     const response = await apiMethods.startOneLong(name)
     if (response?.status !== 'success') throw new Error(response?.error || response?.msg || '启动失败')
     bgiRunning.value = true
@@ -2221,7 +2283,7 @@ const goHome = () => router.push('/')
 
 // 浏览器后退、返回首页和路由跳转均遵循相同的草稿保护。
 onBeforeRouteLeave(async () => {
-  if (saving.value) return false
+  if (saving.value || autoPickSaving.value || startingOneLong.value || startDraftLabels.value.length) return false
   // 普通页离开时先处理打开的配置组，随后再检查外层一条龙的草稿。
   if (groupEditor.value && !(await groupEditor.value.canLeave())) return false
   if (designerCanvas.value && !(await designerCanvas.value.canLeave())) return false
@@ -2248,7 +2310,11 @@ onMounted(async () => {
   await Promise.all([loadOptions(), loadConfigList(String(route.query.name || '')), loadTaskSettings(), loadCharacterAvatars(), !props.designerMode && loadAutoPick()])
 })
 
-onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
+// 卸载时释放启动确认以及浏览器监听。
+onBeforeUnmount(() => {
+  resolveStartDraft('cancel')
+  window.removeEventListener('beforeunload', beforeUnload)
+})
 </script>
 
 <style scoped>

@@ -419,19 +419,27 @@ export default {
     const showModal = ref(false)
     const subscribeInput = ref('')
     const subInputRef = ref(null)
-    const searchList = ref([])
-    const showSearchResult = ref(false)
-    const isSearchingScript = ref(false)
-    let searchTimer = null
+      const searchList = ref([])
+      const showSearchResult = ref(false)
+      const isSearchingScript = ref(false)
+      let searchTimer = null
+      // 远程搜索使用单调代次，旧关键词响应不能覆盖当前结果或加载状态。
+      let searchRequestGeneration = 0
 
-    const showHistoryModal = ref(false)
+      const showHistoryModal = ref(false)
     const isHistoryLoading = ref(false)
     const isHistoryRollingBack = ref(false)
     const historyJsName = ref('')
     const historyChineseName = ref('')
     const historyNowVersion = ref('')
-    const historyVersions = ref([])
-    const selectedHistoryVersion = ref('')
+      const historyVersions = ref([])
+      const selectedHistoryVersion = ref('')
+      // 历史弹窗同时校验请求代次和开启会话，关闭或切换脚本立即使旧请求失效。
+      let historyRequestGeneration = 0
+      let historyModalSession = 0
+      // 中文注释：回滚锁只由拥有当前回滚代次的请求释放，关闭弹窗不提前解锁。
+      let historyRollbackGeneration = 0
+      let activeHistoryRequestName = ''
 
     const showAiDialog = ref(false)
     const aiScriptName = ref('')
@@ -486,8 +494,8 @@ export default {
         repoSource.value = res.source || ''
         repoUrl.value = res.repoUrl || ''
       } catch (e) {
-        alert('读取失败: ' + (e?.message || e?.msg || e))
-        pluginData.value = []
+        // 刷新失败保留上次成功结果，提示用户通过刷新列表重试。
+        alert('读取失败: ' + (e?.message || e?.msg || e) + '，请点击“刷新列表”重试')
       } finally {
         isRefreshing.value = false
       }
@@ -582,6 +590,7 @@ export default {
 
     const openSubscribeModal = () => {
       if (isGlobalLoading.value) return
+      invalidateScriptSearchRequest()
       subscribeInput.value = ''
       searchList.value = []
       showSearchResult.value = false
@@ -590,14 +599,23 @@ export default {
     }
 
     const closeSubscribeModal = () => {
+      // 关闭弹窗立即令在途搜索失效，迟到响应不得重新显示结果。
+      invalidateScriptSearchRequest()
       showModal.value = false
-      setTimeout(() => {
-        searchList.value = []
-      }, 150)
+      searchList.value = []
+      showSearchResult.value = false
+    }
+
+    // 取消定时器并推进代次，供打开、关闭、清空和选择搜索结果复用。
+    const invalidateScriptSearchRequest = () => {
+      searchRequestGeneration += 1
+      if (searchTimer) clearTimeout(searchTimer)
+      searchTimer = null
+      isSearchingScript.value = false
     }
 
     const handleSearchInput = () => {
-      if (searchTimer) clearTimeout(searchTimer)
+      invalidateScriptSearchRequest()
       const query = subscribeInput.value.trim()
       if (!query) {
         searchList.value = []
@@ -605,21 +623,26 @@ export default {
         return
       }
 
+      const requestGeneration = searchRequestGeneration
       searchTimer = setTimeout(async () => {
+        if (requestGeneration !== searchRequestGeneration || !showModal.value) return
         isSearchingScript.value = true
         try {
           const res = await apiMethods.getNewScriptHouseScripts(query)
+          if (requestGeneration !== searchRequestGeneration || !showModal.value) return
           searchList.value = res.code === 200 ? (res.data || []) : []
           showSearchResult.value = true
         } catch (e) {
-          console.error('搜索失败', e)
+          if (requestGeneration === searchRequestGeneration && showModal.value) console.error('搜索失败', e)
         } finally {
-          isSearchingScript.value = false
+          // 只有当前代次才能结束当前请求的加载状态。
+          if (requestGeneration === searchRequestGeneration) isSearchingScript.value = false
         }
       }, 300)
     }
 
     const selectScript = (script) => {
+      invalidateScriptSearchRequest()
       subscribeInput.value = script.name
       showSearchResult.value = false
     }
@@ -643,6 +666,9 @@ export default {
 
     const openHistoryModal = async (item) => {
       if (isGlobalLoading.value || !item?.Name) return
+      invalidateHistoryModalRequest()
+      const modalSession = historyModalSession
+      const requestGeneration = ++historyRequestGeneration
       historyJsName.value = item.Name
       historyChineseName.value = item.ChineseName || ''
       historyNowVersion.value = item.NowVersion || ''
@@ -651,29 +677,46 @@ export default {
       showHistoryModal.value = true
       isHistoryLoading.value = true
       isHistoryButtonLoading[item.Name] = true
+      activeHistoryRequestName = item.Name
+      const isCurrentHistoryRequest = () => modalSession === historyModalSession
+        && requestGeneration === historyRequestGeneration
+        && showHistoryModal.value
+        && historyJsName.value === item.Name
       try {
         const res = await apiMethods.getNewScriptHouseHistory(item.Name)
+        if (!isCurrentHistoryRequest()) return
         if (res?.success !== true) throw new Error(res?.message || '获取历史版本失败')
         historyVersions.value = Array.isArray(res.versions) ? res.versions : []
         selectedHistoryVersion.value = historyVersions.value[0] || ''
       } catch (e) {
-        alert('获取历史版本失败: ' + (e?.message || e))
+        if (isCurrentHistoryRequest()) alert('获取历史版本失败: ' + (e?.message || e))
       } finally {
-        isHistoryLoading.value = false
-        isHistoryButtonLoading[item.Name] = false
+        // 旧弹窗请求的 finally 不得关闭新脚本的加载状态。
+        if (isCurrentHistoryRequest()) {
+          isHistoryLoading.value = false
+          isHistoryButtonLoading[item.Name] = false
+          activeHistoryRequestName = ''
+        }
       }
     }
 
+    // 关闭弹窗或切换脚本时立即推进会话，清理旧脚本的按钮加载状态。
+    const invalidateHistoryModalRequest = () => {
+      historyModalSession += 1
+      historyRequestGeneration += 1
+      if (activeHistoryRequestName) isHistoryButtonLoading[activeHistoryRequestName] = false
+      activeHistoryRequestName = ''
+      isHistoryLoading.value = false
+    }
+
     const closeHistoryModal = () => {
+      invalidateHistoryModalRequest()
       showHistoryModal.value = false
-      setTimeout(() => {
-        historyVersions.value = []
-        selectedHistoryVersion.value = ''
-        historyJsName.value = ''
-        historyChineseName.value = ''
-        historyNowVersion.value = ''
-        isHistoryRollingBack.value = false
-      }, 150)
+      historyVersions.value = []
+      selectedHistoryVersion.value = ''
+      historyJsName.value = ''
+      historyChineseName.value = ''
+      historyNowVersion.value = ''
     }
 
     const rollbackSelectedHistoryVersion = async () => {
@@ -681,20 +724,33 @@ export default {
       const displayName = historyChineseName.value || historyJsName.value
       if (!confirm(`确认将「${displayName}」回滚到 v${selectedHistoryVersion.value} 吗？`)) return
 
+      const requestSessionId = historyModalSession
+      const requestScriptName = historyJsName.value
+      const requestVersion = selectedHistoryVersion.value
+      const rollbackGeneration = ++historyRollbackGeneration
       isHistoryRollingBack.value = true
       try {
         const res = await apiMethods.rollbackNewScriptHouseHistory({
-          version: selectedHistoryVersion.value,
-          jsName: historyJsName.value
+          version: requestVersion,
+          jsName: requestScriptName
         })
         if (res?.success !== true) throw new Error(res?.message || '回滚失败')
-        alert(res.message || '回滚成功')
-        closeHistoryModal()
+        // 中文注释：迟到回滚响应只刷新列表，不提示或关闭后来打开的历史弹窗。
+        const isCurrentRollback = requestSessionId === historyModalSession
+          && showHistoryModal.value
+          && historyJsName.value === requestScriptName
+        if (isCurrentRollback) {
+          alert(res.message || '回滚成功')
+          closeHistoryModal()
+        }
         await loadPluginList()
       } catch (e) {
-        alert('回滚失败: ' + (e?.message || e))
+        if (requestSessionId === historyModalSession && showHistoryModal.value && historyJsName.value === requestScriptName) {
+          alert('回滚失败: ' + (e?.message || e))
+        }
       } finally {
-        isHistoryRollingBack.value = false
+        // 中文注释：仅当前回滚请求可解除锁，旧请求不能覆盖后续回滚状态。
+        if (rollbackGeneration === historyRollbackGeneration) isHistoryRollingBack.value = false
       }
     }
 
@@ -743,7 +799,8 @@ export default {
 
     onMounted(loadPluginList)
     onUnmounted(() => {
-      if (searchTimer) clearTimeout(searchTimer)
+      invalidateScriptSearchRequest()
+      invalidateHistoryModalRequest()
       if (copyTimer) clearTimeout(copyTimer)
     })
 

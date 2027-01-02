@@ -744,15 +744,31 @@
               </div>
               <div class="panel-meta">
                 <a-tag color="pink">登记 {{ taskCronList.length }}</a-tag>
-                <a-tag color="success">运行 {{ activeTaskCount }}</a-tag>
+                <a-tag color="success">启用 {{ activeTaskCount }}</a-tag>
                 <a-tag color="warning">暂停 {{ pausedTaskCount }}</a-tag>
               </div>
             </div>
+            <!-- 筛选条嵌入排班列表头部，只过滤当前卡片，不改变左侧编辑布局。 -->
+            <div class="task-filter-row">
+              <a-input
+                v-model:value="taskKeywordFilter"
+                class="task-filter-input"
+                allow-clear
+                placeholder="搜索任务类型、备注或参数摘要"
+              />
+              <a-segmented
+                v-model:value="taskStatusFilter"
+                class="task-filter-status"
+                :options="taskStatusOptions"
+              />
+              <span class="task-filter-count">匹配 {{ filteredTaskCronList.length }} / 共 {{ taskCronList.length }}</span>
+              <a-button v-if="hasTaskCronFilter" type="link" class="task-filter-clear" @click="clearTaskFilters">清除筛选</a-button>
+            </div>
             <a-spin :spinning="tableLoading">
-              <template v-if="taskCronList.length > 0">
+              <template v-if="filteredTaskCronList.length > 0">
                 <a-list
-                  :grid="{ gutter: 16, xs: 1, sm: 1, md: 2, lg: 2, xl: 3, xxl: 3 }"
-                  :data-source="sortedTaskCronList"
+                   :grid="{ gutter: 16, xs: 1, sm: 1, md: 2, lg: 2, xl: 3, xxl: 3 }"
+                   :data-source="filteredTaskCronList"
                 >
                   <template #renderItem="{ item, index }">
                     <a-list-item class="full-height-item">
@@ -764,7 +780,7 @@
                             <span class="task-name" :title="getTaskDisplayName(item.name)">{{ getTaskDisplayName(item.name) }}</span> <!-- 列表和悬浮提示共用显示映射，保留原始任务名称。 -->
                           </div>
                           <a-tag :color="item.paused ? 'orange' : '#87d068'" class="status-tag">
-                            {{ item.paused ? '已暂停' : '运行中' }}
+                             {{ item.paused ? '已暂停' : '已启用' }}
                           </a-tag>
                         </div>
 
@@ -848,12 +864,21 @@
                   </template>
                 </a-list>
               </template>
-              <template v-else>
+              <template v-else-if="taskCronList.length === 0">
                 <div class="empty-state">
                   <img :src="catherineDutyImage" alt="凯瑟琳 Q 版值班插画" />
                   <div>
                     <h3>前台暂时没有排班</h3>
                     <p>添加一个定时任务，凯瑟琳就能开始值班记录。</p>
+                  </div>
+                </div>
+              </template>
+              <template v-else>
+                <div class="empty-state filtered-empty-state">
+                  <div>
+                    <h3>无匹配筛选结果</h3>
+                    <p>请调整关键词或状态条件。</p>
+                    <a-button type="link" class="task-filter-empty-clear" @click="clearTaskFilters">清除筛选</a-button>
                   </div>
                 </div>
               </template>
@@ -1226,6 +1251,14 @@ watch(scheduleForm, () => {
 }, { deep: true })
 
 const taskCronList = ref([])
+// 排班卡片筛选只作用于右侧列表，保留原始任务列表用于统计和空状态判断。
+const taskKeywordFilter = ref('')
+const taskStatusFilter = ref('all')
+const taskStatusOptions = [
+  { label: '全部', value: 'all' },
+  { label: '已启用', value: 'enabled' },
+  { label: '已暂停', value: 'paused' }
+]
 const taskOptions = ref([])
 const scriptQueues = ref([]) // 保存凯瑟琳工坊中可供定时任务选择的持久化队列。
 const scriptQueueCronName = ref('') // 保存当前定时任务选择的脚本队列名称。
@@ -1769,6 +1802,31 @@ const pausedTaskCount = computed(() => taskCronList.value.filter((item) => item.
 const sortedTaskCronList = computed(() => {
   return [...taskCronList.value].sort(compareTaskCronByNextTime)
 })
+
+// 关键词同时匹配任务原名、显示名、备注和卡片上的参数摘要。
+const filteredTaskCronList = computed(() => {
+  const keyword = taskKeywordFilter.value.trim().toLowerCase()
+  return sortedTaskCronList.value.filter(item => {
+    if (taskStatusFilter.value === 'enabled' && item.paused) return false
+    if (taskStatusFilter.value === 'paused' && !item.paused) return false
+    if (!keyword) return true
+    const searchableText = [
+      item.name,
+      getTaskDisplayName(item.name),
+      item.mark,
+      formatTaskData(item)
+    ].map(value => String(value || '').toLowerCase()).join('\n')
+    return searchableText.includes(keyword)
+  })
+})
+
+const hasTaskCronFilter = computed(() => Boolean(taskKeywordFilter.value.trim()) || taskStatusFilter.value !== 'all')
+
+// 清除筛选后恢复原有按下次执行时间排序的完整卡片列表。
+const clearTaskFilters = () => {
+  taskKeywordFilter.value = ''
+  taskStatusFilter.value = 'all'
+}
 
 const nextDutyTask = computed(() => {
   // 下一班只显示调度器提供了实际执行时间的任务。
@@ -2636,6 +2694,11 @@ const handleSubmitTask = async () => {
   }
 
   const editing = isEditing.value
+  // 固定本次提交的会话、目标任务和草稿快照，迟到响应只允许刷新列表。
+  const submitSessionId = ++taskSubmitSessionId
+  const submittedTaskId = editing ? editingTaskId.value : null
+  const submittedDraftRevision = taskDraftRevision.value
+  const submittedDraftSnapshot = getTaskDraftSnapshot()
   formLoading.value = true
   try {
     const payload = {
@@ -2654,7 +2717,7 @@ const handleSubmitTask = async () => {
     let res
     if (editing) {
       res = await apiMethods.updateTaskCron({
-        id: editingTaskId.value,
+        id: submittedTaskId,
         ...payload
       })
     } else {
@@ -2666,12 +2729,19 @@ const handleSubmitTask = async () => {
         ? '任务已更新'
         : '任务已添加'
     message.success(msg)
-    resetForm()
-    fetchTaskList()
+    const canResetSubmittedDraft = submitSessionId === taskSubmitSessionId
+      && editingTaskId.value === submittedTaskId
+      && taskDraftRevision.value === submittedDraftRevision
+      && getTaskDraftSnapshot() === submittedDraftSnapshot
+    if (canResetSubmittedDraft) resetForm({ invalidateSubmit: false })
+    // 无论草稿是否仍然相同，都只刷新任务列表，避免旧响应回写编辑器。
+    await fetchTaskList()
   } catch (error) {
-    message.error(`${editing ? '修改任务失败' : '添加任务失败'}：${getTaskCronApiError(error)}`)
+    if (submitSessionId === taskSubmitSessionId) {
+      message.error(`${editing ? '修改任务失败' : '添加任务失败'}：${getTaskCronApiError(error)}`)
+    }
   } finally {
-    formLoading.value = false
+    if (submitSessionId === taskSubmitSessionId) formLoading.value = false
   }
 }
 
@@ -2684,7 +2754,12 @@ const getTaskCronApiError = error => {
   return error?.error || error?.message || '请检查调度配置后重试'
 }
 
-const resetForm = () => {
+const resetForm = ({ invalidateSubmit = true } = {}) => {
+  // 手动取消或切换到新建时令旧保存响应失效，保存成功复位则保留当前会话。
+  if (invalidateSubmit) {
+    taskSubmitSessionId += 1
+    formLoading.value = false
+  }
   resetAiMonitorForm() // 取消或保存成功后立即清空新密钥。
   resetBotCommandForm()
   resetGenshinUpdateForm()
@@ -2708,6 +2783,9 @@ const resetForm = () => {
 }
 
 const startEdit = (record) => {
+  // 切换编辑对象后，旧保存请求只能更新列表，不能覆盖当前任务草稿。
+  taskSubmitSessionId += 1
+  formLoading.value = false
   resetAiMonitorForm(record.name === AI_MONITOR_TASK ? record.aiMonitor : null) // 编辑时密钥一律留空。
   resetGenshinUpdateForm()
   if (record.name === '更新原神') applyGenshinUpdateData(record.data || '')
@@ -2931,6 +3009,48 @@ const getTaskDataError = () => {
   return ''
 }
 
+// 保存会话同时记录草稿代次和内容快照，防止旧请求返回时清空新草稿。
+let taskSubmitSessionId = 0
+const taskDraftRevision = ref(0)
+const getTaskDraftSnapshot = () => JSON.stringify({
+  formState,
+  scheduleForm,
+  aiMonitorForm,
+  genshinUpdateForm,
+  botCommandForm,
+  zzzCronForm: zzzCronForm.value,
+  zzzUseDefaults: zzzUseDefaults.value,
+  sessionActionForm,
+  maaCronForm,
+  maaCronExtra: maaCronExtra.value,
+  bgiDesktopAvatarForm,
+  oneDragonGroupCronForm,
+  mysSignAccountIDs: mysSignAccountIDs.value,
+  moongazerArtifactForm,
+  scriptQueueCronName: scriptQueueCronName.value
+})
+
+// 监听所有可编辑草稿字段，用户切换或输入后立即推进会话代次。
+watch([
+  formState,
+  scheduleForm,
+  aiMonitorForm,
+  genshinUpdateForm,
+  botCommandForm,
+  zzzCronForm,
+  zzzUseDefaults,
+  sessionActionForm,
+  maaCronForm,
+  maaCronExtra,
+  bgiDesktopAvatarForm,
+  oneDragonGroupCronForm,
+  mysSignAccountIDs,
+  moongazerArtifactForm,
+  scriptQueueCronName
+], () => {
+  taskDraftRevision.value += 1
+}, { deep: true, flush: 'sync' })
+
 const confirmRemove = (record) => {
   Modal.confirm({
     title: `确认删除任务「${getTaskDisplayName(record.name)}」？`, // 删除确认只映射名称，仍按原任务编号删除。
@@ -3023,8 +3143,10 @@ const togglePause = async (record) => {
       editingTaskId.value = record.id
       if (res?.id) formState.entry_id = String(res.id)
     } else if (!paused && editingTaskId.value === record.id) {
-      resetForm()
+      // 暂停正在编辑的任务只同步状态，保留用户尚未保存的全部草稿。
+      formState.status = 0
     }
+    if (paused && editingTaskId.value === record.id) formState.status = 1
     await fetchTaskList()
   } catch (error) {
     message.error(`${paused ? '恢复任务失败' : '暂停任务失败'}：${getTaskCronApiError(error)}`)
@@ -3608,6 +3730,45 @@ onMounted(async () => {
   border-bottom: 1px dashed #ffd6e7;
 }
 
+/* 右侧筛选条沿用排班表的粉色控件，保持紧凑并允许窄屏自然换行。 */
+.task-filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -4px 0 14px;
+}
+
+.task-filter-input {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+
+.task-filter-input :deep(.ant-input),
+.task-filter-input :deep(.ant-input-affix-wrapper) {
+  border-radius: 999px;
+  border-color: #ffd6e7;
+}
+
+.task-filter-status {
+  flex: none;
+  border-radius: 999px;
+  background: #fff0f6;
+}
+
+.task-filter-count {
+  flex: none;
+  color: #8c4f6a;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.task-filter-clear,
+.task-filter-empty-clear {
+  padding-inline: 4px;
+  color: #eb2f96;
+}
+
 .list-panel-head h2 {
   margin: 2px 0 0;
   color: #ad1457;
@@ -3832,6 +3993,10 @@ onMounted(async () => {
 .empty-state p {
   margin: 8px 0 0;
   color: #8c4f6a;
+}
+
+.filtered-empty-state {
+  min-height: 260px;
 }
 
 @media (max-width: 992px) {

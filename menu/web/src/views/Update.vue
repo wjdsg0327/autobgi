@@ -321,6 +321,9 @@ const bgiSelectedVersion = ref('')
 const bgiDownloadPhase = ref('idle')
 const bgiDownloadMessage = ref('')
 const bgiDownloadStatus = ref('idle')
+// BGI 状态轮询在网络波动时保留更新锁，并在原进度说明区展示重试提示。
+const bgiPollingRetryMessage = ref('')
+const bgiPollingLastSyncAt = ref('')
 // 中文注释：独立保存仓库加载、提交和版本查询状态，避免切换时沿用旧仓库的更新按钮。
 const bgiRepositories = ref([])
 // 中文注释：管理仓库时携带服务端配置版本，避免旧页面覆盖其他页面刚保存的列表。
@@ -342,6 +345,14 @@ let bgiPageDisposed = false
 
 // --- Helpers ---
 const normalize = (v) => (v == null ? '' : String(v).trim())
+
+// 进度提示使用本地时钟，便于用户判断最近一次成功同步时间。
+const formatBgiPollingClock = (value = Date.now()) => new Date(value).toLocaleTimeString('zh-CN', {
+  hour12: false,
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit'
+})
 
 // 中文注释：把后端阶段转换成用户能直接理解的中文文案。
 const bgiPhaseLabels = Object.freeze({
@@ -372,6 +383,7 @@ const bgiControlsBusy = computed(() => bgiInitializing.value || bgiRepositoryLoa
 
 // 中文注释：优先使用后端 message，旧后端没有 message 时根据阶段提供兼容提示。
 const bgiDownloadProgressMessage = computed(() => {
+  if (bgiPollingRetryMessage.value) return bgiPollingRetryMessage.value
   if (normalize(bgiDownloadMessage.value)) return bgiDownloadMessage.value
   const fallbackMessages = {
     backup: '正在备份当前 User，备份完成后才会覆盖文件。',
@@ -441,6 +453,8 @@ const sleep = (milliseconds) => new Promise((resolve) => {
 
 // 中文注释：等待新版服务恢复，网络错误仅表示服务正在切换，不立即判定更新失败。
 const waitForABgiRestart = async (previousVersion, targetVersion = '') => {
+  // 中文注释：卸载后的迟到调用不得创建新的计时器或健康检测任务。
+  if (bgiPageDisposed) return
   // 中文注释：重复触发检测时复用当前任务，避免并发请求造成状态错乱。
   if (restarting.value) return
   // 中文注释：保存检测参数，便于超时后手动重新检测。
@@ -485,6 +499,7 @@ const waitForABgiRestart = async (previousVersion, targetVersion = '') => {
     }
     restarting.value = false
   }
+  if (bgiPageDisposed) return
   // 中文注释：超时后保留手动重试状态，不强制用户重新下载更新包。
   restartTimedOut.value = true
   // 中文注释：使用专用错误码区分轮询超时，避免 doUpdate 再次误判为网络断开。
@@ -520,7 +535,9 @@ const pollAbgiUpdate = async (previousVersion, initialTargetVersion = '') => {
   let disconnectRetries = 0
   while (!bgiPageDisposed) {
     try {
-      const status = applyAbgiStatus(await apiMethods.aBgiUpdateStatus())
+      const response = await apiMethods.aBgiUpdateStatus()
+      if (bgiPageDisposed) return
+      const status = applyAbgiStatus(response)
       if (!status) throw new Error('ABGI 更新状态响应无效')
       disconnectRetries = 0
       targetVersion = normalize(status.targetVersion) || targetVersion
@@ -554,7 +571,9 @@ const pollAbgiUpdate = async (previousVersion, initialTargetVersion = '') => {
 // 页面打开时接管后端已有的更新任务或重启检测。
 const resumeAbgiUpdate = async () => {
   try {
-    const status = applyAbgiStatus(await apiMethods.aBgiUpdateStatus())
+    const response = await apiMethods.aBgiUpdateStatus()
+    if (bgiPageDisposed) return
+    const status = applyAbgiStatus(response)
     if (bgiPageDisposed || !status) return
     const state = normalize(status.status).toLowerCase()
     if (!['running', 'restarting'].includes(state) && status.restartScheduled !== true) return
@@ -564,11 +583,11 @@ const resumeAbgiUpdate = async () => {
     const target = normalize(status.targetVersion)
     if (state === 'restarting' || status.restartScheduled === true) {
       message.info('更新已完成，等待 ABGI 自动重启...')
-      try { await waitForABgiRestart(previousVersion, target) } finally { loading.value = false }
+      try { await waitForABgiRestart(previousVersion, target) } finally { if (!bgiPageDisposed) loading.value = false }
     } else {
       void pollAbgiUpdate(previousVersion, target).catch(err => {
         if (!bgiPageDisposed) { note.value = err?.message || String(err); message.error(note.value) }
-      }).finally(() => { loading.value = false })
+      }).finally(() => { if (!bgiPageDisposed) loading.value = false })
     }
   } catch (err) {
     if (bgiPageDisposed) return
@@ -587,6 +606,7 @@ const doUpdate = async () => {
   let targetVersion = normalize(latestVersion.value) // 请求断线时仍有期望版本可供检测。
   try {
     const result = await apiMethods.aBgiUpdate()
+    if (bgiPageDisposed) return
     restartPreviousInstanceID.value = result?.instanceId || restartPreviousInstanceID.value // 以服务返回的旧实例为准。
     if (result?.success !== true || result?.started !== true) throw new Error(result?.msg || '后端未能启动更新')
     // 中文注释：兼容后端返回 targetVersion、version 或 data.version 多种字段形态。
@@ -600,7 +620,7 @@ const doUpdate = async () => {
     note.value = errorMessage
     message.error(errorMessage)
   } finally {
-    loading.value = false
+    if (!bgiPageDisposed) loading.value = false
   }
 }
 
@@ -863,6 +883,9 @@ const doBgiRollback = async () => {
   }
 }
 let bgiTimerId = null
+// 轮询代次和失败次数保证请求单飞，并按 1、2、4、8 秒退避。
+let bgiPollGeneration = 0
+let bgiPollFailureCount = 0
 
 // 中文注释：统一解析更新状态，支持新接口的 phase/message 和旧接口的 status/error。
 const applyBgiDownloadStatus = (rawStatus) => {
@@ -890,47 +913,76 @@ const isBgiDownloadActive = (status) => {
   return bgiActiveStatuses.has(statusName) || bgiActiveStatuses.has(phaseName)
 }
 
-// 中文注释：停止状态轮询并清理引用，避免更新完成后重复请求接口。
+// 中文注释：停止状态轮询并推进代次，迟到响应不能重新创建旧轮询。
 const stopBgiPolling = () => {
-  if (!bgiTimerId) return
-  clearInterval(bgiTimerId)
+  bgiPollGeneration += 1
+  if (bgiTimerId) {
+    clearTimeout(bgiTimerId)
+    bgiTimerId = null
+  }
+}
+
+// 中文注释：每次响应完成后才安排下一次请求，确保同一时刻只有一个状态查询。
+const scheduleBgiPolling = (generation, delay) => {
+  if (bgiPageDisposed || generation !== bgiPollGeneration) return
+  if (bgiTimerId) clearTimeout(bgiTimerId)
+  bgiTimerId = setTimeout(() => pollBgiDownloadStatus(generation), delay)
+}
+
+// 中文注释：串行查询 BGI 状态，失败时保留更新锁并使用指数退避自动重试。
+const pollBgiDownloadStatus = async (generation) => {
+  if (bgiPageDisposed || generation !== bgiPollGeneration) return
   bgiTimerId = null
+  try {
+    const response = await apiMethods.getBgiDownloadStatus()
+    if (bgiPageDisposed || generation !== bgiPollGeneration) return
+    const status = applyBgiDownloadStatus(response)
+    if (!status) throw new Error('BGI 更新状态响应无效')
+    bgiPollFailureCount = 0
+    bgiPollingLastSyncAt.value = formatBgiPollingClock()
+    bgiPollingRetryMessage.value = ''
+
+    // 中文注释：使用标准化后的状态值，兼容后端返回大小写不同的状态字符串。
+    if (bgiDownloadStatus.value === 'done') {
+      downloading.value = false
+      downloadPercent.value = 100
+      bgiDownloadPhase.value = 'done'
+      stopBgiPolling()
+      await refreshBgiVersions()
+      // 中文注释：done 表示整个覆盖事务完成，不再把成功提示写成“仅下载完成”。
+      message.success(status.message || 'BGI 更新完成，User 已备份，User 和 log 已保留')
+      return
+    }
+
+    if (bgiDownloadStatus.value === 'error') {
+      downloading.value = false
+      bgiDownloadPhase.value = normalize(status.phase).toLowerCase() || 'error'
+      stopBgiPolling()
+      // 中文注释：优先展示后端阶段说明，让路径或备份失败原因可直接定位。
+      note.value = status.message || status.error || `${bgiDownloadPhaseLabel.value}，请查看后端日志`
+      message.error(note.value)
+      return
+    }
+    scheduleBgiPolling(generation, 1000)
+  } catch (err) {
+    if (bgiPageDisposed || generation !== bgiPollGeneration) return
+    bgiPollFailureCount = Math.min(bgiPollFailureCount + 1, 4)
+    const retryDelay = Math.min(1000 * (2 ** (bgiPollFailureCount - 1)), 8000)
+    const lastSync = bgiPollingLastSyncAt.value || formatBgiPollingClock()
+    bgiPollingRetryMessage.value = `状态同步连接波动，正在自动重试（上次同步于 ${lastSync}）`
+    scheduleBgiPolling(generation, retryDelay)
+  }
 }
 
 const startBgiPolling = () => {
   // 中文注释：异步请求返回时页面可能已离开，不能重新创建后台轮询。
   if (bgiPageDisposed) return
   stopBgiPolling()
-  bgiTimerId = setInterval(async () => {
-    try {
-      const response = await apiMethods.getBgiDownloadStatus()
-      if (bgiPageDisposed) return
-      const status = applyBgiDownloadStatus(response)
-      if (!status) return
-
-      // 中文注释：使用标准化后的状态值，兼容后端返回大小写不同的状态字符串。
-      if (bgiDownloadStatus.value === 'done') {
-        downloading.value = false
-        downloadPercent.value = 100
-        bgiDownloadPhase.value = 'done'
-        stopBgiPolling()
-        await refreshBgiVersions()
-        // 中文注释：done 表示整个覆盖事务完成，不再把成功提示写成“仅下载完成”。
-        message.success(status.message || 'BGI 更新完成，User 已备份，User 和 log 已保留')
-      }
-
-      if (bgiDownloadStatus.value === 'error') {
-        downloading.value = false
-        bgiDownloadPhase.value = normalize(status.phase).toLowerCase() || 'error'
-        stopBgiPolling()
-        // 中文注释：优先展示后端阶段说明，让路径或备份失败原因可直接定位。
-        note.value = status.message || status.error || `${bgiDownloadPhaseLabel.value}，请查看后端日志`
-        message.error(note.value)
-      }
-    } catch (err) {
-      console.warn('轮询 BGI 下载状态失败', err)
-    }
-  }, 1000)
+  const generation = bgiPollGeneration
+  bgiPollFailureCount = 0
+  bgiPollingRetryMessage.value = ''
+  bgiPollingLastSyncAt.value = formatBgiPollingClock()
+  scheduleBgiPolling(generation, 0)
 }
 
 // 中文注释：开始安装时附带刚刚查询过的仓库身份，冲突后同步服务端选择和活动任务。
@@ -942,6 +994,8 @@ const downloadByUrl = async () => {
   bgiDownloadStatus.value = 'downloading'
   bgiDownloadPhase.value = 'backup'
   bgiDownloadMessage.value = '正在准备更新，并备份当前 User...'
+  bgiPollingRetryMessage.value = ''
+  bgiPollingLastSyncAt.value = formatBgiPollingClock()
   note.value = ''
   try {
     const result = bgiPayload(await apiMethods.downloadBgi({ repositoryId: repository.id, repositoryUrl: repository.url }))
@@ -951,6 +1005,7 @@ const downloadByUrl = async () => {
       downloading.value = false
       bgiDownloadStatus.value = 'idle'
       bgiDownloadPhase.value = 'idle'
+      bgiPollingRetryMessage.value = ''
       await refreshBgiVersions()
       message.info(result.message)
       return
@@ -1011,9 +1066,8 @@ onUnmounted(() => {
     cancelAbgiDelay()
     cancelAbgiDelay = null
   }
-  if (bgiTimerId) {
-    stopBgiPolling()
-  }
+  // 中文注释：无论当前是否已经排下 timeout，都推进代次以拦截在途状态响应。
+  stopBgiPolling()
 })
 
 // --- Disclaimer modal state & handlers ---

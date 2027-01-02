@@ -380,6 +380,25 @@
       </div>
     </a-modal>
 
+    <!-- 各启动入口共用同一个草稿确认，沿用工作台现有弹窗。 -->
+    <a-modal
+      :open="Boolean(startDraftName)"
+      title="启动前确认"
+      width="520px"
+      :mask-closable="false"
+      @cancel="resolveStartDraft('cancel')"
+    >
+      <div class="workspace-form">
+        <p>配置组「{{ startDraftName }}」有未保存修改。请选择本次要运行的版本。</p>
+        <p class="form-help">运行已保存版只读取磁盘文件，当前草稿会继续留在编辑区。</p>
+      </div>
+      <template #footer>
+        <a-button @click="resolveStartDraft('cancel')">取消</a-button>
+        <a-button @click="resolveStartDraft('saved')">运行已保存版</a-button>
+        <a-button type="primary" @click="resolveStartDraft('save')">保存并启动</a-button>
+      </template>
+    </a-modal>
+
     <transition name="fade">
       <div v-if="batchStarting" class="starting-overlay">
         <div class="starting-panel">
@@ -394,7 +413,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
 import {
   ArrowDownOutlined,
@@ -495,6 +514,10 @@ const selectedListOpen = ref(false)
 const startingGroupName = ref('')
 const batchStarting = ref(false)
 const activeStartCount = ref(0)
+const checkingStartDraft = ref(false)
+const startIntentPending = ref(false)
+const startDraftName = ref('')
+let startDraftResolver
 
 const rowDrag = reactive({ name: '', overName: '' })
 const collectionSaving = ref(false)
@@ -540,7 +563,7 @@ const createDialog = reactive({
 const groupMap = computed(() => new Map(groups.value.map(group => [group.name, group])))
 const categoryMap = computed(() => new Map(categories.value.map(category => [category.id, category])))
 const selectedSet = computed(() => new Set(selectedNames.value))
-const isStarting = computed(() => Boolean(startingGroupName.value) || batchStarting.value)
+const isStarting = computed(() => startIntentPending.value || checkingStartDraft.value || Boolean(startingGroupName.value) || batchStarting.value)
 
 const decoratedCategories = computed(() => categories.value.map(category => {
   const validCount = category.members.filter(member => groupMap.value.has(member.groupName)).length
@@ -813,41 +836,88 @@ const saveSortMode = async value => {
   }
 }
 
+// 取消（包括关闭和 Esc）只结束当前启动意图，不修改草稿。
+const resolveStartDraft = choice => {
+  startDraftName.value = ''
+  const resolve = startDraftResolver
+  startDraftResolver = undefined
+  resolve?.(choice)
+}
+
+const checkStartDraft = async names => {
+  const editingName = detail.detailGroupName.value
+  if (!names.includes(editingName)) return true
+  if (detail.detailSaving.value) {
+    message.info('当前配置组正在保存，请稍候再启动')
+    return false
+  }
+  if (!detail.detailDirty.value) return true
+
+  checkingStartDraft.value = true
+  try {
+    const choice = await new Promise(resolve => {
+      startDraftResolver = resolve
+      startDraftName.value = editingName
+    })
+    if (choice === 'saved') return true
+    if (choice !== 'save' || detail.detailGroupName.value !== editingName) return false
+    if (!(await detail.saveProjectDetail())) return false
+    if (detail.detailDirty.value) {
+      message.warning('保存期间有新修改，草稿已保留，本次未启动')
+      return false
+    }
+    return true
+  } finally {
+    checkingStartDraft.value = false
+  }
+}
+
 const startOneGroup = async group => {
   if (isStarting.value || group?.readError) return
-  startingGroupName.value = group.name
-  const toastKey = 'workspace-start-one'
-  message.loading({ content: `正在启动「${group.name}」...`, key: toastKey, duration: 0 })
+  startIntentPending.value = true
   try {
-    const response = await apiMethods.startGroups([group.name])
-    if (response?.status === 'error') throw new Error(response.message || '启动失败')
-    group.lastStartedAt = new Date().toISOString()
-    message.success({ content: `已启动「${group.name}」`, key: toastKey, duration: 3 })
-    await loadWorkspace({ silent: true, skipMigration: true })
-  } catch (error) {
-    message.error({ content: error?.msg || error?.message || error?.error || '启动失败', key: toastKey, duration: 5 })
+    if (!(await checkStartDraft([group.name]))) return
+    startingGroupName.value = group.name
+    const toastKey = 'workspace-start-one'
+    message.loading({ content: `正在启动「${group.name}」...`, key: toastKey, duration: 0 })
+    try {
+      const response = await apiMethods.startGroups([group.name])
+      if (response?.status === 'error') throw new Error(response.message || '启动失败')
+      group.lastStartedAt = new Date().toISOString()
+      message.success({ content: `已启动「${group.name}」`, key: toastKey, duration: 3 })
+      await loadWorkspace({ silent: true, skipMigration: true })
+    } catch (error) {
+      message.error({ content: error?.msg || error?.message || error?.error || '启动失败', key: toastKey, duration: 5 })
+    } finally {
+      startingGroupName.value = ''
+    }
   } finally {
-    startingGroupName.value = ''
+    startIntentPending.value = false
   }
 }
 
 const startGroupNames = async (names, successText) => {
   const validNames = names.filter(name => groupMap.value.has(name))
   if (validNames.length === 0 || isStarting.value) return false
-  batchStarting.value = true
-  activeStartCount.value = validNames.length
+  startIntentPending.value = true
   try {
-    const response = await apiMethods.startGroups(validNames)
-    if (response?.status === 'error') throw new Error(response.message || '启动失败')
-    message.success(successText || `已启动 ${validNames.length} 个配置组`)
-    await loadWorkspace({ silent: true, skipMigration: true })
-    return true
-  } catch (error) {
-    message.error(error?.message || '批量启动失败')
-    return false
+    if (!(await checkStartDraft(validNames))) return false
+    batchStarting.value = true
+    activeStartCount.value = validNames.length
+    try {
+      const response = await apiMethods.startGroups(validNames)
+      if (response?.status === 'error') throw new Error(response.message || '启动失败')
+      message.success(successText || `已启动 ${validNames.length} 个配置组`)
+      await loadWorkspace({ silent: true, skipMigration: true })
+      return true
+    } catch (error) {
+      message.error(error?.message || '批量启动失败')
+      return false
+    }
   } finally {
     batchStarting.value = false
     activeStartCount.value = 0
+    startIntentPending.value = false
   }
 }
 
@@ -1103,6 +1173,9 @@ const moveVisibleGroup = async (name, direction) => {
   }
 }
 
+// 站内导航复用组切换时的离开确认；决定启动版本期间先留在工作台。
+onBeforeRouteLeave(() => !checkingStartDraft.value && detail.confirmDiscardDetail())
+
 onMounted(() => {
   // 挂载后同步实际窗口尺寸，并在卸载时释放监听。
   updateViewport()
@@ -1111,6 +1184,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  resolveStartDraft('cancel')
   window.removeEventListener('resize', updateViewport)
 })
 </script>

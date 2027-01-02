@@ -2,7 +2,7 @@
 // 配置组详情与项目/组设置编辑逻辑，同时服务于主从工作台右侧编辑区和共享详情弹窗。
 // 统一使用后端 projectSequence 编排语义进行项目增删改排序，并消费 flowresource 完整脚本参数元数据。
 
-import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { message, Modal } from 'ant-design-vue'
 import { apiMethods } from '@/utils/api'
 import { mapToTreeNodes, getTopLevelFolderKeys } from './useListGroupsDetail.helpers.mjs'
@@ -77,10 +77,13 @@ export const useListGroupsDetail = (deps = {}) => {
   const detailConfigErrors = ref({})
   const detailConflict = ref(false)
   const originalProjectsSnapshot = ref('[]')
-  const detailDirty = computed(() => (
-    serializeProjectsForCompare(projectDetails.value) !== originalProjectsSnapshot.value ||
-    JSON.stringify(groupConfigDraft.value) !== JSON.stringify(groupConfigOriginal.value)
-  ))
+  const projectDraftSnapshot = computed(() => serializeProjectsForCompare(projectDetails.value))
+  const groupDraftSnapshot = computed(() => JSON.stringify(groupConfigDraft.value))
+  const detailDirty = computed(() => projectDraftSnapshot.value !== originalProjectsSnapshot.value ||
+    groupDraftSnapshot.value !== JSON.stringify(groupConfigOriginal.value))
+  let detailEditVersion = 0
+  // 同步记录草稿变更，刷新返回时也能识别曾经发生过的编辑。
+  watch([projectDraftSnapshot, groupDraftSnapshot], () => { detailEditVersion += 1 }, { flush: 'sync' })
   let detailRequestSequence = 0
   let discardConfirmation = null
 
@@ -267,21 +270,28 @@ export const useListGroupsDetail = (deps = {}) => {
         okText: '放弃修改',
         cancelText: '继续编辑',
         okButtonProps: { danger: true },
-        onOk: () => resolve(true),
-        onCancel: () => resolve(false)
+        onOk: () => { resolve(true) },
+        onCancel: () => { resolve(false) }
       })
     }).finally(() => { discardConfirmation = null })
     return discardConfirmation
   }
 
-  const loadProjectDetail = async (groupName) => {
+  const loadProjectDetail = async (groupName, savedEditVersion) => {
+    const afterSave = savedEditVersion !== undefined
+    const canApply = () => groupName === detailGroupName.value &&
+      (!afterSave || (detailEditVersion === savedEditVersion && !detailDirty.value))
+    if (!canApply()) return false
     const requestSequence = ++detailRequestSequence
-    detailLoading.value = true
-    detailLoaded.value = false
-    detailError.value = ''
+    // 保存后的读取不切换到加载界面，也不在失败时清空现有详情。
+    if (!afterSave) {
+      detailLoading.value = true
+      detailLoaded.value = false
+      detailError.value = ''
+    }
     try {
       const res = await apiMethods.getGroupDetail(groupName)
-      if (requestSequence !== detailRequestSequence) return false
+      if (requestSequence !== detailRequestSequence || !canApply()) return false
       if (!res || res.status !== 'success') throw new Error(res?.msg || res?.error || '获取配置组详情失败')
       const rawProjects = Array.isArray(res.projects) ? res.projects : []
       projectDetails.value = rawProjects.map((proj, idx) => normalizeProjectRecord(proj, idx))
@@ -297,12 +307,16 @@ export const useListGroupsDetail = (deps = {}) => {
       folders.forEach(folder => { loadJsScriptSchema(folder) })
       return true
     } catch (error) {
-      if (requestSequence !== detailRequestSequence) return false
+      if (requestSequence !== detailRequestSequence || !canApply()) return false
+      if (afterSave) {
+        message.warning('配置已保存，详情刷新失败；当前编辑内容已保留。')
+        return false
+      }
       detailError.value = error?.error || error?.msg || error?.message || '获取配置组详情失败，请重试'
       message.error(detailError.value)
       return false
     } finally {
-      if (requestSequence === detailRequestSequence) detailLoading.value = false
+      if (!afterSave && requestSequence === detailRequestSequence) detailLoading.value = false
     }
   }
 
@@ -610,28 +624,50 @@ export const useListGroupsDetail = (deps = {}) => {
       return false
     }
     detailSaving.value = true
+    const requestSequence = detailRequestSequence
+    const groupName = detailGroupName.value
+    let refreshEditVersion
     try {
-      const projectsChanged = serializeProjectsForCompare(projectDetails.value) !== originalProjectsSnapshot.value
+      const submittedVersion = detailEditVersion
+      const projectsChanged = projectDraftSnapshot.value !== originalProjectsSnapshot.value
       const configPatch = buildGroupConfigPatch(groupConfigOriginal.value, groupConfigDraft.value)
+      const submittedConfig = cloneJson(groupConfigDraft.value)
+      const submittedProjects = projectsChanged ? cloneJson(projectDetails.value, []) : []
       const payload = {
-        groupName: detailGroupName.value,
+        groupName,
         revision: detailRevision.value,
-        ...(projectsChanged ? { projectSequence: buildProjectSequence() } : {}),
+        ...(projectsChanged ? { projectSequence: cloneJson(buildProjectSequence(), []) } : {}),
         ...(Object.keys(configPatch).length > 0 ? { config: configPatch } : {})
       }
       const res = await apiMethods.saveGroupFlow(payload)
+      if (requestSequence !== detailRequestSequence || groupName !== detailGroupName.value) return false
       if (!res || res.status !== 'success') {
         throw Object.assign(new Error(res?.msg || res?.error || '保存配置组失败'), res || {})
       }
       detailRevision.value = res.revision || detailRevision.value
       detailConflict.value = false
+      const editedDuringSave = detailEditVersion !== submittedVersion
+      // 磁盘按已提交顺序重新编号；只同步仍存在节点的来源下标，保留其新编辑和顺序。
+      if (projectsChanged) {
+        const savedPositions = new Map(submittedProjects.map((project, index) => {
+          Object.assign(project, payload.projectSequence[index].changes, { _sourceIndex: index, index: index + 1 })
+          return [project._uid, index]
+        }))
+        for (const project of projectDetails.value) {
+          project._sourceIndex = savedPositions.get(project._uid) ?? null
+          if (project._sourceIndex !== null) project.index = project._sourceIndex + 1
+        }
+        originalProjectsSnapshot.value = serializeProjectsForCompare(submittedProjects)
+      }
+      groupConfigOriginal.value = submittedConfig
       message.success('已保存；在 BetterGI 中重新进入调度器可刷新配置')
-      await loadProjectDetail(detailGroupName.value)
+      if (!editedDuringSave && !detailDirty.value) refreshEditVersion = detailEditVersion
       if (typeof deps.onSaved === 'function') {
-        deps.onSaved(detailGroupName.value)
+        deps.onSaved(groupName)
       }
       return true
     } catch (error) {
+      if (requestSequence !== detailRequestSequence || groupName !== detailGroupName.value) return false
       if (error?.statusCode === 409 || error?.status === 409 || error?.code === 'GROUP_CONFIG_CONFLICT' || error?.errorCode === 'GROUP_CONFIG_CONFLICT') {
         detailConflict.value = true
         message.error('配置组已被其他操作修改，当前草稿已保留。请重新加载最新配置后再保存。')
@@ -643,11 +679,21 @@ export const useListGroupsDetail = (deps = {}) => {
       return false
     } finally {
       detailSaving.value = false
+      // 保存完成立即恢复编辑；后台读回仅在此版本的草稿仍干净时才应用。
+      if (refreshEditVersion !== undefined) void loadProjectDetail(groupName, refreshEditVersion)
     }
   }
 
+  // 浏览器刷新与关闭共用现有草稿状态；路由守卫由工作台注册。
+  const beforeUnload = event => {
+    if (!detailDirty.value && !detailSaving.value) return
+    event.preventDefault()
+    event.returnValue = ''
+  }
+  onMounted(() => window.addEventListener('beforeunload', beforeUnload))
   onBeforeUnmount(() => {
     detailRequestSequence += 1
+    window.removeEventListener('beforeunload', beforeUnload)
     if (pathingSearchTimer) clearTimeout(pathingSearchTimer)
   })
 
@@ -690,6 +736,7 @@ export const useListGroupsDetail = (deps = {}) => {
     checkedPathingRoutes,
     pathingTreeData,
     activePathingExpandedKeys,
+    confirmDiscardDetail,
     openProjectDetail,
     reloadProjectDetail,
     closeProjectDetail,

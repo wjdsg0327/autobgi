@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { message } from 'ant-design-vue'
 import { markDesktopEntry } from '../utils/openRemoteDesktop'
 
 const routerHistory = createWebHistory()
@@ -92,18 +93,24 @@ const isRDPFeatureEnabled = async () => {
 
 // 路由守卫 - 检查认证状态和功能开关
 router.beforeEach(async (to, from, next) => {
-  const token = localStorage.getItem('aBgiToken')
+  let token = null
+  try {
+    token = localStorage.getItem('aBgiToken')
+  } catch (_) {
+    // 存储不可用时按未登录处理。
+  }
   const requiresAuth = to.meta.requiresAuth
 
   // 如果路由需要认证但没有token，重定向到登录页
   if (requiresAuth && !token) {
-    next('/login')
+    next({ path: '/login', query: to.fullPath && to.fullPath !== '/' && to.path !== '/login' ? { redirect: to.fullPath } : undefined })
   }
   // 如果已登录且尝试访问登录页，重定向到首页
   else if (to.path === '/login' && token) {
     next('/')
   }
   else if (to.meta.requiresRDP && !(await isRDPFeatureEnabled())) {
+    message.warning('内置 RDP 远控未启用，请先在 ABGI 设置中开启')
     next('/')
   }
   // 其他情况正常导航

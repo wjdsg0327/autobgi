@@ -10,6 +10,7 @@
             :key="currentImage" 
             :src="currentImage" 
             class="carousel-img"
+            @error="handleHomeImageError"
             decoding="async"
             alt="Character"
           />
@@ -31,6 +32,7 @@
                 :src="slide.src"
                 :loading="slide.index === headerCurrentImageIndex ? 'eager' : 'lazy'"
                 :fetchpriority="slide.index === headerCurrentImageIndex ? 'high' : 'low'"
+                @error="handleHomeImageError"
                 decoding="async"
                 alt="Header BG"
               >
@@ -67,7 +69,8 @@
             <span class="progress-count">{{ statusProgressLabel }}</span>
             <span class="progress-percent">{{ statusProgressPercent }}%</span>
           </div>
-          <div class="chunk-progress" :aria-label="`运行进度 ${statusProgressPercent}%`">
+          <!-- 保留二十格视觉进度，同时向辅助设备提供数值。 -->
+          <div class="chunk-progress" role="progressbar" :aria-valuenow="Math.round(statusProgressPercent)" aria-valuemin="0" aria-valuemax="100" :aria-label="`运行进度 ${statusProgressPercent}%`">
             <span
               v-for="index in 20"
               :key="index"
@@ -79,14 +82,14 @@
           <div class="monitor-meta">
             <div class="meta-item group-name">
               <span class="meta-label">配置组</span>
-              <span class="meta-value">{{ statusData.group }}</span>
+              <span class="meta-value">{{ displayGroupText }}</span>
               <div class="ExpectedToEnd">
                 <pre>{{ formattedExpectedToEnd }}</pre>
               </div>
             </div>
             <div class="meta-item">
               <span class="meta-label">状态</span>
-              <span class="meta-value status-pill" :class="runningStateClass">{{ statusData.running }}</span>
+              <span class="meta-value status-pill" :class="runningStateClass">{{ displayRunningText }}</span>
             </div>
             <div class="meta-item">
               <span class="meta-label">路线</span>
@@ -114,6 +117,8 @@
             <input type="checkbox" aria-labelledby="home-bg-transparent-label" v-model="bgTransparent" @change="onBgTransparentChange">
             <span class="section-switch-slider"></span>
           </label>
+          <!-- 快搜独立于分类展开设置，不改变原有面板状态。 -->
+          <button type="button" class="quick-search-trigger" aria-haspopup="dialog" :aria-expanded="quickSearchOpen" @click="openQuickSearch">🔍 搜索</button>
         </div>
 
         <div class="button-group glass-panel common-menu-panel">
@@ -133,6 +138,10 @@
               draggable="true"
               @click="handleMenuClick(btn)"
               @contextmenu.prevent="openMenuContextMenu($event, btn)"
+              @touchstart.passive="startMenuLongPress($event, btn)"
+              @touchmove.passive="moveMenuLongPress"
+              @touchend="endMenuLongPress"
+              @touchcancel="endMenuLongPress"
               @dragstart="handleFavoriteDragStart($event, btn)"
               @dragenter.prevent="handleFavoriteDragEnter(btn)"
               @dragover.prevent="handleFavoriteDragOver(btn)"
@@ -164,7 +173,8 @@
         <!-- 电脑端双列 Bento 网格容器 -->
         <div class="category-grid">
           <div class="button-group glass-panel">
-            <div class="group-title-row collapsible-title" @click="toggleMenuSection('realtime')">
+            <!-- 分类标题只增加键盘语义，保留原有布局与点击行为。 -->
+            <div class="group-title-row collapsible-title collapsible-header" role="button" tabindex="0" :aria-expanded="!sectionCollapsed.realtime" @keydown.enter.prevent="toggleMenuSection('realtime')" @keydown.space.prevent="toggleMenuSection('realtime')" @click="toggleMenuSection('realtime')">
               <h2 class="group-title">🔍 实时监测</h2>
               <span class="collapse-indicator">{{ sectionCollapsed.realtime ? '展开' : '收起' }}</span>
             </div>
@@ -175,6 +185,10 @@
                 class="menu-button"
                 @click="handleMenuClick(btn)"
                 @contextmenu.prevent="openMenuContextMenu($event, btn)"
+                @touchstart.passive="startMenuLongPress($event, btn)"
+                @touchmove.passive="moveMenuLongPress"
+                @touchend="endMenuLongPress"
+                @touchcancel="endMenuLongPress"
               >
                 {{ btn.text }}
               </button>
@@ -182,7 +196,7 @@
           </div>
           
           <div class="button-group glass-panel">
-            <div class="group-title-row collapsible-title" @click="toggleMenuSection('analysis')">
+            <div class="group-title-row collapsible-title collapsible-header" role="button" tabindex="0" :aria-expanded="!sectionCollapsed.analysis" @keydown.enter.prevent="toggleMenuSection('analysis')" @keydown.space.prevent="toggleMenuSection('analysis')" @click="toggleMenuSection('analysis')">
               <h2 class="group-title">📊 数据分析</h2>
               <span class="collapse-indicator">{{ sectionCollapsed.analysis ? '展开' : '收起' }}</span>
             </div>
@@ -193,6 +207,10 @@
                   class="menu-button"
                   @click="handleMenuClick(btn)"
                   @contextmenu.prevent="openMenuContextMenu($event, btn)"
+                  @touchstart.passive="startMenuLongPress($event, btn)"
+                  @touchmove.passive="moveMenuLongPress"
+                  @touchend="endMenuLongPress"
+                  @touchcancel="endMenuLongPress"
               >
                   {{ btn.text }}
               </button>
@@ -200,7 +218,7 @@
           </div>
 
           <div class="button-group glass-panel">
-            <div class="group-title-row collapsible-title" @click="toggleMenuSection('automation')">
+            <div class="group-title-row collapsible-title collapsible-header" role="button" tabindex="0" :aria-expanded="!sectionCollapsed.automation" @keydown.enter.prevent="toggleMenuSection('automation')" @keydown.space.prevent="toggleMenuSection('automation')" @click="toggleMenuSection('automation')">
               <h2 class="group-title">🚀 自动化控制</h2>
               <span class="collapse-indicator">{{ sectionCollapsed.automation ? '展开' : '收起' }}</span>
             </div>
@@ -211,6 +229,10 @@
                   class="menu-button"
                   @click="handleMenuClick(btn)"
                   @contextmenu.prevent="openMenuContextMenu($event, btn)"
+                  @touchstart.passive="startMenuLongPress($event, btn)"
+                  @touchmove.passive="moveMenuLongPress"
+                  @touchend="endMenuLongPress"
+                  @touchcancel="endMenuLongPress"
               >
                   {{ btn.text }}
               </button>
@@ -218,7 +240,7 @@
           </div>
 
           <div class="button-group glass-panel">
-            <div class="group-title-row collapsible-title" @click="toggleMenuSection('command')">
+            <div class="group-title-row collapsible-title collapsible-header" role="button" tabindex="0" :aria-expanded="!sectionCollapsed.command" @keydown.enter.prevent="toggleMenuSection('command')" @keydown.space.prevent="toggleMenuSection('command')" @click="toggleMenuSection('command')">
               <h2 class="group-title">🧭 提瓦特指挥所</h2>
               <span class="collapse-indicator">{{ sectionCollapsed.command ? '展开' : '收起' }}</span>
             </div>
@@ -229,6 +251,10 @@
                   class="menu-button"
                   @click="handleMenuClick(btn)"
                   @contextmenu.prevent="openMenuContextMenu($event, btn)"
+                  @touchstart.passive="startMenuLongPress($event, btn)"
+                  @touchmove.passive="moveMenuLongPress"
+                  @touchend="endMenuLongPress"
+                  @touchcancel="endMenuLongPress"
               >
                   {{ btn.text }}
               </button>
@@ -237,6 +263,27 @@
         </div>
 
       </div>
+    </div>
+
+    <!-- 页内轻量快搜浮层，与所有原有弹窗并存。 -->
+    <div v-if="quickSearchOpen" class="quick-search-mask" @click.self="closeQuickSearch">
+      <section ref="quickSearchDialog" class="quick-search-dialog" role="dialog" aria-modal="true" aria-labelledby="home-quick-search-title" @keydown.tab="trapQuickSearchFocus">
+        <div class="quick-search-heading">
+          <h2 id="home-quick-search-title">🔍 菜单快搜</h2>
+          <button type="button" class="quick-search-close" aria-label="关闭搜索" @click="closeQuickSearch">✕</button>
+        </div>
+        <input ref="quickSearchInput" v-model="quickSearchQuery" class="quick-search-input" type="search" aria-label="搜索菜单名称、分组或俗称" placeholder="搜索菜单、分组，或输入日志 / 定时 / 抽卡…" @keydown.enter.prevent="selectQuickSearchResult(quickSearchResults[0])">
+        <div class="quick-search-results" aria-label="搜索结果">
+          <div v-for="btn in quickSearchResults" :key="btn.key" class="quick-search-result">
+            <button type="button" class="quick-search-result-main" @click="selectQuickSearchResult(btn)">
+              <span>{{ btn.text }}</span><small>{{ btn.groupTitle }}</small>
+            </button>
+            <button type="button" class="quick-search-star" :class="{ 'is-pinned': isFavoriteMenu(btn.key) }" :aria-label="`${isFavoriteMenu(btn.key) ? '取消置顶' : '置顶'}${btn.text}`" :aria-pressed="isFavoriteMenu(btn.key)" :disabled="menuContext.loading" @click.stop="toggleFavoriteMenu(btn)">{{ isFavoriteMenu(btn.key) ? '★' : '☆' }}</button>
+          </div>
+          <p v-if="!quickSearchResults.length" class="quick-search-empty" role="status">没有找到匹配的菜单</p>
+        </div>
+        <div class="quick-search-hint">/ 快速唤起 · Enter 打开首项 · Esc 关闭</div>
+      </section>
     </div>
 
     <div
@@ -323,7 +370,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onUnmounted, computed, defineAsyncComponent } from 'vue'
+import { ref, reactive, onMounted, onUnmounted, computed, defineAsyncComponent, nextTick } from 'vue'
 import { message, Modal } from 'ant-design-vue'
 import { useRouter } from 'vue-router'
 // 假设这里有您的API工具，如果报错请保留您原来的引入方式
@@ -351,6 +398,14 @@ const HomeSupportModals = defineAsyncComponent(() => import('@/components/home/H
 const HomeMediaModals = defineAsyncComponent(() => import('@/components/home/HomeMediaModals.vue'))
 
 const router = useRouter()
+
+// 本地存储被浏览器禁用或配额耗尽时，仍允许首页及开关正常工作。
+const readHomeStorage = (key) => {
+  try { return localStorage.getItem(key) } catch { return null }
+}
+const writeHomeStorage = (key, value) => {
+  try { localStorage.setItem(key, value) } catch { /* 仅忽略持久化失败，保留当前界面状态。 */ }
+}
 
 // --- 移动端检测 ---
 const isMobile = ref(window.innerWidth <= 576)
@@ -420,7 +475,7 @@ const imagePosition = ref({ x: 0, y: 0 })
 
 const refreshLocalScreenshot = () => {
   const ts = Date.now()
-  const token = localStorage.getItem('aBgiToken') || ''
+  const token = readHomeStorage('aBgiToken') || ''
   screenshotModal.url = `/api/aBgiJt?t=${ts}&tk=${token}`
 }
 
@@ -923,12 +978,22 @@ const headerCarouselImages = ref([])
 const headerCurrentImageIndex = ref(0)
 let headerCarouselInterval = null
 let carouselInterval = null
-let statusInterval = null
+// 状态请求与动效共用生命周期标识，卸载后禁止异步回调重启任务。
+let homeActive = false
+let statusTimeout = null
+let statusInFlight = false
+let statusRequestGeneration = 0
+let statusRefreshPending = false
 let statusClockInterval = null
+let carouselDueAt = 0
+let carouselRemaining = 10000
+let headerCarouselDueAt = 0
+let headerCarouselRemaining = 6000
 let petals = []
 let animationId = null
 const isUniappReady = ref(false)
 let cleanupSakuraAnimation = null
+let resumeSakuraAnimation = null
 let cancelDeferredMountTasks = null
 
 const currentImage = computed(() => {
@@ -941,6 +1006,26 @@ const currentImage = computed(() => {
 const visibleHeaderSlides = computed(() => (
   buildPriorityCarouselWindow(headerCarouselImages.value, headerCurrentImageIndex.value, 1)
 ))
+
+// 中文注释：同步剔除横幅和侧栏中的失效地址，列表为空时由现有背景自然显示。
+const handleHomeImageError = event => {
+  const image = event?.currentTarget
+  const failedUrl = image?.getAttribute('src') || image?.currentSrc
+  image?.removeAttribute('src')
+  if (!failedUrl) return
+  carouselImages.value = carouselImages.value.filter(url => url !== failedUrl)
+  headerCarouselImages.value = headerCarouselImages.value.filter(url => url !== failedUrl)
+  currentImageIndex.value = carouselImages.value.length ? currentImageIndex.value % carouselImages.value.length : 0
+  headerCurrentImageIndex.value = headerCarouselImages.value.length ? headerCurrentImageIndex.value % headerCarouselImages.value.length : 0
+  if (!carouselImages.value.length && carouselInterval !== null) {
+    clearTimeout(carouselInterval)
+    carouselInterval = null
+  }
+  if (!headerCarouselImages.value.length && headerCarouselInterval !== null) {
+    clearTimeout(headerCarouselInterval)
+    headerCarouselInterval = null
+  }
+}
 
 // --- 状态数据 ---
 const statusData = reactive({
@@ -1052,7 +1137,33 @@ const statusProgressLabel = computed(() => {
 
 const activeProgressChunks = computed(() => getActiveProgressChunks(statusProgressPercent.value))
 
+// 将后端布尔状态与完成标记转换为稳定的人类可读文案。
+const displayRunningText = computed(() => {
+  if (statusData.running === true) return '运行中'
+  if (hasRuntimeCompleted({ group: statusData.group, progress: statusData.progress })) return '已完成'
+  const running = String(statusData.running ?? '').toLowerCase()
+  if (running.includes('异常') || running.includes('失败') || running.includes('error')) return '异常'
+  return running === '...' ? '加载中' : '空闲中'
+})
+
+// 数组和 JSON 数组统一去除空项，不将空配置组显示为方括号。
+const displayGroupText = computed(() => {
+  const group = statusData.group
+  if (group == null || (typeof group === 'string' && !group.trim())) return '暂无运行配置组'
+  let items = group
+  if (typeof group === 'string' && group.trim().startsWith('[')) {
+    try { items = JSON.parse(group) } catch { return group }
+  }
+  if (Array.isArray(items)) {
+    return items.map(item => String(item ?? '').trim()).filter(Boolean).join(' / ') || '暂无运行配置组'
+  }
+  return group
+})
+
+// 优先识别原生布尔运行态及完成标记，兼容原有字符串状态。
 const runningStateClass = computed(() => {
+  if (statusData.running === true) return 'is-running'
+  if (hasRuntimeCompleted({ group: statusData.group, progress: statusData.progress })) return 'is-complete'
   const running = String(statusData.running || '').toLowerCase()
   if (running.includes('运行') || running.includes('running') || running.includes('执行')) return 'is-running'
   if (running.includes('完成') || running.includes('complete') || running.includes('success')) return 'is-complete'
@@ -1120,7 +1231,7 @@ const handleUploadBgiOk = async () => {
   xhr.addEventListener('error', () => { uploadBgiModal.loading = false; message.error('网络错误') })
   
   try {
-    const token = localStorage.getItem('aBgiToken')
+    const token = readHomeStorage('aBgiToken')
     xhr.open('POST', '/api/UpdateBgi/Upload')
     if (token) xhr.setRequestHeader('Authorization', token)
     xhr.send(formData)
@@ -1247,7 +1358,7 @@ const favoriteDrag = reactive({
   overKey: ''
 })
 const SECTION_EXPANDED_KEY = 'home-section-default-expanded'
-const sectionDefaultExpanded = ref(localStorage.getItem(SECTION_EXPANDED_KEY) === 'true')
+const sectionDefaultExpanded = ref(readHomeStorage(SECTION_EXPANDED_KEY) === 'true')
 const sectionCollapsed = reactive({
   realtime: !sectionDefaultExpanded.value,
   analysis: !sectionDefaultExpanded.value,
@@ -1256,17 +1367,17 @@ const sectionCollapsed = reactive({
 })
 
 const onSectionToggleChange = () => {
-  localStorage.setItem(SECTION_EXPANDED_KEY, String(sectionDefaultExpanded.value))
+  writeHomeStorage(SECTION_EXPANDED_KEY, String(sectionDefaultExpanded.value))
   Object.keys(sectionCollapsed).forEach((key) => {
     sectionCollapsed[key] = !sectionDefaultExpanded.value
   })
 }
 
 const BG_TRANSPARENT_KEY = 'home-bg-transparent'
-const bgTransparent = ref(localStorage.getItem(BG_TRANSPARENT_KEY) === 'true')
+const bgTransparent = ref(readHomeStorage(BG_TRANSPARENT_KEY) === 'true')
 
 const onBgTransparentChange = () => {
-  localStorage.setItem(BG_TRANSPARENT_KEY, String(bgTransparent.value))
+  writeHomeStorage(BG_TRANSPARENT_KEY, String(bgTransparent.value))
 }
 
 const toggleMenuSection = (sectionKey) => {
@@ -1288,6 +1399,48 @@ const openMenuContextMenu = (event, menu) => {
   menuContext.loading = false
   menuContext.x = Math.max(padding, Math.min(event.clientX, window.innerWidth - popupWidth - padding))
   menuContext.y = Math.max(padding, Math.min(event.clientY, window.innerHeight - popupHeight - padding))
+}
+
+// 触屏长按只复用原右键菜单；滚动、结束或多指触控立即取消计时。
+let menuLongPressTimer = null
+let menuTouchOrigin = null
+let suppressMenuClickUntil = 0
+const cancelMenuLongPress = () => {
+  if (menuLongPressTimer !== null) clearTimeout(menuLongPressTimer)
+  menuLongPressTimer = null
+  menuTouchOrigin = null
+}
+const startMenuLongPress = (event, menu) => {
+  cancelMenuLongPress()
+  suppressMenuClickUntil = 0
+  if (event.touches.length !== 1) return
+  const { clientX, clientY } = event.touches[0]
+  menuTouchOrigin = { clientX, clientY }
+  menuLongPressTimer = setTimeout(() => {
+    menuLongPressTimer = null
+    suppressMenuClickUntil = Infinity
+    openMenuContextMenu({ clientX, clientY }, menu)
+  }, 480)
+}
+const moveMenuLongPress = (event) => {
+  const touch = event.touches[0]
+  if (!menuTouchOrigin) return
+  if (event.touches.length !== 1 || Math.hypot(touch.clientX - menuTouchOrigin.clientX, touch.clientY - menuTouchOrigin.clientY) > 10) {
+    endMenuLongPress()
+  }
+}
+const endMenuLongPress = () => {
+  cancelMenuLongPress()
+  if (suppressMenuClickUntil === Infinity) suppressMenuClickUntil = Date.now() + 800
+}
+// 在捕获阶段吞掉长按后的那一次合成点击，避免跳转或误关刚打开的菜单。
+const swallowMenuLongPressClick = (event) => {
+  if (!suppressMenuClickUntil || event.detail === 0) return
+  const shouldSuppress = Date.now() <= suppressMenuClickUntil
+  suppressMenuClickUntil = 0
+  if (!shouldSuppress) return
+  event.preventDefault()
+  event.stopImmediatePropagation()
 }
 
 const isFavoriteMenu = (menuKey) => favoriteMenuKeys.value.includes(menuKey)
@@ -1323,6 +1476,7 @@ const moveFavoriteMenuKey = (menuKeys, fromKey, toKey) => {
 
 const handleFavoriteDragStart = (event, menu) => {
   if (!menu?.key) return
+  cancelMenuLongPress() // 原生拖拽启动时不再额外触发触屏长按菜单。
   closeMenuContextMenu()
   favoriteDrag.draggingKey = menu.key
   favoriteDrag.overKey = menu.key
@@ -1446,6 +1600,86 @@ const allMenuMap = computed(() => {
   })
   return map
 })
+
+// 快搜始终从当前可见菜单映射生成，自动继承 Maa 开关及原有动作。
+const quickSearchOpen = ref(false)
+const quickSearchQuery = ref('')
+const quickSearchInput = ref(null)
+const quickSearchDialog = ref(null)
+let quickSearchPreviousFocus = null
+const quickSearchAliases = {
+  'realtime-desktop': '桌面 截图 远控 远程控制',
+  'realtime-screen-share': '远控 远程控制 屏幕',
+  'analysis-log-analysis': '日志 分析',
+  'analysis-bag-statistics': '背包 统计',
+  'automation-one-long': '一条龙 启动 运行 配置',
+  'automation-one-remote': '远控 远程控制 远程桌面 rdp',
+  'automation-session-actions': '定时 计划 预定',
+  'automation-list-groups': '配置 配置组 调度',
+  'automation-task-cron': '定时 计划 cron',
+  'automation-new-js-names': '脚本 js',
+  'automation-script-management': '脚本 管理 工坊',
+  'automation-bgi-flow': '脚本 流程 编排 配置',
+  'command-gacha-log': '抽卡 祈愿',
+  'command-config': '配置 设置',
+  'command-bgi-config': '配置 设置 一条龙'
+}
+const quickSearchResults = computed(() => {
+  const terms = quickSearchQuery.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  return [...allMenuMap.value.values()].filter(btn => {
+    const haystack = `${btn.text} ${btn.groupTitle} ${quickSearchAliases[btn.key] || ''}`.toLowerCase()
+    return terms.every(term => haystack.includes(term))
+  })
+})
+const openQuickSearch = async () => {
+  if (quickSearchOpen.value) return
+  closeMenuContextMenu()
+  quickSearchPreviousFocus = document.activeElement
+  quickSearchQuery.value = ''
+  quickSearchOpen.value = true
+  await nextTick()
+  quickSearchInput.value?.focus()
+}
+const closeQuickSearch = () => {
+  quickSearchOpen.value = false
+  if (quickSearchPreviousFocus?.isConnected) quickSearchPreviousFocus.focus()
+  quickSearchPreviousFocus = null
+}
+const selectQuickSearchResult = (btn) => {
+  if (!btn) return
+  closeQuickSearch()
+  handleMenuClick(btn)
+}
+// 键盘仅在非编辑状态唤起快搜，不拦截现有弹窗中的输入与快捷键。
+const handleQuickSearchKeyDown = (event) => {
+  if (quickSearchOpen.value) {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      closeQuickSearch()
+    }
+    return
+  }
+  const target = event.target
+  const isEditing = target instanceof Element && (target.closest('input, textarea, select, [role="textbox"]') || target.isContentEditable)
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || isEditing) return
+  if (showSupportModals.value || showMediaModals.value || genshinUpdateOpen.value || document.querySelector('.ant-modal-wrap:not([style*="display: none"])')) return
+  event.preventDefault()
+  openQuickSearch()
+}
+// 焦点只在搜索弹窗内循环，关闭后交还唤起它的按钮。
+const trapQuickSearchFocus = (event) => {
+  const controls = quickSearchDialog.value?.querySelectorAll('button:not(:disabled), input')
+  if (!controls?.length) return
+  const first = controls[0]
+  const last = controls[controls.length - 1]
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault()
+    last.focus()
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault()
+    first.focus()
+  }
+}
 
 const favoriteMenus = computed(() => {
   return favoriteMenuKeys.value
@@ -1774,36 +2008,84 @@ class Petal {
 // --- 初始化与生命周期 ---
 const initSakuraAnimation = () => {
     const canvas = animeCanvas.value
-    if (!canvas) return
+    if (!canvas || !homeActive) return
     const ctx = canvas.getContext('2d')
+    if (!ctx) return
     const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight }
     resize()
     window.addEventListener('resize', resize)
     petals = Array.from({ length: 40 }, () => new Petal(canvas))
+    // 暂停仅取消下一帧，不重建花瓣，前台恢复时沿用原坐标。
     const animate = () => {
+        animationId = null
+        if (!homeActive || document.hidden) return
         ctx.clearRect(0, 0, canvas.width, canvas.height)
         petals.forEach(p => { p.update(); p.draw(ctx) })
         animationId = requestAnimationFrame(animate)
     }
-    animate()
-    return () => { window.removeEventListener('resize', resize); cancelAnimationFrame(animationId) }
+    resumeSakuraAnimation = () => {
+      if (homeActive && !document.hidden && animationId === null) animationId = requestAnimationFrame(animate)
+    }
+    resumeSakuraAnimation()
+    return () => {
+      window.removeEventListener('resize', resize)
+      if (animationId !== null) cancelAnimationFrame(animationId)
+      animationId = null
+      resumeSakuraAnimation = null
+    }
 }
 
+// 只在前一请求落定之后安排下一次轮询，隐藏和卸载均不保留定时器。
+const scheduleStatusRefresh = () => {
+    if (statusTimeout !== null) clearTimeout(statusTimeout)
+    statusTimeout = null
+    if (!homeActive || document.hidden || statusInFlight) return
+    statusTimeout = setTimeout(() => {
+      statusTimeout = null
+      refreshStatus()
+    }, 5000)
+}
+
+// 单飞锁合并同时触发的刷新；代次标识阻止后台旧响应和卸载后回写。
 const refreshStatus = async () => {
+    if (!homeActive || document.hidden) return
+    if (statusTimeout !== null) clearTimeout(statusTimeout)
+    statusTimeout = null
+    if (statusInFlight) {
+      statusRefreshPending = true
+      return
+    }
+    statusInFlight = true
+    statusRefreshPending = false
+    const generation = ++statusRequestGeneration
     try {
         const res = await apiMethods.getStatus()
+        if (!homeActive || document.hidden || generation !== statusRequestGeneration) return
         const sampledAt = Date.now()
         statusSampledAt.value = sampledAt
         statusNow.value = sampledAt
         Object.assign(statusData, res)
-    } catch(e) { console.error(e) }
+    } catch(e) {
+        if (homeActive && !document.hidden && generation === statusRequestGeneration) console.error(e)
+    } finally {
+        statusInFlight = false
+        if (homeActive && !document.hidden && statusRefreshPending) {
+          statusRefreshPending = false
+          refreshStatus()
+        } else {
+          scheduleStatusRefresh()
+        }
+    }
 }
 
 const loadHomeImages = async () => {
     try {
         const res = await fetch('/api/images')
         const data = await res.json()
-        const images = data.images || []
+        if (!homeActive) return // 图片请求晚到时不再修改已卸载组件或启动轮播。
+        const images = Array.isArray(data?.images)
+          ? data.images.filter(image => typeof image === 'string' && image.trim())
+          : []
         carouselImages.value = images
         headerCarouselImages.value = images
         if (images.length) {
@@ -1811,29 +2093,95 @@ const loadHomeImages = async () => {
           startHeaderCarousel()
         }
     } catch(e) {
-        const fallbackImages = ['/img/bd.jpg', '/img/ff.png']
-        carouselImages.value = fallbackImages
-        headerCarouselImages.value = fallbackImages
-        startCarousel()
-        startHeaderCarousel()
+        if (!homeActive) return // 请求失败的兜底路径也遵循生命周期。
+        // 中文注释：接口失败时保持空图列表，由页面原有渐变和毛玻璃背景承接。
+        carouselImages.value = []
+        headerCarouselImages.value = []
+        currentImageIndex.value = 0
+        headerCurrentImageIndex.value = 0
+        if (carouselInterval !== null) {
+          clearTimeout(carouselInterval)
+          carouselInterval = null
+        }
+        if (headerCarouselInterval !== null) {
+          clearTimeout(headerCarouselInterval)
+          headerCarouselInterval = null
+        }
     }
 }
 const startCarousel = () => {
-    if (carouselInterval) clearInterval(carouselInterval)
-    if (!carouselImages.value.length) return
-    carouselInterval = setInterval(() => {
+    // 恢复剩余等待时间，不在切回前台时立即跳图或重置索引。
+    if (!homeActive || document.hidden || carouselInterval !== null || !carouselImages.value.length) return
+    carouselDueAt = Date.now() + carouselRemaining
+    carouselInterval = setTimeout(() => {
+        carouselInterval = null
+        if (!homeActive || document.hidden) return
         currentImageIndex.value = (currentImageIndex.value + 1) % carouselImages.value.length
-    }, 10000)
+        carouselRemaining = 10000
+        startCarousel()
+    }, carouselRemaining)
 }
 const startHeaderCarousel = () => {
-    if (headerCarouselInterval) clearInterval(headerCarouselInterval)
-    if (!headerCarouselImages.value.length) return
-    headerCarouselInterval = setInterval(() => {
+    // 顶部横幅同样采用单份可暂停计时器，保持原六秒节奏。
+    if (!homeActive || document.hidden || headerCarouselInterval !== null || !headerCarouselImages.value.length) return
+    headerCarouselDueAt = Date.now() + headerCarouselRemaining
+    headerCarouselInterval = setTimeout(() => {
+        headerCarouselInterval = null
+        if (!homeActive || document.hidden) return
         headerCurrentImageIndex.value = (headerCurrentImageIndex.value + 1) % headerCarouselImages.value.length
-    }, 6000)
+        headerCarouselRemaining = 6000
+        startHeaderCarousel()
+    }, headerCarouselRemaining)
+}
+
+// 页面隐藏时保留花瓣、轮播索引和倒计时，只暂停调度。
+const pauseHomeEffects = () => {
+    if (animationId !== null) cancelAnimationFrame(animationId)
+    animationId = null
+    if (carouselInterval !== null) {
+      clearTimeout(carouselInterval)
+      carouselRemaining = Math.max(0, carouselDueAt - Date.now())
+      carouselInterval = null
+    }
+    if (headerCarouselInterval !== null) {
+      clearTimeout(headerCarouselInterval)
+      headerCarouselRemaining = Math.max(0, headerCarouselDueAt - Date.now())
+      headerCarouselInterval = null
+    }
+    if (statusTimeout !== null) clearTimeout(statusTimeout)
+    statusTimeout = null
+    if (statusClockInterval !== null) clearInterval(statusClockInterval)
+    statusClockInterval = null
+}
+
+// 可见性恢复只启动一份动效和时钟，并将前台刷新合并到单飞请求队列。
+const handleHomeVisibilityChange = () => {
+    if (!homeActive) return
+    if (document.hidden) {
+      statusRequestGeneration += 1
+      statusRefreshPending = false
+      endMenuLongPress()
+      suppressMenuClickUntil = 0
+      pauseHomeEffects()
+      return
+    }
+    resumeSakuraAnimation?.()
+    startCarousel()
+    startHeaderCarousel()
+    if (effectsReady.value) {
+      statusNow.value = Date.now()
+      if (statusClockInterval === null) {
+        statusClockInterval = setInterval(() => { statusNow.value = Date.now() }, 1000)
+      }
+      refreshStatus()
+    }
 }
 
 onMounted(() => {
+    homeActive = true
+    document.addEventListener('visibilitychange', handleHomeVisibilityChange)
+    window.addEventListener('keydown', handleQuickSearchKeyDown)
+    window.addEventListener('click', swallowMenuLongPressClick, true)
     const cleanupTasks = []
     const scheduleAfterFirstPaint = (task) => {
       let rafId = 0
@@ -1874,15 +2222,12 @@ onMounted(() => {
 
     scheduleAfterFirstPaint(() => {
       effectsReady.value = true
-      refreshStatus()
-      statusInterval = setInterval(refreshStatus, 5000)
-      statusClockInterval = setInterval(() => {
-        statusNow.value = Date.now()
-      }, 1000)
+      handleHomeVisibilityChange()
     })
 
     scheduleWhenIdle(async () => {
       await loadFeatureFlags()
+      if (!homeActive) return // 延迟任务等待期间卸载时不再启动后续请求。
       loadFavoriteMenus()
       loadHomeImages()
     }, 800)
@@ -1904,14 +2249,20 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  // 完整移除监听、长按、轮询和动效，作废所有未落定的状态响应。
+  homeActive = false
+  statusRequestGeneration += 1
+  statusRefreshPending = false
+  document.removeEventListener('visibilitychange', handleHomeVisibilityChange)
+  window.removeEventListener('keydown', handleQuickSearchKeyDown)
+  window.removeEventListener('click', swallowMenuLongPressClick, true)
+  cancelMenuLongPress()
+  suppressMenuClickUntil = 0
+  pauseHomeEffects()
   abgiRestartToken += 1
   window.removeEventListener('resize', handleResizeForMobile)
   if (cancelDeferredMountTasks) cancelDeferredMountTasks()
   if (cleanupSakuraAnimation) cleanupSakuraAnimation()
-  if (statusInterval) clearInterval(statusInterval)
-  if (statusClockInterval) clearInterval(statusClockInterval)
-  if (headerCarouselInterval) clearInterval(headerCarouselInterval)
-  if (carouselInterval) clearInterval(carouselInterval)
 })
 </script>
 
@@ -3008,12 +3359,113 @@ button:hover::after { left: 100%; }
 /* 菜单展开开关 */
 .section-toggle-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
   margin-bottom: 14px;
   padding-right: 4px;
 }
+
+/* 仅新增快搜的局部材质变量，沿用首页原有粉色胶囊与毛玻璃语言。 */
+.quick-search-trigger,
+.quick-search-mask {
+  --home-search-text: #d95d93;
+  --home-search-border: rgba(255, 153, 204, 0.55);
+  --home-search-fill: rgba(255, 244, 250, 0.88);
+  --home-search-soft: rgba(255, 204, 230, 0.2);
+}
+.quick-search-trigger {
+  padding: 4px 10px;
+  border: 1px solid var(--home-search-border);
+  border-radius: 999px;
+  background: var(--home-search-fill);
+  color: var(--home-search-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.quick-search-trigger:hover { background: var(--home-search-soft); }
+/* 浮层不进入主内容网格，不挤压或改动任何原面板。 */
+.quick-search-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(14vh, 100px) 16px 20px;
+  background: rgba(55, 25, 48, 0.16);
+}
+.quick-search-dialog {
+  box-sizing: border-box;
+  width: min(540px, 100%);
+  max-height: 76vh;
+  max-height: 76dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border: 1px solid var(--home-search-border);
+  border-radius: 22px;
+  background: var(--home-search-fill);
+  color: var(--home-search-text);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: 0 18px 48px rgba(100, 35, 75, 0.2);
+}
+.quick-search-heading,
+.quick-search-result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.quick-search-heading { justify-content: space-between; margin-bottom: 12px; }
+.quick-search-heading h2 { margin: 0; font-size: 17px; color: inherit; }
+.quick-search-input {
+  box-sizing: border-box;
+  width: 100%;
+  flex-shrink: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--home-search-border);
+  border-radius: 12px;
+  background: var(--home-search-soft);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+.quick-search-input::placeholder { color: inherit; opacity: 0.7; }
+.quick-search-results { min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-top: 10px; }
+.quick-search-result { border-radius: 12px; }
+.quick-search-result:hover { background: var(--home-search-soft); }
+.quick-search-result-main,
+.quick-search-star,
+.quick-search-close {
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.quick-search-result-main { flex: 1; min-width: 0; padding: 10px; text-align: left; }
+.quick-search-result-main span { display: block; font-size: 14px; overflow-wrap: anywhere; }
+.quick-search-result-main small { display: block; margin-top: 3px; font-size: 11px; opacity: 0.72; }
+.quick-search-star { flex-shrink: 0; width: 38px; height: 38px; font-size: 22px; }
+.quick-search-star.is-pinned { color: #c88418; }
+.quick-search-close { width: 32px; height: 32px; }
+.quick-search-empty { padding: 18px 0; text-align: center; font-size: 13px; }
+.quick-search-hint { margin-top: 12px; font-size: 11px; text-align: center; opacity: 0.72; }
+/* 保留原鼠标交互样式，仅在键盘导航时显示柔和焦点。 */
+.quick-search-trigger:focus-visible,
+.quick-search-dialog :is(button, input):focus-visible,
+.collapsible-header:focus-visible {
+  outline: 2px solid var(--abgi-accent-text, #ff80ab);
+  outline-offset: 3px;
+}
+/* 只禁用菜单的系统触摸呼出与选中文字，不阻止正常页面滚动。 */
+.menu-button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
 .section-toggle-label {
   font-size: 13px;
@@ -3240,13 +3692,31 @@ html[data-theme="dark"] .home-container .section-switch input:checked + .section
 }
 html[data-theme="dark"] .home-container .section-switch-slider::before { background: var(--abgi-text); }
 
+/* 快搜使用深海玻璃材质，覆盖通用按钮规则但不影响原有弹窗。 */
+html[data-theme="dark"] .home-container :is(.quick-search-trigger, .quick-search-mask) {
+  --home-search-text: var(--abgi-text, #dce8f5);
+  --home-search-border: rgba(148, 163, 184, 0.22);
+  --home-search-fill: rgba(15, 23, 36, 0.9);
+  --home-search-soft: rgba(96, 165, 250, 0.1);
+}
+html[data-theme="dark"] .home-container .quick-search-trigger {
+  background: var(--home-search-fill) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+html[data-theme="dark"] .home-container .quick-search-mask { background: rgba(2, 8, 23, 0.3); }
+html[data-theme="dark"] .home-container .quick-search-dialog {
+  box-shadow: var(--abgi-glass-highlight, inset 0 1px rgba(255, 255, 255, 0.06)), 0 18px 48px rgba(2, 8, 23, 0.35);
+}
+html[data-theme="dark"] .home-container .quick-search-star.is-pinned { color: #fbbf24 !important; }
+
 /* 减少透明或提高对比度时隐藏网格，所有导航、内容和浮层使用实体材质。 */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   html[data-theme="dark"] .home-container::before {
     display: none !important;
   }
-  html[data-theme="dark"] .home-container :is(.page-header, .glass-panel, .status-card, .common-menu-panel, .ExpectedToEnd, .menu-context-popup),
-  html[data-theme="dark"] .home-container:is(.bg-transparent, .effects-ready) :is(.page-header, .glass-panel, .status-card, .common-menu-panel, .ExpectedToEnd, .menu-context-popup) {
+  html[data-theme="dark"] .home-container :is(.page-header, .glass-panel, .status-card, .common-menu-panel, .ExpectedToEnd, .menu-context-popup, .quick-search-dialog),
+  html[data-theme="dark"] .home-container:is(.bg-transparent, .effects-ready) :is(.page-header, .glass-panel, .status-card, .common-menu-panel, .ExpectedToEnd, .menu-context-popup, .quick-search-dialog) {
     background: #0f1724 !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;

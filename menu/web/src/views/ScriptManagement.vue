@@ -240,7 +240,7 @@
         <!-- 手机端：美化卡片列表 -->
         <div v-else class="mobile-script-list">
           <a-spin :spinning="loading">
-            <div v-for="record in scripts" :key="record.id" class="mobile-script-item">
+              <div v-for="record in mobilePaginatedScripts" :key="record.id" class="mobile-script-item">
               <div class="mobile-item-top">
                 <span class="mobile-item-name">{{ record.nickname }}</span>
                 <a-tag :color="scriptTypeColor(record.path)" class="mobile-type-tag">
@@ -282,12 +282,13 @@
           </a-spin>
 
           <div v-if="scripts.length > 0" class="mobile-pagination-wrap">
-            <a-pagination
-                simple
-                :page-size="10"
-                :total="scripts.length"
-                class="mobile-pagination"
-            />
+             <a-pagination
+                 simple
+                 v-model:current="mobilePage"
+                 :page-size="mobilePageSize"
+                 :total="scripts.length"
+                 class="mobile-pagination"
+             />
           </div>
         </div>
 
@@ -518,7 +519,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import {
@@ -545,7 +546,12 @@ const runningId = ref(null)
 const formVisible = ref(false)
 const editingId = ref(null)
 const formRef = ref(null)
+// 中文注释：编辑弹窗会话代次用于隔离迟到保存响应，避免关闭或切换表单后误操作新会话。
+let formSessionId = 0
 const isMobile = ref(false)
+// 移动端分页独立保存当前页，桌面端继续由 a-table 管理分页。
+const mobilePage = ref(1)
+const mobilePageSize = 10
 const queueVisible = ref(false)
 const queueScriptIds = ref([])
 const queueDelaySeconds = ref(0)
@@ -578,6 +584,12 @@ const queueStorageKeys = {
 }
 let pageDisposed = false
 
+// 刷新或删除后将移动端页码限制在有效范围，避免末页删除后出现空白页。
+watch(() => scripts.value.length, () => {
+  const maxPage = Math.max(1, Math.ceil(scripts.value.length / mobilePageSize))
+  if (mobilePage.value > maxPage) mobilePage.value = maxPage
+})
+
 const form = reactive({ nickname: '', path: '', arguments: '', successExitCodes: '', queueMode: 'wait_exit' })
 const rules = {
   nickname: [
@@ -608,6 +620,11 @@ const columns = [
 const queueOptions = computed(() => scripts.value.map(item => ({ label: item.nickname, value: item.id })))
 const selectedQueueScripts = computed(() => queueScriptIds.value.map(id => scripts.value.find(item => item.id === id)).filter(Boolean))
 const selectedQueueRecordScripts = computed(() => queueRecordScriptIds.value.map(id => scripts.value.find(item => item.id === id)).filter(Boolean))
+// 移动端卡片只渲染当前页切片，分页控件与桌面端共享同一份脚本数据。
+const mobilePaginatedScripts = computed(() => {
+  const start = (mobilePage.value - 1) * mobilePageSize
+  return scripts.value.slice(start, start + mobilePageSize)
+})
 const queueStatusLabel = computed(() => queueStatusText(queueStatus.value?.status))
 const queueStatusText = (status) => ({ queued: '等待启动', running: '运行中', completed: '已完成', failed: '执行失败', aborted: '已中止', unavailable: '状态暂不可查' }[status] || '未开始')
 const isValidQueueDelaySeconds = (value) => value !== null && value !== undefined && value !== '' && Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= maxQueueDelaySeconds
@@ -661,9 +678,15 @@ const loadScripts = async () => {
   loading.value = true
   try {
     const result = await apiMethods.getScriptManagementList()
+    // 仅接受已知响应结构，格式错误时保留上次成功列表，避免误显示为空。
+    const validResponse = Array.isArray(result)
+      || Array.isArray(result?.data)
+      || Array.isArray(result?.items)
+      || Array.isArray(result?.data?.items)
+    if (!validResponse) throw new Error('脚本列表响应格式无效')
     scripts.value = normalizeList(result).map(normalizeScript)
   } catch (error) {
-    scripts.value = []
+    // 刷新失败保留已有脚本数据，并提示用户可以再次刷新。
     message.error(error?.error || error?.message || '加载脚本列表失败')
   } finally {
     loading.value = false
@@ -705,6 +728,8 @@ const formatDate = (value) => {
 }
 
 const openCreate = () => {
+  formSessionId += 1
+  saving.value = false
   editingId.value = null
   form.nickname = ''
   form.path = ''
@@ -715,6 +740,8 @@ const openCreate = () => {
 }
 
 const openEdit = (record) => {
+  formSessionId += 1
+  saving.value = false
   editingId.value = record.id
   form.nickname = record.nickname || ''
   form.path = record.path || ''
@@ -725,17 +752,22 @@ const openEdit = (record) => {
 }
 
 const closeForm = () => {
+  formSessionId += 1
+  saving.value = false
   formVisible.value = false
   editingId.value = null
   formRef.value?.clearValidate()
 }
 
 const saveScript = async () => {
+  const requestSessionId = formSessionId
   try {
     await formRef.value?.validate()
   } catch (_) {
     return
   }
+  // 中文注释：校验期间若弹窗已关闭或切换，丢弃旧会话的待提交表单。
+  if (requestSessionId !== formSessionId || !formVisible.value) return
   saving.value = true
   try {
     const payload = {
@@ -752,12 +784,14 @@ const saveScript = async () => {
       await apiMethods.createScriptManagement(payload)
       message.success('脚本已新增')
     }
-    closeForm()
+    // 中文注释：列表刷新始终执行，只有发起请求的弹窗会话可被当前保存关闭。
+    if (requestSessionId === formSessionId) closeForm()
     await loadScripts()
   } catch (error) {
     message.error(error?.error || error?.message || '保存脚本失败')
   } finally {
-    saving.value = false
+    // 中文注释：旧请求不能清除新编辑弹窗自己的保存状态。
+    if (requestSessionId === formSessionId) saving.value = false
   }
 }
 

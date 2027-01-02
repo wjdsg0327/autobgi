@@ -18,6 +18,8 @@ function readStoredTheme() {
 
 const currentTheme = ref(readStoredTheme())
 let initialized = false
+// 每次主题应用或发起同步都推进版本，旧请求不会覆盖更新的选择。
+let themeVersion = 0
 
 // 所有主题入口共用一个追踪器，重复初始化时复用已有监听。
 let disposePointerTracker = null
@@ -58,22 +60,25 @@ function mountPointerTracker() {
     style.removeProperty('--abgi-pointer-y')
   }
 
-  // 系统动态调整减少动效偏好时立即生效。
+  // 标签页隐藏或系统要求减少动效时暂停，恢复后再监听指针。
   function syncMotion() {
-    if (motion.matches) stopTracking()
+    if (document.hidden || motion.matches) stopTracking()
     else window.addEventListener('pointermove', trackPointer, { passive: true })
   }
   motion.addEventListener('change', syncMotion)
+  document.addEventListener('visibilitychange', syncMotion)
   syncMotion()
 
-  // 同时释放动效偏好监听和指针监听。
+  // 同时释放可见性、动效偏好和指针监听。
   disposePointerTracker = () => {
+    document.removeEventListener('visibilitychange', syncMotion)
     motion.removeEventListener('change', syncMotion)
     stopTracking()
   }
 }
 
 export function applyThemeToDom(themeName) {
+  themeVersion += 1
   const normalized = normalizeTheme(themeName)
   currentTheme.value = normalized
   if (typeof document !== 'undefined') {
@@ -92,11 +97,12 @@ export function applyThemeToDom(themeName) {
 }
 
 export async function syncThemeFromServer() {
+  const requestVersion = ++themeVersion
   try {
     const res = await fetch('/api/auth/getSystemConfig', { cache: 'no-store' })
     if (!res.ok) return currentTheme.value
     const data = await res.json()
-    if (data && data.webTheme) {
+    if (requestVersion === themeVersion && data?.webTheme) {
       return applyThemeToDom(data.webTheme)
     }
   } catch (e) {

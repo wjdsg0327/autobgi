@@ -1,5 +1,5 @@
 ﻿<template>
-  <div class="config-container">
+  <div ref="configRoot" class="config-container">
     <div class="floating-elements">
       <div class="floating-heart" v-for="i in 6" :key="`heart-${i}`" :style="{ animationDelay: `${i * 0.5}s` }">💖</div>
       <div class="floating-star" v-for="i in 4" :key="`star-${i}`" :style="{ animationDelay: `${i * 0.7}s` }">✨</div>
@@ -20,9 +20,36 @@
         class="sensitive-alert"
       />
 
-      <a-form :model="formData" layout="vertical" @finish="handleSubmit" ref="formRef" class="config-form">
+      <!-- 定位工具只导航，不改变配置和卡片的显示条件。 -->
+      <div class="config-locator" @keydown.esc="fieldQuery = ''">
+        <nav class="config-anchors" aria-label="配置分组">
+          <button v-for="group in configGroups" :key="group.id" type="button" @click="locateConfigGroup(group.id)">
+            {{ group.label }}
+          </button>
+        </nav>
+        <div class="config-search">
+          <a-input v-model:value="fieldQuery" size="small" allow-clear placeholder="定位字段或帮助文字"
+            aria-label="定位字段或帮助文字" @pressEnter="selectFirstField">
+            <template #prefix><SearchOutlined /></template>
+          </a-input>
+          <div v-if="fieldQuery.trim()" class="config-search-results" aria-label="字段搜索结果">
+            <button v-for="field in matchingFields" :key="field.key" type="button" @click="locateField(field)">
+              <span>{{ field.label }}</span><small>{{ field.group }}{{ field.target ? '' : ' · 请先检查功能开关或通知类型' }}</small>
+            </button>
+            <p v-if="!matchingFields.length" role="status">未找到匹配字段</p>
+          </div>
+        </div>
+      </div>
 
-        <a-card title="基础设置" class="config-card">
+      <!-- 读取失败时始终保留重试入口，不允许以空白表单保存。 -->
+      <a-alert v-if="configLoadState === 'error'" class="config-load-error" type="error" show-icon
+        message="配置读取失败" description="重新读取成功前无法保存，现有配置不会被此表单覆盖。">
+        <template #action><a-button size="small" @click="loadConfig">重试读取</a-button></template>
+      </a-alert>
+
+      <a-form :model="formData" :disabled="configLoadState !== 'ready'" :inert="configLoadState !== 'ready' || undefined" layout="vertical" @finish="handleSubmit" class="config-form">
+
+        <a-card id="config-basic" title="基础设置" class="config-card">
           <template #extra><span class="card-icon">⚙️</span></template>
           <a-row :gutter="24">
             <a-col :span="24">
@@ -101,7 +128,7 @@
 <!--          </a-col>-->
         </a-row>
 
-        <a-card title="功能开关" class="config-card">
+        <a-card id="config-switches" title="功能开关" class="config-card">
           <template #extra><span class="card-icon">🎮</span></template>
           <div class="switch-grid">
             <div class="switch-item">
@@ -273,7 +300,7 @@
                <a-checkbox v-model:checked="formData.Control.IsRedBlood" class="enhanced-checkbox">❌ 是否开启血条检测</a-checkbox>
             </div>
             <div class="switch-item" v-if="formData.Control.IsRedBlood" style="display:flex;align-items:center;gap:8px;">
-              <span style="color:#555">触发吃药次数：</span>
+              <span class="config-field-label" style="color:#555">触发吃药次数：</span>
               <a-input-number v-model:value="formData.Control.RedBloodCount" :min="0" :max="99" class="enhanced-input" style="width:120px" />
             </div>
             <div class="switch-item" v-if="formData.Control.IsRedBlood">
@@ -296,7 +323,7 @@
           </div>
         </a-card>
 
-        <a-card title="外部 1Remote 配置" class="config-card">
+        <a-card id="config-remote" title="外部 1Remote 配置" class="config-card">
           <template #extra><span class="card-icon">💻</span></template>
           <a-form-item label="1Remote 安装路径" class="form-item-enhanced">
             <a-input
@@ -310,7 +337,7 @@
           </a-form-item>
         </a-card>
 
-        <a-card title="AI 配置" class="config-card">
+        <a-card id="config-ai" title="AI 配置" class="config-card">
           <template #extra><span class="card-icon">🤖</span></template>
           <a-form-item class="checkbox-item">
             <a-checkbox v-model:checked="formData.AbgiAiConfig.IsAbgiAi" class="enhanced-checkbox">
@@ -356,7 +383,7 @@
           </a-row>
         </a-card>
 
-        <a-card title="内网穿透配置" class="config-card">
+        <a-card id="config-tunnel" title="内网穿透配置" class="config-card">
           <template #extra><span class="card-icon">🌐</span></template>
           <a-row :gutter="24">
             <a-col :span="24">
@@ -399,7 +426,7 @@
           </a-row>
         </a-card>
 
-        <a-card title="录屏设置 (OBS)" class="config-card">
+        <a-card id="config-obs" title="录屏设置 (OBS)" class="config-card">
           <template #extra>
             <div class="card-extra">
               <span class="card-icon">🔍</span>
@@ -464,7 +491,7 @@
           </a-row>
         </a-card>
 
-        <a-card title="消息通知" class="config-card">
+        <a-card id="config-notice" title="消息通知" class="config-card">
           <template #extra><span class="card-icon">📢</span></template>
 
           <a-form-item label="通知类型" class="form-item-enhanced">
@@ -478,13 +505,13 @@
             </a-select>
           </a-form-item>
 
-          <div v-if="formData.Notice.Type === 'Wechat'" class="fade-in-section">
+          <div v-if="formData.Notice.Type === 'Wechat'" class="fade-in-section" data-config-section="企业微信">
             <a-form-item label="Webhook 地址" class="form-item-enhanced">
               <a-input-password v-model:value="formData.Notice.Wechat" placeholder="仅修改时填写，不修改请留空" class="enhanced-input"><template #prefix>💬</template></a-input-password>
             </a-form-item>
           </div>
 
-          <div v-if="formData.Notice.Type === 'TG'" class="fade-in-section">
+          <div v-if="formData.Notice.Type === 'TG'" class="fade-in-section" data-config-section="Telegram">
             <a-form-item label="Bot Token" class="form-item-enhanced">
               <a-input-password v-model:value="formData.Notice.TGNotice.TGToken" placeholder="仅修改时填写，不修改请留空" class="enhanced-input"><template #prefix>🤖</template></a-input-password>
             </a-form-item>
@@ -496,7 +523,7 @@
             </a-form-item>
           </div>
 
-          <div v-if="formData.Notice.Type === 'FeiShu'" class="fade-in-section">
+          <div v-if="formData.Notice.Type === 'FeiShu'" class="fade-in-section" data-config-section="飞书">
              <a-form-item label="Webhook URL" class="form-item-enhanced">
               <a-input-password v-model:value="formData.Notice.FeiShu.FeiShuWebhookURL" placeholder="仅修改时填写，不修改请留空" class="enhanced-input"><template #prefix>🔗</template></a-input-password>
             </a-form-item>
@@ -508,7 +535,7 @@
             </a-form-item>
           </div>
 
-          <div v-if="formData.Notice.Type === 'OneBot'" class="fade-in-section">
+          <div v-if="formData.Notice.Type === 'OneBot'" class="fade-in-section" data-config-section="OneBot">
              <a-form-item label="API Base" class="form-item-enhanced">
               <a-input-password v-model:value="formData.Notice.OneBot.APIBase" class="enhanced-input"><template #prefix>🌐</template></a-input-password>
             </a-form-item>
@@ -530,7 +557,7 @@
           </div>
 
            <!-- 官方 QQ 机器人使用官方 OpenID，不与 OneBot 的 QQ 号配置混用。 -->
-          <div v-if="formData.Notice.Type === 'QQBot'" class="fade-in-section">
+          <div v-if="formData.Notice.Type === 'QQBot'" class="fade-in-section" data-config-section="官方 QQ 机器人">
             <a-form-item label="App ID" class="form-item-enhanced">
               <a-input v-model:value="formData.Notice.QQBot.AppID" class="enhanced-input"><template #prefix>🆔</template></a-input>
             </a-form-item>
@@ -603,7 +630,7 @@
             </a-form-item>
           </div>
 
-          <div v-if="formData.Notice.Type === 'DingTalk'" class="fade-in-section">
+          <div v-if="formData.Notice.Type === 'DingTalk'" class="fade-in-section" data-config-section="钉钉">
             <a-form-item label="Webhook URL" class="form-item-enhanced">
               <a-input-password v-model:value="formData.Notice.DingTalk.WebhookURL" placeholder="仅修改时填写，不修改请留空" class="enhanced-input"><template #prefix>🔗</template></a-input-password>
             </a-form-item>
@@ -623,7 +650,7 @@
           <NoticeTemplateEditor ref="noticeTemplateEditorRef" v-model="formData.Notice.Template" />
 </a-card>
 
-        <a-card v-if="formData.CommandBot.QQBot" title="云崽连接" class="config-card">
+        <a-card v-if="formData.CommandBot.QQBot" id="config-yunzai" title="云崽连接" class="config-card">
           <template #extra><span class="card-icon">🔌</span></template>
           <div class="switch-grid">
             <div class="switch-item">
@@ -650,7 +677,7 @@
 <!--          <div class="help-text">连接地址和鉴权由系统固定管理，self_id 自动使用 QQBot AppID；仅转发以配置前缀开头的消息。</div>-->
         </a-card>
 
-        <a-card title="命令机器人" class="config-card">
+        <a-card id="config-bots" title="命令机器人" class="config-card">
           <template #extra><span class="card-icon">🤖</span></template>
           <div class="switch-grid">
             <div class="switch-item">
@@ -665,7 +692,7 @@
           </div>
         </a-card>
 
-        <a-card title="联机设置" class="config-card account-card">
+        <a-card id="config-account" title="联机设置" class="config-card account-card">
           <template #extra><span class="card-icon">🔗</span></template>
           <a-row :gutter="24">
             <a-col :xs="24" :md="12">
@@ -698,12 +725,20 @@
           </a-row>
         </a-card>
 
+        <!-- 零高度的粘性提示停在原提交区上方，窄屏也不会遮住按钮。 -->
+        <div v-if="isDirty" class="config-dirty-dock">
+          <div class="config-dirty-bar">
+            <span role="status">有未保存修改</span><span aria-hidden="true">·</span>
+            <a-button type="link" size="small" :loading="loading" @click="handleSubmit">立即保存</a-button>
+          </div>
+        </div>
         <div class="submit-section">
           <a-button
             type="primary"
             size="large"
             @click="handleSubmit"
             :loading="loading"
+            :disabled="configLoadState !== 'ready' || loading"
             class="submit-btn"
           >
             <span class="submit-icon">💾</span> 保存所有配置 <span class="submit-icon">💾</span>
@@ -716,23 +751,24 @@
 </template>
 
 <script setup>
-import { computed, ref, reactive, onMounted, watch } from 'vue'
-import { message } from 'ant-design-vue'
+import { computed, ref, reactive, shallowRef, onBeforeUnmount, onMounted, watch } from 'vue'
+import { message, Modal } from 'ant-design-vue'
 import {
   QuestionCircleOutlined,
   PlusOutlined,
   DeleteOutlined,
-  ApiOutlined
+  ApiOutlined,
+  SearchOutlined
 } from '@ant-design/icons-vue'
-import { useRouter } from 'vue-router'
+import { onBeforeRouteLeave } from 'vue-router'
 // 假设这是你的API路径，保持不变
 import { apiMethods } from '@/utils/api'
 import { useTheme, normalizeTheme } from '@/composables/useTheme'
 import NoticeTemplateEditor from '@/components/notice/NoticeTemplateEditor.vue'
-const router = useRouter()
-const formRef = ref()
+const configRoot = ref()
 const noticeTemplateEditorRef = ref()
 const loading = ref(false)
+const configLoadState = ref('loading')
 const obsTestLoading = ref(false)
 const obsTestResult = ref(null)
 const obsTestError = ref('')
@@ -856,17 +892,28 @@ const autoStartEditor = reactive({
 })
 
 const { setTheme } = useTheme()
+let themeEditVersion = 0
+let configWriteQueue = Promise.resolve()
+
+// 两个接口都写入 main.json；串行落盘，主题在浏览器中仍立即切换。
+const queueConfigWrite = write => {
+  const pending = configWriteQueue.then(write)
+  configWriteQueue = pending.catch(() => {})
+  return pending
+}
 
 const handleWebThemeChange = async (valueOrEvent) => {
+  if (configLoadState.value !== 'ready') return
+  const version = ++themeEditVersion
   const raw = typeof valueOrEvent === 'string' ? valueOrEvent : valueOrEvent?.target?.value
   const nextTheme = normalizeTheme(raw ?? formData.WebTheme)
   formData.WebTheme = nextTheme
   setTheme(nextTheme)
   try {
-    await apiMethods.setWebTheme(nextTheme)
-    message.success(nextTheme === 'dark' ? '已切换为极简暗夜主题' : '已切换为默认粉色主题')
+    await queueConfigWrite(() => apiMethods.setWebTheme(nextTheme))
+    if (version === themeEditVersion) message.success(nextTheme === 'dark' ? '已切换为极简暗夜主题' : '已切换为默认粉色主题')
   } catch (error) {
-    message.warning('本地主题已切换，但同步服务端失败: ' + (error?.message || '未知错误'))
+    if (version === themeEditVersion) message.warning('本地主题已切换，但同步服务端失败: ' + (error?.message || '未知错误'))
   }
 }
 
@@ -1196,6 +1243,116 @@ const buildAutoStartArgs = () => {
   return autoStartEditor.customArgs
 }
 
+// 快照比较真实表单和开机参数草稿，独立即时保存的主题不参与比较。
+const configDraftSnapshot = computed(() => {
+  const { WebTheme, ...draft } = formData
+  const { dirty, originalArgs, ...autoStartDraft } = autoStartEditor
+  return JSON.stringify([draft, autoStartDraft, buildAutoStartArgs()])
+})
+const savedConfigSnapshot = ref('')
+const saveHasLaterEdits = ref(false)
+const isDirty = computed(() => configLoadState.value === 'ready' && (
+  saveHasLaterEdits.value || configDraftSnapshot.value !== savedConfigSnapshot.value
+))
+let configEditVersion = 0
+watch(configDraftSnapshot, () => { configEditVersion += 1 }, { flush: 'sync' })
+
+// 卡片 ID 与现有顺序对应；条件未满足时定位到负责开启该卡片的设置。
+const configGroups = [
+  ['basic', '基础设置'], ['switches', '功能开关'], ['remote', '外部 1Remote'], ['ai', 'AI 配置'],
+  ['tunnel', '内网穿透'], ['obs', 'OBS 录屏'], ['notice', '消息通知'], ['yunzai', '云崽连接'],
+  ['bots', '命令机器人'], ['account', '联机设置']
+].map(([id, label]) => ({ id: `config-${id}`, label }))
+
+// 原有 v-if 保持不变。未展开的字段仍可按固定文案搜索，并定位到所在卡片。
+const conditionalFields = [
+  ['config-switches', '', '启动方式', '一条龙名称|按最近运行记录启动未完成的配置组；没有记录时全部启动', '配置组', 'RDP 档案', '工坊类型', '工坊目标', '自定义参数', '未完成任务处理|使用 BetterGI 当前选中的一条龙配置，继续执行未完成的配置组', '触发吃药次数：', '🍳 同时检测复活图标|检测到右下角复活图标时自动按 Z'],
+  ['config-ai', '', '模型名称', 'Base URL', 'API Key|AI 聊天页会直接读取这里保存到 main.json 的 AbgiAiConfig'],
+  ['config-obs', '', 'OBS 地址', '密码', 'ABGI 录制文件目录'],
+  ['config-notice', '企业微信', 'Webhook 地址'],
+  ['config-notice', 'Telegram', 'Bot Token', 'Chat ID', '代理地址'],
+  ['config-notice', '飞书', 'Webhook URL', 'App ID', 'App Secret'],
+  ['config-notice', 'OneBot', 'API Base', 'Token', 'QQ号/机器人 UUID|支持纯数字 QQ号或腾讯官方机器人 UUID', '群号/群 UUID|支持纯数字 QQ群号或腾讯官方群 UUID', '签名密钥 (Secret)|NapCat 上报消息的签名密钥，可选'],
+  ['config-notice', '官方 QQ 机器人', 'App ID', 'App Secret', '私聊 User OpenID|官方 QQ 机器人私聊接收者 OpenID，不是普通 QQ 号；首次可私聊发送【获取OpenID】，按回复填写', '群聊 Group OpenID|配置后优先发送到群聊；留空时发送到私聊', 'API Base（可选）', 'Gateway URL（可选）', '菜单名称', '点击后发送的命令|点击后发送的命令，例如：情况', '我的菜单（二级，QQ单聊）|没有自定义项时仍显示“我的”菜单。保存后 ABGI 会自动同步 QQ 官方菜单'],
+  ['config-notice', '钉钉', 'Webhook URL', '加签密钥 (Secret)|钉钉机器人安全设置中的加签密钥，可选', 'ABGI 截图服务地址|填写钉钉可访问的本机 ABGI HTTPS 地址，用于接收原神异常、恢复时的窗口截图和未运行时的主屏截图'],
+  ['config-notice', '', '统一通知模板|模板只应用于官方 QQ Bot 通知；其他通知渠道保持原来的格式。', '插入参数', '背景图片', '文字颜色', '文字字号', '文字位置', 'X 偏移', 'Y 偏移'],
+  ['config-yunzai', '', '启用云崽桥接', '转发前缀', '最小重连间隔（秒）', '最大重连间隔（秒）', '云崽连接']
+].flatMap(([cardId, section, ...fields]) => fields.map(text => {
+  const [label, help = ''] = text.split('|')
+  return { cardId, section, label, help }
+}))
+
+const fieldQuery = ref('')
+const matchingFields = shallowRef([])
+const fieldLabelSelector = '.ant-form-item-label > label, .enhanced-checkbox, .config-field-label, .notice-template-editor h3, .notice-template-editor .option-label, .notice-template-editor .offset-row > span'
+const fieldHelpSelector = '.help-text, .ant-form-item-extra, .template-help, .editor-heading p'
+const fieldTargetSelector = '.ant-form-item, .switch-item, .highlight-box, .editor-heading, .image-upload-row > div, .palette-row, .position-control, .offset-row'
+const searchText = value => String(value || '').trim().toLocaleLowerCase('zh-CN')
+
+// 只读取专用标签/帮助节点的文字，不读取表单值、输入元素属性或通知预览。
+watch(() => {
+  const { Control, AbgiAiConfig, ScreenRecord, Notice, CommandBot } = formData
+  return [fieldQuery.value, configRoot.value, Control.AutoStart, autoStartEditor.mode,
+    Control.IsCloseYuanShen, Control.BgiCloseAction, Control.IsRedBlood, AbgiAiConfig.IsAbgiAi,
+    ScreenRecord.IsRecord, Notice.Type, Notice.Template?.Enabled, Notice.Template?.Type, CommandBot.QQBot]
+}, ([query, root]) => {
+  const tokens = searchText(query).split(/\s+/).filter(Boolean)
+  if (!tokens.length || !root) {
+    matchingFields.value = []
+    return
+  }
+  const fields = []
+  const mountedKeys = new Set()
+  for (const { id, label: groupLabel } of configGroups) {
+    const card = root.querySelector(`#${id}`)
+    if (!card) continue
+    card.querySelectorAll(fieldLabelSelector).forEach(node => {
+      const label = node.textContent.trim()
+      const target = node.closest(fieldTargetSelector) || node
+      const section = node.closest('[data-config-section]')?.dataset.configSection || ''
+      const siblingHelp = target.nextElementSibling?.matches(fieldHelpSelector) ? target.nextElementSibling.textContent : ''
+      const help = [...target.querySelectorAll(fieldHelpSelector)].map(element => element.textContent).join(' ') + ' ' + siblingHelp
+      mountedKeys.add(`${id}:${section}:${label}`)
+      fields.push({ cardId: id, label, target, help, group: section || groupLabel })
+    })
+  }
+  for (const field of conditionalFields) {
+    if (!mountedKeys.has(`${field.cardId}:${field.section}:${field.label}`)) {
+      fields.push({ ...field, group: field.section || configGroups.find(group => group.id === field.cardId).label })
+    }
+  }
+  matchingFields.value = fields.map((field, key) => ({ ...field, key })).filter(field => (
+    tokens.every(token => searchText(`${field.label} ${field.help} ${field.group}`).includes(token))
+  ))
+}, { flush: 'post' })
+
+let highlightedTarget
+let highlightTimer
+const clearConfigHighlight = () => {
+  clearTimeout(highlightTimer)
+  highlightedTarget?.classList.remove('config-locate-highlight')
+  highlightedTarget = undefined
+}
+const locateConfigTarget = target => {
+  if (!target) return
+  fieldQuery.value = ''
+  clearConfigHighlight()
+  highlightedTarget = target
+  target.classList.add('config-locate-highlight')
+  target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center', inline: 'nearest' })
+  highlightTimer = setTimeout(clearConfigHighlight, 2200)
+}
+const locateConfigGroup = id => locateConfigTarget(configRoot.value?.querySelector(`#${id}`) || (
+  id === 'config-yunzai' ? configRoot.value?.querySelector('#config-bots') : null
+))
+const locateField = field => {
+  if (field.target?.isConnected) locateConfigTarget(field.target)
+  else locateConfigGroup(field.cardId)
+}
+const selectFirstField = () => {
+  if (matchingFields.value.length) locateField(matchingFields.value[0])
+}
+
 const validateAutoStartEditor = () => {
   if (!formData.Control.AutoStart || !autoStartEditor.dirty) return true
 
@@ -1296,12 +1453,15 @@ const fetchRDPProfileOptions = async () => {
 
 // 加载配置
 const loadConfig = async () => {
+  configLoadState.value = 'loading'
   try {
     const response = await apiMethods.getConfig()
-    const data = response.data
-    console.log(data)
+    const data = response?.data
+    if (response?.status !== 'success' || !data || typeof data !== 'object' || Array.isArray(data) || !Object.keys(data).length) {
+      throw new Error('配置读取响应无效')
+    }
 
-    if (data) {
+    {
       formData.WebTheme = normalizeTheme(data.WebTheme)
       setTheme(formData.WebTheme)
       formData.BetterGIAddress = data.BetterGIAddress || ''
@@ -1366,13 +1526,18 @@ const loadConfig = async () => {
       }
       if (data.Maa) Object.assign(formData.Maa, data.Maa)
     }
-  } catch (error) {
-    message.error('加载配置失败: ' + error.message)
+    savedConfigSnapshot.value = configDraftSnapshot.value
+    saveHasLaterEdits.value = false
+    configLoadState.value = 'ready'
+  } catch {
+    // 错误条不显示原始响应，避免泄露配置数据。
+    configLoadState.value = 'error'
   }
 }
 
 // 提交表单
 const handleSubmit = async () => {
+  if (configLoadState.value !== 'ready' || loading.value) return
   if (!validateAutoStartEditor()) return
   // 保存前验证关闭后的工坊目标，避免自动处理时发现未配置启动对象。
   if (!validateBgiCloseAction()) return
@@ -1383,7 +1548,6 @@ const handleSubmit = async () => {
   loading.value = true
   try {
     const payload = {
-      WebTheme: normalizeTheme(formData.WebTheme),
       BetterGIAddress: formData.BetterGIAddress,
       content: formData.content,
       BagStatistics: formData.bagKeywords.filter(k => k.trim()).join(','),
@@ -1443,9 +1607,7 @@ const handleSubmit = async () => {
     // 提交前确保某些应该为数值的字段被转换成 Number（避免输入组件或用户输入导致为字符串）
     if (payload.Notice) {
       if (payload.Notice.TGNotice) {
-        payload.Notice.TGNotice.ChatID = Number(payload.Notice.TGNotice.ChatID) || 0
-      }
-      if (payload.Notice.OneBot) {
+        payload.Notice = { ...payload.Notice, TGNotice: { ...payload.Notice.TGNotice, ChatID: Number(payload.Notice.TGNotice.ChatID) || 0 } }
       }
     }
     // 确保 Control.RedBloodCount 为数字
@@ -1454,17 +1616,22 @@ const handleSubmit = async () => {
       payload.Control.IsReviveIcon = !!payload.Control.IsReviveIcon
     }
 
-    await apiMethods.updateConfig(payload)
-    // 只有本次提交的参数仍是当前值时才清除编辑标记。
-    if (buildAutoStartArgs() === autoStartArgsAtSubmit) {
+    // 固定本次请求；等待期间继续编辑时保留新草稿和离开提醒。
+    const submittedPayload = JSON.parse(JSON.stringify(payload))
+    const submittedVersion = configEditVersion
+    const response = await queueConfigWrite(() => apiMethods.updateConfig(submittedPayload))
+    if (response?.status !== 'success') throw new Error(response?.message || response?.msg || '保存未成功')
+    if (configEditVersion === submittedVersion) {
       formData.Control.AutoStartArgs = autoStartArgsAtSubmit
       autoStartEditor.originalArgs = autoStartArgsAtSubmit
       autoStartEditor.dirty = false
+      savedConfigSnapshot.value = configDraftSnapshot.value
+      saveHasLaterEdits.value = false
+    } else {
+      // 即便编辑值暂时回到旧基准，也不能视为与刚写入的内容一致。
+      saveHasLaterEdits.value = true
     }
     message.success('保存成功！')
-    setTimeout(() => {
-      router.push('/')
-    }, 2000)
   } catch (error) {
     message.error('保存失败: ' + error.message)
   } finally {
@@ -1477,7 +1644,7 @@ watch(
   () => formData.CommandBot.QQBot,
   enabled => {
     if (!enabled) formData.Yunzai.Enabled = false
-  }
+  }, { flush: 'sync' }
 )
 
 // 使用临时客户端测试表单中的地址和密码，不影响当前已连接的 OBS Manager。
@@ -1501,12 +1668,41 @@ const handleObsTest = async () => {
   }
 }
 
+// 路由导航和刷新共用未保存状态；保存请求期间留在当前页。
+const beforeUnload = event => {
+  if (!isDirty.value && !loading.value) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+onBeforeRouteLeave(() => {
+  if (loading.value) {
+    message.info('配置正在保存，请稍候')
+    return false
+  }
+  if (!isDirty.value) return true
+  return new Promise(resolve => {
+    Modal.confirm({
+      title: '放弃未保存的配置修改？',
+      okText: '放弃并离开',
+      cancelText: '继续编辑',
+      okButtonProps: { danger: true },
+      onOk: () => { resolve(true) },
+      onCancel: () => { resolve(false) }
+    })
+  })
+})
+
 onMounted(() => {
+  window.addEventListener('beforeunload', beforeUnload)
   fetchConfigOptions()
   fetchGroupOptions()
   fetchRDPProfileOptions()
   fetchScriptManagementOptions()
   loadConfig()
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', beforeUnload)
+  clearConfigHighlight()
 })
 </script>
 
@@ -1516,7 +1712,7 @@ onMounted(() => {
   min-height: 100vh;
   background: linear-gradient(135deg, #ffeaf4 0%, #fff0f7 50%, #ffe6f2 100%);
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
   padding: 40px 20px;
 }
 
@@ -1590,6 +1786,110 @@ onMounted(() => {
   margin-bottom: 24px;
   border-radius: 12px;
 }
+
+/* 定位工具沿用配置页的粉色玻璃表面，搜索结果独立浮在卡片上方。 */
+.config-container {
+  --locator-surface: rgba(255, 250, 253, 0.96);
+  --locator-border: #f1c8da;
+  --locator-text: #794664;
+  --locator-muted: #79586c;
+  --locator-accent: #bb437b;
+  --locator-hover: #ffeaf4;
+  --locator-outline: rgba(217, 76, 140, 0.52);
+  --locator-shadow: 0 8px 22px rgba(153, 69, 113, 0.13);
+}
+.config-locator {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.config-anchors {
+  display: flex;
+  flex: 1;
+  gap: 5px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 3px 2px;
+  scrollbar-width: thin;
+}
+.config-anchors button {
+  white-space: nowrap;
+  padding: 3px 8px;
+  font-size: 12px;
+  border: 1px solid var(--locator-border);
+  border-radius: 999px;
+  background: var(--locator-surface);
+  color: var(--locator-text);
+  cursor: pointer;
+}
+.config-search { position: relative; flex: 0 0 clamp(126px, 23%, 210px); min-width: 0; }
+.config-search :deep(.ant-input-affix-wrapper) {
+  border-radius: 999px;
+  padding-inline: 8px;
+  border-color: var(--locator-border);
+  background: var(--locator-surface);
+  color: var(--locator-muted);
+}
+.config-search :deep(.ant-input) { color: var(--locator-text); background: transparent; }
+.config-search :deep(.ant-input::placeholder),
+.config-search :deep(.ant-input-clear-icon) { color: var(--locator-muted); }
+.config-search-results,
+.config-dirty-bar {
+  border: 1px solid var(--locator-border);
+  background: var(--locator-surface);
+  color: var(--locator-text);
+  box-shadow: var(--locator-shadow);
+  backdrop-filter: blur(16px);
+}
+.config-search-results {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto auto;
+  width: min(320px, calc(100vw - 32px));
+  max-height: 240px;
+  overflow: auto;
+  border-radius: 12px;
+  padding: 4px;
+}
+.config-search-results button {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.config-anchors button:is(:hover, :focus-visible),
+.config-search-results button:is(:hover, :focus-visible) {
+  background: var(--locator-hover);
+  color: var(--locator-accent);
+}
+.config-search-results small,
+.config-search-results p { color: var(--locator-muted); }
+.config-search-results p { margin: 0; padding: 6px 8px; }
+.config-load-error { margin-bottom: 16px; border-radius: 12px; }
+
+/* 零高度停靠区不改变原保存区布局。 */
+.config-dirty-dock { position: sticky; bottom: max(84px, calc(env(safe-area-inset-bottom) + 76px)); height: 0; z-index: 4; pointer-events: none; }
+.config-dirty-bar {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.config-dirty-bar :deep(.ant-btn-link) { color: var(--locator-accent); }
 
 /* 卡片样式 */
 .config-card {
@@ -1897,5 +2197,32 @@ html[data-theme="dark"] .config-container .submit-btn:hover {
   background: var(--abgi-accent);
   color: var(--abgi-text);
   box-shadow: 0 0 0 2px var(--abgi-accent-soft), var(--abgi-shadow);
+}
+
+/* 新增控件使用同一套 Apple 深色玻璃变量。 */
+html[data-theme="dark"] .config-container {
+  --locator-surface: var(--abgi-surface);
+  --locator-border: var(--abgi-field-border);
+  --locator-text: var(--abgi-text);
+  --locator-muted: var(--abgi-text-secondary);
+  --locator-accent: var(--abgi-accent-text);
+  --locator-hover: var(--abgi-surface-hover);
+  --locator-outline: rgba(96, 165, 250, 0.64);
+  --locator-shadow: var(--abgi-shadow);
+}
+html[data-theme="dark"] .config-container .config-load-error {
+  background: var(--abgi-surface);
+  border-color: var(--abgi-danger);
+}
+html[data-theme="dark"] .config-container .config-load-error :is(.ant-alert-message, .ant-alert-description) { color: var(--abgi-text); }
+.config-container .config-locate-highlight {
+  outline: 2px solid var(--locator-outline);
+  outline-offset: 3px;
+  border-radius: 8px;
+  animation: config-locate-fade 2.2s ease-out both;
+}
+@keyframes config-locate-fade {
+  0%, 62% { outline-color: var(--locator-outline); }
+  100% { outline-color: transparent; }
 }
 </style>

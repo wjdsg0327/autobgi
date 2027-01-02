@@ -3,7 +3,7 @@
     <div class="bg-layer"></div>
     <div class="grid-pattern"></div>
     
-    <div class="bg-decoration">
+    <div class="bg-decoration" aria-hidden="true">
       <div class="floating-shape shape-1"></div>
       <div class="floating-shape shape-2"></div>
       <div class="floating-shape shape-3"></div>
@@ -24,7 +24,6 @@
       </div>
 
       <a-form
-        ref="formRef"
         :model="formState"
         @finish="onFinish"
         @finishFailed="onFinishFailed"
@@ -43,7 +42,6 @@
               placeholder="请输入用户名..."
               class="kawaii-input"
               :bordered="false"
-              @keyup.enter="handleEnter"
             />
           </div>
         </a-form-item>
@@ -59,7 +57,6 @@
               placeholder="请输入密码..."
               class="kawaii-input"
               :bordered="false"
-              @keyup.enter="handleEnter"
             />
           </div>
         </a-form-item>
@@ -94,12 +91,12 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { apiMethods } from '../utils/api'
 
 const router = useRouter()
-const formRef = ref(null)
+const route = useRoute()
 const loading = ref(false)
 const errorMessage = ref('')
 const systemName = ref('登录')
@@ -146,13 +143,6 @@ onMounted(async () => {
 
 })
 
-const handleEnter = () => {
-  if (formRef.value) {
-    formRef.value.submit()
-  }
-}
-
-
 const aaa = () => {
     console.log("Check Uni Object:", window.uni);
 
@@ -171,7 +161,25 @@ const aaa = () => {
       }
 };
 
+// 只接受站内绝对路径；先检查原值与解码值，再验证规范化后的目标。
+function getSafeRedirect(value) {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return null
+  const unsafeCharacters = /[\\\u0000-\u001f\u007f-\u009f]/
+
+  try {
+    if (unsafeCharacters.test(value) || unsafeCharacters.test(decodeURIComponent(value))) return null
+    const url = new URL(value, window.location.origin)
+    const path = decodeURIComponent(url.pathname)
+    if (url.origin !== window.location.origin || path.startsWith('//') || /^\/login\/?$/i.test(path)) return null
+    return url.pathname + url.search + url.hash
+  } catch (_) {
+    return null
+  }
+}
+
 const onFinish = async () => {
+  // 在首次 await 前加锁，合并连续点击和回车触发的提交。
+  if (loading.value) return
   loading.value = true
   errorMessage.value = ''
 
@@ -182,9 +190,16 @@ const onFinish = async () => {
     )
 
     if (response.code === 200 && response.aBgiToken) {
-      localStorage.setItem('aBgiToken', response.aBgiToken)
+      try {
+        localStorage.setItem('aBgiToken', response.aBgiToken)
+      } catch (_) {
+        errorMessage.value = '浏览器无法保存登录状态，请允许站点使用本地存储后重试'
+        message.error(errorMessage.value)
+        return
+      }
       message.success('登录成功！')
-      router.push('/')
+      const safeRedirect = getSafeRedirect(route.query.redirect)
+      await router.replace(safeRedirect || '/')
     } else {
       // Prioritize errorCode, then error, then msg, then message
       let errorMsg = '登录失败，请重试'
@@ -301,6 +316,15 @@ const onFinishFailed = (errorInfo) => {
   bottom: -100px; right: -100px;
   opacity: 0.4;
   animation-delay: -5s;
+}
+
+/* 淡金与浅粉的辅助光斑，保持低透明度。 */
+.shape-3 {
+  width: 140px; height: 140px;
+  top: 12%; right: 12%;
+  background: radial-gradient(circle, #ffe8ad, #ffd8e9 65%, transparent 76%);
+  opacity: 0.32;
+  animation-delay: -2s;
 }
 
 .star {
@@ -438,30 +462,31 @@ const onFinishFailed = (errorInfo) => {
 }
 
 :deep(.ant-input-password-icon) {
-  color: #ffb7d6 !important;
+  color: #e3729e !important;
 }
 :deep(.ant-input-password-icon:hover) {
-  color: #ff85b3 !important;
+  color: #d9487d !important;
 }
 
 /* ========== 按钮 ========== */
 .kawaii-button {
   height: 48px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ff9a9e 0%, #fad0c4 99%, #fad0c4 100%);
+  background: linear-gradient(90deg, #ff7aa2 0%, #ff93ab 55%, #ff8598 100%);
   border: none;
   font-size: 16px;
   font-weight: bold;
-  color: #fff;
-  text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+  color: #642039;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.28);
   box-shadow: 0 6px 20px rgba(255, 154, 158, 0.4);
   transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   margin-top: 10px;
 }
 
-.kawaii-button:hover, 
-.kawaii-button:focus {
+.kawaii-button.ant-btn:hover,
+.kawaii-button.ant-btn:focus {
   background: linear-gradient(90deg, #ff85b3 0%, #ff9a9e 100%);
+  color: #642039;
   transform: translateY(-3px) scale(1.02);
   box-shadow: 0 10px 25px rgba(255, 133, 179, 0.5);
 }
@@ -534,6 +559,11 @@ const onFinishFailed = (errorInfo) => {
 }
 
 /* ========== 响应式 ========== */
+@media (max-width: 768px) {
+  .star-2 { top: 12%; right: 2%; }
+  .star-3 { bottom: 12%; left: 2%; font-size: 19px; }
+}
+
 @media (max-width: 480px) {
   .login-card-wrapper {
     width: 85%;
@@ -549,6 +579,8 @@ const onFinishFailed = (errorInfo) => {
     font-size: 15px;
   }
   
+  .star-2 { top: 6%; right: 1%; font-size: 15px; }
+  .star-3 { bottom: 6%; left: 1%; font-size: 17px; }
   .star-4 { display: none; }
 }
 </style>

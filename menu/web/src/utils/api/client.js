@@ -2,6 +2,45 @@
 import axios from 'axios'
 import router from '../../router'
 
+// 隐私模式或受限 WebView 可能禁止访问本地存储。
+export function safeGetToken() {
+  try {
+    return localStorage.getItem('aBgiToken')
+  } catch (_) {
+    return null
+  }
+}
+
+export function safeRemoveToken() {
+  try {
+    localStorage.removeItem('aBgiToken')
+  } catch (_) {
+    // 存储不可用时仍可跳转登录。
+  }
+}
+
+const isCanceled = (error) => axios.isCancel(error) || error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError'
+let redirectingToLogin = false
+
+// 两个客户端共用跳转锁，并保留会话过期时所在的完整路由。
+function redirectToLogin() {
+  if (redirectingToLogin) return
+  const { path, fullPath } = router.currentRoute.value
+  if (/^\/login\/?$/i.test(path)) return
+
+  redirectingToLogin = true
+  safeRemoveToken()
+  console.warn('认证已过期，请重新登录')
+  router.push({
+    path: '/login',
+    query: fullPath && fullPath !== '/' ? { redirect: fullPath } : undefined
+  }).catch((error) => {
+    console.warn('跳转登录页失败', error)
+  }).finally(() => {
+    redirectingToLogin = false
+  })
+}
+
 // 创建axios实例
 export const api = axios.create({
   baseURL: '', // 使用相对路径，让Vite代理处理
@@ -21,7 +60,7 @@ export const repositoryApi = axios.create({
 // 仓库路由挂载在 ABGI 的鉴权 /api 组下，第二个 Axios 实例也要携带 ABGI 令牌；管理员令牌由具体方法单独传递。
 repositoryApi.interceptors.request.use(
   config => {
-    const token = localStorage.getItem('aBgiToken')
+    const token = safeGetToken()
     if (token) {
       config.headers = config.headers || {}
       config.headers.Authorization = token
@@ -33,10 +72,20 @@ repositoryApi.interceptors.request.use(
 
 repositoryApi.interceptors.response.use(
   response => response.data,
-  error => Promise.reject(error.response?.data || {
-    error: '无法连接 ABGI 仓库中转服务，请确认 ABGI 服务已启动',
-    statusCode: 0
-  })
+  error => {
+    if (isCanceled(error)) return Promise.reject(error)
+    if (error.response?.status === 401) {
+      // 仓库管理员授权独立于 ABGI 会话；保留中转层原有的业务错误。
+      const data = error.response.data
+      const isRepositoryAdminError = error.config?.url?.startsWith('/api/abgiRepos/admin/') &&
+        data?.status === 'error' && data?.code === 401 && !data.errorCode
+      if (!isRepositoryAdminError) redirectToLogin()
+    }
+    return Promise.reject(error.response?.data || {
+      error: '无法连接 ABGI 仓库中转服务，请确认 ABGI 服务已启动',
+      statusCode: 0
+    })
+  }
 )
 
 export const repositoryFileURL = (path) => {
@@ -46,14 +95,14 @@ export const repositoryFileURL = (path) => {
 
 export const abgiTeamLogWebSocketURL = (id) => {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-  const token = localStorage.getItem('aBgiToken') || ''
+  const token = safeGetToken() || ''
   const path = `/api/abgiTeam/connections/${encodeURIComponent(id)}/logs/ws`
   return `${protocol}//${window.location.host}${path}?token=${encodeURIComponent(token)}`
 }
 
 // 生成团酱远端屏幕共享地址，浏览器只携带团酱令牌，不直接暴露目标节点 API Key。
 export const abgiTeamScreenStreamURL = (id, profile = 'balanced', request = {}) => {
-  const token = localStorage.getItem('aBgiToken') || ''
+  const token = safeGetToken() || ''
   const params = new URLSearchParams({
     token,
     profile: profile || 'balanced',
@@ -67,7 +116,7 @@ export const abgiTeamScreenStreamURL = (id, profile = 'balanced', request = {}) 
 // 与图流分离的页面生命周期连接，避免浏览器残留 img 请求让远端持续抓屏。
 export const abgiTeamScreenSessionURL = () => {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-  const token = localStorage.getItem('aBgiToken') || ''
+  const token = safeGetToken() || ''
   return `${protocol}//${window.location.host}/api/abgiTeam/screen/session?token=${encodeURIComponent(token)}`
 }
 
@@ -85,7 +134,7 @@ api.interceptors.request.use(
     }
     
     // 从 localStorage 获取 token 并添加到 Authorization 头
-    const token = localStorage.getItem('aBgiToken')
+    const token = safeGetToken()
     if (config.sessionActionsAuth) {
       if (token) config.headers.Authorization = `Bearer ${token}`
       else delete config.headers.Authorization
@@ -109,6 +158,8 @@ api.interceptors.response.use(
     return response.data
   },
   error => {
+    if (isCanceled(error)) return Promise.reject(error)
+
     // 1. 处理 401 未授权错误
     if (error.response && error.response.status === 401) {
       const requestUrl = error.config?.url || ''
@@ -118,9 +169,7 @@ api.interceptors.response.use(
         return error.response.data || { code: 401, error: '用户名或密码错误' }
       }
 
-      localStorage.removeItem('aBgiToken')
-      console.warn('认证已过期，请重新登录')
-      router.push('/login')
+      redirectToLogin()
       return Promise.reject(error)
     }
 

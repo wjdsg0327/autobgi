@@ -5,7 +5,9 @@
     <header class="navbar">
       <div class="nav-center">
         <h1 class="page-title">BGI实时日志</h1>
-        <div class="status-dot" :class="{ active: ws && ws.readyState === 1 }"></div>
+        <!-- 连接状态使用响应式文字，避免直接读取非响应式 socket。 -->
+        <div class="status-dot" :class="{ active: connectionStatus === '已连接' }"></div>
+        <span class="connection-status" role="status">{{ connectionStatus }}</span>
       </div>
 
       <div class="nav-right">
@@ -25,13 +27,23 @@
       <section class="panel-section log-section">
         <div class="panel-header">
           <span class="panel-label">实时日志</span>
+          <!-- 控件原位复用玻璃质感，不改变左右面板比例。 -->
+          <div class="log-toolbar">
+            <input v-model="keyword" class="glass-select log-filter" placeholder="过滤关键词..." aria-label="过滤当前日志" />
+            <button class="glass-btn" @click="toggleFollow">
+              {{ following ? '暂停跟随' : '跟随最新' }}{{ pendingLines ? ` +${pendingLines} 行新日志` : '' }}
+            </button>
+            <button class="glass-btn" @click="clearDisplay" title="仅清空本地显示，不删除服务端日志">清空显示</button>
+            <button class="glass-btn" @click="reconnect" :disabled="!selectedLog">重连</button>
+            <span v-if="trimmedLines" class="buffer-hint" :title="`已裁剪 ${trimmedLines} 行旧日志`">最近 3000 行</span>
+          </div>
           <div class="window-controls">
             <span class="dot red"></span>
             <span class="dot yellow"></span>
             <span class="dot green"></span>
           </div>
         </div>
-        <div class="log-viewport" ref="logContainer">
+        <div class="log-viewport" ref="logContainer" @scroll="onLogScroll">
           <pre class="log-text">{{ logContent }}</pre>
         </div>
       </section>
@@ -39,6 +51,11 @@
       <aside class="panel-section swiper-section">
         <div class="swiper-container right-bg-swiper">
           <div class="swiper-wrapper" ref="swiperWrapper">
+          </div>
+          <!-- 加载中或没有可用图片时，在原轮播框内展示静态星空。 -->
+          <div v-if="!availableImages" class="image-placeholder" role="status">
+            <span>✦</span>
+            <p>{{ imagesLoading ? '正在寻找星光...' : '星空静候 · 暂无可用图片' }}</p>
           </div>
           <div class="decorative-frame"></div>
         </div>
@@ -54,7 +71,7 @@
 
 
 <script setup>
-import { ref, onMounted, onUnmounted, nextTick } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { Swiper } from 'swiper/bundle'
 import 'swiper/css/bundle'
@@ -67,7 +84,19 @@ const logContainer = ref(null)
 const swiperWrapper = ref(null)
 const selectedLog = ref('')
 const logFiles = ref([])
-const logContent = ref('>> System Initializing...\n>> Waiting for log selection...')
+// 日志按行保存，过滤只生成纯文本，不将日志解释为 HTML。
+const logLines = ref(['>> System Initializing...', '>> Waiting for log selection...', ''])
+const keyword = ref('')
+const following = ref(true)
+const pendingLines = ref(0)
+const trimmedLines = ref(0)
+const connectionStatus = ref('已断开')
+const availableImages = ref(0)
+const imagesLoading = ref(false)
+const logContent = computed(() => {
+  const term = keyword.value.toLocaleLowerCase()
+  return (term ? logLines.value.filter(line => line.toLocaleLowerCase().includes(term)) : logLines.value).join('\n')
+})
 const isHackerTheme = ref(false)
 
 // --- 常量配置 ---
@@ -77,13 +106,19 @@ const CONSTANTS = {
     delay: 8000,
     speed: 1200
   },
-  STATIC_IMAGES: ['bd.jpg', 'ff.png', 'ng.jpg', 'sh.jpg'], // 确保这些图片在 public/img/ 下
+  MAX_LINES: 3000,
+  RECONNECT_DELAYS: [1000, 2000, 4000, 8000, 15000],
   IMG_CACHE_KEY: 'sys_bg_cache_v1',
   IMG_CACHE_TTL: 604800000 // 7天
 }
 
 // --- WebSocket 变量 ---
 let ws = null
+let connectionGeneration = 0
+let reconnectTimer = null
+let reconnectAttempt = 0
+let disposed = false
+const requestController = new AbortController()
 let canvas = null
 let ctx = null
 let width = 0
@@ -91,9 +126,11 @@ let height = 0
 const stars = []
 let mySwiper = null
 let rafId = 0
-// 自动滚动控制
-let autoScroll = true
+// 滚动与图片监听器随组件统一释放。
 let scrollRaf = 0
+let imageGeneration = 0
+let imagesRequested = false
+const imageCleanups = new Set()
 
 // --- 核心逻辑 ---
 
@@ -102,8 +139,7 @@ const goHome = () => router.push('/')
 const toggleTheme = () => {
   isHackerTheme.value = !isHackerTheme.value
   setupStars()
-  // 强制滚动到底部
-  nextTick(scrollToBottom)
+  if (following.value) nextTick(scrollToBottom)
 }
 
 const onLogChange = () => {
@@ -112,22 +148,67 @@ const onLogChange = () => {
 
 const scrollToBottom = () => {
   const el = logContainer.value
-  if (!el) return
+  if (!el || disposed || !following.value) return
   // 使用 requestAnimationFrame 批处理多次消息导致的重复滚动
   if (scrollRaf) cancelAnimationFrame(scrollRaf)
   scrollRaf = requestAnimationFrame(() => {
-    el.scrollTop = el.scrollHeight
     scrollRaf = 0
+    if (!disposed && following.value) el.scrollTop = el.scrollHeight
   })
 }
 
-// 监听用户手动滚动，更新 autoScroll 标志
+// 用户离开底部即暂停；回到底部或点击按钮才恢复跟随。
 const onLogScroll = () => {
   const el = logContainer.value
   if (!el) return
-  // 如果用户接近底部则认为允许自动滚动（阈值20px）
-  autoScroll = (el.scrollTop + el.clientHeight >= el.scrollHeight - 20)
+  following.value = el.scrollTop + el.clientHeight >= el.scrollHeight - 20
+  if (following.value) pendingLines.value = 0
+  else if (scrollRaf) {
+    cancelAnimationFrame(scrollRaf)
+    scrollRaf = 0
+  }
 }
+
+// 按钮可以主动暂停，即使当前已经位于底部。
+const toggleFollow = () => {
+  following.value = !following.value
+  if (following.value) {
+    pendingLines.value = 0
+    nextTick(scrollToBottom)
+  }
+}
+
+// 仅重置内存缓冲，不调用任何服务端清理接口。
+const clearDisplay = () => {
+  logLines.value = []
+  pendingLines.value = 0
+  trimmedLines.value = 0
+}
+
+// 保留跨消息的半行，并在每次追加时裁剪到固定行数。
+const appendLog = text => {
+  if (disposed || typeof text !== 'string' || !text) return
+  const parts = text.replace(/\r\n?/g, '\n').split('\n')
+  const lines = logLines.value
+  const openLine = Boolean(lines.length && lines[lines.length - 1])
+  const newLines = parts.length - 1 + (openLine ? 0 : 1) - (parts[parts.length - 1] === '' ? 1 : 0)
+  if (lines.length) parts[0] = lines.pop() + parts[0]
+  // 先裁剪再追加，历史大包也不会把响应式数组瞬间撑到数万行。
+  const removed = Math.max(0, lines.length + parts.length - CONSTANTS.MAX_LINES)
+  if (removed) {
+    lines.splice(0, Math.min(removed, lines.length))
+    trimmedLines.value += removed
+  }
+  // 避免一次性展开大量参数，超长历史消息也不会触发调用栈溢出。
+  for (let i = Math.max(0, parts.length - CONSTANTS.MAX_LINES); i < parts.length; i++) lines.push(parts[i])
+  if (following.value) nextTick(scrollToBottom)
+  else pendingLines.value += Math.max(0, newLines)
+}
+
+// 过滤变化只影响本地呈现，暂停时不主动改变阅读位置。
+watch(keyword, () => {
+  if (following.value) nextTick(scrollToBottom)
+})
 
 // --- 动画效果 (保留原有逻辑，微调参数) ---
 const setupStars = () => {
@@ -160,7 +241,8 @@ const setupStars = () => {
 }
 
 const drawStars = () => {
-  if (!ctx) return
+  rafId = 0
+  if (disposed || document.hidden || !ctx) return
   ctx.clearRect(0, 0, width, height)
   const isHacker = isHackerTheme.value
 
@@ -197,38 +279,87 @@ const drawStars = () => {
   rafId = requestAnimationFrame(drawStars)
 }
 
-// --- WebSocket 逻辑 ---
-const connectWebSocket = name => {
-  if (ws) {
-    ws.close()
-    ws = null
-  }
-  logContent.value = `>> 连接日志: ${name}...\n`
+// 后台标签页停止星空 RAF，恢复可见后只启动一个动画循环。
+const handleVisibilityChange = () => {
+  if (rafId) cancelAnimationFrame(rafId)
+  rafId = 0
+  if (!document.hidden && !disposed) drawStars()
+}
 
+// 先解绑再关闭，主动切源不会被旧连接的关闭事件触发重连。
+const closeSocket = () => {
+  const socket = ws
+  ws = null
+  if (!socket) return
+  socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null
+  socket.close()
+}
+
+// 每次尝试都校验源代次与 socket 身份，隔离已排队的旧事件。
+const openSocket = (name, generation) => {
+  if (disposed || generation !== connectionGeneration) return
+  const scheduleReconnect = () => {
+    if (disposed || generation !== connectionGeneration || reconnectTimer) return
+    closeSocket()
+    connectionStatus.value = '重连中...'
+    const delay = CONSTANTS.RECONNECT_DELAYS[Math.min(reconnectAttempt++, CONSTANTS.RECONNECT_DELAYS.length - 1)]
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null
+      openSocket(name, generation)
+    }, delay)
+  }
   try {
     const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
     const wsUrl = `${protocol}://${location.host}/ws/${encodeURIComponent(name)}`
-    ws = new WebSocket(wsUrl)
-
-    ws.onmessage = e => {
-      if (!logContainer.value) return
-      // 根据用户最近一次手动滚动决定是否自动滚动
-      logContent.value += e.data
-      if (autoScroll) nextTick(scrollToBottom)
+    const socket = new WebSocket(wsUrl)
+    ws = socket
+    const isCurrent = () => !disposed && generation === connectionGeneration && socket === ws
+    socket.onmessage = e => {
+      if (isCurrent()) appendLog(e.data)
     }
-
-    ws.onopen = () => {
-      logContent.value += `>> [SUCCESS] 连接成功: ${name}\n----------------------------------------\n`
+    socket.onopen = () => {
+      if (!isCurrent()) return
+      connectionStatus.value = '已连接'
+      reconnectAttempt = 0
+      appendLog(`>> [SUCCESS] 连接成功: ${name}\n----------------------------------------\n`)
     }
-    ws.onclose = e => {
-      logContent.value += `\n>> [CLOSED] 连接已终止 (Code: ${e.code})`
+    socket.onclose = e => {
+      if (!isCurrent()) return
+      appendLog(`\n>> [CLOSED] 连接已终止 (Code: ${e.code})，自动重连中...\n`)
+      scheduleReconnect()
     }
-    ws.onerror = () => {
-      logContent.value += `\n>> [ERROR] 连接失败.`
+    socket.onerror = () => {
+      if (!isCurrent()) return
+      appendLog('\n>> [ERROR] 连接失败，自动重连中...\n')
+      scheduleReconnect()
     }
   } catch (err) {
-    logContent.value += `\n>> [FATAL] 连接失败: ${err.message}`
+    appendLog(`\n>> [ERROR] 连接失败: ${err.message}\n`)
+    scheduleReconnect()
   }
+}
+
+// 切源和手动重连立即增加代次，旧回调及定时器无法再写入。
+const connectWebSocket = (name, resetDisplay = true) => {
+  if (disposed) return
+  const generation = ++connectionGeneration
+  clearTimeout(reconnectTimer)
+  reconnectTimer = null
+  reconnectAttempt = 0
+  closeSocket()
+  connectionStatus.value = name ? '重连中...' : '已断开'
+  if (resetDisplay) {
+    clearDisplay()
+    following.value = true
+  }
+  if (!name) return
+  appendLog(`>> 连接日志: ${name}...\n`)
+  openSocket(name, generation)
+}
+
+// 手动重连保留当前阅读缓冲。
+const reconnect = () => {
+  if (selectedLog.value) connectWebSocket(selectedLog.value, false)
 }
 
 // --- 数据加载 (保持原有) ---
@@ -236,64 +367,157 @@ const loadLogFiles = async () => {
   try {
     const token = localStorage.getItem('aBgiToken')
     const headers = token ? { 'Authorization': token } : {}
-    const res = await fetch('/api/logFiles', { headers })
+    const res = await fetch('/api/logFiles', { headers, signal: requestController.signal })
     
     if (!res.ok) throw new Error(`Status ${res.status}`)
     const data = await res.json()
+    if (disposed) return
     
     if (data.files?.length) {
       logFiles.value = data.files
       selectedLog.value = data.files[0]
       connectWebSocket(data.files[0])
     } else {
-      logContent.value = '>> No log files available.'
+      logLines.value = ['>> No log files available.']
     }
   } catch (err) {
-    logContent.value = `>> Failed to load file list: ${err.message}`
+    if (!disposed) logLines.value = [`>> Failed to load file list: ${err.message}`]
   }
 }
 
-// --- 轮播图逻辑 (优化适配) ---
-const getImages = async () => {
-  // 移动端直接跳过
-  if (window.innerWidth <= 768) return
-  if (!swiperWrapper.value) return
+// 仅接收完整站内图片路径；旧缓存的裸文件名在此一次性迁移。
+const normalizeImages = (list, migrate = false) => {
+  if (!Array.isArray(list)) return []
+  return [...new Set(list.map(item => {
+    if (typeof item !== 'string') return ''
+    const value = item.trim()
+    const path = migrate && /^[^/\\:?#]+\.(?:png|jpe?g|webp|gif|avif|svg|bmp)$/i.test(value) ? `/img/${value}` : value
+    if (!/^\/img\/[^\\]+\.(?:png|jpe?g|webp|gif|avif|svg|bmp)(?:[?#].*)?$/i.test(path)) return ''
+    const url = new URL(path, location.origin)
+    return url.origin === location.origin && url.pathname.startsWith('/img/') ? path : ''
+  }).filter(Boolean))]
+}
 
-  // 简单的缓存/加载逻辑
-  const cached = localStorage.getItem(CONSTANTS.IMG_CACHE_KEY)
-  const list = cached ? JSON.parse(cached).list : CONSTANTS.STATIC_IMAGES
-  
-  // 渲染DOM
-  swiperWrapper.value.innerHTML = ''
-  list.forEach(src => {
-    const div = document.createElement('div')
-    div.className = 'swiper-slide'
-    const img = document.createElement('img')
-    img.src = `/img/${src}`
-    // 使用 Object-fit: cover 保证填满1/3区域
-    img.style.width = '100%'
-    img.style.height = '100%'
-    img.style.objectFit = 'cover'
-    img.style.borderRadius = '12px'
-    div.appendChild(img)
-    swiperWrapper.value.appendChild(div)
-  })
+// 缓存故障或隐私模式不影响页面；空列表直接清除旧缓存。
+const saveImageCache = list => {
+  try {
+    if (list.length) localStorage.setItem(CONSTANTS.IMG_CACHE_KEY, JSON.stringify({ list, timestamp: Date.now() }))
+    else localStorage.removeItem(CONSTANTS.IMG_CACHE_KEY)
+  } catch { /* 浏览器禁用本地存储时安全忽略。 */ }
+}
 
-  await nextTick()
-
-  // 初始化 Swiper
-  if (mySwiper) mySwiper.destroy()
-  mySwiper = new Swiper('.right-bg-swiper', {
+// 只在图片验证成功后创建轮播，单张图片保持静态以免循环告警。
+const refreshSwiper = () => {
+  if (mySwiper) mySwiper.destroy(true, true)
+  mySwiper = null
+  if (disposed || !availableImages.value || window.innerWidth <= 768 || !swiperWrapper.value) return
+  mySwiper = new Swiper(swiperWrapper.value.parentElement, {
     effect: 'fade',
     fadeEffect: { crossFade: true },
-    loop: true,
+    loop: availableImages.value > 1,
     speed: CONSTANTS.SWIPER_CONFIG.speed,
-    autoplay: {
+    autoplay: availableImages.value > 1 ? {
       delay: CONSTANTS.SWIPER_CONFIG.delay,
       disableOnInteraction: false
-    },
+    } : false,
     allowTouchMove: false // 禁止手动拖拽
   })
+}
+
+// 服务端列表优先，只有接口失败才回退到迁移、过期校验后的缓存。
+const getImages = async () => {
+  if (disposed || imagesRequested || window.innerWidth <= 768 || !swiperWrapper.value) return
+  imagesRequested = true
+  imagesLoading.value = true
+  const generation = ++imageGeneration
+  let cachedList = []
+  try {
+    const raw = JSON.parse(localStorage.getItem(CONSTANTS.IMG_CACHE_KEY) || 'null')
+    const timestamp = Number(raw?.timestamp || raw?.time || 0)
+    if (timestamp > 0 && timestamp <= Date.now() && Date.now() - timestamp < CONSTANTS.IMG_CACHE_TTL) {
+      cachedList = normalizeImages(raw?.list, true)
+    }
+    // 先清除无效结构、过期项和裸文件名，实际可用性随后逐项探测。
+    saveImageCache(cachedList)
+  } catch {
+    saveImageCache([])
+  }
+  let list = []
+  try {
+    const token = localStorage.getItem('aBgiToken')
+    const res = await fetch('/api/images', {
+      headers: token ? { Authorization: token } : {},
+      signal: requestController.signal
+    })
+    if (!res.ok) throw new Error(`Status ${res.status}`)
+    const data = await res.json()
+    list = normalizeImages(Array.isArray(data) ? data : data.images)
+  } catch {
+    list = cachedList
+  }
+  if (disposed || generation !== imageGeneration) return
+  const usable = new Set()
+  // 图片先在脱离文档的节点加载，绝不向用户暴露损坏图标。
+  await Promise.all(list.map(src => new Promise(resolve => {
+    const img = new Image()
+    let slide = null
+    let settled = false
+    let timeout = null
+    const settle = () => {
+      if (!settled) {
+        settled = true
+        clearTimeout(timeout)
+        resolve()
+      }
+    }
+    const cleanup = () => {
+      img.onload = img.onerror = null
+      clearTimeout(timeout)
+      settle()
+    }
+    imageCleanups.add(cleanup)
+    const fail = () => {
+      // 后续加载错误也立即隐藏并移除对应幻灯片，随后重建轮播跳过它。
+      img.style.display = 'none'
+      if (slide && !disposed && generation === imageGeneration) {
+        if (mySwiper) mySwiper.destroy(true, true)
+        mySwiper = null
+        slide.remove()
+        usable.delete(src)
+        availableImages.value = usable.size
+        saveImageCache([...usable])
+        refreshSwiper()
+      }
+      cleanup()
+      imageCleanups.delete(cleanup)
+    }
+    img.onload = () => {
+      if (disposed || generation !== imageGeneration || !img.naturalWidth) {
+        fail()
+        return
+      }
+      img.onload = null
+      slide = document.createElement('div')
+      slide.className = 'swiper-slide'
+      img.alt = '星空轮播背景'
+      // 保留原来铺满右栏的裁切方式和圆角。
+      Object.assign(img.style, { width: '100%', height: '100%', objectFit: 'cover', borderRadius: '12px' })
+      slide.appendChild(img)
+      swiperWrapper.value.appendChild(slide)
+      usable.add(src)
+      settle()
+    }
+    img.onerror = fail
+    timeout = setTimeout(fail, 10000)
+    // 接口已经给出完整相对路径，此处严禁再次拼接 /img/。
+    img.src = src
+  })))
+  if (disposed || generation !== imageGeneration) return
+  availableImages.value = usable.size
+  imagesLoading.value = false
+  saveImageCache([...usable])
+  await nextTick()
+  refreshSwiper()
 }
 
 // --- 生命周期 ---
@@ -304,7 +528,8 @@ const handleResize = () => {
     mySwiper.destroy()
     mySwiper = null
   } else if (window.innerWidth > 768 && !mySwiper) {
-    getImages()
+    if (imagesRequested) refreshSwiper()
+    else getImages()
   }
 }
 
@@ -314,18 +539,26 @@ onMounted(() => {
   loadLogFiles()
   getImages()
   window.addEventListener('resize', handleResize)
-  // 在挂载后注册日志容器的滚动监听器，用于检测用户是否手动滚动
-  nextTick(() => {
-    if (logContainer.value) logContainer.value.addEventListener('scroll', onLogScroll)
-  })
+  document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
-onUnmounted(() => {
-  if (ws) ws.close()
+// 卸载开始即隔离所有异步结果，清理连接、加载监听器、定时器及两类 RAF。
+onBeforeUnmount(() => {
+  disposed = true
+  connectionGeneration++
+  imageGeneration++
+  requestController.abort()
+  clearTimeout(reconnectTimer)
+  reconnectTimer = null
+  closeSocket()
+  connectionStatus.value = '已断开'
   if (mySwiper) mySwiper.destroy()
   if (rafId) cancelAnimationFrame(rafId)
+  if (scrollRaf) cancelAnimationFrame(scrollRaf)
+  imageCleanups.forEach(cleanup => cleanup())
+  imageCleanups.clear()
   window.removeEventListener('resize', handleResize)
-  if (logContainer.value) logContainer.value.removeEventListener('scroll', onLogScroll)
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
 })
 </script>
 
@@ -629,7 +862,10 @@ html[data-theme="dark"] .app-container:has(> #bg-canvas) .log-viewport::-webkit-
 }
 
 .panel-header {
-  height: 40px;
+  min-height: 40px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 6px;
   background: rgba(0, 0, 0, 0.2);
   display: flex;
   align-items: center;
@@ -637,6 +873,23 @@ html[data-theme="dark"] .app-container:has(> #bg-canvas) .log-viewport::-webkit-
   padding: 0 16px;
   border-bottom: 1px solid var(--glass-border);
 }
+
+/* 控件只占原头栏内部空间，窄屏换行而不撑开日志双栏。 */
+.log-toolbar {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 0;
+}
+.log-toolbar .glass-btn { padding: 5px 8px; white-space: nowrap; }
+.log-toolbar .log-filter { min-width: 70px; width: 120px; flex: 1; padding: 5px 8px; cursor: text; }
+.log-filter::placeholder { color: var(--text-dim); }
+.connection-status, .buffer-hint { color: var(--text-dim); font-size: 0.7rem; }
+.connection-status { white-space: nowrap; }
+.glass-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .panel-label {
   font-size: 0.8rem;
@@ -659,7 +912,8 @@ html[data-theme="dark"] .app-container:has(> #bg-canvas) .log-viewport::-webkit-
   flex: 1;
   overflow-y: auto;
   padding: 16px;
-  scroll-behavior: smooth;
+  /* 高频追加直接贴底，不叠加浏览器平滑滚动动画。 */
+  scroll-behavior: auto;
 }
 
 .log-text {
@@ -693,6 +947,24 @@ html[data-theme="dark"] .app-container:has(> #bg-canvas) .log-viewport::-webkit-
   height: 100%;
   object-fit: cover;
 }
+
+/* 静态星空仅作为原右栏的兜底，颜色完全继承现有主题变量。 */
+.image-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 20% 25%, var(--primary) 0 1px, transparent 2px),
+    radial-gradient(circle at 75% 65%, var(--text-dim) 0 1px, transparent 2px),
+    radial-gradient(ellipse at center, var(--glass-bg), transparent 70%);
+  background-size: 83px 117px, 137px 159px, 100% 100%;
+  color: var(--text-dim);
+  pointer-events: none;
+}
+.image-placeholder > span { color: var(--primary); font-size: 2rem; }
+.image-placeholder > p { font-size: 0.8rem; text-align: center; padding: 0 16px; }
 
 /* 装饰框 */
 .decorative-frame {
