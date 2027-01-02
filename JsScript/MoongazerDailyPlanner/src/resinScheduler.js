@@ -121,7 +121,7 @@ function describeTask(task, config, plan) {
             name: String(leylineType || "藏金之花").trim(),
             count: readCount(config.leylineCount, 1),
             country: String(config.leylineCountry || "蒙德").trim(),
-            partyName: String(config.leylineParty || config.domainParty || "").trim()
+            partyName: String(config.leylineParty || config.combatPartyName || config.domainParty || "").trim()
         };
     }
     throw new Error("不支持的体力任务类型：" + (type || "未填写"));
@@ -200,15 +200,16 @@ export async function runResinTasks(plan, config, ct, deadlineMs, refreshPlan, f
         fallback: false,
         details: []
     };
-    let queue = plan.resinQueue;
+    let queue = filterResinQueue(plan.resinQueue, config);
     const satisfiedMaterialKeys = new Set();
     // 仅在本次树脂调度内按名称记录使用时间。
     const foodUsedAt = new Map();
 
     // 仅在真实计划任务后刷新当前材料；ABGI 暂不可用时不影响剩余调度。
     async function refreshMaterialNeed(entry, task) {
+        const plannedKeys = getMaterialKeys(entry);
         if (typeof refreshPlan !== "function" || stats.fallback || !entry
-            || entry.fallback === true || entry.materialKey == null) {
+            || entry.fallback === true || plannedKeys.length === 0) {
             return;
         }
         try {
@@ -216,12 +217,16 @@ export async function runResinTasks(plan, config, ct, deadlineMs, refreshPlan, f
             if (!latest || !Array.isArray(latest.resinQueue)) {
                 return;
             }
-            const materialKey = String(entry.materialKey);
-            const stillMissing = latest.resinQueue.some(item => item
-                && String(item.materialKey) === materialKey && Number(item.missing) > 0);
-            if (!stillMissing) {
-                satisfiedMaterialKeys.add(materialKey);
-                log.info("材料 {name} 已满足需求，跳过后续同材料体力任务", entry.materialName || task.name);
+            const stillMissing = new Set();
+            for (const item of latest.resinQueue) {
+                if (Number(item?.missing) <= 0) continue;
+                for (const key of getMaterialKeys(item)) stillMissing.add(key);
+            }
+            for (const materialKey of plannedKeys) {
+                if (!stillMissing.has(materialKey)) {
+                    satisfiedMaterialKeys.add(materialKey);
+                    log.info("材料 {name} 已满足需求，跳过后续同材料体力任务", materialKey);
+                }
             }
         } catch (error) {
             log.warn("刷新体力材料需求失败，将继续使用当前队列：{reason}", String(error && error.message || error));
@@ -249,9 +254,9 @@ export async function runResinTasks(plan, config, ct, deadlineMs, refreshPlan, f
     // 双重检查取消和截止时间，避免停止后继续切队或发起下一项原生战斗任务。
     for (let index = 0; index < queue.length && !ct.isCancellationRequested && Date.now() < deadlineMs; index += 1) {
         const plannedEntry = queue[index];
-        const materialKey = plannedEntry && plannedEntry.materialKey != null ? String(plannedEntry.materialKey) : "";
+        const materialKeys = getMaterialKeys(plannedEntry);
         if (!stats.fallback && plannedEntry && plannedEntry.fallback !== true
-            && materialKey !== "" && satisfiedMaterialKeys.has(materialKey)) {
+            && materialKeys.length > 0 && materialKeys.every(key => satisfiedMaterialKeys.has(key))) {
             recordTask(stats, attachPlannedMaterial({
                 type: String(plannedEntry.kind || plannedEntry.type || "resin"),
                 name: String(plannedEntry.materialName || plannedEntry.name || (index + 1) + " 项"),
@@ -358,4 +363,21 @@ export async function runResinTasks(plan, config, ct, deadlineMs, refreshPlan, f
     }
     canContinue(ct, deadlineMs, stats);
     return stats;
+}
+
+// 统一读取合并队列或旧版单材料条目的 key 列表。
+function getMaterialKeys(entry) {
+    if (!entry) return [];
+    const keys = Array.isArray(entry.materialKeys) ? entry.materialKeys : [entry.materialKey];
+    return [...new Set(keys.filter(key => key !== undefined && key !== null).map(String))];
+}
+
+// 按总开关和三类子开关筛选树脂队列，供空队列兜底逻辑使用。
+export function filterResinQueue(queue, config) {
+    return (Array.isArray(queue) ? queue : []).filter(item => {
+        if (item?.resinCategory === "talentDomain") return config?.enableTalentDomains !== false;
+        if (item?.resinCategory === "weaponDomain") return config?.enableWeaponDomains !== false;
+        if (item?.kind === "worldBoss" || item?.resinCategory === "worldBoss") return config?.enableWorldBosses !== false;
+        return true;
+    });
 }

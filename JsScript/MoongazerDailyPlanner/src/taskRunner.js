@@ -29,15 +29,31 @@ function countText(stats) {
 }
 
 // 将今日三类规划整理为适合 BetterGI 通知展示的简洁文案。
-function formatPlanNotification(plan) {
+// 按总树脂开关及秘境、世界首领子开关判断队列条目是否启用。
+function isResinEntryEnabled(item, config) {
+    if (config?.enableResin === false) return false;
+    if (item?.resinCategory === "talentDomain") return config?.enableTalentDomains !== false;
+    if (item?.resinCategory === "weaponDomain") return config?.enableWeaponDomains !== false;
+    if (item?.kind === "worldBoss" || item?.resinCategory === "worldBoss") return config?.enableWorldBosses !== false;
+    return true;
+}
+
+function formatPlanNotification(plan, config) {
     // 计划通知按秘境、Boss、采集和讨伐拆列，并在每项后标注养成归属。
     const joinList = (arr, limit = 5) => {
         if (arr.length === 0) return "无";
         return arr.length > limit ? `${arr.slice(0, limit).join("、")} 等${arr.length}项` : arr.join("、");
     };
-    const domainItems = (plan.resinQueue || [])
-        .filter(item => item.kind !== "worldBoss")
-        .map(item => `${item.name}${formatOwnerParen(item.owners)}×${item.missing}`);
+    const talentItems = (plan.resinQueue || []).filter(item => item.resinCategory === "talentDomain");
+    const weaponItems = (plan.resinQueue || []).filter(item => item.resinCategory === "weaponDomain");
+    const closedLabel = (items, category) => {
+        const closed = config?.enableResin === false
+            || (category === "talentDomain" && config?.enableTalentDomains === false)
+            || (category === "weaponDomain" && config?.enableWeaponDomains === false)
+            || (category === "worldBoss" && config?.enableWorldBosses === false);
+        return closed ? `已关闭${items.length ? `（有缺口${items.length}项）` : ""}` : null;
+    };
+    const formatDomains = (items, category) => closedLabel(items, category) || joinList(items.map(item => `${item.name}${formatOwnerParen(item.owners)}×${item.missing}`));
     const bossItems = (plan.resinQueue || [])
         .filter(item => item.kind === "worldBoss")
         .map(item => `${item.name}${formatOwnerParen(item.owners)}×${item.missing}`);
@@ -47,8 +63,9 @@ function formatPlanNotification(plan) {
         .map(item => `${item.materialName}${formatOwnerParen(item.owners)}缺${item.missing}`);
     return [
         plan.summaryText || "ABGI每日规划已生成",
-        `秘境：${joinList(domainItems)}`,
-        `Boss：${joinList(bossItems)}`,
+        `天赋秘境：${formatDomains(talentItems, "talentDomain")}`,
+        `武器秘境：${formatDomains(weaponItems, "weaponDomain")}`,
+        `世界首领：${closedLabel((plan.resinQueue || []).filter(item => item.kind === "worldBoss"), "worldBoss") || joinList(bossItems)}`,
         `采集：${joinList(gatherItems)}`,
         `讨伐：${joinList(fightItems)}`
     ].join("\n");
@@ -147,27 +164,32 @@ function formatPathingDetails(stats, maxItems = 0) {
 }
 
 // 汇总最终计划中仍有缺口的体力、采集和打怪目标进度。
-function formatRemainingTargets(plan, maxItems = 0) {
+function formatRemainingTargets(plan, maxItems = 0, config) {
     const targets = [
         ...(plan.resinQueue || []),
         ...(plan.gatherTargets || []),
         ...(plan.fightTargets || [])
     ].filter(item => Number(item.missing) > 0);
     if (targets.length === 0) return "无";
-    const visibleTargets = maxItems > 0 ? targets.slice(0, maxItems) : targets;
-    const formattedTargets = visibleTargets.map(item => {
+    const allEntries = targets.flatMap(item => {
+        const closed = item.kind === "domain" || item.kind === "worldBoss"
+            ? !isResinEntryEnabled(item, config) : false;
+        const suffix = closed ? " [已关闭]" : "";
+        if (Array.isArray(item.materials) && item.materials.length > 0) {
+            return item.materials.map(material => `${material.materialName}${formatOwnerParen(material.owners)}：${material.have ?? 0}/${material.need ?? 0}，缺${material.missing ?? 0}${suffix}`);
+        }
         const name = item.materialName || item.name || item.materialKey || "未知材料";
-        return name + formatOwnerParen(item.owners)
-            + "：" + (item.have ?? 0) + "/" + (item.need ?? 0) + "，缺" + (item.missing ?? 0);
+        return [name + formatOwnerParen(item.owners)
+            + "：" + (item.have ?? 0) + "/" + (item.need ?? 0) + "，缺" + (item.missing ?? 0) + suffix];
     });
-    if (maxItems > 0 && targets.length > maxItems) {
-        formattedTargets.push("等" + (targets.length - maxItems) + "项");
-    }
+    const visible = maxItems > 0 ? allEntries.slice(0, maxItems) : allEntries;
+    if (maxItems > 0 && allEntries.length > maxItems) visible.push("等" + (allEntries.length - maxItems) + "项");
+    const formattedTargets = visible;
     return formattedTargets.join("、");
 }
 
 // 将执行状态、剩余体力、未完成目标、树脂跳过项与收益整理为总结。
-function formatCompletionNotification(plan, resin, gather, fight, yields, readyUpgrades, usedCachedExport, endStatus, elapsedText, resinStatus, isNotification) {
+function formatCompletionNotification(plan, resin, gather, fight, yields, readyUpgrades, usedCachedExport, endStatus, elapsedText, resinStatus, isNotification, config) {
     const remainingResin = resinStatus && resinStatus.known
         ? "原粹 " + resinStatus.originalResin + " / 浓缩 " + resinStatus.condensedResin
         : "未知";
@@ -181,7 +203,7 @@ function formatCompletionNotification(plan, resin, gather, fight, yields, readyU
             "Boss：" + formatResinDetailsByType(resin, "boss", 4),
             "采集：" + formatPathingDetails(gather, 4),
             "讨伐：" + formatPathingDetails(fight, 4),
-            "未满额：" + formatRemainingTargets(plan, 4),
+            "未满额：" + formatRemainingTargets(plan, 4, config),
             "收获：摩拉 " + yields.mora
                 + (yields.talentBooks?.length ? "；天赋书 " + formatYieldItems(yields.talentBooks, itemLimit) : "")
                 + (yields.materials?.length ? "；材料 " + formatYieldItems(yields.materials, itemLimit) : ""),
@@ -202,7 +224,7 @@ function formatCompletionNotification(plan, resin, gather, fight, yields, readyU
         "采集执行：" + formatPathingDetails(gather, 0),
         "打怪路线：" + countText(fight),
         "讨伐执行：" + formatPathingDetails(fight, 0),
-        "仍未满额目标：" + formatRemainingTargets(plan, 0),
+        "仍未满额目标：" + formatRemainingTargets(plan, 0, config),
         "体力跳过/失败：" + formatSkippedResin(resin),
         "收益（库存净增长）：",
         "摩拉：" + yields.mora,
@@ -277,7 +299,7 @@ export async function runDailyPlanner() {
         }
 
         const plan = buildDailyPlan(goodExport, plannerDoc);
-        const planMessage = formatPlanNotification(plan);
+        const planMessage = formatPlanNotification(plan, config);
         log.info("ABGI每日规划内容：\n{plan}", planMessage);
         notification.send("ABGI每日规划开始\n" + planMessage);
         const localFiles = await client.fetchLocalPathingFiles();
@@ -333,8 +355,8 @@ export async function runDailyPlanner() {
         const elapsedText = elapsedSeconds >= 60
             ? Math.floor(elapsedSeconds / 60) + "分" + (elapsedSeconds % 60) + "秒"
             : elapsedSeconds + "秒";
-        const summaryMessage = formatCompletionNotification(finalPlan, resin, gather, fight, yields, readyUpgrades, usedCachedExport, endStatus, elapsedText, resinStatus, false);
-        const notificationMessage = formatCompletionNotification(finalPlan, resin, gather, fight, yields, readyUpgrades, usedCachedExport, endStatus, elapsedText, resinStatus, true);
+        const summaryMessage = formatCompletionNotification(finalPlan, resin, gather, fight, yields, readyUpgrades, usedCachedExport, endStatus, elapsedText, resinStatus, false, config);
+        const notificationMessage = formatCompletionNotification(finalPlan, resin, gather, fight, yields, readyUpgrades, usedCachedExport, endStatus, elapsedText, resinStatus, true, config);
         log.info("ABGI每日规划总结：\n{summary}", summaryMessage);
         notification.send(notificationMessage);
         return { plan, resin, gather, fight, coolingSet };

@@ -383,6 +383,30 @@ function isInCombineChain(key, combineMap) {
     return Object.values(combineMap).includes(key);
 }
 
+// 按材料 key 精确识别武器突破与天赋秘境材料，其他秘境材料兼容归入天赋秘境。
+function classifyDomainMaterial(key, data) {
+    const weaponKeys = new Set((data.weaponFamilies?.weapon || []).flat());
+    const talentKeys = new Set((data.families?.book || []).flat());
+    if (weaponKeys.has(key)) return "weaponDomain";
+    if (talentKeys.has(key) || /^(TeachingsOf|GuideTo|PhilosophiesOf)/.test(key)) return "talentDomain";
+    return "talentDomain";
+}
+
+// 将同一目标的材料明细聚合，自动轮数使用累计缺口并保留各材料独立库存数。
+function mergeResinEntry(queue, entry, dedupeKey) {
+    const existing = queue.find(item => item._dedupeKey === dedupeKey);
+    const material = { materialKey: entry.materialKey, materialName: entry.materialName, have: entry.have, need: entry.need,
+        missing: entry.missing, owners: entry.owners.slice() };
+    if (!existing) {
+        queue.push({ ...entry, _dedupeKey: dedupeKey, materialKeys: [entry.materialKey], materials: [material] });
+        return;
+    }
+    existing.missing += entry.missing;
+    if (!existing.materialKeys.includes(entry.materialKey)) existing.materialKeys.push(entry.materialKey);
+    existing.materials.push(material);
+    for (const owner of entry.owners) if (!existing.owners.includes(owner)) existing.owners.push(owner);
+}
+
 /**
  * 依据望月账号快照与养成规划计算今日秘境、世界 Boss、采集与打怪计划。
  */
@@ -438,7 +462,6 @@ export function buildDailyPlan(goodExport, plannerDoc, nowMs = Date.now()) {
     });
 
     const resinQueue = [];
-    const seenResin = new Set();
     const gatherTargets = [];
     const fightTargets = [];
     const unmappedBosses = [];
@@ -460,11 +483,11 @@ export function buildDailyPlan(goodExport, plannerDoc, nowMs = Date.now()) {
         if (domainName || Object.prototype.hasOwnProperty.call(data.openDays || {}, key)) {
             const openGroup = data.openDays ? data.openDays[key] : undefined;
             if (domainName && isOpenOnDay(openGroup, weekday)) {
-                const dedupeKey = "domain:" + domainName;
-                if (!seenResin.has(dedupeKey)) {
-                    seenResin.add(dedupeKey);
-                    resinQueue.push({
+                const resinCategory = classifyDomainMaterial(key, data);
+                const dedupeKey = "domain:" + domainName + ":" + resinCategory;
+                    mergeResinEntry(resinQueue, {
                         kind: "domain",
+                        resinCategory,
                         name: domainName,
                         materialKey: key,
                         materialName,
@@ -473,8 +496,7 @@ export function buildDailyPlan(goodExport, plannerDoc, nowMs = Date.now()) {
                         missing: entry.missing,
                         owners: entry.owners,
                         priority: entry.priority
-                    });
-                }
+                    }, dedupeKey);
             }
             continue;
         }
@@ -484,10 +506,9 @@ export function buildDailyPlan(goodExport, plannerDoc, nowMs = Date.now()) {
             const bossName = data.bossByMaterial[materialName];
             if (typeof bossName === "string" && bossName.trim() !== "") {
                 const dedupeKey = "worldBoss:" + bossName;
-                if (!seenResin.has(dedupeKey)) {
-                    seenResin.add(dedupeKey);
-                    resinQueue.push({
+                    mergeResinEntry(resinQueue, {
                         kind: "worldBoss",
+                        resinCategory: "worldBoss",
                         name: bossName,
                         materialKey: key,
                         materialName,
@@ -496,8 +517,7 @@ export function buildDailyPlan(goodExport, plannerDoc, nowMs = Date.now()) {
                         missing: entry.missing,
                         owners: entry.owners,
                         priority: entry.priority
-                    });
-                }
+                    }, dedupeKey);
             } else {
                 unmappedBosses.push(materialName);
             }
@@ -603,16 +623,6 @@ export function summarizeYields(initialExport, finalExport) {
     const data = getData();
     const initialMaterials = initialExport?.materials || {};
     const finalMaterials = finalExport?.materials || {};
-    const talentBookPattern = /^(TeachingsOf|GuideTo|PhilosophiesOf)/;
-    const talentDomains = new Set();
-
-    // 从已知天赋书推导天赋秘境集合，避免把武器突破秘境材料误判为天赋书。
-    for (const [key, info] of Object.entries(data.materials || {})) {
-        if (!talentBookPattern.test(key)) continue;
-        const domain = data.domainByMaterial?.[info?.name || key] || data.domainByMaterial?.[key];
-        if (domain) talentDomains.add(domain);
-    }
-
     let mora = 0;
     const talentBooks = [];
     const materials = [];
@@ -624,8 +634,8 @@ export function summarizeYields(initialExport, finalExport) {
             continue;
         }
         const name = data.materials?.[key]?.name || key;
-        const domain = data.domainByMaterial?.[name] || data.domainByMaterial?.[key];
-        const list = talentBookPattern.test(key) || (domain && talentDomains.has(domain)) ? talentBooks : materials;
+        const inDomain = Boolean(data.domainByMaterial?.[name] || data.domainByMaterial?.[key]);
+        const list = inDomain && classifyDomainMaterial(key, data) === "talentDomain" ? talentBooks : materials;
         list.push({ name, count: delta });
     }
 

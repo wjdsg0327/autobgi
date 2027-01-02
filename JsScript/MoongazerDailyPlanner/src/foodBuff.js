@@ -10,17 +10,32 @@ export function parseFoodList(raw) {
 }
 
 // OCR 仅核对已选中物品的右侧详情标题；宿主未提供 OCR 时保留用户指定流程。
-async function verifySelectedFood(foodName) {
+async function readFoodTitle() {
     let screen = null;
     try {
+        if (typeof captureGameRegion !== "function" || typeof RecognitionObject === "undefined") {
+            return { supported: false, text: "" };
+        }
         screen = captureGameRegion();
-        const titleOcr = RecognitionObject.ocr(1430, 125, 420, 90);
-        const result = screen.find(titleOcr);
-        if (!result || !result.isExist()) return { available: true, text: "" };
-        return { available: true, text: String(result.text || "") };
-    } catch (error) {
-        // 缺少旧版本 OCR API 或识别异常时按宿主无 OCR 处理，不中断战斗。
-        return { available: false, text: "", error };
+        let text = "";
+        if (typeof RecognitionObject.ocr === "function") {
+            const titleOcr = RecognitionObject.ocr(1430, 125, 420, 90);
+            const result = screen.find(titleOcr);
+            text = String(result?.text || "").replace(/\s+/g, "").trim();
+        } else if (RecognitionObject.ocrThis && typeof screen.deriveCrop === "function") {
+            const crop = screen.deriveCrop(1430, 125, 420, 90);
+            try {
+                const result = crop.find(RecognitionObject.ocrThis);
+                text = String(result?.text || "").replace(/\s+/g, "").trim();
+            } finally {
+                crop.dispose();
+            }
+        } else {
+            return { supported: false, text: "" };
+        }
+        return { supported: true, text };
+    } catch (_) {
+        return { supported: true, text: "" };
     } finally {
         if (screen) screen.dispose();
     }
@@ -59,9 +74,12 @@ export async function ensurePreCombatFoods(config, ct, foodState) {
             click(180, 180);
             await sleep(700);
 
-            const verification = await verifySelectedFood(foodName);
-            const normalizedTitle = verification.text.replace(/\s+/g, "");
-            if (verification.available && normalizedTitle && !normalizedTitle.includes(foodName.replace(/\s+/g, ""))) {
+            const verification = await readFoodTitle();
+            if (verification.supported && !verification.text) {
+                log.warn("食物详情标题 OCR 为空，停止本轮背包点击以避免误用：{name}", foodName);
+                break;
+            }
+            if (verification.supported && !verification.text.includes(foodName.replace(/\s+/g, ""))) {
                 log.warn("食物筛选结果与名称不符，跳过使用：{name}；识别标题：{title}", foodName, verification.text);
                 continue;
             }

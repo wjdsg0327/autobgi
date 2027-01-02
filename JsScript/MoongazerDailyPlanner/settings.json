@@ -37,8 +37,26 @@
   },
   {
     "default": true,
-    "label": "启用树脂任务（材料秘境、世界首领及兜底任务）",
+    "label": "启用树脂任务（总开关，含材料秘境、首领及兜底）",
     "name": "enableResin",
+    "type": "checkbox"
+  },
+  {
+    "default": true,
+    "label": "启用天赋材料秘境（需开启树脂任务总开关）",
+    "name": "enableTalentDomains",
+    "type": "checkbox"
+  },
+  {
+    "default": true,
+    "label": "启用武器突破材料秘境（需开启树脂任务总开关）",
+    "name": "enableWeaponDomains",
+    "type": "checkbox"
+  },
+  {
+    "default": true,
+    "label": "启用世界首领讨伐（需开启树脂任务总开关）",
+    "name": "enableWorldBosses",
     "type": "checkbox"
   },
   {
@@ -209,7 +227,8 @@
       "须弥",
       "枫丹",
       "纳塔",
-      "挪德卡莱"
+      "挪德卡莱",
+      "至冬"
     ],
     "type": "select"
   },
